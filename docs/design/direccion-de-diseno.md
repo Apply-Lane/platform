@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Vigente para los mocks del MVP. Los valores viven en [`mocks/tokens.css`](mocks/tokens.css); este documento explica por qué. `DESIGN.md` (raíz, para impeccable) y el archivo de Figma espejan esos tokens. Si difieren, manda `tokens.css`. |
+| **Estado** | Vigente para los mocks del MVP. Los valores viven en [`mocks/tokens.css`](mocks/tokens.css); este documento explica por qué. `DESIGN.md` (raíz, para impeccable) y el [archivo de Figma «Apply Lane»](https://www.figma.com/design/RxMwV6UtR7c3IHpFsDGy2u/Apply-lane) espejan esos tokens. Si difieren, manda `tokens.css`. |
 | **Fecha** | 2026-11-02 |
 | **Origen** | Issue #2, ítem «dirección de diseño». Referencias aportadas por el equipo en [`referencias/`](referencias/README.md), hoja de variantes en [`variantes/`](variantes/index.html), reglas tomadas de las skills que se listan al final. |
 | **Decide** | El equipo. La variante la eligió Facundo el 2026-11-02 sobre tres opciones. |
@@ -169,7 +169,16 @@ Siempre con punto, color y texto. El cambio de estado es un select estándar, no
 | `ui-ux-pro-max` (MIT) | Receta de vidrio (blur 10 a 20 px, relleno 10 a 30 %, borde de 1 px claro), checklist de accesibilidad y estados, guía de errores inline | Su propuesta de sistema (navy, Inter, Minimalism & Swiss): Inter está prohibida por elayadesign y navy no está en las referencias |
 | `ui-collage` (adaptada al repo) | Estructura de la galería de mocks | Referencias a otros proyectos |
 
-## 15. Pendientes
+## 15. Base en Figma
+
+Archivo [«Apply Lane»](https://www.figma.com/design/RxMwV6UtR7c3IHpFsDGy2u/Apply-lane), construido el 2026-11-02 con `figma-designer` y las skills oficiales de Figma, a partir de `tokens.css`. Figma es espejo: si cambia un valor, se cambia primero en `tokens.css` y después acá.
+
+- **Página Foundations**: colecciones `spacing` (13), `radius` (9), `Core Colors` (51 crudos, incluidas las rampas alfa para vidrio y tintes) y `Color System` (49 tokens semánticos, aliases a Core Colors, modos **Dark** y **Light**, scopes por uso y sintaxis de código `var(--…)` con los mismos nombres que `tokens.css`). 27 text styles en Geist (`Heading`, `Title`, `Body`, `Button`, `Caption`, `Mono`). El frame `Foundations` muestra todo con muestras ligadas a las variables y las dos columnas de modo.
+- **Página Components**: `Button` (Type × State, 4 × 5, etiqueta como propiedad), `Chip/Status` (7 estados), `Chip/IA`, `Chip/Tag`, `Nav item` (Expanded y Rail × 3 estados), `Input` (6 estados), `Requirement row` (3 coberturas) y `Suggestion card` (4 estados, compuesta con instancias de los botones y chips). Todo ligado a `Color System`, `spacing` y `radius`; nada con hex suelto. El frame `Review · Dark | Light` muestra instancias de todo en los dos modos.
+- **Página Screens**: vacía a propósito. Las pantallas se pasan a Figma cuando el equipo apruebe los mocks HTML, para no diseñar dos veces.
+- Fuera del alcance de esta base: botones en tamaño `sm`, variantes de tipo Warning, íconos como componentes con `INSTANCE_SWAP`, Code Connect.
+
+## 16. Pendientes
 
 - Vector original del logo.
 - Segundo template de CV (el MVP prevé uno o dos; los mocks muestran uno).
