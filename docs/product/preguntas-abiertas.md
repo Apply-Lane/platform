@@ -130,7 +130,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** un número 0-100 inventa precisión; una lista explicable genera confianza.
 - **Hipótesis:** lista de palabras clave faltantes y cobertura por requisito, sin número mágico.
-- **Estado:** decidida (ronda 2): lista explicable por requisito (cubierto o no, con evidencia) más problemas de formato, sin puntaje. Pendiente: incorporar los demás filtros que usan los ATS hoy (investigación en curso, ver docs/research/).
+- **Estado:** decidida (ronda 2): lista explicable por requisito (cubierto o no, con evidencia) más problemas de formato, sin puntaje. Los chequeos concretos, con fuente, están en alcance-mvp.md 5.3, a partir de docs/research/2026-11-01-filtros-ats.md.
 
 ### 19. ¿Qué proveedor de LLM y quién paga el costo?
 

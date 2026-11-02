@@ -88,6 +88,10 @@ _Avoid_: prometer el puntaje real de un ATS concreto; «score ATS».
 Exigencia que una oferta plantea al candidato: una skill, años de experiencia, un título, un idioma, una certificación. Es la unidad que el análisis ATS evalúa contra el CV.
 _Avoid_: «keyword» como sinónimo; una palabra clave es cómo un ATS busca un requisito, no el requisito.
 
+**Pregunta eliminatoria (Knockout Question)**:
+Pregunta del formulario de postulación (autorización de trabajo, ubicación, salario, años de experiencia) cuya respuesta puede descartar al candidato automáticamente. Es la única vía documentada de rechazo automático en los ATS y no es parte del CV.
+_Avoid_: «filtro ATS» para nombrarla; atribuir al CV un rechazo que vino del formulario.
+
 **Palabra clave (Keyword)**:
 Término de la oferta que un ATS buscaría en el CV.
 _Avoid_: «tag».
