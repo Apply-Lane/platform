@@ -19,9 +19,9 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 ## Skills
 
-- Para documentación, glosario, ADRs y tickets se usa `mattpocock-skills` (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`).
+- Para documentación, glosario, ADRs y tickets se usan las skills de Matt Pocock (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `triage`), copiadas en `.claude/skills/` para que todo el equipo use las mismas versiones sin instalar nada. Procedencia y cómo actualizarlas: `.claude/skills/README.md`.
 - No invocar `superpowers` en este repo. Si el equipo lo quiere para la fase de construcción, lo decide al empezar a codear y lo anota acá.
-- Ambas cosas están declaradas en `.claude/settings.json` (scope proyecto, commiteado). Claude Code no instala plugins solo: cada integrante instala `mattpocock-skills` una vez con `/plugin` (marketplace `claude-plugins-official`); desde ahí el archivo lo mantiene habilitado y deja `superpowers` desactivado en este repo. Para cambiarlo, editar ese archivo por PR.
+- `.claude/settings.json` (scope proyecto, commiteado) deja desactivados los plugins `mattpocock-skills` y `superpowers` para que no se dupliquen ni se mezclen con las skills del repo. Para cambiarlo, editar ese archivo por PR.
 
 ## Agent skills
 
