@@ -5,7 +5,7 @@ Vocabulario del producto según la [visión inicial](docs/product/vision.md). Lo
 ## Language
 
 **Usuario (User)**:
-Persona que busca trabajo y usa la plataforma para sus CVs y postulaciones. En el MVP, un desarrollador de software de Argentina o LATAM.
+Persona que busca trabajo y usa la plataforma para sus CVs y postulaciones. En el MVP, un estudiante o graduado de ingeniería informática o carrera afín de Argentina o LATAM que busca una pasantía o un puesto junior o semi-senior.
 _Avoid_: «candidato» (reservado para el rol del usuario frente a una empresa en una postulación); «cliente».
 
 **Cuenta (Account)**:

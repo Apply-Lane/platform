@@ -1,0 +1,18 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "docs/design/variantes/index.html"
+        ],
+        "createdAt": "2026-11-02T19:05:04.107Z",
+        "reason": "Claude: la matriz de estados de botones repite cada rótulo a propósito, una celda por estado (Default, Hover, Pressed, Focus, Disabled)"
+      }
+    ]
+  }
+}
