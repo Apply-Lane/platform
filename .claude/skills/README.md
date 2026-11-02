@@ -1,6 +1,6 @@
 # Skills del equipo
 
-Selección de las skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`).
+Selección de 21 de las 27 skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`).
 
 Están acá, y no instaladas como plugin, para que todo el equipo use exactamente las mismas versiones sin instalar nada: Claude Code carga `.claude/skills/<nombre>/SKILL.md` de cualquier clon del repo. Se invocan sin prefijo: `/grilling`, `/to-tickets`.
 
@@ -24,6 +24,7 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 | `to-spec` | Sintetizar la conversación en una spec y publicarla como issue de GitHub. | Cuando una discusión ya cerró y hay que dejarla escrita. |
 | `to-tickets` | Partir una spec o plan en tickets con sus dependencias, publicados en GitHub Issues. | Fase 3: tickets desde `alcance-mvp.md`. |
 | `triage` | Mover issues por los estados de triage (`needs-triage`, `ready-for-agent`, etc.) y dejarlos listos para implementar. | Cuando entren issues o PRs externos. |
+| `wayfinder` | Planificar un trabajo grande como un mapa de tickets de decisión en GitHub Issues, y resolverlos uno por uno hasta que el camino esté claro. | Para una feature con muchas incógnitas, antes de `to-tickets`. |
 | `setup-matt-pocock-skills` | Reconfigurar tracker, labels y domain docs (`docs/agents/*`). Ya se corrió. | Solo si cambia el tracker. |
 
 **Construir**
@@ -34,6 +35,7 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 | `implement-spec` | Implementar una spec completa recorriendo sus tickets en un branch de integración. | Una feature entera con varios tickets. |
 | `tdd` | Desarrollo guiado por tests, red-green-refactor. | Siempre que se escriba código. |
 | `codebase-design` | Vocabulario y criterios para módulos profundos: dónde va una costura, qué se expone. | Al diseñar un módulo o interfaz. |
+| `improve-codebase-architecture` | Escanear el código buscando módulos para profundizar, mostrarlo como reporte y entrevistar sobre el elegido. | Cuando haya código y se quiera ordenar antes de seguir. |
 | `diagnosing-bugs` | Bucle de diagnóstico para bugs difíciles y regresiones de performance. | Cuando algo falla y no es obvio por qué. |
 | `code-review` | Revisar cambios contra los estándares del repo y contra la spec del ticket. | Antes de pedir review o mergear. |
 | `pr` | Escribir el cuerpo de un PR. | Al abrir un PR. |
@@ -47,7 +49,7 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 
 ## Qué se dejó afuera y por qué
 
-Del plugin original se excluyeron `ask-matt` (un índice de skills; esta tabla lo reemplaza), `grill-me` (duplica a `grill-with-docs`), `improve-codebase-architecture` y `wayfinder` (para codebases grandes; se pueden sumar después), `retro`, `teach`, `wait-what` y `wizard` (para aprovisionar infraestructura y credenciales; vuelve si hace falta al desplegar). Ninguna de las que quedan depende de ellas; `setup-matt-pocock-skills` solo las nombra al explicar qué skills leen su configuración.
+Del plugin original se excluyeron `ask-matt` (un índice de skills; esta tabla lo reemplaza), `grill-me` (duplica a `grill-with-docs`), `retro`, `teach`, `wait-what` y `wizard` (para aprovisionar infraestructura y credenciales; vuelve si hace falta al desplegar). Ninguna de las que quedan depende de ellas.
 
 Para sumar una: copiar su carpeta desde `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/<versión>/skills/` y agregarla a esta tabla por PR.
 
