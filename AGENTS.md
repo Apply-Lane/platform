@@ -4,7 +4,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 ## Dónde está cada cosa
 
-- `CONTEXT.md`: glosario del dominio. Leerlo antes de nombrar cualquier entidad.
+- `GLOSSARY.md`: glosario del dominio. Leerlo antes de nombrar cualquier entidad.
 - `docs/product/vision.md`: visión del producto (portada del Google Doc original).
 - `docs/product/preguntas-abiertas.md`: decisiones pendientes con hipótesis. Nada marcado «abierta» es una decisión tomada.
 - `docs/adr/`: decisiones difíciles de revertir. Se crea con el primer ADR.
@@ -22,4 +22,14 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 ## Agent skills
 
-Pendiente: lo completa `setup-matt-pocock-skills` al configurar el tracker y los domain docs.
+### Issue tracker
+
+Los issues viven en GitHub Issues de `Apply-Lane/platform` (CLI `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Las cinco labels de triage por defecto: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` en la raíz y ADRs en `docs/adr/`. See `docs/agents/domain.md`.

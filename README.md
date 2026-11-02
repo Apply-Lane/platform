@@ -7,7 +7,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 ## Documentación
 
 - [Visión del producto](docs/product/vision.md): problema, propuesta de valor, funcionalidades, integraciones y flujo ideal.
-- [Glosario](CONTEXT.md): vocabulario del dominio.
+- [Glosario](GLOSSARY.md): vocabulario del dominio.
 - [Preguntas abiertas](docs/product/preguntas-abiertas.md): decisiones pendientes, con hipótesis para confirmar o corregir.
 - [Documento original en Google Docs](https://docs.google.com/document/d/18FOeUac_fRDOq0wDrjwpegLrU7ado4vsla70Igt0bco/edit): origen histórico de la visión. Desde el 2026-11-01 la fuente de verdad es este repo.
 

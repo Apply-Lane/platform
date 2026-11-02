@@ -5,7 +5,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 **Cómo usar este archivo**
 
 - Contestar en la sesión de mapa de visión (`grill-with-docs`) o directamente en un PR.
-- Al decidir, cambiar **Estado** a `decidida` y linkear dónde quedó registrada la decisión (`alcance-mvp.md`, [`CONTEXT.md`](../../CONTEXT.md) o un ADR en `docs/adr/`).
+- Al decidir, cambiar **Estado** a `decidida` y linkear dónde quedó registrada la decisión (`alcance-mvp.md`, [`GLOSSARY.md`](../../GLOSSARY.md) o un ADR en `docs/adr/`).
 - Agregar preguntas nuevas al final del bloque que corresponda, sin renumerar las existentes.
 
 **Las seis que más definen el MVP, en orden:** #1, #5, #7, #10, #12, #15.
@@ -78,7 +78,7 @@ Objetivos, no objetivos y anti-objetivos.
 
 ## Bloque 3: Modelo de dominio
 
-Alimenta [`CONTEXT.md`](../../CONTEXT.md).
+Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 ### 11. ¿Un usuario tiene un CV base o varios?
 
