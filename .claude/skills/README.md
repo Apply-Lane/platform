@@ -47,7 +47,7 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 
 ## Qué se dejó afuera y por qué
 
-Del plugin original se excluyeron `ask-matt` (un índice de skills; esta tabla lo reemplaza), `grill-me` (duplica a `grill-with-docs`), `improve-codebase-architecture` y `wayfinder` (para codebases grandes; se pueden sumar después), `retro`, `teach`, `wait-what` y `wizard` (para aprovisionar infraestructura y credenciales; vuelve si hace falta al desplegar). Ninguna de las que quedan depende de ellas.
+Del plugin original se excluyeron `ask-matt` (un índice de skills; esta tabla lo reemplaza), `grill-me` (duplica a `grill-with-docs`), `improve-codebase-architecture` y `wayfinder` (para codebases grandes; se pueden sumar después), `retro`, `teach`, `wait-what` y `wizard` (para aprovisionar infraestructura y credenciales; vuelve si hace falta al desplegar). Ninguna de las que quedan depende de ellas; `setup-matt-pocock-skills` solo las nombra al explicar qué skills leen su configuración.
 
 Para sumar una: copiar su carpeta desde `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/<versión>/skills/` y agregarla a esta tabla por PR.
 
