@@ -27,6 +27,24 @@
         ],
         "createdAt": "2026-11-02T19:52:18.288Z",
         "reason": "user confirmed: la tarjeta de sugerencia con original y propuesta como bloques internos es el patrón de direccion-de-diseno.md §4 y §12, elegido en la hoja de variantes el 2026-11-02"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "manrope",
+        "files": [
+          "docs/design/variantes/index.html"
+        ],
+        "createdAt": "2026-11-02T19:58:18.185Z",
+        "reason": "Claude: la hoja de variantes compara a propósito las tres fuentes candidatas; B (Manrope) y C (Poppins) quedaron descartadas y documentadas en direccion-de-diseno.md §3"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "poppins",
+        "files": [
+          "docs/design/variantes/index.html"
+        ],
+        "createdAt": "2026-11-02T19:58:18.205Z",
+        "reason": "Claude: la hoja de variantes compara a propósito las tres fuentes candidatas; B (Manrope) y C (Poppins) quedaron descartadas y documentadas en direccion-de-diseno.md §3"
       }
     ]
   }
