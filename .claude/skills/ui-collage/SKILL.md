@@ -1,11 +1,11 @@
 ---
 name: ui-collage
-description: Construir o ampliar la galería de mocks clickeables de Apply Lane en docs/design/mocks/ (un index.html con una sección por funcionalidad y frames de dispositivo que embeben pantallas HTML independientes). Usar cuando se pida un «collage», «galería de pantallas», «mocks de las features», «prototipos clickeables», «UI de los tickets» o «pantallas del MVP», o cuando haya que agregar una pantalla o un estado nuevo a la galería existente.
+description: Explorar variantes de una pantalla puntual de Apply Lane como mocks HTML clickeables (una galería index.html con frames de dispositivo que embeben pantallas independientes), con los tokens y la dirección de docs/design/. Las pantallas aprobadas viven en Figma; esta skill se usa cuando se pida «variantes de la pantalla X», «collage», «galería de pantallas», «prototipo clickeable» o «mocks de la feature Y», y lo elegido se pasa después a Figma.
 ---
 
 # Galería de mocks de Apply Lane
 
-Un solo `docs/design/mocks/index.html` que muestra muchas pantallas reales, una al lado de la otra, cada una dentro de un marco de dispositivo. Cada pantalla es su propio archivo HTML: se abre sola («abrir»), se navega con clics y se captura. La galería es lo que el equipo revisa antes de escribir código y lo que `/impeccable document` escanea para `DESIGN.md`.
+Una galería `index.html` que muestra pantallas reales, una al lado de la otra, cada una dentro de un marco de dispositivo. Cada pantalla es su propio archivo HTML: se abre sola («abrir»), se navega con clics y se captura. La galería del MVP completo está en `docs/design/mocks/`; para explorar variantes de una pantalla puntual, crear una galería nueva en `docs/design/variantes/<pantalla>/` con la misma estructura, reutilizando `tokens.css`, `ui.css`, `app.js` y `data.js` de `mocks/`. Lo que el equipo elija se pasa al archivo de Figma, que es donde viven las pantallas aprobadas.
 
 ## 1. Insumos, antes de dibujar
 
