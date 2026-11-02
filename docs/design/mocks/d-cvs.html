@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CVs base · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="cvs" data-title="CVs base" data-sub="Tus puntos de partida. De cada uno salen las versiones adaptadas a una oferta; el principal es el que se compara por defecto.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const body = document.body, act = document.getElementById('act'), page = document.getElementById('page');
+  const estado = Q.get('estado'), vista = Q.get('vista');
+
+  if (estado === 'vacio') {
+    page.innerHTML = `
+      <div class="card empty">
+        ${icon('file')}
+        <span class="title-3">Todavía no hay CVs base</span>
+        <p class="body-6 muted">Cargá uno desde el editor o importá tu PDF o DOCX. Después configurás el LLM en Cuenta; sin eso igual podés editar y exportar.</p>
+        <div class="row"><a class="btn primary sm" href="${href('d-editor.html?nuevo=1')}">${icon('plus')}Crear CV base</a><a class="btn secondary sm" href="${href('d-cvs.html?vista=importar')}">${icon('upload')}Importar PDF o DOCX</a></div>
+      </div>
+      <div class="grid">
+        <div class="card col-4 stack tight"><span class="caption-4 muted num">Paso 1</span><span class="title-3">Cargá un CV base</span><p class="body-6 muted">Con eso ya podés editarlo y exportarlo a PDF.</p></div>
+        <div class="card col-4 stack tight"><span class="caption-4 muted num">Paso 2</span><span class="title-3">Configurá tu LLM</span><p class="body-6 muted">Claude, OpenAI u Ollama, con tu clave. <a href="${href('d-cuenta.html?vista=llm')}">Ir a Cuenta</a>.</p></div>
+        <div class="card col-4 stack tight"><span class="caption-4 muted num">Paso 3</span><span class="title-3">Pegá una oferta</span><p class="body-6 muted">El análisis compara los dos y te propone cambios, uno por uno.</p></div>
+      </div>`;
+    act.innerHTML = `<a class="btn secondary sm" href="${href('d-cvs.html?vista=importar')}">${icon('upload')}Importar PDF o DOCX</a><a class="btn primary sm" href="${href('d-editor.html?nuevo=1')}">${icon('plus')}Nuevo CV base</a>`;
+    return;
+  }
+
+  if (vista === 'importar') {
+    const cv = AL.cv;
+    const text = esc(AL.importText).replace('2024 – feb 2025', '<mark>2024</mark> – feb 2025').replace('Referencias a pedido.', '<mark>Referencias a pedido.</mark>');
+    const f = (label, value, extra) => `<div class="field${extra && extra.error ? ' error' : ''}"><label>${esc(label)}</label><input class="input" value="${esc(value)}">${extra && extra.help ? `<span class="help">${esc(extra.help)}</span>` : ''}</div>`;
+    const exp = cv.experience.map((e, i) => `
+      <div class="exp">
+        <div class="fields cols-2">${f('Empresa', e.company)}${f('Puesto', e.role)}</div>
+        <div class="fields cols-3">${i === 1 ? f('Desde', '2024', { error: true, help: 'Falta el mes. Sin él, los años de experiencia no se computan bien.' }) : f('Desde', 'mar 2025')}${f('Hasta', i === 1 ? 'feb 2025' : 'actualidad')}${f('Ciudad', e.city)}</div>
+        <div class="field"><span class="label">Logros</span><div class="bullets">${e.bullets.map((b) => `<div class="bullet">${icon('drag', 'handle')}<input class="input" value="${esc(b)}"><button class="iconbtn ghost" type="button" aria-label="Quitar bullet">${icon('x')}</button></div>`).join('')}</div></div>
+      </div>`).join('');
+    page.innerHTML = `
+      <div class="note warn">${icon('warning')}<div class="body"><b class="body-5">Dos cosas para revisar antes de guardar</b>${AL.importIssues.map((i) => `<span class="body-6"><b class="secondary">${esc(i.field)}:</b> ${esc(i.text)}</span>`).join('')}</div></div>
+      <div class="import">
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Texto extraído</span><span class="chip ia">${icon('sparkle')}extraído con Claude</span></div>
+          <p class="body-6 muted">Lo que la IA leyó de <span class="mono">camila-ferreyra-cv.pdf</span> (2 páginas, 148 KB). Lo marcado necesita tu decisión.</p>
+          <pre class="extract">${text}</pre>
+        </div>
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Estructura propuesta</span><span class="caption-5 muted">Se guarda como estructura tipada; el template solo la renderiza</span></div>
+          <div class="fields cols-2">${f('Nombre del CV base', 'Backend · español')}<div class="field"><span class="label">Idioma</span><div class="selectwrap"><select class="input"><option>Español</option><option>Inglés</option></select>${icon('caret')}</div></div></div>
+          <label class="check"><input type="checkbox" checked>Marcar como principal</label>
+          <hr class="divider">
+          <div class="section"><div class="sechead"><span class="title-4">Datos de contacto</span></div>
+            <div class="fields cols-2">${f('Nombre completo', cv.name)}${f('Título', cv.headline)}${f('Email', cv.contact.email)}${f('Teléfono', cv.contact.phone)}${f('Ciudad', cv.contact.city)}${f('GitHub', cv.contact.github)}</div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Resumen</span></div><div class="field"><textarea class="input">${esc(cv.summary)}</textarea></div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Experiencia</span><span class="caption-5 muted">2 puestos</span></div><div class="items">${exp}</div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Educación</span></div><div class="exp"><div class="fields cols-2">${f('Institución', cv.education[0].school)}${f('Título', cv.education[0].degree)}</div><div class="fields cols-2">${f('Período', cv.education[0].period)}${f('Nota', cv.education[0].note)}</div></div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Skills</span><span class="caption-5 muted">${cv.skills.length} detectadas</span></div><div class="skillset">${cv.skills.map((s) => `<span class="chip plain">${esc(s)}<button type="button" aria-label="Quitar ${esc(s)}">${icon('x')}</button></span>`).join('')}<button class="add" type="button">Agregar</button></div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Idiomas</span></div><div class="fields cols-2">${cv.languages.map((l) => f(l.name, l.level)).join('')}</div></div>
+          <div class="section"><div class="sechead"><span class="title-4">Referencias</span><span class="chip tag">se descarta</span></div><p class="body-6 muted">«Referencias a pedido» no tiene sección en la estructura y ningún ATS consultado la usa.</p></div>
+          <div class="row end"><a class="btn tertiary" href="${href('d-cvs.html')}">Descartar</a><a class="btn primary" href="${href('d-cvs.html')}">${icon('check')}Guardar como CV base</a></div>
+        </div>
+      </div>`;
+    act.innerHTML = `<a class="btn tertiary sm" href="${href('d-cvs.html')}">Descartar</a><a class="btn primary sm" href="${href('d-cvs.html')}">${icon('check')}Guardar como CV base</a>`;
+    return;
+  }
+
+  const vs = (id) => AL.versions.filter((v) => v.base === id);
+  const cards = AL.baseCvs.map((c) => `
+    <div class="card col-4 cvcard">
+      <div class="row between nowrap"><span class="title-3 ellipsis">${esc(c.name)}</span>${c.principal ? `<span class="chip ia">${icon('star')}principal</span>` : `<button class="linkbtn caption-5" type="button">Marcar como principal</button>`}</div>
+      <p class="body-6 muted">${esc(c.lang)} · ${esc(c.edited)} · ${c.versions} ${c.versions === 1 ? 'versión' : 'versiones'}</p>
+      <div class="vlist">${vs(c.id).slice(0, 3).map((v) => `<a href="${href('d-versiones.html?detalle=1')}"><span class="ellipsis">${esc(v.label)}</span><span class="num">${esc(v.created.replace(' 2026', ''))}</span></a>`).join('')}${vs(c.id).length > 3 ? `<a href="${href('d-versiones.html')}"><span class="muted">${vs(c.id).length - 3} más</span><span></span></a>` : ''}</div>
+      <div class="row between nowrap"><div class="row nowrap"><a class="btn secondary sm" href="${href('d-editor.html')}">${icon('pencil')}Abrir editor</a><a class="btn tertiary sm" href="#">${icon('pdf')}Exportar PDF</a></div><button class="iconbtn ghost" type="button" aria-label="Más acciones">${icon('dots')}</button></div>
+    </div>`).join('');
+  page.innerHTML = `
+    <div class="grid">
+      ${cards}
+      <div class="card col-4 dashed empty" style="padding: var(--space-400) var(--space-300)">
+        ${icon('plus')}
+        <span class="title-3">Nuevo CV base</span>
+        <p class="body-6 muted">Sin límite. Uno por idioma o por perfil, por ejemplo backend y datos.</p>
+        <div class="row"><a class="btn secondary sm" href="${href('d-editor.html?nuevo=1')}">Crear en el editor</a><a class="btn tertiary sm" href="${href('d-cvs.html?vista=importar')}">Importar PDF o DOCX</a></div>
+      </div>
+      <div class="card col-8 stack">
+        <div class="row between"><span class="title-3">Template de exportación</span><span class="chip tag">PDF</span></div>
+        <p class="body-6 muted">El MVP exporta con un template fijo de una columna: nombre, contacto, resumen, experiencia, educación, skills e idiomas. La vista previa del editor muestra exactamente lo que sale en el PDF.</p>
+        <div class="row"><span class="chip plain">Clásico, una columna</span><span class="caption-5 muted">Segundo template: pendiente</span></div>
+      </div>
+    </div>`;
+  act.innerHTML = `<a class="btn secondary sm" href="${href('d-cvs.html?vista=importar')}">${icon('upload')}Importar PDF o DOCX</a><a class="btn primary sm" href="${href('d-editor.html?nuevo=1')}">${icon('plus')}Nuevo CV base</a>`;
+};
+(function () {
+  const Q = new URLSearchParams(location.search);
+  const b = document.body;
+  if (Q.get('estado') === 'vacio') { b.dataset.empty = '1'; b.dataset.llm = 'off'; b.dataset.sub = 'Todo empieza acá: cargá tu CV genérico y de él salen las versiones para cada oferta.'; }
+  if (Q.get('vista') === 'importar') { b.dataset.title = 'Importar CV'; b.dataset.crumbs = 'CVs base=d-cvs.html|Importar'; b.dataset.sub = 'La IA extrajo el texto del PDF y propuso una estructura. Revisá cada sección antes de guardar: lo que se guarda es lo que vos confirmás.'; }
+})();
+</script>
+</body>
+</html>

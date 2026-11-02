@@ -47,6 +47,14 @@ Dos capas, como en Figma: **Core Colors** (rampas crudas) y **Color System** (to
 | Ítem activo de navegación | `--surface-inverted` + `--text-inverted` | blanco sobre negro | negro sobre blanco | El elemento seleccionado es el que invierte (referencias 01 y 13) |
 | Foco | `--focus-ring` | coral 400 | coral 600 | Anillo de 2 px con offset 2 px, siempre visible |
 
+Tokens que aparecieron al construir los mocks (están al final de `tokens.css`):
+
+| Token | Oscuro | Claro | Por qué |
+|---|---|---|---|
+| `--text-error` | rojo 300 `#EE8A83` | rojo 700 | `--status-rejected` no llega a 4,5:1 como texto; este sí (6,7:1 y 8:1). Para ayuda de campo inválido y botón de error. |
+| `--text-on-paper-muted` | gris 600 | gris 600 | Contacto y fechas sobre el papel, que es blanco en ambos modos. |
+| `--chart-accent` | coral 500 | coral 600 | Barras y líneas de métricas; el coral 500 da 2,95:1 sobre blanco y el 600 pasa 3:1. |
+
 Los grises vienen de la referencia 10 (`#FFFFFF`, `#CCCCCC`, `#7D7D7D`, `#4D4D4D`, `#262626`, `#1A1A1A`) ajustados a los fondos oscuros que permite la skill de elayadesign (`#181818`, `#1F1F1F`, `#272727`, `#313131`).
 
 ### Colores de estado

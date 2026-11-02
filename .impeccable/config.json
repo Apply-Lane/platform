@@ -12,6 +12,21 @@
         ],
         "createdAt": "2026-11-02T19:05:04.107Z",
         "reason": "Claude: la matriz de estados de botones repite cada rótulo a propósito, una celda por estado (Default, Hover, Pressed, Focus, Disabled)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-11-02T19:15:46.071Z",
+        "reason": "user confirmed: eligió la variante A (Geist) el 2026-11-02 sabiendo que es una fuente muy usada; registrado en docs/design/direccion-de-diseno.md §3"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/design/mocks/d-editor.html"
+        ],
+        "createdAt": "2026-11-02T19:52:18.288Z",
+        "reason": "user confirmed: la tarjeta de sugerencia con original y propuesta como bloques internos es el patrón de direccion-de-diseno.md §4 y §12, elegido en la hoja de variantes el 2026-11-02"
       }
     ]
   }

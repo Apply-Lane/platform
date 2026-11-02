@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postulaciones · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell m" data-active="postulaciones" data-title="Postulaciones" data-sub="Agrupadas por estado. Tocá una para ver el detalle y cambiar el estado.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, href } = AL;
+  const page = document.getElementById('page');
+  const versionOf = (id) => AL.versions.find((v) => v.id === id);
+  const days = (n) => n === 1 ? '1 día' : `${n} días`;
+  const groups = AL.statuses.map((s) => {
+    const apps = AL.applications.filter((a) => a.status === s.id);
+    if (!apps.length) return '';
+    return `
+      <section class="group" aria-label="${esc(s.label)}">
+        <header><span class="chip ${s.id}">${esc(s.label)}</span><span class="caption-5 muted num">${apps.length}</span></header>
+        <div class="applist">${apps.map((a) => `
+          <a class="item" href="${href('d-postulaciones.html?detalle=1')}">
+            <span class="company">${esc(a.company)}</span><span class="days num">${days(a.days)}</span>
+            <span class="role">${esc(a.role)}</span><span></span>
+            <span class="meta"><span class="chip version">${icon('history')}<span>${esc(versionOf(a.version).label)}</span></span></span><span class="muted">${icon('caretRight')}</span>
+          </a>`).join('')}</div>
+      </section>`;
+  }).join('');
+  page.innerHTML = `
+    <a class="btn primary block" href="${href('d-postulaciones.html?dialogo=registrar')}">${icon('plus')}Registrar postulación</a>
+    <div class="stack">${groups}</div>
+    <p class="caption-5 muted" style="text-align:center">${esc(AL.sample)}. El MVP es web; esta vista solo valida que el responsive no rompe.</p>`;
+};
+</script>
+</body>
+</html>

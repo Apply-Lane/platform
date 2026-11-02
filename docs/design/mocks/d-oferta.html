@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nueva oferta · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="ofertas" data-title="Nueva oferta" data-sub="Pegá el texto completo de la oferta. La IA completa empresa, puesto y fecha de publicación; corregí lo que no cierre. Guardar una oferta no es postular.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page');
+  const o = AL.offers[0];
+  const ia = (label, id, value, type) => `
+    <div class="field"><label for="${id}">${esc(label)}<span class="chip ia">${icon('sparkle')}completado</span></label><input class="input" id="${id}" type="${type || 'text'}" value="${esc(value)}"></div>`;
+  const rows = AL.offers.map((x, i) => `
+    <tr data-href="${x.analyzed ? 'd-analisis.html' : 'd-oferta.html'}"${i === 0 ? ' class="selected"' : ''}>
+      <td class="body-5">${esc(x.company)}</td><td>${esc(x.role)}</td><td class="muted">${esc(x.place)}</td><td class="num muted">${esc(x.published)}</td><td class="num muted">${esc(x.pasted)}</td>
+      <td>${x.analyzed ? `<span class="chip ok">analizada</span>` : `<span class="chip tag">sin análisis</span>`}</td>
+      <td class="actions">${x.analyzed ? `<a class="btn tertiary sm" href="${href('d-analisis.html')}">Ver análisis</a>` : `<a class="btn secondary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('sparkle')}Analizar</a>`}</td>
+    </tr>`).join('');
+  page.innerHTML = `
+    <div class="grid">
+      <div class="card col-8 stack">
+        <div class="field"><label for="url">URL de la oferta</label><div class="row nowrap"><input class="input" id="url" type="url" value="https://nubixpagos.com.ar/trabajá-con-nosotros/backend-junior"><button class="btn secondary" type="button">${icon('link')}Traer texto</button></div><span class="help">Atajo sin garantías: si la página no deja leer el texto, pegalo abajo. Esta vez funcionó.</span></div>
+        <div class="field"><label for="texto">Texto de la oferta</label><textarea class="input tall" id="texto">${esc(AL.offerText)}</textarea><span class="help num">1 987 caracteres · pegado hoy a las 21:09</span></div>
+      </div>
+      <div class="col-4 stack">
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Lo que completó la IA</span><span class="caption-5 muted">editable</span></div>
+          ${ia('Empresa', 'empresa', o.company)}
+          ${ia('Puesto', 'puesto', o.role)}
+          ${ia('Fecha de publicación', 'fecha', '2026-10-24', 'date')}
+          ${ia('Lugar', 'lugar', o.place)}
+          <hr class="divider">
+          <div class="field"><label for="cvsel">CV a comparar</label><div class="selectwrap"><select class="input" id="cvsel"><option>Backend · español (principal)</option><option>Backend · inglés</option><option>Datos · pasantía</option></select>${icon('caret')}</div></div>
+          <div class="stack tight"><a class="btn primary block" href="${href('d-analisis.html?estado=analizando')}">${icon('sparkle')}Analizar con Claude</a><a class="btn tertiary block" href="${href('d-oferta.html')}">Guardar sin analizar</a></div>
+        </div>
+        <div class="note">${icon('info')}<div class="body"><span class="body-6">Una oferta guardada no es una postulación. Cuando apliques afuera, registrá la postulación desde el tablero: ahí se guarda el CV enviado.</span></div></div>
+      </div>
+      <div class="card col-12 stack">
+        <div class="row between"><span class="title-3">Ofertas guardadas</span><span class="row"><span class="chip tag num">9 ofertas</span><span class="chip tag num">7 analizadas</span></span></div>
+        <table class="table">
+          <thead><tr><th><button type="button">Empresa ${icon('sort')}</button></th><th>Puesto</th><th>Lugar</th><th><button type="button">Publicada ${icon('sort')}</button></th><th>Pegada</th><th>Análisis</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+  act.innerHTML = `<a class="btn secondary sm" href="${href('d-oferta.html')}">${icon('save')}Guardar oferta</a><a class="btn primary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('sparkle')}Analizar con Claude</a>`;
+};
+</script>
+</body>
+</html>

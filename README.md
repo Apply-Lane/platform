@@ -12,6 +12,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - [Decisiones (ADR)](docs/adr/): las difíciles de revertir y por qué.
 - [Preguntas abiertas](docs/product/preguntas-abiertas.md): las 28 preguntas con las que se definió el MVP, con su decisión. Para sumar preguntas nuevas.
 - [Investigación](docs/research/): notas con fuentes sobre temas puntuales (por ejemplo, qué filtran los ATS).
+- [Diseño](docs/design/direccion-de-diseno.md): dirección de diseño, tokens, referencias y la galería de mocks clickeables (`docs/design/mocks/index.html`, se abre desde el clon sin servidor).
 - [Documento original en Google Docs](https://docs.google.com/document/d/18FOeUac_fRDOq0wDrjwpegLrU7ado4vsla70Igt0bco/edit): origen histórico de la visión. Desde el 2026-11-01 la fuente de verdad es este repo.
 
 ## Cómo trabajamos
@@ -25,4 +26,4 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 1. **Base** (hecha, 2026-11-01): visión, glosario inicial y preguntas abiertas.
 2. **Mapa de visión completo** (hecha, 2026-11-01): las 28 preguntas decididas, `alcance-mvp.md`, glosario completo y tres ADRs.
-3. **Diseño y tickets** (pospuesta, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): dirección de diseño, mocks clickeables de las pantallas del MVP, ADR del stack, docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.
+3. **Diseño y tickets** (en curso, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): [dirección de diseño](docs/design/direccion-de-diseno.md) y [mocks clickeables](docs/design/mocks/index.html) de las pantallas del MVP (hechos, 2026-11-02); quedan el ADR del stack, los docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.

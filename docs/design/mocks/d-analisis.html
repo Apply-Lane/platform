@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análisis de la oferta · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="ofertas" data-crumbs="Ofertas=d-oferta.html|Nubix Pagos" data-title="Análisis: Desarrolladora backend junior" data-sub="Nubix Pagos · CV comparado: Backend · español (principal) · analizado el 27 oct a las 21:14 con Claude. Sin un número único: cada requisito con su evidencia.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page');
+  const A = AL.analysis, estado = Q.get('estado');
+  const mark = (ok) => `<span class="mark">${icon(ok ? 'check' : 'x')}</span>`;
+  const heur = `<span class="mark">${icon('info')}</span>`;
+  const categories = ['Parseo', 'Palabras clave', 'Requisitos', 'Preguntas eliminatorias', 'Heurísticas'];
+
+  if (estado === 'analizando') {
+    page.innerHTML = `
+      <div class="card stack">
+        <div class="row"><span class="chip ia">${icon('sparkle')}Analizando la oferta con Claude</span><span class="caption-5 muted">Suele tardar entre 20 y 40 segundos</span></div>
+        <div class="skeleton" aria-busy="true" aria-label="Cargando el análisis"><i class="h32 w40"></i><i class="w60"></i></div>
+      </div>
+      <div class="grid">
+        <div class="card col-7 stack"><span class="title-3">Requisitos</span><div class="skeleton" aria-busy="true">${'<div class="srow"><i class="round"></i><i></i><i></i></div>'.repeat(7)}</div></div>
+        <div class="col-5 stack">
+          <div class="card stack"><span class="title-3">Parseo</span><div class="skeleton" aria-busy="true">${'<div class="srow"><i class="round"></i><i></i><i></i></div>'.repeat(4)}</div></div>
+          <div class="card stack"><span class="title-3">Preguntas eliminatorias</span><div class="skeleton" aria-busy="true">${'<div class="srow"><i class="round"></i><i></i><i></i></div>'.repeat(2)}</div></div>
+        </div>
+      </div>`;
+    act.innerHTML = `<button class="btn primary sm" type="button" disabled>${icon('arrowRight')}Ver sugerencias en el editor</button>`;
+    return;
+  }
+
+  if (estado === 'sin-llm' || estado === 'error') {
+    const pendingList = `
+      <div class="card stack">
+        <div class="row between"><span class="title-3">Qué va a tener el análisis</span><span class="caption-5 muted">Nada se oculta: estas categorías se completan cuando el LLM responde</span></div>
+        <div>${categories.map((c) => `<div class="req info">${heur}<span class="body-6">${esc(c)}<span class="ev">Pendiente del LLM</span></span><span class="chip tag">pendiente</span></div>`).join('')}</div>
+      </div>`;
+    if (estado === 'sin-llm') {
+      page.innerHTML = `
+        <div class="note warn">${icon('cpu')}<div class="body"><span class="body-5">No hay un LLM configurado</span><span class="body-6">El análisis y las sugerencias necesitan un proveedor con tu clave: Claude, OpenAI u Ollama. Mientras tanto podés editar el CV a mano y exportarlo a PDF.</span><div class="row" style="margin-top: var(--space-50)"><a class="btn secondary sm" href="${href('d-cuenta.html?vista=llm')}">${icon('gear')}Configurar LLM</a><a class="btn tertiary sm" href="${href('d-editor.html')}">Abrir editor sin sugerencias</a></div></div></div>
+        ${pendingList}`;
+      act.innerHTML = `<button class="btn primary sm" type="button" disabled title="Configurá un LLM en Cuenta">${icon('sparkle')}Analizar con Claude</button>`;
+    } else {
+      page.innerHTML = `
+        <div class="note error">${icon('warning')}<div class="body"><span class="body-5">El análisis no se pudo completar</span><span class="body-6">${esc(A.errorSample.message)} Esperá un minuto y volvé a intentar, o seguí editando sin sugerencias; lo que ya tenías no se perdió.</span><pre>${esc(A.errorSample.raw)}</pre><div class="row" style="margin-top: var(--space-50)"><a class="btn secondary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Reintentar análisis</a><a class="btn tertiary sm" href="${href('d-editor.html')}">Seguir editando a mano</a></div></div></div>
+        ${pendingList}`;
+      act.innerHTML = `<a class="btn primary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Reintentar análisis</a>`;
+    }
+    return;
+  }
+
+  const reqs = A.requirements.map((r) => `
+    <div class="req ${r.ok ? 'ok' : 'no'}">${mark(r.ok)}
+      <span class="body-6">${esc(r.text)}<span class="chip tag" style="margin-left: var(--space-75)">${esc(r.kind)}</span>
+        <span class="ev">${r.ok ? `Evidencia: <q>${esc(r.ev)}</q> · ${esc(r.where)}` : esc(r.ev)}${r.weak ? ` · ${esc(r.weak)}` : ''}</span></span>
+      <span class="caption-4 muted num">${r.lines} ${r.lines === 1 ? 'línea' : 'líneas'}</span>
+    </div>`).join('');
+  const kw = (list) => list.map((k) => `<span class="kw ${k.ok ? 'ok' : 'no'}">${icon(k.ok ? 'check' : 'x')}${esc(k.term)}${k.ok ? ` <span class="num n">${k.lines}</span>` : ''}</span>`).join('');
+  const parse = A.parse.map((p) => `<div class="req ${p.ok ? 'ok' : 'no'}">${mark(p.ok)}<span class="body-6">${esc(p.text)}<span class="ev">${esc(p.ev)}</span></span><span></span></div>`).join('');
+  const knock = A.knockout.map((k) => `<div class="req info">${heur}<span class="body-6">${esc(k.text)}<span class="ev">${esc(k.detail)}</span></span><span></span></div>`).join('');
+  const heurs = A.heuristics.map((h) => `<div class="req heur">${heur}<span class="body-6">${esc(h.text)}<span class="ev">${esc(h.ev)}</span></span><span class="chip tag">heurística</span></div>`).join('');
+  const facts = A.facts.map((f) => `<div class="fact"><span class="k">${esc(f.label)}</span><span class="v num">${esc(f.value)}</span><span class="caption-5 muted">${esc(f.note)}</span></div>`).join('');
+  const cov = Array.from({ length: A.total }, (_, i) => `<i class="${i < A.covered ? 'on' : ''}"></i>`).join('');
+
+  page.innerHTML = `
+    <div class="card">
+      <div class="row between start">
+        <div class="stack tight" style="min-width: 320px">
+          <h2 class="heading-5 num">${A.covered} de ${A.total} requisitos cubiertos</h2>
+          <div class="coverage" aria-hidden="true">${cov}</div>
+          <span class="caption-5 muted num">Obligatorios: 7 de 8 · Deseables: 0 de 3 · Cada requisito con su línea del CV, abajo</span>
+        </div>
+        <div class="row"><a class="chip ia" href="${href('d-editor.html')}">${icon('sparkle')}4 sugerencias</a><a class="chip ia" href="${href('d-editor.html?pregunta=1')}">${icon('question')}1 pregunta de la IA</a><span class="chip error">1 problema de parseo</span><span class="chip warn">3 preguntas eliminatorias</span></div>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="col-7 stack">
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Requisitos</span><span class="caption-5 muted">Verificable: cada uno mapeado a líneas concretas del CV</span></div>
+          <div>${reqs}</div>
+        </div>
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Palabras clave</span><span class="caption-5 muted">Cobertura literal, con ortografía exacta</span></div>
+          <div class="stack tight"><span class="caption-4 muted">Obligatorias</span><div class="row">${kw(A.keywords.required)}</div></div>
+          <div class="stack tight"><span class="caption-4 muted">Deseables</span><div class="row">${kw(A.keywords.preferred)}</div></div>
+          <div class="req heur">${heur}<span class="body-6">Sigla y forma expandida juntas<span class="ev">${esc(A.keywords.heuristic)}</span></span><span class="chip tag">heurística</span></div>
+        </div>
+      </div>
+      <div class="col-5 stack">
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Parseo</span><span class="caption-5 muted num">5 de 6</span></div>
+          <div>${parse}</div>
+        </div>
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Preguntas eliminatorias</span><span class="caption-5 muted">En la oferta, no en el CV</span></div>
+          <p class="body-6 muted">La única vía documentada de rechazo automático. Respondelas con consistencia en el formulario de la empresa.</p>
+          <div>${knock}</div>
+        </div>
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Datos computados</span></div>
+          <div class="facts">${facts}</div>
+        </div>
+        <div class="card stack">
+          <div class="row between"><span class="title-3">Heurísticas</span><span class="caption-5 muted">Sin fuente verificable. Decidís vos.</span></div>
+          <div>${heurs}</div>
+        </div>
+      </div>
+    </div>`;
+  act.innerHTML = `<a class="btn secondary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Volver a analizar</a><a class="btn primary sm" href="${href('d-editor.html')}">${icon('arrowRight')}Ver sugerencias en el editor</a>`;
+};
+(function () {
+  const Q = new URLSearchParams(location.search), b = document.body, e = Q.get('estado');
+  if (e === 'analizando') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Analizando la oferta con Claude.';
+  if (e === 'sin-llm') { b.dataset.llm = 'off'; b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Sin LLM configurado: el análisis se muestra deshabilitado, no escondido.'; }
+  if (e === 'error') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · El proveedor devolvió un error; podés reintentar o seguir a mano.';
+})();
+</script>
+</body>
+</html>
