@@ -25,4 +25,4 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 1. **Base** (hecha, 2026-11-01): visión, glosario inicial y preguntas abiertas.
 2. **Mapa de visión completo** (hecha, 2026-11-01): las 28 preguntas decididas, `alcance-mvp.md`, glosario completo y tres ADRs.
-3. **Diseño y tickets** (siguiente): dirección de diseño, mocks clickeables de las pantallas del MVP, docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.
+3. **Diseño y tickets** (pospuesta, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): dirección de diseño, mocks clickeables de las pantallas del MVP, ADR del stack, docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.
