@@ -21,6 +21,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Para documentación, glosario, ADRs y tickets se usa `mattpocock-skills` (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`).
 - No invocar `superpowers` en este repo. Si el equipo lo quiere para la fase de construcción, lo decide al empezar a codear y lo anota acá.
+- Ambas cosas están declaradas en `.claude/settings.json` (scope proyecto, commiteado): al abrir el repo, Claude Code habilita `mattpocock-skills` y desactiva `superpowers` para todo el equipo. Para cambiarlo, editar ese archivo por PR.
 
 ## Agent skills
 
