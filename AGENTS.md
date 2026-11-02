@@ -5,9 +5,11 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 ## Dónde está cada cosa
 
 - `GLOSSARY.md`: glosario del dominio. Leerlo antes de nombrar cualquier entidad.
+- `docs/product/alcance-mvp.md`: alcance vigente del MVP. Donde difiera de la visión, manda el alcance.
 - `docs/product/vision.md`: visión del producto (portada del Google Doc original).
-- `docs/product/preguntas-abiertas.md`: decisiones pendientes con hipótesis. Nada marcado «abierta» es una decisión tomada.
-- `docs/adr/`: decisiones difíciles de revertir. Se crea con el primer ADR.
+- `docs/product/preguntas-abiertas.md`: las preguntas con las que se definió el MVP y su decisión. Una pregunta marcada «abierta» no es una decisión tomada.
+- `docs/adr/`: decisiones difíciles de revertir y por qué. Leer las que toquen el área antes de proponer cambios.
+- `docs/research/`: notas de investigación con fuentes.
 
 ## Convenciones
 

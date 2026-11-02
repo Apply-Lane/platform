@@ -4,37 +4,65 @@ Vocabulario del producto según la [visión inicial](docs/product/vision.md). Lo
 
 ## Language
 
+**Usuario (User)**:
+Persona que busca trabajo y usa la plataforma para sus CVs y postulaciones. En el MVP, un desarrollador de software de Argentina o LATAM.
+_Avoid_: «candidato» (reservado para el rol del usuario frente a una empresa en una postulación); «cliente».
+
+**Cuenta (Account)**:
+Conjunto de todo lo que pertenece a un usuario: CVs base, versiones, ofertas, postulaciones, configuración del LLM y métricas. Todo dato tiene un dueño desde el día 1, aunque en el MVP haya un solo usuario local; el usuario puede ver todo lo que hay en su cuenta y exportarlo.
+_Avoid_: datos sin usuario dueño; «perfil» para nombrar la cuenta.
+
 **CV base (Base CV)**:
-CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. A confirmar (#11) si cada usuario tiene uno o varios.
+CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. Un usuario puede tener varios (por idioma o por perfil), sin límite, y marca uno como principal.
 _Avoid_: «CV original» o «CV maestro»; llamar «CV base» a una versión adaptada.
 
 **Versión de CV (CV Version)**:
-CV derivado del CV base y adaptado a una oferta concreta. Se identifica con etiquetas y se asocia a la empresa y el puesto correspondientes. Según la visión, una versión puede reutilizarse en nuevas postulaciones. A confirmar (#12) qué pasa al editar una versión ya enviada.
+CV derivado de un CV base y adaptado a una oferta concreta. Se identifica con etiquetas y se asocia a la empresa y el puesto correspondientes. Una versión se puede reutilizar en nuevas postulaciones y sigue siendo editable; lo que se envió queda en el CV enviado.
 _Avoid_: «copia»; usar «versión» para hablar del CV base.
+
+**CV enviado (Submitted CV)**:
+Copia inmutable de una versión de CV tal como se envió en una postulación. Pertenece a la postulación y no cambia aunque la versión se siga editando.
+_Avoid_: «snapshot»; «copia» a secas.
 
 **Etiqueta (Label)**:
 Texto libre con el que el usuario identifica una versión de CV.
 _Avoid_: confundirla con las labels del tracker de GitHub.
 
 **Sección (Section)**:
-Bloque de contenido de un CV: resumen, experiencia, educación, skills, proyectos. Según la visión, es la unidad sobre la que la IA genera sugerencias; la granularidad final está a confirmar (#16).
+Bloque de contenido de un CV: resumen, experiencia, educación, skills, proyectos, idiomas, certificaciones. Agrupa elementos; las sugerencias apuntan a elementos, no a la sección entera.
 _Avoid_: «campo» o «parte» como sinónimos.
+
+**Elemento del CV (CV Element)**:
+Unidad mínima editable de la estructura de un CV: un bullet de un puesto, el resumen, una skill, el título o las fechas de un puesto. Es a lo que apunta una sugerencia y lo que se reemplaza al aceptarla.
+_Avoid_: «ítem»; «línea».
 
 **Template (Template)**:
 Diseño visual con el que se renderiza un CV al exportarlo. No contiene contenido propio.
 _Avoid_: usar «template» como sinónimo de versión o de CV base.
 
+**Editor de contenido (Content Editor)**:
+Vista donde el usuario edita las secciones de un CV en formularios y ve el resultado renderizado al instante. Las sugerencias se aceptan, modifican o rechazan ahí, sobre la sección que tocan.
+_Avoid_: «editor visual» a secas; confundirlo con el diseñador de layout.
+
+**Diseñador de layout (Layout Designer)**:
+Herramienta para cambiar la disposición y el estilo visual de un template: bloques, columnas, colores, tipografías. Fuera del MVP.
+_Avoid_: llamarlo «editor».
+
 **Oferta (Job Posting)**:
-Descripción de un puesto en una empresa, ingresada como texto o enlace, o descubierta mediante la integración con LinkedIn. Es el insumo del análisis. A confirmar (#13) si es una entidad separada de la postulación.
-_Avoid_: «puesto» o «trabajo» a secas para nombrar la entidad.
+Descripción de un puesto en una empresa, ingresada por el usuario o descubierta por una integración, con su fecha de publicación cuando se conoce. Es el insumo del análisis. Se puede guardar sin postular: una oferta guardada no es una postulación.
+_Avoid_: «puesto» o «trabajo» a secas para nombrar la entidad; tratar una oferta guardada como postulación.
 
 **Postulación (Application)**:
-Acto de aplicar a una oferta con una versión de CV. Tiene empresa, puesto, fecha, CV utilizado, estado e historial de novedades. A confirmar (#13) cuándo nace: al guardar la oferta o al decidir aplicar.
+Acto de aplicar a una oferta con una versión de CV. Nace cuando el usuario decide aplicar y elige la versión; tiene empresa, puesto, fecha, CV enviado, estado e historial de novedades.
 _Avoid_: «aplicación» (se confunde con la app); «solicitud» como término principal.
 
 **Estado de postulación (Application Status)**:
-Etapa en la que está una postulación. Valores según la visión: Pendiente de aplicar, Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado. A confirmar (#14) si son fijos y qué transiciones valen.
+Etapa en la que está una postulación. Siete valores fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los últimos cuatro son finales. «Pendiente de aplicar» no existe: una oferta sin postular es una oferta guardada.
 _Avoid_: inventar estados nuevos en la interfaz sin pasarlos por este glosario.
+
+**Tiempo hasta postular (Time to Apply)**:
+Días entre la fecha de publicación de una oferta y la fecha de la postulación. Se registra por postulación para analizar si postular temprano cambia los resultados.
+_Avoid_: «antigüedad» a secas.
 
 **Novedad (Update)**:
 Respuesta o evento registrado en el historial de una postulación: confirmación de recepción, invitación a entrevista, rechazo. La carga el usuario o, en el futuro, la integración de email.
@@ -45,12 +73,20 @@ Comparación entre un CV y una oferta que produce sugerencias y el análisis ATS
 _Avoid_: «optimización» para nombrar el análisis; la optimización es el resultado de aplicar sugerencias.
 
 **Sugerencia (Suggestion)**:
-Cambio propuesto por la IA sobre una sección del CV a partir de un análisis. El usuario decide sobre cada una: **aceptar** (aplicar el cambio), **modificar** (dar su opinión para que la IA la ajuste) o **rechazar** (mantener el original). La IA nunca aplica un cambio sin esa decisión.
+Cambio propuesto por la IA sobre un elemento concreto del CV a partir de un análisis. Solo reformula, reordena, resume o enfatiza contenido que ya está en el CV base o que el usuario aportó en una pregunta de la IA. El usuario decide sobre cada una: **aceptar** (aplicar el cambio), **modificar** (dar su opinión para que la IA la ajuste) o **rechazar** (mantener el original). Pasa por los estados pendiente, aceptada, modificada o rechazada, y todas se conservan junto con el texto original. La IA nunca aplica un cambio sin esa decisión.
 _Avoid_: «recomendación» para hablar de cambios al CV; se reserva para ofertas recomendadas.
 
+**Pregunta de la IA (Clarifying Question)**:
+Pregunta que la IA le hace al usuario cuando una oferta pide algo que no está en el CV base. La respuesta del usuario es la única fuente para una sugerencia sobre ese punto; sin respuesta, no hay sugerencia.
+_Avoid_: inventar el contenido faltante; «sugerencia» para nombrar la pregunta.
+
 **Análisis ATS (ATS Analysis)**:
-Simulación de los criterios de un Applicant Tracking System sobre un CV para una oferta: palabras clave relevantes, skills requeridas, compatibilidad entre experiencia y requisitos, y problemas de estructura o formato. El formato del resultado está a confirmar (#18).
-_Avoid_: prometer el puntaje real de un ATS concreto; «score ATS» mientras no se decida si hay un número.
+Simulación de los criterios de un Applicant Tracking System sobre un CV para una oferta. Su resultado es una lista: cada requisito de la oferta, si el CV lo cubre y con qué evidencia, más los problemas de estructura o formato que afectan la lectura automática. No produce un puntaje.
+_Avoid_: prometer el puntaje real de un ATS concreto; «score ATS».
+
+**Requisito (Requirement)**:
+Exigencia que una oferta plantea al candidato: una skill, años de experiencia, un título, un idioma, una certificación. Es la unidad que el análisis ATS evalúa contra el CV.
+_Avoid_: «keyword» como sinónimo; una palabra clave es cómo un ATS busca un requisito, no el requisito.
 
 **Palabra clave (Keyword)**:
 Término de la oferta que un ATS buscaría en el CV.
@@ -64,7 +100,7 @@ Skill declarada que además tiene evidencia en una integración conectada, hoy l
 _Avoid_: tratar una skill declarada como validada sin evidencia.
 
 **Integración (Integration)**:
-Conexión con un servicio externo del usuario. Previstas en la visión: GitHub (validación de skills), LinkedIn (descubrimiento de ofertas) y Email (seguimiento automático). Ninguna está confirmada para el MVP (#7).
+Conexión con un servicio externo del usuario. Previstas en la visión: GitHub (validación de skills), LinkedIn (descubrimiento de ofertas) y Email (seguimiento automático). Ninguna entra en el MVP; el orden posterior es GitHub, email, LinkedIn.
 
 **Recomendación de oferta (Job Recommendation)**:
 Oferta que la plataforma propone al usuario según su perfil y sus CVs, a partir de la integración con LinkedIn.

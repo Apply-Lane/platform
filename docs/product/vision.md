@@ -6,7 +6,7 @@
 | **Última sincronización** | 2026-11-01 |
 | **Estado** | Visión inicial. A partir de esta fecha la fuente de verdad es este archivo; el Google Doc queda como origen histórico. |
 
-Las líneas «Preguntas abiertas de esta sección» apuntan a [preguntas-abiertas.md](preguntas-abiertas.md). El mapa de visión completo se construye contestándolas sección por sección.
+Las líneas «Preguntas abiertas de esta sección» apuntan a [preguntas-abiertas.md](preguntas-abiertas.md), donde cada una tiene su decisión. El resultado consolidado es [alcance-mvp.md](alcance-mvp.md): donde este documento y el alcance difieran (por ejemplo, el estado «Pendiente de aplicar» o el editor visual), manda el alcance.
 
 ## 1. Problema
 
