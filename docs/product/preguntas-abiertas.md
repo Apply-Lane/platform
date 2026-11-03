@@ -12,6 +12,8 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-01:** las 28 preguntas quedaron decididas en la sesión de mapa de visión. El resultado consolidado está en [alcance-mvp.md](alcance-mvp.md); las decisiones difíciles de revertir, en `docs/adr/`. Este archivo queda como registro de por qué se decidió cada cosa y para sumar preguntas nuevas.
 
+**Estado al 2026-11-02:** #29 está abierta.
+
 ## Bloque 1: Para quién y por qué ahora
 
 ### 1. ¿Quién es el usuario del MVP?
@@ -37,6 +39,12 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 - **Por qué importa:** Teal, Huntr, Jobscan, Rezi, Kickresume, Simplify y FlowCV cubren partes del problema. Sin un diferencial claro, el producto es «otro generador de CVs con IA».
 - **Hipótesis:** el loop cerrado optimizar, postular, registrar el resultado y aprender, más control total del usuario sobre cada sugerencia. Falta saber qué probó el equipo y qué le molestó de cada herramienta.
 - **Estado:** decidida (ronda 1): el diferencial es el loop completo (optimizar, postular, registrar el resultado, aprender) con control del usuario sobre cada sugerencia. Dolores con FlowCV: un solo CV gratis, seguimiento disperso, nunca tener el CV a mano, adaptarlo a mano cada vez, sin historial de cambios.
+
+### 29. ¿Construimos de cero, partimos de un fork de Reactive Resume o contribuimos a él?
+
+- **Por qué importa:** [Reactive Resume](https://github.com/reactive-resume/reactive-resume) v6 es gratis, MIT y ya cierra el loop que #4 tomó como diferencial: adapta el CV a una oferta con IA, guarda el CV enviado, sigue la postulación y compara resultados de CVs adaptados contra genéricos. Coincide con los ADR 0001 a 0003 y difiere en el ADR-0002 y en el puntaje. Condiciona el ADR-0004 (stack) y la redacción del diferencial en alcance-mvp.md §1. Comparación con fuentes: [docs/research/2026-11-02-reactive-resume.md](../research/2026-11-02-reactive-resume.md).
+- **Hipótesis:** antes de escribir código, cada integrante usa Reactive Resume una o dos semanas para sus postulaciones reales (es el primer hito de éxito, #3). Si cubre el loop, lo que queda propio (público LATAM, detección de preguntas eliminatorias, tiempo hasta postular, respuestas por versión, local sin cuenta) alcanza para un fork o para contribuir, no para un producto nuevo. Si no lo cubre, lo que falle define el diferencial concreto.
+- **Estado:** abierta.
 
 ## Bloque 2: Alcance del MVP
 
