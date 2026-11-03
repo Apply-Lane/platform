@@ -129,7 +129,7 @@ Fracasos aunque el producto funcione:
 
 ## 7. Prioridad de construcción
 
-Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a tickets en la fase 3.
+Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a tickets en la fase 3. Cada etapa tiene su doc con user stories y criterios de aceptación en [features/](features/README.md).
 
 1. **CV base estructurado, editor de contenido y exportación a PDF**, sin IA. Ya resuelve «tener el CV a mano».
 2. **Oferta, análisis y sugerencias** con aceptar, modificar y rechazar, y la interfaz de LLM con un proveedor. El núcleo del producto.

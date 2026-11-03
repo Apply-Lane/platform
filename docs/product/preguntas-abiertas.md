@@ -12,7 +12,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-01:** las 28 preguntas quedaron decididas en la sesión de mapa de visión. El resultado consolidado está en [alcance-mvp.md](alcance-mvp.md); las decisiones difíciles de revertir, en `docs/adr/`. Este archivo queda como registro de por qué se decidió cada cosa y para sumar preguntas nuevas.
 
-**Estado al 2026-11-02:** #29 está abierta.
+**Estado al 2026-11-03:** #29 decidida: construimos propio.
 
 ## Bloque 1: Para quién y por qué ahora
 
@@ -44,7 +44,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 - **Por qué importa:** [Reactive Resume](https://github.com/reactive-resume/reactive-resume) v6 es gratis, MIT y ya cierra el loop que #4 tomó como diferencial: adapta el CV a una oferta con IA, guarda el CV enviado, sigue la postulación y compara resultados de CVs adaptados contra genéricos. Coincide con los ADR 0001 a 0003 y difiere en el ADR-0002 y en el puntaje. Condiciona el ADR-0004 (stack) y la redacción del diferencial en alcance-mvp.md §1. Comparación con fuentes: [docs/research/2026-11-02-reactive-resume.md](../research/2026-11-02-reactive-resume.md).
 - **Hipótesis:** antes de escribir código, cada integrante usa Reactive Resume una o dos semanas para sus postulaciones reales (es el primer hito de éxito, #3). Si cubre el loop, lo que queda propio (público LATAM, detección de preguntas eliminatorias, tiempo hasta postular, respuestas por versión, local sin cuenta) alcanza para un fork o para contribuir, no para un producto nuevo. Si no lo cubre, lo que falle define el diferencial concreto.
-- **Estado:** abierta.
+- **Estado:** decidida (2026-11-03): no hacemos fork ni contribuimos a Reactive Resume; construimos propio. Puede servir de referencia para ideas puntuales, no como base de código. El stack queda en el ADR-0004. Falta ajustar la redacción del diferencial en alcance-mvp.md §1, que hoy dice que ninguna herramienta probada cierra el loop.
 
 ## Bloque 2: Alcance del MVP
 
