@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# Capturas de los mocks (se regeneran con shoot.sh)
+docs/design/mocks/shots/
+
+# Estado local de impeccable; se commitean solo design.json y config.json
+.impeccable/*
+!.impeccable/design.json
+!.impeccable/config.json

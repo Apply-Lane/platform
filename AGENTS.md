@@ -10,6 +10,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - `docs/product/preguntas-abiertas.md`: las preguntas con las que se definió el MVP y su decisión. Una pregunta marcada «abierta» no es una decisión tomada.
 - `docs/adr/`: decisiones difíciles de revertir y por qué. Leer las que toquen el área antes de proponer cambios.
 - `docs/research/`: notas de investigación con fuentes.
+- `docs/design/direccion-de-diseno.md`: dirección de diseño. Los valores están en `docs/design/mocks/tokens.css` (fuente única de tokens). Las pantallas se iteran en el archivo de Figma «Apply Lane» (link en el doc); `docs/design/mocks/` es la galería HTML, útil para explorar variantes de una pantalla puntual; `docs/design/referencias/` las imágenes de referencia del equipo.
+- `PRODUCT.md` y `DESIGN.md` (raíz, en inglés): archivos que lee el plugin `impeccable`. Se derivan de los docs en español y del `tokens.css`; si difieren, mandan los docs en español.
 
 ## Convenciones
 
@@ -20,6 +22,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 ## Skills
 
 - Para documentación, glosario, ADRs y tickets se usan las skills de Matt Pocock (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `triage`), copiadas en `.claude/skills/` para que todo el equipo use las mismas versiones sin instalar nada. Procedencia y cómo actualizarlas: `.claude/skills/README.md`.
+- Para la galería de mocks se usa `ui-collage`, también en `.claude/skills/`, escrita para este repo.
+- Las skills de diseño `impeccable`, `ui-ux-pro-max`, `landing-page-design` y `figma-designer` son plugins o skills personales de quien las instaló, no del repo. Lo que aportaron está escrito en `docs/design/direccion-de-diseno.md`; no hace falta tenerlas para trabajar sobre los mocks.
 - No invocar `superpowers` en este repo. Si el equipo lo quiere para la fase de construcción, lo decide al empezar a codear y lo anota acá.
 - `.claude/settings.json` (scope proyecto, commiteado) deja desactivados los plugins `mattpocock-skills` y `superpowers` para que no se dupliquen ni se mezclen con las skills del repo. Para cambiarlo, editar ese archivo por PR.
 

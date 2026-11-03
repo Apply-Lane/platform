@@ -11,7 +11,7 @@ Vocabulario según [GLOSSARY.md](../../GLOSSARY.md).
 
 ## 1. Para quién y para qué
 
-- **Usuario del MVP**: el propio equipo, usando Apply Lane para sus postulaciones reales. Después, desarrolladores de software junior y semi-senior de Argentina y LATAM. Ampliar a otros perfiles queda para más adelante.
+- **Usuario del MVP**: el propio equipo, usando Apply Lane para sus postulaciones reales. Después, estudiantes y graduados de ingeniería informática o carreras afines de Argentina y LATAM que buscan pasantías y puestos junior o semi-senior; los pasantes son un público central, no un extra. Ampliar a otros perfiles queda para más adelante.
 - **Idioma**: CVs y ofertas en español e inglés desde el día 1.
 - **Primer hito de éxito**: cada integrante del equipo prepara y registra sus postulaciones reales con Apply Lane, sin volver a herramientas sueltas. Sin fecha externa. Usuarios externos es un hito posterior, sin fecha.
 - **Diferencial**: el loop completo (optimizar el CV para una oferta, postular, registrar el resultado, aprender de él) con control total del usuario sobre cada sugerencia. Ninguna herramienta probada lo cierra: FlowCV limita a un CV gratis y no sigue postulaciones; Teal y Huntr siguen postulaciones pero no optimizan; Jobscan analiza pero no edita.

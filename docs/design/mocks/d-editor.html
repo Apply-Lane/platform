@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de contenido · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="cvs" data-crumbs="CVs base=d-cvs.html|Backend · español=d-editor.html|Versión para Nubix Pagos" data-title="Editor: Backend · español" data-sub="Adaptando el CV base para Desarrolladora backend junior en Nubix Pagos. Las sugerencias vienen del análisis del 27 oct; cada una se decide por separado. Guardá el resultado como versión.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page');
+  const cv = AL.cv, S = AL.suggestions;
+  const byId = (id) => S.find((s) => s.id === id);
+  const stateLabel = { pending: 'pendiente', accepted: 'aceptada', modified: 'modificada', rejected: 'rechazada' };
+  const modificar = Q.get('sugerencia') === 'modificar';
+  const pregunta = Q.get('pregunta') === '1';
+
+  const f = (label, value, extra) => `<div class="field"><label>${esc(label)}</label><input class="input" value="${esc(value)}" ${extra || ''}></div>`;
+  const iaChip = (t) => `<span class="chip ia">${icon('sparkle')}${t}</span>`;
+
+  /* Tarjeta de sugerencia pendiente, con sus tres botones; opcionalmente con el campo «Tu opinión» abierto */
+  function pendingCard(s, openOpinion) {
+    return `
+      <div class="sug" id="sug-${s.id}" data-sid="${s.id}">
+        <div class="head">${iaChip('sugerencia')}<span class="path">${esc(s.path)}</span><span class="sugstate pending when">pendiente</span></div>
+        <div class="collapse"><div>
+          <div class="diff"><p class="was">${esc(s.was)}</p><p class="now">${esc(s.now)}</p></div>
+          <p class="why">Por qué: ${esc(s.why)}</p>
+          <div class="opinion" ${openOpinion ? '' : 'hidden'} id="op-${s.id}">
+            <div class="field"><label for="opinion-${s.id}">Tu opinión sobre la sugerencia</label><textarea class="input" id="opinion-${s.id}" placeholder="Ej.: no fue liderazgo, fue coordinación de dos personas">${openOpinion ? esc(s.opinionSample) : ''}</textarea><span class="help">La IA reescribe la propuesta con tu opinión. El original no cambia hasta que aceptes.</span></div>
+            <div class="actions"><button class="btn primary sm" type="button" data-adjust="${s.id}">${icon('sparkle')}Ajustar con mi opinión</button><button class="btn tertiary sm" type="button" data-cancel-op="${s.id}">Cancelar</button></div>
+          </div>
+          <div class="actions" ${openOpinion ? 'hidden' : ''} id="acts-${s.id}">
+            <button class="btn primary sm" type="button" data-accept="${s.id}">${icon('check')}Aceptar</button>
+            <button class="btn secondary sm" type="button" data-modify="${s.id}">${icon('pencil')}Modificar</button>
+            <button class="btn tertiary sm" type="button" data-reject="${s.id}">Rechazar</button>
+          </div>
+        </div></div>
+      </div>`;
+  }
+  /* Sugerencia ya decidida: colapsada con su estado, para el historial */
+  function decidedCard(s, open) {
+    const st = s.state;
+    return `
+      <details class="sug ${st}" id="sug-${s.id}" ${open ? 'open' : ''}>
+        <summary>${iaChip('sugerencia')}<span class="path">${esc(s.path)}</span><span class="sugstate ${st}">${stateLabel[st]}</span><span class="when">${esc(s.decidedAt || 'recién')}</span>${icon('caret', 'caret')}</summary>
+        <div class="diff">
+          <p class="was">${esc(s.was)}</p>
+          ${st === 'modified' ? `<p class="op"><b>Propuesta original:</b> ${esc(s.proposed)}</p><p class="op"><b>Tu opinión:</b> ${esc(s.opinion)}</p>` : ''}
+          <p class="now">${esc(s.now)}</p>
+        </div>
+        <p class="why">Por qué: ${esc(s.why)}${st === 'rejected' ? ' · Se mantuvo el original y la IA no va a insistir con esto.' : ''}</p>
+      </details>`;
+  }
+  const askCard = `
+    <div class="ask" id="ask">
+      <div class="row between">${iaChip('pregunta de la IA')}<span class="caption-5 muted">Sobre Skills · sin respuesta no hay sugerencia</span></div>
+      <p class="q">${esc(AL.question.text)}</p>
+      <div class="field"><label class="sr-only" for="ask-in">Tu respuesta</label><input class="input" id="ask-in" placeholder="${esc(AL.question.placeholder)}"></div>
+      <div class="row"><button class="btn secondary sm" type="button" data-answer>Responder</button><button class="btn tertiary sm" type="button" data-noask>No lo usé</button></div>
+    </div>`;
+
+  const s1 = byId('s1'), s2 = byId('s2'), s3 = byId('s3'), s4 = byId('s4');
+  const alm = cv.experience[0], kio = cv.experience[1];
+
+  const forms = `
+    <div class="sugbar" id="sugbar">
+      ${iaChip('4 sugerencias')}<span class="body-6 muted">del análisis de Nubix Pagos${pregunta ? ' · 1 pregunta' : ''}</span><a class="caption-1" href="${href('d-analisis.html')}">Ver análisis</a>
+      <div class="states"><span class="sugstate pending" id="c-pending">1 pendiente</span><span class="sugstate accepted" id="c-accepted">1 aceptada</span><span class="sugstate modified" id="c-modified">1 modificada</span><span class="sugstate rejected" id="c-rejected">1 rechazada</span></div>
+    </div>
+    ${pregunta ? askCard : ''}
+
+    <details class="section">
+      <summary class="sechead"><span class="title-3">Datos de contacto</span><span class="row nowrap"><span class="caption-5 muted ellipsis">${esc(cv.name)} · ${esc(cv.contact.email)} · ${esc(cv.contact.phone)}</span>${icon('caret', 'caret')}</span></summary>
+      <div class="fields cols-2">${f('Nombre completo', cv.name)}${f('Título', cv.headline)}${f('Email', cv.contact.email)}${f('Teléfono', cv.contact.phone)}${f('Ciudad', cv.contact.city)}${f('GitHub', cv.contact.github)}</div>
+    </details>
+
+    <div class="section">
+      <div class="sechead"><span class="title-3">Resumen</span><span class="caption-5 muted">1 sugerencia pendiente</span></div>
+      ${pendingCard(s2, modificar)}
+      <div class="field"><label for="summary">Resumen</label><textarea class="input target" id="in-summary">${esc(s2.was)}</textarea></div>
+    </div>
+
+    <div class="section">
+      <div class="sechead"><span class="title-3">Experiencia</span><button class="btn tertiary sm" type="button">${icon('plus')}Agregar puesto</button></div>
+      <div class="items">
+        <div class="exp">
+          <div class="row between"><span class="title-4">Puesto 1 · actual</span><button class="btn tertiary sm" type="button">Quitar puesto</button></div>
+          <div class="fields cols-2">${f('Empresa', alm.company)}${f('Puesto', alm.role)}</div>
+          <div class="fields cols-3">${f('Desde', 'mar 2025')}${f('Hasta', 'actualidad')}${f('Ciudad', alm.city)}</div>
+          <div class="field"><span class="label">Logros</span>
+            <div class="bullets">
+              ${decidedCard(s1)}
+              <div class="bullet">${icon('drag', 'handle')}<input class="input" id="in-exp-alm-0" value="${esc(s1.now)}"><button class="iconbtn ghost" type="button" aria-label="Quitar bullet">${icon('x')}</button></div>
+              <div class="bullet">${icon('drag', 'handle')}<input class="input" value="${esc(alm.bullets[1])}"><button class="iconbtn ghost" type="button" aria-label="Quitar bullet">${icon('x')}</button></div>
+              ${decidedCard(s3)}
+              <div class="bullet">${icon('drag', 'handle')}<input class="input" value="${esc(s3.now)}"><button class="iconbtn ghost" type="button" aria-label="Quitar bullet">${icon('x')}</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="exp">
+          <div class="row between"><span class="title-4">Puesto 2</span><button class="btn tertiary sm" type="button">Quitar puesto</button></div>
+          ${decidedCard(s4)}
+          <div class="fields cols-2">${f('Empresa', kio.company)}${f('Puesto', kio.role)}</div>
+          <div class="fields cols-3">${f('Desde', 'ago 2024')}${f('Hasta', 'feb 2025')}${f('Ciudad', kio.city)}</div>
+          <div class="field"><span class="label">Logros</span>
+            <div class="bullets">${kio.bullets.map((b) => `<div class="bullet">${icon('drag', 'handle')}<input class="input" value="${esc(b)}"><button class="iconbtn ghost" type="button" aria-label="Quitar bullet">${icon('x')}</button></div>`).join('')}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="sechead"><span class="title-3">Educación</span><button class="btn tertiary sm" type="button">${icon('plus')}Agregar</button></div>
+      <div class="exp"><div class="fields cols-2">${f('Institución', cv.education[0].school)}${f('Título', cv.education[0].degree)}</div><div class="fields cols-2">${f('Período', cv.education[0].period)}${f('Nota', cv.education[0].note)}</div></div>
+    </div>
+
+    <div class="section">
+      <div class="sechead"><span class="title-3">Skills</span><span class="caption-5 muted">${cv.skills.length} skills · texto plano, sin barras ni niveles</span></div>
+      <div class="skillset">${cv.skills.map((s) => `<span class="chip plain">${esc(s)}<button type="button" aria-label="Quitar ${esc(s)}">${icon('x')}</button></span>`).join('')}<button class="add" type="button">Agregar skill</button></div>
+    </div>
+
+    <div class="section">
+      <div class="sechead"><span class="title-3">Idiomas</span><button class="btn tertiary sm" type="button">${icon('plus')}Agregar</button></div>
+      <div class="fields cols-2">${cv.languages.map((l) => f(l.name, l.level)).join('')}</div>
+    </div>`;
+
+  const paper = `
+    <div class="paper-tools">
+      <span class="row"><span class="caption-1 muted">Vista previa</span><span class="chip plain">Clásico, una columna</span></span>
+      <span class="row"><a class="btn tertiary sm" href="#">${icon('pdf')}Exportar PDF</a></span>
+    </div>
+    <article class="paper" aria-label="Vista previa del CV">
+      <div><div class="pname">${esc(cv.name)}</div><div class="phead">${esc(cv.headline)}</div>
+        <div class="pcontact" style="margin-top: var(--space-75)"><span>${esc(cv.contact.email)}</span><span>${esc(cv.contact.phone)}</span><span>${esc(cv.contact.city)}</span><span>${esc(cv.contact.github)}</span></div></div>
+      <section><h2>Resumen</h2><p id="pv-summary">${esc(s2.was)}</p></section>
+      <section><h2>Experiencia</h2>
+        <div class="pjob"><div class="l1"><span>${esc(alm.role)}</span><span class="num">${esc(alm.period)}</span></div><div class="l2">${esc(alm.company)} · ${esc(alm.city)}</div>
+          <ul><li id="pv-exp-alm-0">${esc(s1.now)}</li><li>${esc(alm.bullets[1])}</li><li id="pv-exp-alm-2">${esc(s3.now)}</li></ul></div>
+        <div class="pjob"><div class="l1"><span id="pv-exp-kio-role">${esc(kio.role)}</span><span class="num">${esc(kio.period)}</span></div><div class="l2">${esc(kio.company)} · ${esc(kio.city)}</div>
+          <ul>${kio.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>
+      </section>
+      <section><h2>Educación</h2><div class="pedu"><div class="l1"><span>${esc(cv.education[0].degree)}</span><span class="num">${esc(cv.education[0].period)}</span></div><div class="l2">${esc(cv.education[0].school)} · ${esc(cv.education[0].note)}</div></div></section>
+      <section><h2>Skills</h2><div class="pskills">${cv.skills.map((s, i) => `<span>${esc(s)}${i < cv.skills.length - 1 ? ' ·' : ''}</span>`).join('')}</div></section>
+      <section><h2>Idiomas</h2><div class="pskills">${cv.languages.map((l) => `<span>${esc(l.name)} (${esc(l.level)})</span>`).join('')}</div></section>
+    </article>`;
+
+  page.innerHTML = `<div class="editor"><div class="forms">${forms}</div><div class="preview">${paper}</div></div>`;
+  if (Q.get('nuevo') === '1') { page.querySelectorAll('.sugbar, .sug, .ask').forEach((el) => el.remove()); page.querySelectorAll('.target').forEach((el) => el.classList.remove('target')); }
+  act.innerHTML = `<a class="btn secondary sm" href="#">${icon('pdf')}Exportar PDF</a><a class="btn primary sm" href="${href('d-editor.html?dialogo=version')}">${icon('save')}Guardar como versión</a>`;
+
+  if (Q.get('dialogo') === 'version') {
+    const dlg = document.createElement('div');
+    dlg.className = 'scrim'; dlg.dataset.dismiss = '1';
+    dlg.innerHTML = `
+      <div class="dialog glass" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+        <div class="dhead"><div class="stack tight"><h2 class="heading-6" id="dlg-t">Guardar como versión</h2><p class="body-6 muted">La versión queda asociada a la empresa y el puesto. Sigue siendo editable; lo que envíes en una postulación se guarda aparte como CV enviado.</p></div><button class="iconbtn ghost" type="button" aria-label="Cerrar" data-close=".scrim">${icon('x')}</button></div>
+        <div class="fields">
+          <div class="field"><label for="v-label">Etiqueta</label><input class="input" id="v-label" value="Backend · Nubix Pagos"><span class="help">Para encontrarla después en versiones y postulaciones.</span></div>
+          <div class="fields cols-2">${f('Empresa', 'Nubix Pagos')}${f('Puesto', 'Desarrolladora backend junior')}</div>
+          <div class="field"><label for="v-base">Sale del CV base</label><div class="selectwrap"><select class="input" id="v-base"><option>Backend · español (principal)</option><option>Backend · inglés</option><option>Datos · pasantía</option></select>${icon('caret')}</div></div>
+          <div class="note">${icon('history')}<div class="body"><span class="body-5">Historial que se guarda con la versión</span><span class="body-6 muted">Oferta: Desarrolladora backend junior, Nubix Pagos (publicada el 24 oct). Sugerencias: 1 aceptada, 1 modificada, 1 rechazada, 1 pendiente. Todas con su texto original.</span></div></div>
+        </div>
+        <div class="dfoot"><button class="btn tertiary" type="button" data-close=".scrim">Cancelar</button><a class="btn primary" href="${href('d-versiones.html?detalle=1')}">${icon('save')}Guardar versión</a></div>
+      </div>`;
+    document.body.appendChild(dlg);
+  }
+
+  /* Movimiento firma: aceptar cambia el papel con un fundido de 300 ms y contrae la tarjeta en 500 ms. */
+  const counts = { pending: 1, accepted: 1, modified: 1, rejected: 1 };
+  const plural = { pending: ['pendiente', 'pendientes'], accepted: ['aceptada', 'aceptadas'], modified: ['modificada', 'modificadas'], rejected: ['rechazada', 'rechazadas'] };
+  function bump(from, to) {
+    counts[from]--; counts[to]++;
+    for (const k in counts) document.getElementById('c-' + k).textContent = `${counts[k]} ${plural[k][counts[k] === 1 ? 0 : 1]}`;
+  }
+  function swapPaper(targetId, text) {
+    const el = document.getElementById('pv-' + targetId);
+    if (!el) return;
+    el.classList.add('fade');
+    setTimeout(() => { el.textContent = text; el.classList.remove('fade'); }, 300);
+    const input = document.getElementById('in-' + targetId);
+    if (input) { input.value = text; input.classList.remove('target'); }
+    const sec = document.getElementById('sug-' + (targetId === 'summary' ? 's2' : 's1'));
+    if (sec) { const cap = sec.closest('.section') && sec.closest('.section').querySelector('.sechead .caption-5'); if (cap) cap.textContent = '1 sugerencia decidida'; }
+  }
+  function settle(s, newState) {
+    const card = document.getElementById('sug-' + s.id);
+    card.classList.add(newState, 'closing');
+    const st = card.querySelector('.sugstate'); st.className = 'sugstate when ' + newState; st.textContent = stateLabel[newState];
+    s.state = newState; s.decidedAt = 'recién';
+    bump('pending', newState);
+    setTimeout(() => { card.outerHTML = decidedCard(s, false); document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon))); AL.report(); }, 520);
+  }
+  page.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-accept], [data-reject], [data-modify], [data-cancel-op], [data-adjust], [data-answer], [data-noask]');
+    if (!b) return;
+    if (b.dataset.accept) { const s = byId(b.dataset.accept); swapPaper(s.target, s.now); settle(s, 'accepted'); }
+    if (b.dataset.reject) { const s = byId(b.dataset.reject); settle(s, 'rejected'); }
+    if (b.dataset.modify) { document.getElementById('op-' + b.dataset.modify).hidden = false; document.getElementById('acts-' + b.dataset.modify).hidden = true; document.getElementById('opinion-' + b.dataset.modify).focus(); AL.report(); }
+    if (b.dataset.cancelOp) { document.getElementById('op-' + b.dataset.cancelOp).hidden = true; document.getElementById('acts-' + b.dataset.cancelOp).hidden = false; AL.report(); }
+    if (b.dataset.adjust) {
+      const s = byId(b.dataset.adjust), card = document.getElementById('sug-' + s.id);
+      const opinion = document.getElementById('opinion-' + s.id).value.trim() || s.opinionSample;
+      const now = card.querySelector('.now');
+      card.querySelector('.opinion').innerHTML = `<div class="row"><span class="chip ia">${icon('sparkle')}Ajustando con Claude</span></div><div class="skeleton"><i class="w80"></i><i class="w60"></i></div>`;
+      setTimeout(() => {
+        s.proposed = s.now; s.opinion = opinion; s.now = s.adjusted;
+        now.textContent = s.now;
+        now.insertAdjacentHTML('beforebegin', `<p class="op"><b>Tu opinión:</b> ${esc(opinion)}</p>`);
+        card.classList.add('modified');
+        const st = card.querySelector('.sugstate'); st.className = 'sugstate when modified'; st.textContent = 'modificada';
+        card.querySelector('.opinion').hidden = true;
+        const acts = document.getElementById('acts-' + s.id); acts.hidden = false; acts.querySelector('[data-modify]').remove();
+        bump('pending', 'modified');
+        AL.report();
+      }, 900);
+    }
+    if (b.dataset.answer !== undefined || b.dataset.noask !== undefined) {
+      const ask = document.getElementById('ask');
+      ask.innerHTML = b.dataset.noask !== undefined
+        ? `<div class="row between">${iaChip('pregunta de la IA')}<span class="caption-5 muted">cerrada</span></div><p class="body-6 muted">Marcaste que no usaste Kubernetes. No hay sugerencia sobre esto y la IA no va a insistir.</p>`
+        : `<div class="row">${iaChip('pregunta de la IA')}<span class="chip ia">${icon('sparkle')}Preparando una sugerencia con tu respuesta</span></div><div class="skeleton"><i class="w80"></i><i class="w60"></i></div>`;
+      AL.report();
+    }
+  });
+};
+(function () {
+  const Q = new URLSearchParams(location.search);
+  if (Q.get('nuevo') === '1') { const b = document.body; b.dataset.title = 'Nuevo CV base'; b.dataset.crumbs = 'CVs base=d-cvs.html|Nuevo'; b.dataset.sub = 'Completá las secciones; la vista previa se arma al instante. Podés exportar a PDF sin configurar ningún LLM.'; }
+})();
+</script>
+</body>
+</html>

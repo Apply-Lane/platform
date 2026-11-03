@@ -20,7 +20,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 - **Por qué importa:** define idioma, templates, integraciones, el tono de la IA y contra quién se compite.
 - **Hipótesis:** desarrolladores de software junior y semi-senior en Argentina y LATAM que postulan a muchos puestos. La integración con GitHub lo sugiere. Ampliar a cualquier profesional queda para después.
-- **Estado:** decidida (ronda 1): desarrolladores de software junior y semi-senior de Argentina y LATAM. Ampliar a otros perfiles queda para después.
+- **Estado:** decidida (ronda 1): desarrolladores de software junior y semi-senior de Argentina y LATAM. Ampliar a otros perfiles queda para después. Ajuste (2026-11-02, fase de diseño): el público se precisa como estudiantes y graduados de ingeniería informática o carreras afines (lo que estudia el equipo), y se suman las pasantías como público central: están en el mismo momento de búsqueda y suelen tener menos CV armado.
 
 ### 2. ¿En qué idioma están los CVs y las ofertas?
 

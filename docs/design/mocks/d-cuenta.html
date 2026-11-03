@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuenta · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="cuenta" data-title="Cuenta" data-sub="Todo lo que hay en tu cuenta vive en esta máquina. Exportalo o respaldalo cuando quieras; nada sale de acá salvo hacia el LLM que configuraste.">
+<div id="act"></div>
+<div id="headact-src"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page'), headact = document.getElementById('headact');
+  const vista = Q.get('vista') || 'resumen', M = AL.metrics, C = AL.account, u = AL.user;
+  const tab = (id, label) => `<a href="${href('d-cuenta.html' + (id === 'resumen' ? '' : '?vista=' + id))}"${vista === id ? ' aria-current="page"' : ''}>${label}</a>`;
+  headact.innerHTML = `<nav class="seg" aria-label="Sección de la cuenta">${tab('resumen', 'Resumen')}${tab('llm', 'LLM')}${tab('metricas', 'Métricas')}</nav>`;
+
+  if (vista === 'llm') {
+    const prov = C.providers.map((p) => `<label class="optcard"><input type="radio" name="prov" value="${p.id}"${p.id === 'claude' ? ' checked' : ''}><span class="meta"><span class="title-4">${esc(p.name)}</span><span class="caption-5 muted">${esc(p.note)}</span></span></label>`).join('');
+    page.innerHTML = `
+      <div class="grid">
+        <div class="card col-7 stack">
+          <div class="row between"><span class="title-3">Proveedor</span><span class="caption-5 muted">Una sola interfaz; los prompts funcionan con los tres</span></div>
+          <div class="fields cols-3">${prov}</div>
+          <div class="fields cols-2">
+            <div class="field"><label for="modelo">Modelo</label><div class="selectwrap"><select class="input" id="modelo">${C.providers[0].models.map((m) => `<option>${esc(m)}</option>`).join('')}</select>${icon('caret')}</div></div>
+            <div class="field"><label for="url">URL de la API</label><input class="input mono" id="url" value="https://api.anthropic.com" disabled><span class="help">Solo se edita para Ollama (por defecto http://localhost:11434).</span></div>
+          </div>
+          <div class="field error"><label for="key">API key</label><input class="input mono" id="key" value="sk-ant-api03-7Hq…Q4kc" aria-invalid="true" aria-describedby="key-help"><span class="help" id="key-help">${esc(C.keyError)}</span></div>
+          <div class="row between"><span class="caption-5 muted">${esc(C.lastTest)}</span><span class="row"><button class="btn secondary" type="button">${icon('refresh')}Probar conexión</button><button class="btn primary" type="button">${icon('save')}Guardar</button></span></div>
+        </div>
+        <div class="col-5 stack">
+          <div class="note">${icon('lock')}<div class="body"><span class="body-5">La clave se guarda en esta máquina</span><span class="body-6 muted">Solo se usa para hablar con el proveedor que elegiste. No pasa por ningún servidor de Apply Lane porque no hay ninguno.</span></div></div>
+          <div class="card stack">
+            <span class="title-3">Qué usa el LLM</span>
+            <div class="req info"><span class="mark">${icon('sparkle')}</span><span class="body-6">Análisis de la oferta<span class="ev">Requisitos, palabras clave, preguntas eliminatorias.</span></span><span></span></div>
+            <div class="req info"><span class="mark">${icon('sparkle')}</span><span class="body-6">Sugerencias por elemento<span class="ev">Solo reformula lo que ya está en tu CV o lo que respondiste.</span></span><span></span></div>
+            <div class="req info"><span class="mark">${icon('sparkle')}</span><span class="body-6">Extracción al importar un PDF<span class="ev">Vos revisás antes de guardar.</span></span><span></span></div>
+            <div class="req info"><span class="mark">${icon('sparkle')}</span><span class="body-6">Completar empresa, puesto y fecha de una oferta<span class="ev">Campos editables.</span></span><span></span></div>
+            <p class="body-6 muted">Sin LLM, todo lo demás funciona: editar, exportar, versiones, postulaciones y métricas.</p>
+          </div>
+        </div>
+      </div>`;
+    act.innerHTML = `<button class="btn primary sm" type="button">${icon('save')}Guardar</button>`;
+    return;
+  }
+
+  if (vista === 'metricas') {
+    const T = (x, y, t, cls, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor || 'middle'}" class="${cls || ''}">${esc(t)}</text>`;
+
+    /* 1 · Tiempo desde cargar la oferta hasta exportar, por análisis (barras) */
+    const s1 = M.timeToExport.series, W1 = 420, H1 = 160, pad = { l: 28, r: 8, t: 20, b: 28 }, max1 = 25;
+    const bw = (W1 - pad.l - pad.r) / s1.length;
+    const bars1 = s1.map((d, i) => { const h = (d.v / max1) * (H1 - pad.t - pad.b), x = pad.l + i * bw + bw * .2, y = H1 - pad.b - h; return `<rect class="bar" x="${x}" y="${y}" width="${bw * .6}" height="${h}" rx="2"/>${T(x + bw * .3, y - 6, d.v, 'val')}${T(x + bw * .3, H1 - 8, d.label)}`; }).join('');
+    const grid1 = [0, 10, 20].map((g) => { const y = H1 - pad.b - (g / max1) * (H1 - pad.t - pad.b); return `<line class="gridline" x1="${pad.l}" x2="${W1 - pad.r}" y1="${y}" y2="${y}"/>${T(pad.l - 6, y + 4, g, '', 'end')}`; }).join('');
+    const c1 = `<svg viewBox="0 0 ${W1} ${H1}" role="img" aria-label="Minutos hasta exportar por análisis">${grid1}${bars1}<line class="axis" x1="${pad.l}" x2="${W1 - pad.r}" y1="${H1 - pad.b}" y2="${H1 - pad.b}"/></svg>`;
+
+    /* 2 · Sugerencias aceptadas, modificadas y rechazadas por análisis (barras apiladas) */
+    const s2 = M.suggestions.perAnalysis, W2 = 620, H2 = 180, max2 = 8;
+    const bw2 = (W2 - pad.l - pad.r) / s2.length, sc2 = (H2 - pad.t - pad.b) / max2;
+    const bars2 = s2.map((d, i) => { const x = pad.l + i * bw2 + bw2 * .2, w = bw2 * .6; let y = H2 - pad.b; const seg = (n, cls) => { if (!n) return ''; const h = n * sc2; y -= h; return `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h - 1}" rx="1"/>`; }; return seg(d.a, 'a') + seg(d.m, 'm') + seg(d.r, 'r') + T(x + w / 2, y - 6, d.a + d.m + d.r, 'val') + T(x + w / 2, H2 - 8, d.label); }).join('');
+    const grid2 = [0, 4, 8].map((g) => { const y = H2 - pad.b - g * sc2; return `<line class="gridline" x1="${pad.l}" x2="${W2 - pad.r}" y1="${y}" y2="${y}"/>${T(pad.l - 6, y + 4, g, '', 'end')}`; }).join('');
+    const c2 = `<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Sugerencias por análisis, apiladas por decisión">${grid2}${bars2}<line class="axis" x1="${pad.l}" x2="${W2 - pad.r}" y1="${H2 - pad.b}" y2="${H2 - pad.b}"/></svg>`;
+
+    /* 3 · Postulaciones por semana (línea) */
+    const s3 = M.perWeek, W3 = 520, H3 = 160, max3 = 3, sx = (W3 - pad.l - pad.r) / (s3.length - 1), sy = (H3 - pad.t - pad.b) / max3;
+    const pts = s3.map((d, i) => [pad.l + i * sx, H3 - pad.b - d.v * sy]);
+    const line3 = `<polyline class="line" points="${pts.map((p) => p.join(',')).join(' ')}"/>` + pts.map((p, i) => `<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="4"/>${T(p[0], H3 - 8, s3[i].w)}`).join('');
+    const grid3 = [0, 1, 2, 3].map((g) => { const y = H3 - pad.b - g * sy; return `<line class="gridline" x1="${pad.l}" x2="${W3 - pad.r}" y1="${y}" y2="${y}"/>${T(pad.l - 6, y + 4, g, '', 'end')}`; }).join('');
+    const c3 = `<svg viewBox="0 0 ${W3} ${H3}" role="img" aria-label="Postulaciones registradas por semana">${grid3}${line3}</svg>`;
+
+    /* 4 · Respuestas por versión (tabla) */
+    const t4 = M.byVersion.map((v) => `<tr><td class="body-5">${esc(v.label)}</td><td class="num">${v.interview || '·'}</td><td class="num">${v.rejected || '·'}</td><td class="num">${v.silent || '·'}</td></tr>`).join('');
+    const c4 = `<table class="table"><thead><tr><th>Versión</th><th class="num">Entrevista</th><th class="num">Rechazo</th><th class="num">Sin respuesta</th></tr></thead><tbody>${t4}</tbody></table>`;
+
+    /* 5 · Tiempo hasta postular y respuesta (puntos) */
+    const rowsY = ['interview', 'review', 'applied', 'rejected', 'silent', 'withdrawn'], W5 = 620, H5 = 200, pl = 110, maxD = 6, rh = (H5 - pad.t - pad.b) / rowsY.length;
+    const lab = { interview: 'Entrevista', review: 'En revisión', applied: 'Aplicado', rejected: 'Rechazado', silent: 'Sin respuesta', withdrawn: 'Retirada' };
+    const rows5 = rowsY.map((r, i) => { const y = pad.t + i * rh + rh / 2; return `<line class="gridline" x1="${pl}" x2="${W5 - pad.r}" y1="${y}" y2="${y}"/>${T(pl - 10, y + 4, lab[r], '', 'end')}`; }).join('');
+    const xs = [0, 1, 2, 3, 4, 5, 6].map((d) => { const x = pl + (d / maxD) * (W5 - pl - pad.r); return T(x, H5 - 8, d === 0 ? '0 días' : d); }).join('');
+    const seen = {};
+    const dots5 = M.tta.map((d) => { const key = d.outcome + d.days; const n = (seen[key] = (seen[key] || 0) + 1); const x = pl + (d.days / maxD) * (W5 - pl - pad.r) + (n - 1) * 12, y = pad.t + rowsY.indexOf(d.outcome) * rh + rh / 2; return `<circle class="s-${d.outcome}" cx="${x}" cy="${y}" r="5"><title>${esc(d.label)}: ${d.days} días</title></circle>`; }).join('');
+    const c5 = `<svg viewBox="0 0 ${W5} ${H5}" role="img" aria-label="Tiempo hasta postular según la respuesta">${rows5}${xs}${dots5}</svg>`;
+
+    page.innerHTML = `
+      <div class="grid">
+        <div class="card col-5 metric">
+          <div class="mhead"><span class="title-3">Tiempo hasta exportar</span><span class="caption-5 muted">Desde cargar la oferta hasta exportar el CV, por análisis</span></div>
+          <div class="mval num">${M.timeToExport.median}<small>min, mediana de 7</small></div>
+          <div class="chart">${c1}</div>
+        </div>
+        <div class="card col-7 metric">
+          <div class="mhead"><span class="title-3">Sugerencias por decisión</span><span class="caption-5 muted">Por análisis y acumuladas. La IA no insiste con lo rechazado.</span></div>
+          <div class="row" style="gap: var(--space-300)"><span class="mval num">${M.suggestions.accepted}<small>aceptadas</small></span><span class="mval num">${M.suggestions.modified}<small>modificadas</small></span><span class="mval num">${M.suggestions.rejected}<small>rechazadas</small></span></div>
+          <div class="chart">${c2}</div>
+          <div class="legend"><span><i style="--c: var(--sug-accepted)"></i>aceptadas</span><span><i style="--c: var(--sug-modified)"></i>modificadas</span><span><i style="--c: var(--sug-rejected)"></i>rechazadas</span></div>
+        </div>
+        <div class="card col-6 metric">
+          <div class="mhead"><span class="title-3">Postulaciones por semana</span><span class="caption-5 muted">Últimas ocho semanas, por semana de postulación</span></div>
+          <div class="mval num">7<small>en 8 semanas</small></div>
+          <div class="chart">${c3}</div>
+        </div>
+        <div class="card col-6 metric">
+          <div class="mhead"><span class="title-3">Respuestas por versión de CV</span><span class="caption-5 muted">Qué versión obtuvo qué respuesta. Dos siguen abiertas.</span></div>
+          ${c4}
+        </div>
+        <div class="card col-12 metric">
+          <div class="mhead"><span class="title-3">Tiempo hasta postular y respuesta</span><span class="caption-5 muted">Días entre la publicación de la oferta y la postulación, según cómo terminó. Siete puntos todavía no alcanzan para una conclusión.</span></div>
+          <div class="chart">${c5}</div>
+          <div class="legend">${rowsY.map((r) => `<span><i style="--c: var(--status-${r})${r === 'withdrawn' ? '; background: transparent; border: 2px solid var(--status-withdrawn)' : ''}"></i>${lab[r]}</span>`).join('')}</div>
+        </div>
+      </div>`;
+    act.innerHTML = `<a class="btn secondary sm" href="#exportar">${icon('download')}Exportar métricas</a>`;
+    return;
+  }
+
+  /* Resumen: inventario, configuración, exportar y respaldar, privacidad */
+  page.innerHTML = `
+    <div class="grid">
+      <div class="card col-12 stack">
+        <div class="row between"><span class="title-3">Todo lo que hay en tu cuenta</span><span class="caption-5 muted mono">${esc(C.storage)}</span></div>
+        <div class="inv">
+          <a href="${href('d-cvs.html')}"><span class="caption-4 muted">CVs base</span><span class="n">3</span><span class="caption-5 muted">1 principal · español e inglés</span></a>
+          <a href="${href('d-versiones.html')}"><span class="caption-4 muted">Versiones</span><span class="n">7</span><span class="caption-5 muted">todas asociadas a una oferta</span></a>
+          <a href="${href('d-oferta.html')}"><span class="caption-4 muted">Ofertas</span><span class="n">9</span><span class="caption-5 muted">7 analizadas · 2 sin postular</span></a>
+          <a href="${href('d-postulaciones.html')}"><span class="caption-4 muted">Postulaciones</span><span class="n">7</span><span class="caption-5 muted">3 abiertas · 4 cerradas</span></a>
+        </div>
+      </div>
+      <div class="card col-6 stack">
+        <div class="row between"><span class="title-3">Configuración</span><a class="caption-1" href="${href('d-cuenta.html?vista=llm')}">Cambiar LLM</a></div>
+        <dl class="kv">
+          <dt>LLM</dt><dd class="row"><span>${esc(u.llm.provider)} · ${esc(u.llm.model)}</span><span class="chip ok">conectado</span></dd>
+          <dt>Template de exportación</dt><dd>Clásico, una columna</dd>
+          <dt>Idioma de la interfaz</dt><dd>Español</dd>
+          <dt>Carpeta de datos</dt><dd class="mono caption-5">${esc(C.storage)}</dd>
+        </dl>
+      </div>
+      <div class="card col-6 stack">
+        <div class="row between"><span class="title-3">Métricas</span><a class="caption-1" href="${href('d-cuenta.html?vista=metricas')}">Ver métricas</a></div>
+        <p class="body-6 num">${M.suggestions.accepted} sugerencias aceptadas, ${M.suggestions.modified} modificadas y ${M.suggestions.rejected} rechazadas en 7 análisis. ${M.timeToExport.median} minutos de mediana entre cargar una oferta y exportar el CV. Se registran localmente desde el primer uso.</p>
+      </div>
+      <div class="card col-6 stack" id="exportar">
+        <div class="row between"><span class="title-3">Exportar y respaldar</span><span class="chip tag">JSON</span></div>
+        <p class="body-6 muted">Un archivo con todo: CVs base, versiones, ofertas, postulaciones con su CV enviado, configuración y métricas. Sirve para no perder nada y para llevarlo a otra máquina.</p>
+        <div class="row"><button class="btn secondary" type="button">${icon('download')}Exportar todo</button><button class="btn secondary" type="button">${icon('save')}Respaldar ahora</button></div>
+        <span class="caption-5 muted num">Último respaldo: ${esc(C.backup.last)} · ${esc(C.backup.size)} · <span class="mono">${esc(C.backup.path)}</span></span>
+      </div>
+      <div class="card col-6 stack">
+        <div class="row between"><span class="title-3">Privacidad</span><span class="caption-5 muted">Tres reglas del MVP</span></div>
+        <div>${C.privacy.map((p) => `<div class="req info"><span class="mark">${icon('lock')}</span><span class="body-6">${esc(p)}</span><span></span></div>`).join('')}</div>
+      </div>
+    </div>`;
+  act.innerHTML = `<a class="btn secondary sm" href="#exportar">${icon('download')}Exportar datos</a>`;
+};
+(function () {
+  const Q = new URLSearchParams(location.search), b = document.body, v = Q.get('vista');
+  if (v === 'llm') { b.dataset.title = 'Configuración del LLM'; b.dataset.crumbs = 'Cuenta=d-cuenta.html|LLM'; b.dataset.sub = 'La app corre en tu máquina con el proveedor que elijas. Claude, OpenAI u Ollama, detrás de una misma interfaz; la clave queda acá.'; }
+  if (v === 'metricas') { b.dataset.title = 'Métricas'; b.dataset.crumbs = 'Cuenta=d-cuenta.html|Métricas'; b.dataset.sub = 'Las cinco del alcance, registradas localmente desde el primer uso. Sirven para decidir qué cambiar en la próxima versión, no para puntuar.'; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-02T20:30:00.000Z",
+  "title": "Design System: Apply Lane",
+  "extensions": {
+    "colorMeta": {
+      "coral-calido": { "role": "primary", "displayName": "Coral cálido", "canonical": "#E07A5F", "tonalRamp": ["#3D1F17", "#6B3627", "#9E4E3A", "#C4654C", "#E07A5F", "#E8927B", "#F0B4A3", "#F5CFC4"] },
+      "azul-aplicado": { "role": "secondary", "displayName": "Azul aplicado", "canonical": "#6E9BD8", "tonalRamp": ["#1C2C47", "#2F538A", "#4F80C4", "#6E9BD8", "#8FB2E2", "#B0C8EC", "#DCE7F7", "#EEF3FB"] },
+      "violeta-entrevista": { "role": "secondary", "displayName": "Violeta entrevista", "canonical": "#9B8AE0", "tonalRamp": ["#2B2350", "#51428F", "#7F6BD0", "#9B8AE0", "#B3A6E8", "#CBC2F0", "#E6E1F8", "#F3F0FC"] },
+      "verde-oferta": { "role": "secondary", "displayName": "Verde oferta", "canonical": "#5FBF86", "tonalRamp": ["#153D27", "#256B45", "#3FA86B", "#5FBF86", "#86CFA3", "#AEDFC1", "#D6F0E0", "#EBF8F0"] },
+      "ambar-revision": { "role": "secondary", "displayName": "Ámbar revisión", "canonical": "#D9A93D", "tonalRamp": ["#4A3912", "#8A6A22", "#B98C2E", "#D9A93D", "#E6BF5C", "#F0C75E", "#F8ECC8", "#FCF6E4"] },
+      "rojo-rechazo": { "role": "secondary", "displayName": "Rojo rechazo", "canonical": "#E5655C", "tonalRamp": ["#4A1B19", "#8F2F2C", "#D9534F", "#E5655C", "#EE8A83", "#F3ADA8", "#F8D7D5", "#FCEBEA"] },
+      "noche": { "role": "neutral", "displayName": "Noche", "canonical": "#181818", "tonalRamp": ["#000000", "#111111", "#181818", "#1F1F1F", "#272727", "#313131", "#3A3A3A", "#4D4D4D"] },
+      "humo": { "role": "neutral", "displayName": "Humo", "canonical": "#9B9B9B", "tonalRamp": ["#4D4D4D", "#7D7D7D", "#9B9B9B", "#B3B3B3", "#CCCCCC", "#E8E8E8", "#F4F4F4", "#FFFFFF"] },
+      "papel": { "role": "neutral", "displayName": "Papel", "canonical": "#FFFFFF", "tonalRamp": ["#CCCCCC", "#D9D9D9", "#E8E8E8", "#EFEFEF", "#F4F4F4", "#F9F9F9", "#FCFCFC", "#FFFFFF"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display · heading-3", "purpose": "Page title. 48px is reserved for headline metrics." },
+      "headline": { "displayName": "Headline · heading-5 / heading-6", "purpose": "Section headings inside a page." },
+      "title": { "displayName": "Title · title-1 to title-4", "purpose": "Card and row titles, nav items, field labels." },
+      "body": { "displayName": "Body · body-3", "purpose": "Running text, under 75ch." },
+      "body-dense": { "displayName": "Body dense · body-5 / body-6", "purpose": "Rows, metadata, helper copy." },
+      "label": { "displayName": "Label · caption-4 / caption-5", "purpose": "Chips, captions, timestamps. Floor 12px." },
+      "mono": { "displayName": "Mono · Geist Mono", "purpose": "API keys, ids, tabular numbers only." }
+    },
+    "shadows": [
+      { "name": "float", "value": "0 16px 40px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3)", "purpose": "Only shadow in the system; glass layers that float over content. Light mode uses .14 and .06." }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(.22, 1, .36, 1)", "purpose": "The single easing curve." },
+      { "name": "dur-color", "value": "300ms", "purpose": "Hover, colour and opacity changes, theme switch." },
+      { "name": "dur-layout", "value": "500ms", "purpose": "Sidebar collapse, panel open, suggestion card collapse." },
+      { "name": "glass", "value": "blur(24px) saturate(1.2)", "purpose": "backdrop-filter of floating layers." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "390px" },
+      { "name": "tablet", "value": "768px" },
+      { "name": "desktop", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action of a view. Black text on coral; hover lighter, pressed deeper and scaled .98.",
+      "html": "<button class=\"ds-btn-primary\">Guardar como versión</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9999px; border: 1px solid transparent; background: var(--action-primary, #E07A5F); color: var(--text-on-accent, #000); font: 600 16px/24px Geist, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color .3s cubic-bezier(.22,1,.36,1), transform .3s cubic-bezier(.22,1,.36,1); } .ds-btn-primary:hover { background: var(--action-primary-hover, #E8927B); } .ds-btn-primary:active { background: var(--action-primary-click, #C4654C); transform: scale(.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus-ring, #E8927B); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--surface-tertiary, #313131); color: var(--text-disabled, #4D4D4D); cursor: not-allowed; transform: none; }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting action on a grey pill with a full border.",
+      "html": "<button class=\"ds-btn-secondary\">Abrir editor</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9999px; border: 1px solid var(--border-primary, #313131); background: var(--surface-secondary, #272727); color: var(--text-primary, #F4F4F4); font: 600 16px/24px Geist, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color .3s cubic-bezier(.22,1,.36,1), transform .3s cubic-bezier(.22,1,.36,1); } .ds-btn-secondary:hover { background: var(--surface-secondary-hover, #313131); } .ds-btn-secondary:active { transform: scale(.98); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus-ring, #E8927B); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tertiary button",
+      "kind": "button",
+      "refersTo": "button-tertiary",
+      "description": "Quiet action: text only, grey pill on hover. Used for Rechazar and Cancelar.",
+      "html": "<button class=\"ds-btn-tertiary\">Rechazar</button>",
+      "css": ".ds-btn-tertiary { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 9999px; border: 1px solid transparent; background: transparent; color: var(--text-secondary, #CCCCCC); font: 600 16px/24px Geist, system-ui, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(.22,1,.36,1), color .3s cubic-bezier(.22,1,.36,1); } .ds-btn-tertiary:hover { background: var(--surface-secondary, #272727); color: var(--text-primary, #F4F4F4); } .ds-btn-tertiary:focus-visible { outline: 2px solid var(--focus-ring, #E8927B); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Field with label above and helper below; coral focus ring; error border with red helper text.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Etiqueta de la versión</span><input class=\"ds-input\" placeholder=\"Backend · Nubix Pagos · oct 2026\"><span class=\"ds-field-help\">Para encontrarla después en versiones y postulaciones.</span></label>",
+      "css": ".ds-field { display: grid; gap: 4px; font-family: Geist, system-ui, sans-serif; } .ds-field-label { font: 500 14px/20px Geist, system-ui, sans-serif; color: var(--text-primary, #F4F4F4); } .ds-input { width: 100%; padding: 8px 12px; border-radius: 12px; background: var(--surface-secondary, #272727); border: 1px solid var(--border-primary, #313131); color: var(--text-primary, #F4F4F4); font: 400 16px/24px Geist, system-ui, sans-serif; transition: border-color .3s cubic-bezier(.22,1,.36,1); } .ds-input::placeholder { color: var(--text-tertiary, #9B9B9B); } .ds-input:focus { outline: 2px solid var(--focus-ring, #E8927B); outline-offset: 1px; border-color: transparent; } .ds-field-help { font: 400 12px/16px Geist, system-ui, sans-serif; color: var(--text-tertiary, #9B9B9B); }"
+    },
+    {
+      "name": "Status chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Application status: dot colour plus label. Oferta recibida is the only chip with a tinted fill; Retirada is a ringed dot on a bordered transparent chip.",
+      "html": "<span class=\"ds-chip ds-chip-interview\">Entrevista</span> <span class=\"ds-chip ds-chip-offer\">Oferta recibida</span> <span class=\"ds-chip ds-chip-withdrawn\">Retirada</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; border: 1px solid transparent; background: var(--surface-secondary, #272727); color: var(--text-secondary, #CCCCCC); font: 500 12px/16px Geist, system-ui, sans-serif; } .ds-chip::before { content: \"\"; width: 8px; height: 8px; border-radius: 9999px; background: var(--dot, #7D7D7D); flex: none; } .ds-chip-interview { --dot: var(--status-interview, #9B8AE0); } .ds-chip-offer { --dot: var(--status-offer, #5FBF86); color: var(--text-primary, #F4F4F4); background: color-mix(in srgb, var(--status-offer, #5FBF86) 18%, transparent); } .ds-chip-withdrawn { background: transparent; border-color: var(--border-secondary, #3A3A3A); } .ds-chip-withdrawn::before { background: transparent; border: 2px solid var(--status-withdrawn, #7D7D7D); width: 6px; height: 6px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat container: 16px radius, 1px full border, 24px padding, no shadow at rest.",
+      "html": "<div class=\"ds-card\"><strong class=\"ds-card-title\">Backend · español</strong><p class=\"ds-card-meta\">Editado hace 2 días · 5 versiones</p></div>",
+      "css": ".ds-card { background: var(--surface-primary, #1F1F1F); border: 1px solid var(--border-primary, #313131); border-radius: 16px; padding: 24px; display: grid; gap: 8px; font-family: Geist, system-ui, sans-serif; transition: background-color .3s cubic-bezier(.22,1,.36,1); } .ds-card:hover { background: var(--surface-primary-hover, #272727); } .ds-card-title { font: 500 16px/24px Geist, system-ui, sans-serif; color: var(--text-primary, #F4F4F4); } .ds-card-meta { margin: 0; font: 400 14px/20px Geist, system-ui, sans-serif; color: var(--text-tertiary, #9B9B9B); }"
+    },
+    {
+      "name": "Sidebar nav item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Pill item with icon, label and count; the current page inverts to white on black.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\">Ofertas <b class=\"ds-nav-count\">9</b></a><a class=\"ds-nav-item\" href=\"#\" aria-current=\"page\">Postulaciones <b class=\"ds-nav-count\">7</b></a></nav>",
+      "css": ".ds-nav { display: grid; gap: 2px; width: 208px; font-family: Geist, system-ui, sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 9999px; color: var(--text-secondary, #CCCCCC); text-decoration: none; font: 500 14px/20px Geist, system-ui, sans-serif; transition: background-color .3s cubic-bezier(.22,1,.36,1), color .3s cubic-bezier(.22,1,.36,1); } .ds-nav-item:hover { background: var(--surface-secondary, #272727); color: var(--text-primary, #F4F4F4); } .ds-nav-item[aria-current=\"page\"] { background: var(--surface-inverted, #FFFFFF); color: var(--text-inverted, #181818); } .ds-nav-item:focus-visible { outline: 2px solid var(--focus-ring, #E8927B); outline-offset: 2px; } .ds-nav-count { margin-left: auto; min-width: 20px; text-align: center; padding: 0 4px; border-radius: 9999px; background: var(--surface-secondary, #272727); color: var(--text-secondary, #CCCCCC); font: 500 12px/16px Geist, system-ui, sans-serif; } .ds-nav-item[aria-current=\"page\"] .ds-nav-count { background: var(--surface-tertiary, #313131); color: var(--text-primary, #F4F4F4); }"
+    },
+    {
+      "name": "Glass topbar",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Floating pill over scrolling content: translucent fill, blur, hairline border, the only shadow.",
+      "html": "<div class=\"ds-topbar\"><span class=\"ds-topbar-search\">Buscar CVs, ofertas o postulaciones</span><button class=\"ds-topbar-action\">Nueva oferta</button></div>",
+      "css": ".ds-topbar { display: flex; align-items: center; gap: 16px; padding: 8px 12px; border-radius: 9999px; background: var(--surface-glass, rgba(31,31,31,.55)); border: 1px solid var(--border-glass, rgba(255,255,255,.08)); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: var(--shadow-float, 0 16px 40px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3)); font-family: Geist, system-ui, sans-serif; } .ds-topbar-search { flex: 1; padding: 4px 12px; border-radius: 9999px; background: var(--surface-secondary, #272727); color: var(--text-tertiary, #9B9B9B); font: 400 14px/20px Geist, system-ui, sans-serif; } .ds-topbar-action { padding: 4px 12px; border-radius: 9999px; border: 0; background: var(--action-primary, #E07A5F); color: var(--text-on-accent, #000); font: 600 14px/20px Geist, system-ui, sans-serif; cursor: pointer; } .ds-topbar-action:hover { background: var(--action-primary-hover, #E8927B); }"
+    },
+    {
+      "name": "Suggestion card",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Signature component: AI chip and element path, original struck through, proposal on a coral tint, one line of reasoning, Aceptar / Modificar / Rechazar.",
+      "html": "<div class=\"ds-sug\"><div class=\"ds-sug-head\"><span class=\"ds-sug-chip\">sugerencia</span><span class=\"ds-sug-path\">Experiencia › Tandil Data › bullet 2</span><span class=\"ds-sug-state\">pendiente</span></div><p class=\"ds-sug-was\">Trabajé con bases de datos para la plataforma de clientes.</p><p class=\"ds-sug-now\">Diseñé y mantuve el esquema en PostgreSQL de la plataforma de clientes, con 40 mil usuarios activos.</p><p class=\"ds-sug-why\">Por qué: la oferta pide PostgreSQL como obligatorio; el dato de usuarios ya está en tu CV base.</p><div class=\"ds-sug-actions\"><button class=\"ds-sug-accept\">Aceptar</button><button class=\"ds-sug-modify\">Modificar</button><button class=\"ds-sug-reject\">Rechazar</button></div></div>",
+      "css": ".ds-sug { background: var(--surface-primary, #1F1F1F); border: 1px solid var(--border-primary, #313131); border-radius: 16px; padding: 24px; display: grid; gap: 8px; font-family: Geist, system-ui, sans-serif; color: var(--text-primary, #F4F4F4); } .ds-sug-head { display: flex; align-items: center; gap: 8px; font: 400 12px/16px Geist, system-ui, sans-serif; color: var(--text-tertiary, #9B9B9B); } .ds-sug-chip { padding: 2px 8px; border-radius: 9999px; background: color-mix(in srgb, var(--accent-500, #E07A5F) 18%, transparent); color: var(--text-primary, #F4F4F4); font-weight: 500; } .ds-sug-state { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 500; } .ds-sug-state::before { content: \"\"; width: 8px; height: 8px; border-radius: 9999px; background: var(--sug-pending, #E07A5F); } .ds-sug-was, .ds-sug-now { margin: 0; padding: 12px; border-radius: 8px; font: 400 14px/20px Geist, system-ui, sans-serif; } .ds-sug-was { background: var(--surface-secondary, #272727); color: var(--text-tertiary, #9B9B9B); text-decoration: line-through; } .ds-sug-now { background: color-mix(in srgb, var(--accent-500, #E07A5F) 18%, transparent); border: 1px solid color-mix(in srgb, var(--sug-pending, #E07A5F) 40%, transparent); } .ds-sug-why { margin: 0; font: 400 12px/16px Geist, system-ui, sans-serif; color: var(--text-tertiary, #9B9B9B); } .ds-sug-actions { display: flex; gap: 12px; margin-top: 8px; } .ds-sug-actions button { padding: 4px 12px; border-radius: 9999px; border: 1px solid transparent; font: 600 14px/20px Geist, system-ui, sans-serif; cursor: pointer; transition: background-color .3s cubic-bezier(.22,1,.36,1), transform .3s cubic-bezier(.22,1,.36,1); } .ds-sug-actions button:active { transform: scale(.98); } .ds-sug-accept { background: var(--action-primary, #E07A5F); color: var(--text-on-accent, #000); } .ds-sug-accept:hover { background: var(--action-primary-hover, #E8927B); } .ds-sug-modify { background: var(--surface-secondary, #272727); color: var(--text-primary, #F4F4F4); border-color: var(--border-primary, #313131) !important; } .ds-sug-reject { background: transparent; color: var(--text-secondary, #CCCCCC); } .ds-sug-reject:hover { background: var(--surface-secondary, #272727); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El escritorio de noche",
+    "overview": "A developer at their desk at night, with a job posting in one tab and Apply Lane in the other. The shell is switched off: near-black greys, no gradients, no photography. The one lit object is the CV itself, rendered as white paper in the live preview, in every mode. Controls float over the content as pill-shaped glass (blur plus translucent fill), and a single warm coral marks the one primary action on screen and the suggestion that is waiting for a decision.\n\nThis is an Operate surface. Navigation, inputs, tabs, tables and selects are the standard web controls; the world only lends type, palette, density and one signature move: accepting a suggestion updates the paper while the suggestion card collapses to \"aceptada\". Colour works for a living here: seven application statuses, four suggestion states and requirement coverage each get a hue, a dot shape and a text label, so nothing relies on colour alone. There is never a score, a percentage ring or a chat box.",
+    "keyCharacteristics": [
+      "Dark neutral shell with white paper as the only bright surface",
+      "Glass restricted to floating layers; everything at rest is flat and bordered",
+      "Pill-shaped controls, 16px cards, one typeface (Geist) with Geist Mono for keys and numbers",
+      "One accent (warm coral) with black text; the selected nav item inverts instead of using the accent",
+      "Status colour always paired with shape and text; calm Spanish copy without exclamation marks"
+    ],
+    "rules": [
+      { "name": "The Paper Rule", "body": "The CV preview is white paper with dark ink in both modes. What the user sees is what the PDF exports.", "section": "colors" },
+      { "name": "The One Coral Rule", "body": "Coral appears once as an action per view and once per pending suggestion. It never marks errors, never tints backgrounds beyond the 18% subtle surface, and never carries white text.", "section": "colors" },
+      { "name": "The Shape Plus Text Rule", "body": "Every status or state colour is accompanied by a dot (filled, ringed or tinted) and its glossary label. Retirada is the ringed dot on a borderless chip; Oferta recibida is the only chip with a tinted fill.", "section": "colors" },
+      { "name": "The Named Style Rule", "body": "No loose size and weight on an element: every text node carries one of the named classes (heading-*, title-*, body-*, button-*, caption-*). A new need adds the next number in its group, built from a scale step.", "section": "typography" },
+      { "name": "The Floating Glass Rule", "body": "Glass and shadow belong to layers that float over scrolling content. A card, a row or a page section never gets blur or shadow.", "section": "elevation" },
+      { "name": "The Full Border Rule", "body": "Borders go all the way around or not at all; a coloured left border is never used to mark state.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the CV preview on white paper with tinta text in both modes.",
+      "Do give every status and state a dot shape and a glossary label next to its colour.",
+      "Do put black text on coral; use coral-profundo for coral on white (charts, light-mode focus).",
+      "Do use glass only on the topbar, menus, panels and dialogs, with a full hairline border and the float shadow.",
+      "Do show AI actions disabled with a link to settings when no LLM is configured, and show the provider's real error with a manual way forward when it fails.",
+      "Do write Spanish copy in sentence case with voseo, naming what happened and what to do next."
+    ],
+    "donts": [
+      "Don't show a score, a percentage ring or the words \"score\" or \"puntaje\"; if a number is needed it is \"N de M requisitos cubiertos\".",
+      "Don't use gradients on backgrounds or text, single-side borders, shadows on resting cards, or italics.",
+      "Don't use coral for errors, for more than one action per view, or with white text.",
+      "Don't set a loose font size; every text node uses a named style on the Tailwind scale, and nothing functional goes below 12px.",
+      "Don't animate width, height, top or left; use transform and opacity on the single easing curve cubic-bezier(.22, 1, .36, 1) at 300ms (colour) or 500ms (layout)."
+    ]
+  }
+}

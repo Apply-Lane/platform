@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versiones · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="versiones" data-title="Versiones" data-sub="Cada versión sale de un CV base y se adapta a una oferta. Sigue siendo editable; lo que enviaste queda aparte, en el CV enviado de cada postulación.">
+<div id="act"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page');
+  const detalle = Q.get('detalle') === '1';
+  const stateLabel = { pending: 'pendiente', accepted: 'aceptada', modified: 'modificada', rejected: 'rechazada' };
+  const appOf = (vid) => AL.applications.find((a) => a.version === vid);
+  const statusOf = (id) => AL.statuses.find((s) => s.id === id);
+
+  const groups = AL.baseCvs.map((c) => {
+    const vs = AL.versions.filter((v) => v.base === c.id);
+    const rows = vs.map((v) => {
+      const a = appOf(v.id), st = a && statusOf(a.status);
+      return `<tr data-href="d-versiones.html?detalle=1"${v.id === 'v1' && detalle ? ' class="selected"' : ''}>
+        <td class="body-5">${esc(v.label)}</td><td>${esc(v.company)}</td><td class="muted">${esc(v.role)}</td><td class="num muted">${esc(v.created)}</td>
+        <td>${a ? `<span class="row nowrap"><span class="chip ${a.status}">${esc(st.label)}</span><span class="caption-5 muted num">${v.apps}</span></span>` : '<span class="caption-5 muted">ninguna</span>'}</td>
+        <td class="caption-5 muted num">${v.accepted} acept. · ${v.modified} modif. · ${v.rejected} rech.</td>
+        <td class="actions"><a class="btn tertiary sm" href="${href('d-editor.html')}">Abrir</a><a class="btn tertiary sm" href="${href('d-versiones.html?detalle=1')}">Historial</a></td>
+      </tr>`;
+    }).join('');
+    return `
+      <div class="card stack">
+        <div class="row between"><span class="row"><span class="title-3">${esc(c.name)}</span>${c.principal ? `<span class="chip ia">${icon('star')}principal</span>` : ''}<span class="caption-5 muted num">${vs.length} ${vs.length === 1 ? 'versión' : 'versiones'}</span></span><a class="btn tertiary sm" href="${href('d-cvs.html')}">${icon('file')}Ver CV base</a></div>
+        <table class="table">
+          <thead><tr><th>Etiqueta</th><th>Empresa</th><th>Puesto</th><th><button type="button">Fecha ${icon('sort')}</button></th><th>Postulaciones</th><th>Sugerencias</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }).join('');
+  page.innerHTML = `<div class="stack" style="gap: var(--space-300)">${groups}</div>`;
+  act.innerHTML = `<a class="btn primary sm" href="${href('d-oferta.html')}">${icon('sparkle')}Analizar una oferta</a>`;
+
+  if (detalle) {
+    const v = AL.versions[0], a = appOf(v.id), st = statusOf(a.status), o = AL.offers.find((x) => x.id === v.offer);
+    const sugs = AL.suggestions.map((s, i) => `
+      <details class="sug ${s.state === 'pending' ? '' : s.state}" ${i === 2 ? 'open' : ''}>
+        <summary><span class="path">${esc(s.path)}</span><span class="sugstate ${s.state}">${stateLabel[s.state]}</span>${icon('caret', 'caret')}</summary>
+        <div class="diff"><p class="was">${esc(s.was)}</p>${s.state === 'modified' ? `<p class="op"><b>Propuesta original:</b> ${esc(s.proposed)}</p><p class="op"><b>Tu opinión:</b> ${esc(s.opinion)}</p>` : ''}<p class="now">${esc(s.now)}</p></div>
+        <p class="why">Por qué: ${esc(s.why)}</p>
+      </details>`).join('');
+    const panel = document.createElement('aside');
+    panel.className = 'panel glass'; panel.dataset.dismiss = '1'; panel.setAttribute('aria-label', 'Historial de la versión');
+    panel.innerHTML = `
+      <div class="phead"><div class="titles"><h2 class="title-1">${esc(v.label)}</h2><span class="body-6 muted">Historial de la versión · creada el ${esc(v.created)} · editable</span></div><button class="iconbtn ghost" type="button" aria-label="Cerrar" data-close=".panel">${icon('x')}</button></div>
+      <div class="facts">
+        <div class="fact"><span class="k">Sale del CV base</span><span class="v">${esc(AL.baseCvs[0].name)}</span></div>
+        <div class="fact"><span class="k">Para la oferta</span><span class="v">${esc(o.role)}</span><span class="caption-5 muted">${esc(o.company)} · publicada el ${esc(o.published)}</span></div>
+        <div class="fact wide"><span class="k">Postulaciones que la usan</span><span class="row"><span class="chip ${a.status}">${esc(st.label)}</span><span class="body-6">${esc(a.company)} · postulada el ${esc(a.applied)}</span></span><span class="caption-5 muted">El CV enviado de esa postulación no cambia aunque edites esta versión.</span></div>
+      </div>
+      <div class="stack tight">
+        <div class="row between"><span class="title-4">Sugerencias del análisis</span><span class="caption-5 muted num">${['accepted', 'modified', 'rejected', 'pending'].map((k) => { const n = AL.suggestions.filter((x) => x.state === k).length; return n ? n + ' ' + ({ accepted: 'aceptada', modified: 'modificada', rejected: 'rechazada', pending: 'pendiente' })[k] + (n > 1 ? 's' : '') : ''; }).filter(Boolean).join(' · ')}</span></div>
+        <div class="stack tight">${sugs}</div>
+      </div>
+      <div class="row"><a class="btn primary sm" href="${href('d-editor.html')}">${icon('pencil')}Abrir en el editor</a><a class="btn secondary sm" href="#">${icon('pdf')}Exportar PDF</a></div>`;
+    document.body.appendChild(panel);
+  }
+};
+</script>
+</body>
+</html>

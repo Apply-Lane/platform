@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es" data-variant="a" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply Lane · variantes de dirección</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="variantes.css">
+<link rel="stylesheet" href="hoja.css">
+</head>
+<body>
+
+<div class="sheetbar">
+  <span class="caption-1">Checkpoint de dirección · hoja de componentes</span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Variante">
+    <button type="button" data-set-variant="a" aria-pressed="true">A · Niebla y coral</button>
+    <button type="button" data-set-variant="b" aria-pressed="false">B · Grafito y verde</button>
+    <button type="button" data-set-variant="c" aria-pressed="false">C · Tinta y ámbar</button>
+  </div>
+  <div class="seg" role="group" aria-label="Modo">
+    <button type="button" data-set-theme="dark" aria-pressed="true">Oscuro</button>
+    <button type="button" data-set-theme="light" aria-pressed="false">Claro</button>
+  </div>
+</div>
+
+<main>
+  <div class="intro">
+    <h1 class="heading-3" id="vname">Variante A · Niebla y coral</h1>
+    <p class="body-3 muted" id="vdesc"></p>
+    <p class="caption-5 muted">Mismos componentes en las tres variantes; cambian el acento, la tipografía y la intensidad del vidrio. Cambiá el modo para ver los tokens claros. Datos de ejemplo, nada es real.</p>
+  </div>
+
+  <!-- 1 · Shell -->
+  <section>
+    <h2 class="heading-6">1 · Shell: sidebar, topbar y menú de cuenta</h2>
+    <p class="body-6 muted">Navegación estándar: el sidebar se colapsa a rail (referencia 13), la topbar es una pill de vidrio con buscador (09), el menú de cuenta abre en vidrio con el toggle de modo (11).</p>
+    <div class="shell" id="shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Apply Lane, inicio">
+          <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 76 L50 22 L74 70 C79 80 68 86 60 78 L56 73"/></svg>
+          <span class="name">Apply Lane</span>
+        </a>
+        <nav class="nav" aria-label="Principal">
+          <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+          <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg><span>CVs base</span><b class="count num">3</b></a>
+          <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4zM8 7V5h8v2"/></svg><span>Ofertas</span><b class="count num">12</b></a>
+          <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg><span>Postulaciones</span><b class="count num">7</b></a>
+          <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Versiones</span></a>
+          <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Cuenta</span></a>
+        </nav>
+        <div class="user"><span class="avatar">CF</span><span class="meta"><span class="body-5">Camila Ferreyra</span><span class="caption-5 muted">Claude · conectado</span></span></div>
+      </aside>
+      <div class="content">
+        <div class="topbar glass">
+          <button class="iconbtn" type="button" aria-label="Colapsar sidebar" data-toggle-rail><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
+          <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar CVs, ofertas o postulaciones</div>
+          <button class="btn primary sm" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nueva oferta</button>
+          <button class="iconbtn" type="button" aria-label="Cuenta" aria-expanded="true"><span class="avatar" style="width:24px;height:24px;font-size:11px">CF</span></button>
+        </div>
+        <div class="row between">
+          <h3 class="heading-5">CVs base</h3>
+          <div class="row"><span class="chip tag">3 CVs</span><span class="chip tag">5 versiones</span></div>
+        </div>
+        <div class="grid">
+          <div class="card col-4 stack">
+            <div class="row between"><span class="title-3">Backend · español</span><span class="chip ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>principal</span></div>
+            <p class="body-6 muted" style="margin:0">Editado hace 2 días · 3 versiones</p>
+            <div class="row"><button class="btn secondary sm" type="button">Abrir editor</button><button class="btn tertiary sm" type="button">Exportar PDF</button></div>
+          </div>
+          <div class="card col-4 stack hover">
+            <div class="row between"><span class="title-3">Backend · inglés</span></div>
+            <p class="body-6 muted" style="margin:0">Editado el 27 oct · 1 versión</p>
+            <div class="row"><button class="btn secondary sm" type="button">Abrir editor</button><button class="btn tertiary sm" type="button">Exportar PDF</button></div>
+          </div>
+          <div class="card col-4 stack">
+            <div class="row between"><span class="title-3">Pasantía · datos</span></div>
+            <p class="body-6 muted" style="margin:0">Editado el 19 oct · 1 versión</p>
+            <div class="row"><button class="btn secondary sm" type="button">Abrir editor</button><button class="btn tertiary sm" type="button">Exportar PDF</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="menu glass" role="menu" aria-label="Cuenta">
+        <div class="who"><span class="avatar">CF</span><span class="meta" style="display:grid;line-height:1.2"><span class="body-5">Camila Ferreyra</span><span class="caption-5 muted">camila.ferreyra@ejemplo.com</span></span></div>
+        <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi cuenta</a>
+        <div class="item" role="menuitemcheckbox" aria-checked="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>Modo oscuro<button class="switch" type="button" role="switch" aria-checked="true" aria-label="Modo oscuro" data-switch-theme></button></div>
+        <a href="#" role="menuitem" class="hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19V5M4 15l5-5 4 4 7-7"/></svg>Métricas</a>
+        <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Exportar datos</a>
+        <hr>
+        <a href="#" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5h5"/></svg>LLM: Claude · cambiar</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Tipografía y color -->
+  <section>
+    <h2 class="heading-6">2 · Tipografía, acento y neutros</h2>
+    <div class="grid">
+      <div class="card col-7 typescale">
+        <div><small>Heading 3</small><span class="heading-3">Análisis de la oferta</span></div>
+        <div><small>Heading 5</small><span class="heading-5">7 de 11 requisitos cubiertos</span></div>
+        <div><small>Title 1</small><span class="title-1">Desarrolladora backend junior · Nubix Pagos</span></div>
+        <div><small>Body 3</small><span class="body-3">La oferta pide experiencia con PostgreSQL y el CV la menciona en dos puestos.</span></div>
+        <div><small>Body 6</small><span class="body-6 muted">Publicada el 24 de octubre · pegada hace 3 días</span></div>
+        <div><small>Caption 4</small><span class="caption-4 muted">HEURÍSTICA · SIN FUENTE VERIFICABLE</span></div>
+        <div><small>Números</small><span class="body-3 num">1 204 · 37,5 % · 14 días</span></div>
+      </div>
+      <div class="card col-5 stack">
+        <span class="title-4">Acento y semánticos</span>
+        <div class="swatches">
+          <div class="sw" style="background:var(--accent-500);color:var(--gray-1000)">acento</div>
+          <div class="sw" style="background:var(--accent-200);color:var(--gray-1000)">acento 200</div>
+          <div class="sw" style="background:var(--accent-700);color:var(--gray-00)">acento 700</div>
+          <div class="sw" style="background:var(--green-500);color:var(--gray-1000)">éxito</div>
+          <div class="sw" style="background:var(--yellow-500);color:var(--gray-1000)">atención</div>
+          <div class="sw" style="background:var(--red-500);color:var(--gray-1000)">error</div>
+        </div>
+        <span class="title-4">Neutros</span>
+        <div class="swatches">
+          <div class="sw" style="background:var(--gray-00);color:var(--gray-1000)">00</div>
+          <div class="sw" style="background:var(--gray-200);color:var(--gray-1000)">200</div>
+          <div class="sw" style="background:var(--gray-500);color:var(--gray-1000)">500</div>
+          <div class="sw" style="background:var(--gray-750);color:var(--gray-00)">750</div>
+          <div class="sw" style="background:var(--gray-850);color:var(--gray-00)">850</div>
+          <div class="sw" style="background:var(--gray-1000);color:var(--gray-00)">1000</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Botones e inputs -->
+  <section>
+    <h2 class="heading-6">3 · Botones e inputs con todos sus estados</h2>
+    <div class="grid">
+      <div class="card col-12">
+        <div class="states">
+          <span class="lbl"></span><span class="lbl">Default</span><span class="lbl">Hover</span><span class="lbl">Pressed</span><span class="lbl">Focus</span><span class="lbl">Disabled</span>
+          <span class="lbl">Primario</span><button class="btn primary" type="button">Analizar</button><button class="btn primary hover" type="button">Analizar</button><button class="btn primary pressed" type="button">Analizar</button><button class="btn primary focus" type="button">Analizar</button><button class="btn primary" type="button" disabled>Analizar</button>
+          <span class="lbl">Secundario</span><button class="btn secondary" type="button">Guardar versión</button><button class="btn secondary hover" type="button">Guardar versión</button><button class="btn secondary pressed" type="button">Guardar versión</button><button class="btn secondary focus" type="button">Guardar versión</button><button class="btn secondary" type="button" disabled>Guardar versión</button>
+          <span class="lbl">Terciario</span><button class="btn tertiary" type="button">Cancelar</button><button class="btn tertiary hover" type="button">Cancelar</button><button class="btn tertiary pressed" type="button">Cancelar</button><button class="btn tertiary focus" type="button">Cancelar</button><button class="btn tertiary" type="button" disabled>Cancelar</button>
+          <span class="lbl">Error</span><button class="btn danger" type="button">Retirar</button><button class="btn danger hover" type="button">Retirar</button><button class="btn danger pressed" type="button">Retirar</button><button class="btn danger focus" type="button">Retirar</button><button class="btn danger" type="button" disabled>Retirar</button>
+        </div>
+      </div>
+      <div class="card col-6 stack">
+        <div class="field"><label for="f1">Etiqueta de la versión</label><input class="input" id="f1" placeholder="Backend · Nubix Pagos · oct 2026"><span class="help">Para encontrarla después en versiones y postulaciones.</span></div>
+        <div class="field error"><label for="f2">API key de Claude</label><input class="input" id="f2" value="sk-ant-…c4Q"><span class="help">La clave no es válida. Revisá que esté completa y vuelva a probar la conexión.</span></div>
+        <div class="field"><label for="f3">Tu opinión sobre la sugerencia</label><textarea class="input" id="f3" placeholder="Ej.: no fue liderazgo, fue coordinación de dos personas"></textarea></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · Chips, requisitos, sugerencia -->
+  <section>
+    <h2 class="heading-6">4 · Estados de postulación, requisitos y sugerencia</h2>
+    <p class="body-6 muted">El color hace trabajos: cada estado lleva color, forma del punto y texto. Los siete estados del glosario; nada de puntajes.</p>
+    <div class="grid">
+      <div class="card col-12 row">
+        <span class="chip applied">Aplicado</span><span class="chip review">En revisión</span><span class="chip interview">Entrevista</span><span class="chip offer">Oferta recibida</span><span class="chip rejected">Rechazado</span><span class="chip silent">Sin respuesta</span><span class="chip withdrawn">Retirada</span>
+        <span class="chip tag">Datos de ejemplo</span>
+      </div>
+      <div class="card col-6">
+        <div class="row between" style="margin-bottom:var(--space-100)"><span class="title-3">Requisitos</span><span class="caption-1 muted num">7 de 11 cubiertos</span></div>
+        <div class="req ok"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></span><span class="body-6">PostgreSQL, obligatorio<span class="ev">Evidencia: <q>Diseñé el esquema en PostgreSQL para 40 mil usuarios</q> · Experiencia › Tandil Data › bullet 2</span></span><span class="caption-4 muted">2 líneas</span></div>
+        <div class="req no"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="body-6">Kubernetes, deseable<span class="ev">No aparece en el CV. La IA va a preguntarte antes de sugerir algo.</span></span><span class="caption-4 muted">0 líneas</span></div>
+        <div class="req ok"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></span><span class="body-6">Inglés intermedio<span class="ev">Evidencia: Idiomas › <q>Inglés B2</q></span></span><span class="caption-4 muted">1 línea</span></div>
+        <div class="req heur"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></span><span class="body-6">Sacar la foto y la fecha de nacimiento<span class="ev">Heurística para empleadores de EE. UU., sin fuente verificable. Decidís vos.</span></span><span class="chip tag">heurística</span></div>
+      </div>
+      <div class="col-6 stack">
+        <div class="card sug">
+          <div class="row between">
+            <div class="target"><span class="chip ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>sugerencia</span><span class="caption-5 muted">Experiencia › Tandil Data › bullet 2</span></div>
+            <span class="sugstate pending">pendiente</span>
+          </div>
+          <div class="diff">
+            <p class="was">Trabajé con bases de datos para la plataforma de clientes.</p>
+            <p class="now">Diseñé y mantuve el esquema en PostgreSQL de la plataforma de clientes, con 40 mil usuarios activos.</p>
+          </div>
+          <p class="why">Por qué: la oferta pide PostgreSQL como obligatorio; el dato de usuarios ya está en tu CV base, en el resumen.</p>
+          <div class="row">
+            <button class="btn primary sm" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>Aceptar</button>
+            <button class="btn secondary sm" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4l10-10-4-4L4 16z"/></svg>Modificar</button>
+            <button class="btn tertiary sm" type="button">Rechazar</button>
+          </div>
+        </div>
+        <div class="card row" style="gap:var(--space-300)">
+          <span class="sugstate pending">pendiente</span><span class="sugstate accepted">aceptada</span><span class="sugstate modified">modificada</span><span class="sugstate rejected">rechazada</span>
+        </div>
+        <div class="card ask">
+          <span class="chip ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>pregunta de la IA</span>
+          <p class="q">La oferta pide Kubernetes y no aparece en tu CV. ¿Lo usaste en algún proyecto o materia?</p>
+          <div class="field"><input class="input" placeholder="Si no, dejalo vacío: no habrá sugerencia sobre esto"></div>
+          <div class="row" style="margin-top:var(--space-100)"><button class="btn secondary sm" type="button">Responder</button><button class="btn tertiary sm" type="button">No lo usé</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Listas, carga y vacío -->
+  <section>
+    <h2 class="heading-6">5 · Novedades, carga y primer uso</h2>
+    <div class="grid">
+      <div class="card col-5">
+        <span class="title-4" style="display:block;margin-bottom:var(--space-100)">Novedades · Nubix Pagos</span>
+        <div class="datelist">
+          <div class="item hl"><span class="d num"><b>31</b><span>oct</span></span><span class="body-6">Invitación a entrevista técnica</span><span class="chip interview">Entrevista</span></div>
+          <div class="item"><span class="d num"><b>27</b><span>oct</span></span><span class="body-6">Confirmaron recepción del CV</span><span class="chip review">En revisión</span></div>
+          <div class="item"><span class="d num"><b>24</b><span>oct</span></span><span class="body-6">Postulación registrada · versión «Backend · Nubix»</span><span class="chip applied">Aplicado</span></div>
+        </div>
+      </div>
+      <div class="card col-3">
+        <span class="title-4" style="display:block;margin-bottom:var(--space-100)">Analizando la oferta</span>
+        <div class="skeleton" aria-busy="true" aria-label="Cargando"><i class="h32"></i><i class="w80"></i><i class="w60"></i><i></i><i class="w80"></i></div>
+      </div>
+      <div class="card col-4 empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg>
+        <span class="title-3">Todavía no hay CVs base</span>
+        <p class="body-6 muted" style="margin:0">Cargá uno desde el editor o importá tu PDF; después configurás el LLM.</p>
+        <div class="row"><button class="btn primary sm" type="button">Crear CV base</button><button class="btn secondary sm" type="button">Importar PDF o DOCX</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const desc = {
+  a: 'Geist, coral cálido tomado de la referencia 04, vidrio fuerte (blur 24) en topbar, menús y paneles flotantes. Riesgo: el coral es cálido sobre neutros fríos; hay que cuidar que el acento no se vea «de alerta».',
+  b: 'Manrope, verde comprometido tomado de la referencia 06, vidrio solo donde algo flota (blur 12), tarjetas planas. Riesgo: el acento verde se parece al verde de «éxito» y «Oferta recibida»; lo distinguen el tono y la forma, pero conviene mirarlo con atención.',
+  c: 'Poppins, ámbar tomado del punto amarillo de la referencia 01, vidrio medio (blur 16). Riesgo: Poppins es ancha; en tablas densas ocupa más que Geist o Manrope.'
+};
+const names = { a: 'Variante A · Niebla y coral', b: 'Variante B · Grafito y verde', c: 'Variante C · Tinta y ámbar' };
+const html = document.documentElement;
+function setVariant(v) {
+  html.dataset.variant = v; document.getElementById('vname').textContent = names[v]; document.getElementById('vdesc').textContent = desc[v];
+  document.querySelectorAll('[data-set-variant]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setVariant === v)));
+  history.replaceState(null, '', '?v=' + v + '&t=' + html.dataset.theme);
+}
+function setTheme(t) {
+  html.dataset.theme = t;
+  document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
+  document.querySelectorAll('[data-switch-theme]').forEach(s => s.setAttribute('aria-checked', String(t === 'dark')));
+  history.replaceState(null, '', '?v=' + html.dataset.variant + '&t=' + t);
+}
+document.querySelectorAll('[data-set-variant]').forEach(b => b.addEventListener('click', () => setVariant(b.dataset.setVariant)));
+document.querySelectorAll('[data-set-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
+document.querySelectorAll('[data-switch-theme]').forEach(s => s.addEventListener('click', () => setTheme(html.dataset.theme === 'dark' ? 'light' : 'dark')));
+document.querySelector('[data-toggle-rail]').addEventListener('click', () => document.getElementById('shell').classList.toggle('rail'));
+const p = new URLSearchParams(location.search);
+setVariant(['a','b','c'].includes(p.get('v')) ? p.get('v') : 'a');
+setTheme(p.get('t') === 'light' ? 'light' : 'dark');
+</script>
+</body>
+</html>

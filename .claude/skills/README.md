@@ -1,6 +1,6 @@
 # Skills del equipo
 
-Selección de 21 de las 27 skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`).
+Selección de 21 de las 27 skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`). Más `ui-collage`, propia del repo.
 
 Están acá, y no instaladas como plugin, para que todo el equipo use exactamente las mismas versiones sin instalar nada: Claude Code carga `.claude/skills/<nombre>/SKILL.md` de cualquier clon del repo. Se invocan sin prefijo: `/grilling`, `/to-tickets`.
 
@@ -46,6 +46,12 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 |---|---|---|
 | `handoff` | Compactar la conversación en un documento para que otra persona o agente la retome. | Al cortar una sesión a mitad de algo. |
 | `writing-for-agents` | Cómo escribir `AGENTS.md`, `CLAUDE.md` y skills para que un agente las siga bien. | Al editar esos archivos o adaptar una skill. |
+
+**Diseño**
+
+| Skill | Para qué | Cuándo |
+|---|---|---|
+| `ui-collage` | Construir o ampliar la galería de mocks clickeables en `docs/design/mocks/` con los tokens y la dirección de `docs/design/`. No viene del plugin de Matt Pocock: está escrita para este repo. | Fase 3: pantallas nuevas o estados nuevos antes de codear. |
 
 ## Qué se dejó afuera y por qué
 

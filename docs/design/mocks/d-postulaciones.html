@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postulaciones · Apply Lane</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script src="data.js"></script>
+<script src="app.js"></script>
+</head>
+<body class="shell" data-active="postulaciones" data-title="Postulaciones" data-sub="Siete postulaciones, una columna por estado. El estado lo cambiás vos desde el detalle; las novedades también las cargás vos.">
+<div id="act"></div>
+<div id="headact-src"></div>
+<div id="page"></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q, href } = AL;
+  const act = document.getElementById('act'), page = document.getElementById('page'), headact = document.getElementById('headact');
+  const detalle = Q.get('detalle') === '1', vista = Q.get('vista') || 'tablero';
+  const statusOf = (id) => AL.statuses.find((s) => s.id === id);
+  const versionOf = (id) => AL.versions.find((v) => v.id === id);
+  const days = (n) => n === 1 ? '1 día' : `${n} días`;
+
+  headact.innerHTML = `<nav class="seg" aria-label="Vista"><a href="${href('d-postulaciones.html')}"${vista === 'tablero' ? ' aria-current="page"' : ''}>${icon('kanban')}Tablero</a><a href="${href('d-postulaciones.html?vista=lista')}"${vista === 'lista' ? ' aria-current="page"' : ''}>${icon('list')}Lista</a></nav>`;
+
+  if (vista === 'lista') {
+    const rows = AL.applications.map((a) => `
+      <tr data-href="d-postulaciones.html?detalle=1&vista=lista">
+        <td class="body-5">${esc(a.company)}</td><td>${esc(a.role)}</td><td><span class="chip ${a.status}">${esc(statusOf(a.status).label)}</span></td>
+        <td><span class="chip version">${icon('history')}<span>${esc(versionOf(a.version).label)}</span></span></td><td class="num muted">${esc(a.applied)}</td><td class="num muted">${days(a.tta)}</td><td class="num muted">${days(a.days)}</td>
+      </tr>`).join('');
+    page.innerHTML = `<div class="card"><table class="table"><thead><tr><th>Empresa</th><th>Puesto</th><th>Estado</th><th>Versión enviada</th><th><button type="button">Postulada ${icon('sort')}</button></th><th>Hasta postular</th><th>Desde entonces</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  } else {
+    const lanes = AL.statuses.map((s) => {
+      const apps = AL.applications.filter((a) => a.status === s.id);
+      const cards = apps.map((a) => `
+        <button class="kcard${detalle && a.id === 'a1' ? ' selected' : ''}" type="button" data-href="d-postulaciones.html?detalle=1" aria-label="${esc(a.company)}, ${esc(a.role)}">
+          <span class="company ellipsis">${esc(a.company)}</span>
+          <span class="role">${esc(a.role)}</span>
+          <span class="foot"><span class="chip version ellipsis">${icon('history')}<span>${esc(versionOf(a.version).label)}</span></span></span>
+          <span class="days num">${days(a.days)}</span>
+        </button>`).join('');
+      return `<section class="lane" aria-label="${esc(s.label)}"><header><span class="chip ${s.id}"><span>${esc(s.label)}</span></span><span class="count num">${apps.length}</span></header>${cards}${s.id === 'applied' ? `<a class="add" href="${href('d-postulaciones.html?dialogo=registrar')}">${icon('plus')}Registrar</a>` : ''}</section>`;
+    }).join('');
+    page.innerHTML = `<div class="board">${lanes}</div>`;
+  }
+  act.innerHTML = `<a class="btn primary sm" href="${href('d-postulaciones.html?dialogo=registrar')}">${icon('plus')}Registrar postulación</a>`;
+
+  if (detalle) {
+    const a = AL.applications[0], v = versionOf(a.version), st = statusOf(a.status);
+    const opts = AL.statuses.map((s) => `<option value="${s.id}"${s.id === a.status ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
+    const ups = a.updates.map((u, i) => `<div class="item${i === 0 ? ' hl' : ''}"><span class="d num"><b>${u.d}</b><span>${u.m}</span></span><span class="text">${esc(u.text)}</span><span class="chip ${u.status}">${esc(statusOf(u.status).label)}</span></div>`).join('');
+    const panel = document.createElement('aside');
+    panel.className = 'panel glass'; panel.dataset.dismiss = '1'; panel.setAttribute('aria-label', 'Detalle de la postulación');
+    panel.innerHTML = `
+      <div class="phead"><div class="titles"><h2 class="title-1">${esc(a.company)}</h2><span class="body-6 muted">${esc(a.role)} · postulación registrada el ${esc(a.applied)}</span></div><button class="iconbtn ghost" type="button" aria-label="Cerrar" data-close=".panel">${icon('x')}</button></div>
+      <div class="field"><label for="estado">Estado</label><div class="row nowrap"><span class="chip ${a.status}">${esc(st.label)}</span><div class="selectwrap grow"><select class="input" id="estado" aria-label="Cambiar estado">${opts}</select>${icon('caret')}</div></div><span class="help">Transiciones libres en el MVP. Oferta recibida, Rechazado, Sin respuesta y Retirada cierran la postulación.</span></div>
+      <div class="facts">
+        <div class="fact wide"><span class="k">CV enviado</span><span class="v">${esc(v.label)}</span><span class="caption-5 muted num">${esc(a.sent)} · copia inmutable de la versión</span><span class="row" style="margin-top: var(--space-50)"><a class="btn secondary sm" href="#">${icon('pdf')}Ver PDF enviado</a><a class="btn tertiary sm" href="${href('d-versiones.html?detalle=1')}">Abrir la versión</a></span></div>
+        <div class="fact"><span class="k">Fecha de publicación</span><span class="v num">${esc(a.published)}</span></div>
+        <div class="fact"><span class="k">Fecha de postulación</span><span class="v num">${esc(a.applied)}</span></div>
+        <div class="fact"><span class="k">Tiempo hasta postular</span><span class="v num">${days(a.tta)}</span></div>
+        <div class="fact"><span class="k">Desde la postulación</span><span class="v num">${days(a.days)}</span></div>
+      </div>
+      <div class="stack tight">
+        <div class="row between"><span class="title-4">Novedades</span><span class="caption-5 muted num">${a.updates.length}</span></div>
+        <div class="datelist">${ups}</div>
+        <div class="field" style="margin-top: var(--space-75)"><label for="nov">Agregar novedad</label><div class="row nowrap"><input class="input" id="nov" placeholder="Qué pasó"><input class="input" type="date" value="2026-11-02" aria-label="Fecha de la novedad" style="width: 160px; flex: none"></div><div class="row"><button class="btn secondary sm" type="button">${icon('plus')}Guardar novedad</button></div></div>
+      </div>`;
+    document.body.appendChild(panel);
+  }
+
+  if (Q.get('dialogo') === 'registrar') {
+    const open = AL.offers.filter((o) => !AL.applications.some((a) => a.company === o.company && a.role === o.role));
+    const dlg = document.createElement('div');
+    dlg.className = 'scrim'; dlg.dataset.dismiss = '1';
+    dlg.innerHTML = `
+      <div class="dialog glass" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+        <div class="dhead"><div class="stack tight"><h2 class="heading-6" id="dlg-t">Registrar postulación</h2><p class="body-6 muted">Elegí la oferta y la versión que enviaste. Se guarda una copia de la versión tal como está hoy, el CV enviado; si después editás la versión, la copia no cambia.</p></div><button class="iconbtn ghost" type="button" aria-label="Cerrar" data-close=".scrim">${icon('x')}</button></div>
+        <div class="fields">
+          <div class="field"><label for="r-oferta">Oferta</label><div class="selectwrap"><select class="input" id="r-oferta">${open.map((o) => `<option>${esc(o.role)} · ${esc(o.company)} (publicada el ${esc(o.published)})</option>`).join('')}</select>${icon('caret')}</div><span class="help">Solo ofertas guardadas sin postulación. Si no está, <a href="${href('d-oferta.html')}">cargala primero</a>.</span></div>
+          <div class="field"><label for="r-version">Versión enviada</label><div class="selectwrap"><select class="input" id="r-version"><option>Backend · Ruta Logística (27 sep, para Pasantía backend)</option><option>Backend · español (CV base, sin adaptar)</option><option>Backend · Nubix Pagos</option></select>${icon('caret')}</div></div>
+          <div class="fields cols-2">
+            <div class="field"><label for="r-fecha">Fecha de postulación</label><input class="input" id="r-fecha" type="date" value="2026-11-02"></div>
+            <div class="field"><span class="label">Estado inicial</span><span class="row" style="min-height: 40px"><span class="chip applied">Aplicado</span></span></div>
+          </div>
+          <div class="note">${icon('clock')}<div class="body"><span class="body-6 num">Tiempo hasta postular: 20 días, de la publicación el 13 oct a hoy. Se guarda para las métricas.</span></div></div>
+        </div>
+        <div class="dfoot"><button class="btn tertiary" type="button" data-close=".scrim">Cancelar</button><a class="btn primary" href="${href('d-postulaciones.html')}">${icon('check')}Registrar postulación</a></div>
+      </div>`;
+    document.body.appendChild(dlg);
+  }
+};
+</script>
+</body>
+</html>

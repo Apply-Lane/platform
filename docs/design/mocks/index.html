@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply Lane · pantallas del MVP</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  /* La galería no es parte del producto: usa los tokens y nada más. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-family: var(--font); font-size: 16px; line-height: 1.5; }
+  body { margin: 0; background: var(--surface-base); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--surface-accent-subtle); }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  p { text-wrap: pretty; margin: 0; }
+  h1, h2 { text-wrap: balance; margin: 0; }
+  .heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; }
+  .heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .body-3 { font-size: 16px; line-height: 24px; font-weight: 400; }
+  .body-6 { font-size: 14px; line-height: 20px; font-weight: 400; }
+  .caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
+  .caption-5 { font-size: 12px; line-height: 16px; font-weight: 400; }
+  .muted { color: var(--text-tertiary); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header.top { padding: var(--space-600) var(--space-400) var(--space-400); border-bottom: 1px solid var(--border-primary); display: grid; gap: var(--space-200); }
+  .wordmark { display: inline-flex; align-items: center; gap: var(--space-100); }
+  .wordmark svg { width: 32px; height: 32px; }
+  .wordmark span { font-size: 14px; line-height: 20px; font-weight: 600; }
+  header.top p { max-width: 54ch; color: var(--text-secondary); }
+  .pill { display: inline-flex; align-items: center; gap: var(--space-50); padding: var(--space-25) var(--space-100); border-radius: var(--radius-full); border: 1px solid var(--border-secondary); color: var(--text-tertiary); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  .pill.ia { background: var(--surface-accent-subtle); color: var(--text-primary); border-color: transparent; }
+  .pill.new { background: var(--surface-inverted); color: var(--text-inverted); border-color: transparent; }
+  .pill.spec { font-variant-numeric: tabular-nums; }
+  nav.pills { display: flex; flex-wrap: wrap; gap: var(--space-50); position: sticky; top: 0; z-index: 5; padding: var(--space-100) var(--space-400); background: var(--surface-glass); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); border-bottom: 1px solid var(--border-glass); }
+  nav.pills a { display: inline-flex; align-items: center; padding: var(--space-50) var(--space-100); border-radius: var(--radius-full); text-decoration: none; color: var(--text-secondary); font-size: 14px; line-height: 20px; font-weight: 500; transition: background-color var(--dur-color) var(--ease), color var(--dur-color) var(--ease); }
+  nav.pills a:hover { background: var(--surface-secondary); color: var(--text-primary); }
+  main { display: grid; gap: var(--space-800); padding: var(--space-600) var(--space-400) var(--space-900); }
+  section { display: grid; gap: var(--space-300); scroll-margin-top: 72px; }
+  section > .head { display: grid; gap: var(--space-100); }
+  section > .head .chips { display: flex; flex-wrap: wrap; gap: var(--space-50); align-items: center; }
+  section > .head p { color: var(--text-secondary); max-width: 54ch; }
+  section > .head .states { display: flex; flex-wrap: wrap; gap: var(--space-50) var(--space-200); font-size: 14px; line-height: 20px; color: var(--text-tertiary); }
+  .frames { display: flex; flex-wrap: wrap; gap: var(--space-400); align-items: flex-start; }
+  figure { margin: 0; display: grid; gap: var(--space-100); }
+  figcaption { display: grid; gap: var(--space-25); max-width: 864px; font-size: 14px; line-height: 20px; }
+  figcaption .cap { display: flex; align-items: baseline; gap: var(--space-100); font-weight: 500; }
+  figcaption a { color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
+  figcaption small { color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
+  .desk { width: 864px; padding: 0 12px 12px; background: var(--gray-900); border: 1px solid var(--border-secondary); border-radius: var(--radius-16); }
+  .desk::before { content: ""; display: block; width: 8px; height: 8px; margin: 10px 0 10px 8px; border-radius: var(--radius-full); background: var(--gray-600); box-shadow: 16px 0 0 var(--gray-600), 32px 0 0 var(--gray-600); }
+  .vp { width: 840px; height: 580px; overflow: hidden; border-radius: var(--radius-8); background: var(--surface-base); position: relative; }
+  .vp iframe { width: 1440px; height: 994px; border: 0; transform: scale(.58333); transform-origin: 0 0; display: block; background: var(--surface-base); }
+  .phone { width: 410px; padding: 10px; background: var(--gray-900); border: 1px solid var(--border-secondary); border-radius: 52px; }
+  .phone iframe { width: 390px; height: 844px; border: 0; border-radius: 42px; display: block; background: var(--surface-base); }
+  body.full .vp { height: auto; }
+  body.full .phone iframe { min-height: 844px; }
+  body.bare header.top, body.bare nav.pills, body.bare footer { display: none; }
+  body.bare main { padding-top: var(--space-400); }
+  footer { padding: var(--space-400); border-top: 1px solid var(--border-primary); color: var(--text-tertiary); font-size: 12px; line-height: 16px; display: grid; gap: var(--space-50); }
+  @media (max-width: 920px) { .desk { width: 100%; } .vp { width: 100%; height: auto; aspect-ratio: 1440 / 994; } .vp iframe { transform: scale(var(--k, .58333)); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="wordmark" href="#" aria-label="Apply Lane"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 76 L50 22 L74 70 C79 80 68 86 60 78 L56 73"/></svg><span>Apply Lane</span></a>
+  <h1 class="heading-3">Pantallas del MVP · propuesta de UI v1</h1>
+  <p class="body-3">Una pantalla por funcionalidad del <a href="../../product/alcance-mvp.md">alcance</a> (§5) siguiendo la <a href="../direccion-de-diseno.md">dirección de diseño</a> «Niebla y coral». Cada marco embebe una pantalla real: se abre sola con «abrir», se navega con clics y los estados viven en la URL. Modo oscuro por defecto; dos pantallas en claro para validar los tokens; un phone para validar que el responsive no rompe.</p>
+  <div style="display:flex;gap:var(--space-50);flex-wrap:wrap;align-items:center"><span class="pill ia">Datos de ejemplo, nada es real</span><span class="pill">Desktop 1440 × 994</span><span class="pill">Phone 390 × 844</span><span class="pill">Todo es nuevo: el repo no tiene código</span></div>
+</header>
+
+<nav class="pills" aria-label="Secciones">
+  <a href="#s-cvs">1 · CVs base</a><a href="#s-editor">2 · Editor de contenido</a><a href="#s-oferta">3 · Oferta y análisis</a><a href="#s-versiones">4 · Versiones</a><a href="#s-postulaciones">5 · Postulaciones</a><a href="#s-cuenta">6 · Cuenta</a>
+</nav>
+
+<main>
+
+<section id="s-cvs">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">1 · CVs base</h2><span class="pill spec">§5.1</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">Varios CVs base sin límite, uno marcado como principal. Se cargan completando el editor o importando un PDF o DOCX: la IA extrae el texto y propone una estructura tipada, y el usuario corrige antes de guardar. Sin CV base no hay nada que adaptar, así que el primer uso lleva ahí y recién después al LLM.</p>
+    <div class="states"><span>Estados:</span><a href="d-cvs.html?estado=vacio" target="_blank">primer uso</a><a href="d-cvs.html?vista=importar" target="_blank">importación con revisión</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-cvs.html|Lista de CVs base|principal marcado, versiones por CV
+    d|d-cvs.html?estado=vacio|Primer uso|sin CVs: crear en el editor o importar PDF/DOCX, luego configurar el LLM
+    d|d-cvs.html?vista=importar|Importación con revisión|texto extraído por la IA a la izquierda, estructura propuesta a la derecha, el usuario corrige antes de guardar
+  "></div>
+</section>
+
+<section id="s-editor">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">2 · Editor de contenido</h2><span class="pill spec">§5.4</span><span class="pill spec">§5.5</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">Formularios por sección a la izquierda, vista previa en papel a la derecha. Cada sugerencia aparece sobre el elemento que toca, con el original, la propuesta, el porqué y sus tres botones: Aceptar aplica el cambio y se ve al instante en el papel (el único movimiento propio del producto), Modificar abre «Tu opinión» y la IA ajusta, Rechazar deja el original. Las decididas quedan colapsadas con su estado. Si la oferta pide algo que el CV no tiene, la IA pregunta; sin respuesta no hay sugerencia. En los mocks los tres botones funcionan.</p>
+    <div class="states"><span>Estados:</span><a href="d-editor.html?sugerencia=modificar" target="_blank">modificar</a><a href="d-editor.html?pregunta=1" target="_blank">pregunta de la IA</a><a href="d-editor.html?dialogo=version" target="_blank">guardar como versión</a><a href="d-editor.html?tema=claro" target="_blank">modo claro</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-editor.html|Editor con sugerencias|formularios por sección + vista previa en papel; una sugerencia pendiente inline con Aceptar, Modificar, Rechazar; otra aceptada, otra modificada y otra rechazada colapsadas
+    d|d-editor.html?sugerencia=modificar|Modificar una sugerencia|campo «Tu opinión» abierto, la IA ajusta
+    d|d-editor.html?pregunta=1|Pregunta de la IA|la oferta pide Kubernetes y no está en el CV
+    d|d-editor.html?dialogo=version|Guardar como versión|etiqueta, empresa, puesto, de qué CV base sale
+    d|d-editor.html?tema=claro|Editor en modo claro|mismos tokens
+  "></div>
+</section>
+
+<section id="s-oferta">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">3 · Oferta y análisis</h2><span class="pill spec">§5.2</span><span class="pill spec">§5.3</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">La oferta se carga pegando el texto; la IA completa empresa, puesto y fecha de publicación en campos editables, y la URL es un atajo sin garantías. Una oferta guardada no es una postulación. El análisis compara el CV con la oferta por categoría, sin puntaje: parseo, palabras clave, requisitos con evidencia por línea, preguntas eliminatorias y heurísticas marcadas como tales. Arriba, «N de M requisitos cubiertos» y el paso al editor. Sin LLM la acción se ve deshabilitada, no escondida; si el proveedor falla, se muestra el error real y una salida manual.</p>
+    <div class="states"><span>Estados:</span><a href="d-analisis.html?estado=analizando" target="_blank">analizando</a><a href="d-analisis.html?estado=sin-llm" target="_blank">LLM no configurado</a><a href="d-analisis.html?estado=error" target="_blank">error del proveedor</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-oferta.html|Nueva oferta|pegar texto; la IA completó empresa, puesto y fecha en campos editables; URL como atajo
+    d|d-analisis.html|Análisis por categoría|parseo, palabras clave, requisitos con evidencia por línea, preguntas eliminatorias, heurísticas marcadas; «7 de 11 requisitos cubiertos»; botón «Ver sugerencias en el editor»
+    d|d-analisis.html?estado=analizando|Analizando|skeleton con la forma del análisis
+    d|d-analisis.html?estado=sin-llm|LLM no configurado|la acción se ve deshabilitada con link a Cuenta; se puede seguir editando a mano
+    d|d-analisis.html?estado=error|Error del proveedor|mensaje con el error real y salida manual
+  "></div>
+</section>
+
+<section id="s-versiones">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">4 · Versiones</h2><span class="pill spec">§5.6</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">Toda optimización produce una versión con etiqueta, empresa y puesto, agrupada por el CV base del que sale. Sigue siendo editable y se puede reutilizar en otras postulaciones; lo que se envió queda aparte, en el CV enviado. Cada versión conserva su historial: de qué CV base salió, para qué oferta y qué sugerencias se aceptaron, modificaron o rechazaron, con su texto original.</p>
+    <div class="states"><span>Estados:</span><a href="d-versiones.html?detalle=1" target="_blank">historial de una versión</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-versiones.html|Versiones por CV base|etiqueta, empresa, puesto, fecha, postulaciones que la usan
+    d|d-versiones.html?detalle=1|Historial de una versión|de qué CV base salió, para qué oferta, qué sugerencias se aceptaron, modificaron o rechazaron con su texto original
+  "></div>
+</section>
+
+<section id="s-postulaciones">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">5 · Postulaciones</h2><span class="pill spec">§5.7</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">Tablero con una columna por cada uno de los siete estados y contadores por columna; tarjetas con empresa, puesto, versión enviada y días desde la postulación. Vista de lista como alternativa. El detalle abre en un panel lateral: CV enviado inmutable, fecha de publicación, fecha de postulación, tiempo hasta postular, novedades con columna de fecha y cambio de estado con un select, nunca un drag obligatorio. Registrar una postulación es elegir oferta y versión: ahí se guarda el CV enviado.</p>
+    <div class="states"><span>Estados:</span><a href="d-postulaciones.html?detalle=1" target="_blank">detalle</a><a href="d-postulaciones.html?dialogo=registrar" target="_blank">registrar</a><a href="d-postulaciones.html?vista=lista" target="_blank">lista</a><a href="d-postulaciones.html?tema=claro" target="_blank">modo claro</a><a href="m-postulaciones.html" target="_blank">phone</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-postulaciones.html|Tablero|una columna por estado con contadores; tarjetas con empresa, puesto, versión enviada, días desde la postulación
+    d|d-postulaciones.html?detalle=1|Detalle en panel lateral|CV enviado inmutable, fecha de publicación, fecha de postulación, tiempo hasta postular, novedades con columna de fecha, cambio de estado con select
+    d|d-postulaciones.html?dialogo=registrar|Registrar postulación|elegir oferta y versión; se guarda el CV enviado
+    d|d-postulaciones.html?tema=claro|Tablero en modo claro|
+    m|m-postulaciones.html|Tablero en phone|lista agrupada por estado, no columnas
+  "></div>
+</section>
+
+<section id="s-cuenta">
+  <div class="head">
+    <div class="chips"><h2 class="heading-6">6 · Cuenta</h2><span class="pill spec">§5.8</span><span class="pill spec">§5.9</span><span class="pill spec">§5.10</span><span class="pill new">Nuevo</span></div>
+    <p class="body-6">Todo dato tiene dueño desde el día 1 aunque haya un solo usuario local. La vista de cuenta muestra todo lo que existe (CVs base, versiones, ofertas, postulaciones, configuración, métricas) y permite exportarlo y respaldarlo. El LLM lo configura cada usuario: Claude, OpenAI u Ollama con su clave, detrás de una misma interfaz; probar la conexión dice qué falló. Las métricas son las cinco del alcance, registradas localmente y mostradas con gráficos simples, sin puntajes.</p>
+    <div class="states"><span>Estados:</span><a href="d-cuenta.html?vista=llm" target="_blank">LLM con clave inválida</a><a href="d-cuenta.html?vista=metricas" target="_blank">métricas</a></div>
+  </div>
+  <div class="frames" data-frames="
+    d|d-cuenta.html|Cuenta|todo lo que existe: CVs base, versiones, ofertas, postulaciones, configuración, métricas; exportar y respaldar
+    d|d-cuenta.html?vista=llm|Configuración del LLM|proveedor (Claude, OpenAI, Ollama), API key en Geist Mono, probar conexión; estado de error de clave inválida
+    d|d-cuenta.html?vista=metricas|Métricas|las cinco del alcance §5.10 con gráficos simples en SVG inline, legibles en ambos modos
+  "></div>
+</section>
+
+</main>
+
+<footer>
+  <span>Apply Lane · docs/design/mocks · propuesta de UI v1 · 2026-11-02. Tokens en tokens.css; dirección en docs/design/direccion-de-diseno.md.</span>
+  <span>Parámetros de la galería: ?full=1 (los marcos crecen al alto de su pantalla), ?s=cvs (una sola sección), ?bare=1 (sin cabecera), ?measure=1 (alto en el título, para shoot.sh).</span>
+</footer>
+
+<script>
+  const Q = new URLSearchParams(location.search);
+  const full = Q.get('full') === '1', bare = Q.get('bare') === '1', only = Q.get('s'), measure = Q.get('measure') === '1';
+  if (full) document.body.classList.add('full');
+  if (bare) document.body.classList.add('bare');
+  if (only) document.querySelectorAll('main > section').forEach((s) => { if (s.id !== 's-' + only) s.remove(); });
+
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const parse = (s) => s.trim().split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|'));
+  document.querySelectorAll('[data-frames]').forEach((el) => {
+    el.innerHTML = parse(el.dataset.frames).map(([k, src, t, d]) => k === 'm'
+      ? `<figure><div class="phone"><iframe src="${esc(src)}" title="${esc(t)}" loading="eager"></iframe></div><figcaption><span class="cap">${esc(t)} <a href="${esc(src)}" target="_blank">abrir</a></span><small>${esc(d)}</small></figcaption></figure>`
+      : `<figure><div class="desk"><div class="vp"><iframe src="${esc(src)}" title="${esc(t)}" loading="eager"></iframe></div></div><figcaption><span class="cap">${esc(t)} <a href="${esc(src)}" target="_blank">abrir</a></span><small>${esc(d)}</small></figcaption></figure>`).join('');
+  });
+
+  /* Las pantallas avisan su alto; en ?full=1 el marco crece a esa medida (escalada en el laptop). */
+  const K = 840 / 1440;
+  let timer;
+  function writeMeasure() { if (!measure) return; clearTimeout(timer); timer = setTimeout(() => { document.title = 'H=' + Math.ceil(document.documentElement.scrollHeight); }, 150); }
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'al:height') return;
+    const fr = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
+    if (!fr || !full) return;
+    const h = Math.max(e.data.height, fr.closest('.phone') ? 844 : 994);
+    fr.style.height = h + 'px';
+    const vp = fr.closest('.vp');
+    if (vp) vp.style.height = Math.ceil(h * K) + 'px';
+    writeMeasure();
+  });
+  window.addEventListener('load', () => { writeMeasure(); setTimeout(writeMeasure, 1500); setTimeout(writeMeasure, 4000); });
+</script>
+</body>
+</html>
