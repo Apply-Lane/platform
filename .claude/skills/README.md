@@ -1,6 +1,6 @@
 # Skills del equipo
 
-Selección de 21 de las 27 skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`). Más `ui-collage`, propia del repo.
+Selección de 21 de las 27 skills del plugin **mattpocock-skills** (Matt Pocock), versión 1.3.1, tomadas del repositorio https://github.com/mattpocock/skills en el commit `49dd158d1076134a641b33efb035946536778336` el 2026-11-01. Licencia MIT (ver `LICENSE-mattpocock-skills`). Más `ui-collage`, propia del repo, y `figma-designer`, adaptada de la skill de elayadesign (MIT).
 
 Están acá, y no instaladas como plugin, para que todo el equipo use exactamente las mismas versiones sin instalar nada: Claude Code carga `.claude/skills/<nombre>/SKILL.md` de cualquier clon del repo. Se invocan sin prefijo: `/grilling`, `/to-tickets`.
 
@@ -52,6 +52,7 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 | Skill | Para qué | Cuándo |
 |---|---|---|
 | `ui-collage` | Construir o ampliar la galería de mocks clickeables en `docs/design/mocks/` con los tokens y la dirección de `docs/design/`. No viene del plugin de Matt Pocock: está escrita para este repo. | Fase 3: pantallas nuevas o estados nuevos antes de codear. |
+| `figma-designer` | Editar el archivo de Figma «Apply Lane» desde Claude con variables, text styles, auto layout y componentes, espejando `tokens.css`. Adaptada de la skill de elayadesign (MIT): sin la parte de landing y con los tokens del repo. Necesita el plugin oficial de Figma (`figma@claude-plugins-official`, con `/plugin`). | Pantallas, estados o variantes nuevas en Figma. Para editar Figma a mano no hace falta. |
 
 ## Qué se dejó afuera y por qué
 

@@ -23,7 +23,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Para documentación, glosario, ADRs y tickets se usan las skills de Matt Pocock (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `triage`), copiadas en `.claude/skills/` para que todo el equipo use las mismas versiones sin instalar nada. Procedencia y cómo actualizarlas: `.claude/skills/README.md`.
 - Para la galería de mocks se usa `ui-collage`, también en `.claude/skills/`, escrita para este repo.
-- Las skills de diseño `impeccable`, `ui-ux-pro-max`, `landing-page-design` y `figma-designer` son plugins o skills personales de quien las instaló, no del repo. Lo que aportaron está escrito en `docs/design/direccion-de-diseno.md`; no hace falta tenerlas para trabajar sobre los mocks.
+- Para editar el archivo de Figma desde Claude se usa `figma-designer`, en `.claude/skills/`, adaptada al repo. Necesita el plugin oficial de Figma (`figma@claude-plugins-official`), que cada uno instala con `/plugin`.
+- Las skills de diseño `impeccable`, `ui-ux-pro-max` y `landing-page-design` son plugins o skills personales de quien las instaló, no del repo. Lo que aportaron está escrito en `docs/design/direccion-de-diseno.md`; no hace falta tenerlas para trabajar sobre los mocks.
 - No invocar `superpowers` en este repo. Si el equipo lo quiere para la fase de construcción, lo decide al empezar a codear y lo anota acá.
 - `.claude/settings.json` (scope proyecto, commiteado) deja desactivados los plugins `mattpocock-skills` y `superpowers` para que no se dupliquen ni se mezclen con las skills del repo. Para cambiarlo, editar ese archivo por PR.
 
