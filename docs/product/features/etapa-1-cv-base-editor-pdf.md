@@ -34,6 +34,7 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 11. Como usuario, quiero que mis cambios se guarden solos, para no perder trabajo si cierro la app.
 12. Como usuario, quiero que mis CVs se guarden solo en mi máquina, para no depender de un servidor ni exponer mis datos.
 13. Como usuario, quiero que los títulos de sección del PDF salgan en el idioma del CV, para que un CV en inglés no tenga «Experiencia».
+14. Como usuario, quiero deshacer y rehacer mis ediciones en el editor de contenido, para probar cambios sin miedo a perder lo que tenía.
 
 ## Criterios de aceptación
 
@@ -53,6 +54,11 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 - [ ] Cada empleo tiene título, empresa y rango de fechas; las fechas se cargan en un formato homogéneo y admiten «actual».
 - [ ] La vista previa se actualiza al instante al editar, sin acción explícita.
 - [ ] Los cambios se guardan automáticamente; al reabrir la app el CV está como se dejó.
+- [ ] Deshacer y rehacer funcionan con los atajos estándar del sistema (Cmd/Ctrl+Z y Shift+Cmd/Ctrl+Z) y con botones visibles en el editor.
+- [ ] Deshacer cubre editar texto, agregar, borrar y reordenar elementos, en el orden inverso en que se hicieron; rehacer repite lo deshecho hasta que se hace una edición nueva.
+- [ ] Tipear de corrido en un campo se deshace como un solo paso, no letra por letra.
+- [ ] Deshacer y rehacer actualizan la vista previa al instante y el guardado automático guarda el estado resultante.
+- [ ] El historial es por CV: deshacer en un CV no afecta a otro.
 - [ ] Una sección vacía no aparece en la vista previa ni en el PDF.
 
 ### Template y exportación a PDF
@@ -72,6 +78,8 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 
 ## Hipótesis y propuestas a confirmar
 
+- **Propuesta**: el historial de deshacer dura mientras el CV está abierto y se pierde al cerrarlo o recargar la app. Persistirlo entre sesiones agrega complejidad sin un caso claro.
+- **Propuesta**: borrar un CV base entero no se deshace; pide confirmación antes.
 - **Hipótesis**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
 - **Propuesta**: borrar el CV base principal marca como principal el más reciente, sin preguntar. Alternativa: pedir que el usuario elija.
 - **Propuesta**: secciones adicionales «que aparezcan» (ADR-0001), como voluntariado o publicaciones, se modelan como una sección genérica con título y elementos. A decidir al definir el esquema.

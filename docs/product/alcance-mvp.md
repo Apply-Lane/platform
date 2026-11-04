@@ -82,6 +82,7 @@ Fracasos aunque el producto funcione:
 ### 5.5 Editor de contenido y exportación
 
 - Secciones en formularios, vista previa renderizada en vivo, sugerencias sobre el elemento que tocan con sus tres botones. Aceptar se ve al instante en la vista previa.
+- Deshacer y rehacer las ediciones en el editor de contenido (agregado por el equipo el 2026-11-04).
 - Uno o dos templates fijos. Exportación a PDF.
 
 ### 5.6 Versiones de CV
@@ -151,6 +152,6 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 ## 9. Pendientes que no bloquean el alcance
 
 - **Chequeos ATS**: incorporar a 5.3 los que la investigación confirme con fuentes.
-- **Stack**: se decide con este alcance cerrado y se registra como ADR-0004. Condicionado por el ADR-0001 (estructura tipada), el ADR-0003 (local, LLM intercambiable) y la exportación a PDF.
+- **Stack**: decidido en el [ADR-0004](../adr/0004-stack.md). Lo que queda por validar antes de implementar está en los [spikes](tickets/spikes.md).
 - **Dirección de diseño**: el equipo quiere fijar estilo y patrones de UI antes de los mocks.
 - **Mocks clickeables** de las pantallas del MVP (lista de CVs, editor con sugerencias, oferta y análisis, tablero) antes de escribir código.

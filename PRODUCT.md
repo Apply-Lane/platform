@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Undecided: ADR-0004 is pending and depends on ADR-0001 (typed CV structure), ADR-0003 (local-first, swappable LLM) and PDF export. Question #29 (build from scratch, fork Reactive Resume, or contribute to it) is also open. Design mocks are static HTML/CSS in `docs/design/mocks/` and do not presuppose a framework.
+Decided in ADR-0004 (`docs/adr/0004-stack.md`): a TypeScript monorepo with Next (frontend only) and Tailwind, Nest (all domain logic, LLM interface, PDF export), Prisma on PostgreSQL, all in Docker containers with multi-stage builds. Runs locally for the MVP, designed to be deployed later; Supabase is a candidate to evaluate. Built from scratch, not a Reactive Resume fork (question #29). Open details are tracked as spikes in `docs/product/tickets/spikes.md`.
 
 ## Users
 
