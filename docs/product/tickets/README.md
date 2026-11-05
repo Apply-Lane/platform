@@ -48,7 +48,7 @@ Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cu
 | [T15](etapa-2/T15-version-y-sugerencias.md) | Versión de CV derivada y sugerencias: aceptar y rechazar | 2 | T07, T13 |
 | [T16](etapa-2/T16-modificar-sugerencia.md) | Modificar una sugerencia con la opinión del usuario | 2 | T15 |
 | [T17](etapa-3/T17-versiones-de-cv.md) | Versiones de CV: lista, etiquetas, edición e historial | 3 | T15 |
-| [T18](etapa-3/T18-registrar-postulacion.md) | Registrar una postulación y adjuntar el CV enviado | 3 | T08, T17 |
+| [T18](etapa-3/T18-registrar-postulacion.md) | Registrar una postulación con CV enviado inmutable | 3 | T08, T17 |
 | [T19](etapa-3/T19-tablero-de-postulaciones.md) | Tablero y lista de postulaciones con cambio de estado | 3 | T18 |
 | [T20](etapa-3/T20-detalle-y-novedades.md) | Detalle de postulación y novedades | 3 | T19 |
 | [T21](etapa-3/T21-metricas-de-preparacion.md) | Métricas de preparación (1 y 2) | 3 | T08, T16 |

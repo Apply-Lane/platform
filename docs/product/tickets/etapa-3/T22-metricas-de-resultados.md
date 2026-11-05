@@ -18,7 +18,7 @@ La vista de métricas suma los resultados: postulaciones por semana, respuestas 
 ## Incluye
 
 - Métrica 3: postulaciones registradas por semana.
-- Métrica 4: por versión, cuántas postulaciones llegaron a Entrevista, Rechazado o Sin respuesta (alguna vez, decisión de la etapa 3). Solo cuentan las postulaciones con una versión de CV adjunta; dice cuántas quedaron afuera (sin CV o con PDF).
+- Métrica 4: por versión, cuántas postulaciones llegaron a Entrevista, Rechazado o Sin respuesta (alguna vez, decisión de la etapa 3).
 - Métrica 5: tiempo hasta postular por postulación y su relación con las respuestas; excluye «sin dato».
 
 ## No incluye

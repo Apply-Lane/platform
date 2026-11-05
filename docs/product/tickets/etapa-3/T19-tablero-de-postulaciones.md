@@ -18,7 +18,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 ## Incluye
 
 - Tablero con los siete estados fijos y contador por columna; los cuatro finales diferenciados.
-- Tarjeta con empresa, puesto, CV enviado (versión, «PDF adjunto» o «sin CV enviado») y días desde la postulación.
+- Tarjeta con empresa, puesto, versión enviada y días desde la postulación.
 - Vista de lista alternativa.
 - Cambio de estado con select estándar; arrastre opcional en escritorio.
 - Chips de estado con punto, color y texto.
@@ -53,4 +53,4 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 ## Blocked by
 
-- [T18](../etapa-3/T18-registrar-postulacion.md): Registrar una postulación y adjuntar el CV enviado
+- [T18](../etapa-3/T18-registrar-postulacion.md): Registrar una postulación con CV enviado inmutable

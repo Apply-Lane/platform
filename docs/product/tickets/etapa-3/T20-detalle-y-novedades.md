@@ -18,7 +18,7 @@ El usuario abre una postulación y ve el CV enviado, las fechas, el tiempo hasta
 ## Incluye
 
 - Panel lateral de detalle.
-- CV enviado en vista de solo lectura: la versión, exportable a PDF, o el PDF adjunto, descargable; si no hay, «sin CV enviado».
+- CV enviado en vista de solo lectura y exportable a PDF.
 - Novedades con fecha y texto, en orden cronológico, junto con los cambios de estado.
 - Cargar, editar y borrar una novedad.
 
