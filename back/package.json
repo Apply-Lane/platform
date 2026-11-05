@@ -1,5 +1,5 @@
 {
-  "name": "@apply-lane/api",
+  "name": "@apply-lane/back",
   "version": "0.0.0",
   "private": true,
   "type": "module",

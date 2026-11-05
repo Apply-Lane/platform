@@ -18,7 +18,7 @@ docker compose up --build --watch
 
 Abrir <http://localhost:3000>: la página de inicio muestra la fecha de creación de la cuenta local, leída de PostgreSQL a través de la API. La cuenta se crea sola en el primer arranque.
 
-- `--watch` sincroniza el código de `apps/web` y `apps/api` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias, el esquema de Prisma o `packages/contracts` reconstruye la imagen afectada sola.
+- `--watch` sincroniza el código de `front` y `back` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias, el esquema de Prisma o `packages/contracts` reconstruye la imagen afectada sola.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`.
 - Puertos (solo en `127.0.0.1`): web 3000, API 3001, PostgreSQL 5432. Se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
@@ -40,8 +40,8 @@ docker compose up -d --wait db && pnpm check
 
 | Carpeta | Qué es |
 |---|---|
-| `apps/web` | Next: solo interfaz. Habla con la API desde el servidor (componentes de servidor), por la red interna de Compose. |
-| `apps/api` | Nest: todo el dominio. Prisma 7 con PostgreSQL; esquema y migraciones en `apps/api/prisma`. |
+| `front` | Next: solo interfaz. Habla con la API desde el servidor (componentes de servidor), por la red interna de Compose. |
+| `back` | Nest: todo el dominio. Prisma 7 con PostgreSQL; esquema y migraciones en `back/prisma`. |
 | `packages/contracts` | Contrato HTTP entre web y API, y los esquemas Zod de lo que viaja por él. |
 
 ### Contrato tipado entre Next y Nest

@@ -1,5 +1,6 @@
 packages:
-  - apps/*
+  - front
+  - back
   - packages/*
 
 # pnpm 10 no corre scripts de instalación salvo los listados acá.

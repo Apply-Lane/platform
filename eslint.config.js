@@ -10,7 +10,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/.next/**',
       '**/next-env.d.ts',
-      'apps/api/src/generated/**',
+      'back/src/generated/**',
       'docs/**',
     ],
   },
@@ -20,9 +20,9 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   // Reglas de Next (incluye React y hooks) solo para la web.
-  ...nextVitals.map((config) => ({ ...config, files: ['apps/web/**/*.{ts,tsx}'] })),
+  ...nextVitals.map((config) => ({ ...config, files: ['front/**/*.{ts,tsx}'] })),
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
-    settings: { next: { rootDir: 'apps/web' } },
+    files: ['front/**/*.{ts,tsx}'],
+    settings: { next: { rootDir: 'front' } },
   },
 );

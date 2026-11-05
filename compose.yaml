@@ -25,7 +25,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
+      dockerfile: back/Dockerfile
       target: dev
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
@@ -42,14 +42,14 @@ services:
       retries: 40
     develop:
       watch:
-        - path: apps/api/src
-          target: /repo/apps/api/src
+        - path: back/src
+          target: /repo/back/src
           action: sync
           ignore:
             - generated/
-        - path: apps/api/prisma
+        - path: back/prisma
           action: rebuild
-        - path: apps/api/package.json
+        - path: back/package.json
           action: rebuild
         - path: packages/contracts/src
           action: rebuild
@@ -57,7 +57,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
+      dockerfile: front/Dockerfile
       target: dev
     environment:
       # La web llama a la API por la red interna de Compose, desde el servidor.
@@ -69,13 +69,13 @@ services:
         condition: service_healthy
     develop:
       watch:
-        - path: apps/web/app
-          target: /repo/apps/web/app
+        - path: front/app
+          target: /repo/front/app
           action: sync
-        - path: apps/web/src
-          target: /repo/apps/web/src
+        - path: front/src
+          target: /repo/front/src
           action: sync
-        - path: apps/web/package.json
+        - path: front/package.json
           action: rebuild
         - path: packages/contracts/src
           action: rebuild

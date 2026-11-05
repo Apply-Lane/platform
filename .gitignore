@@ -18,7 +18,7 @@ coverage/
 next-env.d.ts
 
 # Cliente de Prisma generado
-apps/api/src/generated/
+back/src/generated/
 
 # Variables locales
 .env

@@ -2,7 +2,7 @@
 **/dist
 **/.next
 **/*.tsbuildinfo
-apps/api/src/generated
+back/src/generated
 .git
 .github
 .claude

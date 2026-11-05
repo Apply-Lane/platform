@@ -13,17 +13,17 @@ WORKDIR /repo
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/contracts/package.json packages/contracts/
-COPY apps/web/package.json apps/web/
+COPY front/package.json front/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @apply-lane/web...
+    pnpm install --frozen-lockfile --filter @apply-lane/front...
 
 # Desarrollo: Compose sincroniza app/ y src/ y Next recarga (hot reload).
 FROM deps AS dev
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
-COPY apps/web apps/web
+COPY front front
 RUN pnpm --filter @apply-lane/contracts build
-WORKDIR /repo/apps/web
+WORKDIR /repo/front
 EXPOSE 3000
 CMD ["pnpm", "dev"]
 
@@ -37,8 +37,8 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=3000
 WORKDIR /app
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /repo/front/.next/standalone ./
+COPY --from=build --chown=node:node /repo/front/.next/static ./front/.next/static
 USER node
 EXPOSE 3000
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "front/server.js"]

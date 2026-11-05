@@ -16,17 +16,17 @@ WORKDIR /repo
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/contracts/package.json packages/contracts/
-COPY apps/api/package.json apps/api/
+COPY back/package.json back/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @apply-lane/api...
+    pnpm install --frozen-lockfile --filter @apply-lane/back...
 
-# Desarrollo: Compose sincroniza apps/api/src y Nest recompila (hot reload).
+# Desarrollo: Compose sincroniza back/src y Nest recompila (hot reload).
 FROM deps AS dev
 COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
-COPY apps/api apps/api
+COPY back back
 RUN pnpm --filter @apply-lane/contracts build
-WORKDIR /repo/apps/api
+WORKDIR /repo/back
 EXPOSE 3001
 CMD ["pnpm", "dev"]
 
@@ -34,7 +34,7 @@ FROM dev AS build
 RUN pnpm build
 # Copia la API con solo sus dependencias de producción (contracts incluido).
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm --filter @apply-lane/api deploy --prod --legacy /out
+    pnpm --filter @apply-lane/back deploy --prod --legacy /out
 
 # Producción: sin dependencias de desarrollo ni código fuente (solo dist,
 # migraciones y la CLI de Prisma, que corre `migrate deploy` al arrancar).
@@ -46,7 +46,7 @@ ENV NODE_ENV=production \
     PATH=/app/node_modules/.bin:$PATH
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
-COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
+COPY --from=build --chown=node:node /repo/back/dist ./dist
 USER node
 EXPOSE 3001
 CMD ["sh", "-c", "prisma migrate deploy && exec node dist/main.js"]
