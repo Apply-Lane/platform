@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#28](https://github.com/Apply-Lane/platform/issues/28) (fuente de verdad) |
 | **Etapa** | 2 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 2, análisis](../../features/etapa-2-oferta-analisis-sugerencias.md), [Investigación de filtros ATS](../../../research/2026-11-01-filtros-ats.md) |

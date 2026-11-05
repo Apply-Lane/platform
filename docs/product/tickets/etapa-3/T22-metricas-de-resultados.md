@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#38](https://github.com/Apply-Lane/platform/issues/38) (fuente de verdad) |
 | **Etapa** | 3 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 3, métricas](../../features/etapa-3-versiones-postulaciones-metricas.md) |

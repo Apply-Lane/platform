@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#22](https://github.com/Apply-Lane/platform/issues/22) (fuente de verdad) |
 | **Etapa** | 1 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 1, estructura y editor de contenido](../../features/etapa-1-cv-base-editor-pdf.md), [ADR-0001](../../../adr/0001-cv-estructurado.md) |

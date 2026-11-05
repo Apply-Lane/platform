@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Borrador para revisar en equipo. Se publican como issues de GitHub, sub-issues de #2, después del merge. |
+| **Estado** | Publicados como issues de GitHub el 2026-11-05 (#7 a #16; S11 sin publicar, es post-MVP), ordenados por milestone y con dependencias nativas. **Los issues son la fuente de verdad**: lo que cambie se cambia en el issue. Estos archivos quedan como registro del desglose original y no se actualizan. |
 | **Fecha** | 2026-11-04 |
 | **Origen** | Lo que el [ADR-0004](../../adr/0004-stack.md) deja sin decidir, los riesgos de las [funcionalidades por etapa](../features/README.md) y las [funcionalidades nuevas](../features/nuevas-funcionalidades.md). |
 
@@ -12,26 +12,26 @@ El esqueleto del monorepo en Docker y deshacer y rehacer no llevan spike: el ADR
 
 ## Resumen
 
-| # | Spike | Bloquea | Bloqueado por | Tiempo |
-|---|---|---|---|---|
-| S1 | Cómo se guarda el CV | Etapa 1 | — | 2 días |
-| S2 | Vista previa y PDF desde el mismo template | Exportación a PDF (etapa 1) | S1 | 2 días |
-| S3 | Cómo se muestran las sugerencias en el editor | Editor de contenido (etapa 1) y sugerencias (etapa 2) | S1 | 2 días |
-| S4 | Fotos e imágenes en el CV | Template (etapa 1) | — | 1 día |
-| S5 | Interfaz del LLM y primer proveedor | Etapa 2 | — | 2 días |
-| S6 | Calidad del análisis y de las sugerencias | Análisis y sugerencias (etapa 2) | S1, S5 | 3 días |
-| S7 | Modelos propios: LLM abierto, ajuste fino y análisis visual | Decidir si hay un modelo interno | S5 | 3 días |
-| S8 | Importar un CV desde PDF o DOCX | Importación (etapa 4) | S1, S5, S7 | 2 días |
-| S9 | Traer una oferta desde su URL | URL de oferta (etapa 4) | — | 1 día |
-| S10 | Supabase como destino del despliegue | Despliegue post-MVP | — | 2 días |
+| # | Issue | Spike | Bloquea | Bloqueado por | Tiempo |
+|---|---|---|---|---|---|
+| S1 | [#7](https://github.com/Apply-Lane/platform/issues/7) | Cómo se guarda el CV | Etapa 1 | — | 2 días |
+| S2 | [#8](https://github.com/Apply-Lane/platform/issues/8) | Vista previa y PDF desde el mismo template | Exportación a PDF (etapa 1) | S1 | 2 días |
+| S3 | [#9](https://github.com/Apply-Lane/platform/issues/9) | Cómo se muestran las sugerencias en el editor | Editor de contenido (etapa 1) y sugerencias (etapa 2) | S1 | 2 días |
+| S4 | [#10](https://github.com/Apply-Lane/platform/issues/10) | Fotos e imágenes en el CV | Template (etapa 1) | — | 1 día |
+| S5 | [#11](https://github.com/Apply-Lane/platform/issues/11) | Interfaz del LLM y primer proveedor | Etapa 2 | — | 2 días |
+| S6 | [#12](https://github.com/Apply-Lane/platform/issues/12) | Calidad del análisis y de las sugerencias | Análisis y sugerencias (etapa 2) | S1, S5 | 3 días |
+| S7 | [#13](https://github.com/Apply-Lane/platform/issues/13) | Modelos propios: LLM abierto, ajuste fino y análisis visual | Decidir si hay un modelo interno | S5 | 3 días |
+| S8 | [#14](https://github.com/Apply-Lane/platform/issues/14) | Importar un CV desde PDF o DOCX | Importación (etapa 4) | S1, S5, S7 | 2 días |
+| S9 | [#15](https://github.com/Apply-Lane/platform/issues/15) | Traer una oferta desde su URL | URL de oferta (etapa 4) | — | 1 día |
+| S10 | [#16](https://github.com/Apply-Lane/platform/issues/16) | Supabase como destino del despliegue | Despliegue post-MVP | — | 2 días |
 
 S1, S4 y S5 arrancan ya y en paralelo. S9 y S10 no bloquean el MVP: se hacen cuando haya alguien libre.
 
 ### Después del MVP
 
-| # | Spike | Bloquea | Bloqueado por | Tiempo |
-|---|---|---|---|---|
-| S11 | Integraciones: LinkedIn, GitHub y fuentes de oportunidades | [Funcionalidades nuevas](../features/nuevas-funcionalidades.md) | — | 2 días |
+| # | Issue | Spike | Bloquea | Bloqueado por | Tiempo |
+|---|---|---|---|---|---|
+| S11 | sin publicar | Integraciones: LinkedIn, GitHub y fuentes de oportunidades | [Funcionalidades nuevas](../features/nuevas-funcionalidades.md) | — | 2 días |
 
 No se publica como issue hasta que el equipo retome las funcionalidades post-MVP.
 
@@ -42,6 +42,8 @@ Cada spike dice qué skills del repo usar (ver [skills del repo](README.md#skill
 ---
 
 ## S1: Cómo se guarda el CV
+
+**Issue:** [#7](https://github.com/Apply-Lane/platform/issues/7)
 
 **Label:** `ready-for-human`
 
@@ -84,6 +86,8 @@ None (can start immediately).
 
 ## S2: Vista previa y PDF desde el mismo template
 
+**Issue:** [#8](https://github.com/Apply-Lane/platform/issues/8)
+
 **Label:** `ready-for-human`
 
 **Skills:** `prototype` para el PDF de prueba; `research` para las alternativas de render. Al terminar, `pr` para el PR con la nota.
@@ -122,6 +126,8 @@ El PDF es lo que el usuario envía. Si un ATS no lo lee bien, el producto lo per
 ---
 
 ## S3: Cómo se muestran las sugerencias en el editor
+
+**Issue:** [#9](https://github.com/Apply-Lane/platform/issues/9)
 
 **Label:** `ready-for-human`
 
@@ -162,6 +168,8 @@ Es la interacción central del producto y la que más tiene que cuidar el anti-o
 
 ## S4: Fotos e imágenes en el CV
 
+**Issue:** [#10](https://github.com/Apply-Lane/platform/issues/10)
+
 **Label:** `ready-for-agent`
 
 **Skills:** `research`. Al terminar, `pr` para el PR con la nota.
@@ -197,6 +205,8 @@ None (can start immediately).
 ---
 
 ## S5: Interfaz del LLM y primer proveedor
+
+**Issue:** [#11](https://github.com/Apply-Lane/platform/issues/11)
 
 **Label:** `ready-for-human`
 
@@ -235,6 +245,8 @@ None (can start immediately).
 ---
 
 ## S6: Calidad del análisis y de las sugerencias
+
+**Issue:** [#12](https://github.com/Apply-Lane/platform/issues/12)
 
 **Label:** `ready-for-human`
 
@@ -278,6 +290,8 @@ Es el núcleo del producto y su anti-objetivo principal: que la IA invente exper
 ---
 
 ## S7: Modelos propios: LLM abierto, ajuste fino y análisis visual
+
+**Issue:** [#13](https://github.com/Apply-Lane/platform/issues/13)
 
 **Label:** `ready-for-human`
 
@@ -328,6 +342,8 @@ Hipótesis a validar, no decisiones:
 
 ## S8: Importar un CV desde PDF o DOCX
 
+**Issue:** [#14](https://github.com/Apply-Lane/platform/issues/14)
+
 **Label:** `ready-for-agent`
 
 **Skills:** `research` para las librerías; `prototype` para importar los CVs de prueba. Al terminar, `pr` para el PR con la nota.
@@ -367,6 +383,8 @@ Es la funcionalidad que evita tipear todo el CV en el primer uso (anti-objetivo 
 
 ## S9: Traer una oferta desde su URL
 
+**Issue:** [#15](https://github.com/Apply-Lane/platform/issues/15)
+
 **Label:** `ready-for-agent`
 
 **Skills:** `research`. Al terminar, `pr` para el PR con la nota.
@@ -402,6 +420,8 @@ None (can start immediately).
 ---
 
 ## S10: Supabase como destino del despliegue
+
+**Issue:** [#16](https://github.com/Apply-Lane/platform/issues/16)
 
 **Label:** `ready-for-human`
 

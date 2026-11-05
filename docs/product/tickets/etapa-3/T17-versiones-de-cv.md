@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#33](https://github.com/Apply-Lane/platform/issues/33) (fuente de verdad) |
 | **Etapa** | 3 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 3, versiones de CV](../../features/etapa-3-versiones-postulaciones-metricas.md) |

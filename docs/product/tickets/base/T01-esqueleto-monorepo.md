@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#17](https://github.com/Apply-Lane/platform/issues/17) (fuente de verdad) |
 | **Etapa** | Base |
 | **Label** | `ready-for-human` |
 | **Docs** | [ADR-0004](../../../adr/0004-stack.md) |

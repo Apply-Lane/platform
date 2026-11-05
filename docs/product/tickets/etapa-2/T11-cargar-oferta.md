@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#27](https://github.com/Apply-Lane/platform/issues/27) (fuente de verdad) |
 | **Etapa** | 2 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 2, ofertas](../../features/etapa-2-oferta-analisis-sugerencias.md), [ADR-0002](../../../adr/0002-oferta-postulacion-cv-enviado.md) |

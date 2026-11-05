@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#34](https://github.com/Apply-Lane/platform/issues/34) (fuente de verdad) |
 | **Etapa** | 3 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 3, postulaciones](../../features/etapa-3-versiones-postulaciones-metricas.md), [ADR-0002](../../../adr/0002-oferta-postulacion-cv-enviado.md) |
