@@ -35,7 +35,8 @@ El tablero es un panel de seguimiento: el usuario registra cualquier postulació
 - [ ] No se puede crear una postulación sin oferta; la oferta puede ser mínima.
 - [ ] Se puede crear sin CV; queda marcada «sin CV enviado» en el tablero y en el detalle.
 - [ ] Un PDF adjunto se guarda tal cual y se puede descargar igual; no aparece como versión de CV.
-- [ ] Un archivo que no es PDF se rechaza con un mensaje claro.
+- [ ] Un archivo que no es PDF o que pesa más de 5 MB se rechaza con un mensaje claro.
+- [ ] A una postulación sin CV se le puede adjuntar uno después, una sola vez; una vez adjunto, no se cambia ni se quita.
 - [ ] Editar la versión después no cambia el CV enviado (test automatizado).
 - [ ] El tiempo hasta postular se calcula bien y muestra «sin dato» cuando corresponde.
 - [ ] No existe el estado «Pendiente de aplicar».
@@ -49,6 +50,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 2. Registrar con una oferta sin fecha de publicación.
 3. Desde el tablero, agregar una postulación con solo empresa y puesto, sin CV.
 4. Agregar otra adjuntando un PDF y descargarlo desde el detalle.
+5. A la postulación sin CV, adjuntarle una versión después y confirmar que ya no deja cambiarla.
 
 ## Skills
 
