@@ -18,12 +18,12 @@ El MVP corre local (ADR-0003), pero el equipo quiere que esté pensado para desp
 
 ## Lo que este ADR no decide
 
-Queda para los [spikes](../product/tickets/spikes.md), que se hacen antes de implementar:
+Queda para los [spikes](../product/tickets/spikes.md), que se hacen antes de implementar. El contrato tipado entre Next y Nest y la forma del monorepo se resuelven en el primer ticket de implementación (el esqueleto), sin spike.
 
 - Cómo se guarda el CV en PostgreSQL: un documento JSON validado o tablas por sección.
-- Cómo se tipa el contrato entre Next y Nest.
 - Con qué se renderiza el PDF, y si cumple los chequeos de parseo de §5.3.
 - Qué SDK implementa la interfaz del LLM y con qué proveedor se arranca.
+- Si conviene un modelo propio (de pesos abiertos, ajustado o de análisis visual) y para qué tareas.
 - Si se adopta Supabase, y para qué: solo como base de datos o también por su login y su almacenamiento.
 
 ## Opciones consideradas

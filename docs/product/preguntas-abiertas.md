@@ -14,6 +14,8 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-03:** #29 decidida: construimos propio.
 
+**Estado al 2026-11-04:** #30, #31 y #32 abiertas, a partir de funcionalidades nuevas propuestas por el equipo.
+
 ## Bloque 1: Para quién y por qué ahora
 
 ### 1. ¿Quién es el usuario del MVP?
@@ -86,6 +88,18 @@ Objetivos, no objetivos y anti-objetivos.
 - **Hipótesis:** que la IA invente experiencia o skills; que el usuario no entienda por qué se le sugiere algo; que el producto se perciba como «otro generador de CVs con IA».
 - **Estado:** decidida (ronda 1): seis anti-objetivos (ver alcance-mvp.md): inventar experiencia o skills; sugerencias inexplicables; percibirse como «otro generador de CVs con IA»; limitar o cobrar por cantidad de CVs; fricción de configuración antes del primer valor; perder el historial de qué cambió y por qué.
 
+### 30. ¿El CV admite foto u otras imágenes?
+
+- **Por qué importa:** en Argentina y LATAM la foto es habitual; para empleadores de EE.UU. se recomienda omitirla (heurística de §5.3), y el chequeo de parseo excluye gráficos e íconos que porten información. Condiciona el esquema del CV, el template y el análisis.
+- **Hipótesis:** foto opcional en el CV base; el análisis avisa cuando conviene sacarla según la oferta (por ejemplo, empleador de EE.UU.). Ninguna otra imagen (logos, íconos de contacto, barras de skills). A validar con el spike S4 ([spikes](tickets/spikes.md)).
+- **Estado:** abierta.
+
+### 32. ¿La plataforma busca ofertas y postula por el usuario?
+
+- **Por qué importa:** el equipo propuso (2026-11-04) automatizar la búsqueda de trabajo y que la plataforma la haga por el usuario. Hoy es un no objetivo del MVP: «No postula automáticamente en nombre del usuario» (§3), y las ofertas recomendadas dependen de LinkedIn, que según la pregunta #7 no tiene API pública de ofertas. Postular solo también choca con el control del usuario sobre lo que se envía.
+- **Hipótesis:** separar dos cosas. **Búsqueda automática** (la plataforma encuentra ofertas según el perfil de búsqueda y las propone): post-MVP, junto con las recomendaciones de oferta. **Postulación automática** (la plataforma envía la postulación): sigue fuera, salvo que el equipo lo reabra; si se reabre, siempre con confirmación del usuario por postulación. Qué fuentes lo permiten lo responde el spike S11.
+- **Estado:** abierta.
+
 ## Bloque 3: Modelo de dominio
 
 Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
@@ -151,6 +165,12 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 - **Por qué importa:** los CVs son datos personales. Hay que decidir si se guardan prompts y respuestas, por cuánto tiempo, dónde se hostea y si la «mejora continua» usa datos agregados.
 - **Hipótesis:** política mínima escrita antes del primer usuario externo; nada de usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
 - **Estado:** decidida (ronda 4): tres reglas en el MVP: los datos no salen de la máquina salvo hacia el LLM configurado; sin telemetría ni analytics externos; política formal antes del primer usuario externo, y nunca usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
+
+### 31. ¿El usuario elige un perfil de búsqueda (pasantía sin experiencia, junior, semi-senior) que adapte el análisis?
+
+- **Por qué importa:** los pasantes son público central (#1). Un análisis que exige experiencia laboral les descuenta lo que todavía no pueden tener y no pone en valor lo que sí tienen: proyectos, formación, actividades y un perfil más técnico o más social. Propuesto por el equipo el 2026-11-04.
+- **Hipótesis:** entra en el MVP, en la etapa 2, porque cambia el análisis y las sugerencias desde la primera oferta. El perfil de búsqueda vive en la cuenta, con valor por CV base si hace falta. Con «pasantía sin experiencia», la falta de experiencia laboral no cuenta como requisito no cubierto salvo que la oferta la exija, y el análisis pone el foco en proyectos, educación y skills. Detalle en [funcionalidades nuevas](features/nuevas-funcionalidades.md).
+- **Estado:** abierta.
 
 ## Bloque 5: Producto y negocio
 

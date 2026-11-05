@@ -149,6 +149,11 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 8. Despliegue multiusuario con login (Google y GitHub), política de datos formal y decisión de quién paga el LLM. Si se cobra, por volumen de análisis, nunca por cantidad de CVs.
 9. LinkedIn, último: sin API pública de ofertas; sujeto a lo que permita.
 
+Propuestas por el equipo el 2026-11-04, sin orden todavía ([funcionalidades nuevas](features/nuevas-funcionalidades.md)):
+
+- Panel de oportunidades: cursos, certificaciones, hackatones y actividades que sumen valor al CV según el perfil de búsqueda.
+- Búsqueda automática de ofertas según el perfil de búsqueda ([pregunta #32](preguntas-abiertas.md)). Postular por el usuario sigue siendo un no objetivo (§3).
+
 ## 9. Pendientes que no bloquean el alcance
 
 - **Chequeos ATS**: incorporar a 5.3 los que la investigación confirme con fuentes.

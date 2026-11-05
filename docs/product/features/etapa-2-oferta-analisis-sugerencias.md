@@ -101,11 +101,12 @@ El núcleo del producto. El usuario configura su LLM, pega una oferta, pide el a
 - [ ] Las sugerencias nunca se aplican sin una decisión del usuario.
 - [ ] Al pedir sugerencias para una oferta se crea una versión de CV derivada del CV base y asociada a la oferta; las sugerencias se aplican sobre ella y el CV base no cambia.
 - [ ] Cada decisión queda registrada con fecha, para la métrica 2 de §5.10.
+- [ ] Deshacer (etapa 1) después de aceptar una sugerencia devuelve el elemento al texto original y la sugerencia a pendiente; no la marca como rechazada ni la cuenta como decisión en la métrica 2.
 
 ## Hipótesis y propuestas a confirmar
 
 - **Propuesta aceptada por el equipo (2026-11-04)**: al pedir sugerencias para una oferta, la app crea una versión de CV derivada del CV base y asociada a la oferta, y las sugerencias se aplican sobre ella. Así se cumple «toda optimización produce una versión» (§5.6) y el CV base no cambia. La etapa 3 le suma etiqueta, reutilización e historial. Se descartó aplicar sobre una copia temporal, que obligaba a migrar o descartar esas copias en la etapa 3.
 - **Propuesta aceptada por el equipo (2026-11-04)**: los chequeos verificables que dependen solo de la estructura (email y teléfono presentes, fechas completas, títulos estándar, años computables, brechas) se calculan sin LLM; el LLM se usa para extraer requisitos y palabras clave de la oferta, mapear evidencia y redactar sugerencias. Baja costo y hace reproducible lo verificable.
-- **Propuesta**: deshacer (etapa 1) después de aceptar una sugerencia devuelve el elemento al original y la sugerencia a pendiente; no la marca como rechazada.
+- **Propuesta aceptada por el equipo (2026-11-04)**: deshacer (etapa 1) después de aceptar una sugerencia devuelve el elemento al original y la sugerencia a pendiente; no la marca como rechazada.
 - **Abierta**: qué proveedor va primero. El alcance lista Claude, OpenAI y Ollama; el ADR-0004 puede condicionarlo.
 - **Abierta**: si el análisis se puede pedir también sobre una versión de CV (§5.3 dice «base o versión»). En esta etapa alcanza con el CV base; con versiones en la etapa 3 se habilita sobre ellas.

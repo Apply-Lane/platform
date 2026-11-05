@@ -4,70 +4,37 @@
 |---|---|
 | **Estado** | Borrador para revisar en equipo. Se publican como issues de GitHub, sub-issues de #2, después del merge. |
 | **Fecha** | 2026-11-04 |
-| **Origen** | Lo que el [ADR-0004](../../adr/0004-stack.md) deja sin decidir, y los riesgos de las [funcionalidades por etapa](../features/README.md). |
+| **Origen** | Lo que el [ADR-0004](../../adr/0004-stack.md) deja sin decidir, los riesgos de las [funcionalidades por etapa](../features/README.md) y las [funcionalidades nuevas](../features/nuevas-funcionalidades.md). |
 
 Un spike responde una pregunta con evidencia antes de construir. No entrega funcionalidad: entrega una respuesta escrita y, cuando corresponde, un prototipo descartable. Cada spike tiene un tiempo máximo; si se agota sin respuesta, se escribe lo que se aprendió y el equipo decide si sigue.
+
+El esqueleto del monorepo en Docker y deshacer y rehacer no llevan spike: el ADR-0004 y la etapa 1 ya los definen, y van directo como tickets de implementación.
 
 ## Resumen
 
 | # | Spike | Bloquea | Bloqueado por | Tiempo |
 |---|---|---|---|---|
-| S1 | Esqueleto del monorepo en Docker | Toda la etapa 1 | — | 2 días |
-| S2 | Cómo se guarda el CV | Etapa 1 | — | 2 días |
-| S3 | Vista previa y PDF desde el mismo template | Exportación a PDF (etapa 1) | S1, S2 | 2 días |
-| S4 | Deshacer y rehacer en el editor | Editor de contenido (etapa 1) | S2 | 1 día |
-| S5 | Interfaz del LLM y primer proveedor | Etapa 2 | S1 | 2 días |
-| S6 | Calidad del análisis y de las sugerencias | Análisis y sugerencias (etapa 2) | S2, S5 | 3 días |
-| S7 | Importar un CV desde PDF o DOCX | Importación (etapa 4) | S2, S5 | 2 días |
-| S8 | Traer una oferta desde su URL | URL de oferta (etapa 4) | — | 1 día |
-| S9 | Supabase como destino del despliegue | Despliegue post-MVP | S1 | 2 días |
+| S1 | Cómo se guarda el CV | Etapa 1 | — | 2 días |
+| S2 | Vista previa y PDF desde el mismo template | Exportación a PDF (etapa 1) | S1 | 2 días |
+| S3 | Cómo se muestran las sugerencias en el editor | Editor de contenido (etapa 1) y sugerencias (etapa 2) | S1 | 2 días |
+| S4 | Fotos e imágenes en el CV | Template (etapa 1) | — | 1 día |
+| S5 | Interfaz del LLM y primer proveedor | Etapa 2 | — | 2 días |
+| S6 | Calidad del análisis y de las sugerencias | Análisis y sugerencias (etapa 2) | S1, S5 | 3 días |
+| S7 | Modelos propios: LLM abierto, ajuste fino y análisis visual | Decidir si hay un modelo interno | S5 | 3 días |
+| S8 | Importar un CV desde PDF o DOCX | Importación (etapa 4) | S1, S5, S7 | 2 días |
+| S9 | Traer una oferta desde su URL | URL de oferta (etapa 4) | — | 1 día |
+| S10 | Supabase como destino del despliegue | Despliegue post-MVP | — | 2 días |
+| S11 | Integraciones: LinkedIn, GitHub y fuentes de oportunidades | Funcionalidades nuevas (post-MVP) | — | 2 días |
 
-S1 y S2 arrancan ya y en paralelo. S8 y S9 no bloquean el MVP: se pueden hacer en cualquier momento, cuando haya alguien libre.
+S1, S4 y S5 arrancan ya y en paralelo. S9, S10 y S11 no bloquean el MVP: se hacen cuando haya alguien libre.
 
 Cada spike deja su resultado en `docs/research/` (una nota con fuentes, como las que ya hay). Si la respuesta es una decisión difícil de revertir, además se escribe un ADR. El prototipo, si hay, no se mergea como código de producto.
 
----
-
-## S1: Esqueleto del monorepo en Docker
-
-**Label:** `ready-for-human`
-
-### Parent
-
-#2
-
-### Pregunta
-
-¿Cómo se arma el monorepo (Next, Nest, paquetes compartidos) en Docker Compose para que el desarrollo diario sea cómodo en macOS y el mismo build sirva para desplegar?
-
-### Por qué importa
-
-Es la base de todo lo demás. Si el hot reload dentro de Docker es lento o frágil, el equipo va a trabajar fuera de los contenedores y el «pensado para desplegar» se pierde.
-
-### Qué hay que averiguar
-
-- Gestor de paquetes y orquestador de tareas del monorepo, y cómo se comparten paquetes entre Next y Nest.
-- Dockerfiles multi-stage: target de desarrollo con hot reload y de producción liviano, con caché de dependencias.
-- Rendimiento del hot reload con volúmenes montados en macOS; alternativas si es lento (por ejemplo, sincronización de archivos de Compose).
-- Cómo se tipa el contrato entre Next y Nest sin escribir los tipos dos veces: contrato compartido con validación, cliente generado desde OpenAPI, u otra opción.
-- Prisma con PostgreSQL en el contenedor `db`: migraciones en desarrollo y al arrancar en producción.
-- Cómo alcanza el backend a un Ollama corriendo en la máquina del usuario.
-
-### Criterios de aceptación
-
-- [ ] Con un solo comando se levantan `web`, `api` y `db`; la página de Next muestra un dato que viene de Nest, leído de PostgreSQL con Prisma.
-- [ ] Cambiar un archivo en Next o en Nest se refleja sin reconstruir la imagen, en menos de unos segundos en macOS.
-- [ ] Un tipo de un paquete compartido se usa en Next y en Nest; romperlo hace fallar el chequeo de tipos de los dos.
-- [ ] Las imágenes de producción se construyen con el mismo Dockerfile y arrancan sin dependencias de desarrollo.
-- [ ] Nota en `docs/research/` con las opciones evaluadas y lo elegido, incluido el contrato entre Next y Nest.
-
-### Blocked by
-
-None (can start immediately).
+**Fuentes con fecha.** Los spikes sobre modelos, APIs y servicios externos (S5, S7, S10, S11) cambian rápido: cada dato lleva su fuente y la fecha en que se consultó, y se revisa la información más reciente disponible al hacer el spike. No vale lo que «se sabe» sin fuente.
 
 ---
 
-## S2: Cómo se guarda el CV
+## S1: Cómo se guarda el CV
 
 **Label:** `ready-for-human`
 
@@ -90,6 +57,7 @@ El ADR-0001 dice que el esquema del CV es la pieza más estable del sistema y qu
 - Cómo se copia una versión de un CV base y cómo se congela el CV enviado (ADR-0002) en cada opción.
 - Cómo se migra un CV guardado cuando cambia el esquema.
 - Cómo tipa Prisma un campo JSON y cómo se valida al leer y al escribir.
+- Dónde entran una foto (si S4 la admite) y el perfil de búsqueda (si se aprueba).
 - Referencias: JSON Resume y el esquema de Reactive Resume (`ResumeData`), solo como ideas.
 
 ### Criterios de aceptación
@@ -105,7 +73,7 @@ None (can start immediately).
 
 ---
 
-## S3: Vista previa y PDF desde el mismo template
+## S2: Vista previa y PDF desde el mismo template
 
 **Label:** `ready-for-human`
 
@@ -131,7 +99,7 @@ El PDF es lo que el usuario envía. Si un ATS no lo lee bien, el producto lo per
 
 ### Criterios de aceptación
 
-- [ ] Un CV de ejemplo de S2 exportado a PDF desde el contenedor `pdf`, comparado lado a lado con la vista previa.
+- [ ] Un CV de ejemplo de S1 exportado a PDF desde el contenedor `pdf`, comparado lado a lado con la vista previa.
 - [ ] Informe del chequeo de parseo de §5.3 sobre ese PDF: cada punto con su resultado.
 - [ ] Tiempo de exportación y tamaño de la imagen medidos.
 - [ ] Nota en `docs/research/` con lo elegido.
@@ -139,11 +107,47 @@ El PDF es lo que el usuario envía. Si un ATS no lo lee bien, el producto lo per
 ### Blocked by
 
 - S1
-- S2
 
 ---
 
-## S4: Deshacer y rehacer en el editor
+## S3: Cómo se muestran las sugerencias en el editor
+
+**Label:** `ready-for-human`
+
+### Parent
+
+#2
+
+### Pregunta
+
+¿Las sugerencias se muestran como tarjetas sobre el elemento (lo que hoy dice la [dirección de diseño](../../design/direccion-de-diseno.md#editor-de-contenido)), subrayadas dentro del texto al estilo de un corrector como Grammarly, o una combinación? ¿Qué implica cada opción para el editor?
+
+### Por qué importa
+
+Es la interacción central del producto y la que más tiene que cuidar el anti-objetivo 2 (que el usuario entienda por qué se le sugiere un cambio). Además decide qué tipo de campo de texto tiene el editor desde la etapa 1: un campo simple no puede subrayar partes del texto; un editor de texto enriquecido sí, pero pesa más y complica deshacer y rehacer.
+
+### Qué hay que averiguar
+
+- Cómo lo resuelven correctores y editores conocidos (Grammarly, LanguageTool, el modo de sugerencias de Google Docs, Jobscan, Teal): dónde marcan, cómo muestran el porqué, cómo se acepta.
+- Tres variantes: tarjeta sobre el elemento; subrayado en el texto con un panel que se abre al tocarlo; subrayado en la vista previa más tarjeta en el formulario.
+- Cómo mostrar qué palabras cambian dentro de un elemento (diferencias resaltadas), aunque la sugerencia reemplace el elemento entero (ADR-0001).
+- Qué editor de texto hace falta para subrayar y cómo convive con deshacer, guardado automático y el esquema de S1.
+- Accesibilidad: que el subrayado no dependa solo del color y se pueda usar con teclado.
+
+### Criterios de aceptación
+
+- [ ] Las tres variantes prototipadas en la galería de mocks (skill `ui-collage`) o en Figma, con un CV y sugerencias reales.
+- [ ] El equipo prueba las tres y elige una.
+- [ ] Prueba técnica descartable: el editor elegido subraya una parte de un elemento, se acepta y se deshace.
+- [ ] La dirección de diseño (§12) actualizada con lo elegido.
+
+### Blocked by
+
+- S1
+
+---
+
+## S4: Fotos e imágenes en el CV
 
 **Label:** `ready-for-agent`
 
@@ -153,29 +157,27 @@ El PDF es lo que el usuario envía. Si un ATS no lo lee bien, el producto lo per
 
 ### Pregunta
 
-¿Cómo se implementa deshacer y rehacer en el editor de contenido de forma que conviva con el guardado automático y, desde la etapa 2, con aceptar sugerencias?
+¿El CV admite foto? Si la admite, ¿cómo afecta a la lectura por los ATS y en qué mercados conviene ponerla o sacarla?
 
 ### Por qué importa
 
-Lo pide la etapa 1. Si el historial se arma mal, deshacer puede pisar el guardado automático o dejar una sugerencia aceptada en un estado incoherente.
+Hoy el alcance no lo define: la heurística de §5.3 dice omitir la foto para empleadores de EE.UU., y el chequeo de parseo prohíbe gráficos e íconos que porten información. En Argentina y LATAM la foto es común. Lo decide la [pregunta #30](../preguntas-abiertas.md) y condiciona el template y el esquema del CV.
 
 ### Qué hay que averiguar
 
-- Historial de comandos o de estados completos del CV; costo de cada uno con un CV grande.
-- Cómo agrupar el tipeo de corrido en un solo paso.
-- Cómo se integra con el estado del formulario en Next y con el guardado automático hacia Nest.
-- Cómo deshacer una sugerencia aceptada (la propuesta de la etapa 2 es volverla a pendiente).
+- Qué hacen con una foto los ATS de la [investigación previa](../../research/2026-11-01-filtros-ats.md) (Workday, Greenhouse, Lever y otros): si la ignoran, si rompe el parseo, si la muestran al recruiter.
+- Convenciones en Argentina, LATAM, EE.UU. y Europa, con fuentes.
+- Opciones de producto: sin foto; foto opcional con aviso según la oferta; un template con foto y otro sin.
+- Otras imágenes (logos de empresas, íconos de contacto): confirmar que se excluyen.
 
 ### Criterios de aceptación
 
-- [ ] Prototipo del editor con dos secciones donde deshacer y rehacer cubren editar, agregar, borrar y reordenar elementos.
-- [ ] El tipeo de corrido se deshace en un paso.
-- [ ] Después de deshacer y esperar el guardado automático, recargar muestra el estado deshecho.
-- [ ] Nota en `docs/research/` con el enfoque elegido.
+- [ ] Nota en `docs/research/` con fuentes, siguiendo el formato de la investigación de ATS.
+- [ ] Recomendación para la pregunta #30.
 
 ### Blocked by
 
-- S2
+None (can start immediately).
 
 ---
 
@@ -207,11 +209,11 @@ El análisis, las sugerencias, la extracción de la oferta y la importación de 
 - [ ] Prototipo en Nest con la interfaz y al menos dos proveedores intercambiables por configuración, sin tocar el código que llama.
 - [ ] Tabla comparativa con 10 ofertas reales (español e inglés): campos correctos, JSON válido, latencia y costo por proveedor.
 - [ ] Recomendación del primer proveedor y del segundo.
-- [ ] Nota en `docs/research/`.
+- [ ] Nota en `docs/research/` con fuentes y fecha de consulta.
 
 ### Blocked by
 
-- S1
+None (can start immediately).
 
 ---
 
@@ -225,35 +227,85 @@ El análisis, las sugerencias, la extracción de la oferta y la importación de 
 
 ### Pregunta
 
-¿Puede el LLM extraer requisitos y palabras clave de una oferta, mapearlos a elementos del CV con evidencia y proponer sugerencias por elemento sin inventar nada, con calidad suficiente para el equipo?
+¿Puede el LLM extraer requisitos y palabras clave de una oferta, mapearlos a elementos del CV con evidencia y proponer sugerencias por elemento sin inventar nada, con calidad suficiente para el equipo y para CVs sin experiencia laboral?
 
 ### Por qué importa
 
-Es el núcleo del producto y su anti-objetivo principal: que la IA invente experiencia. Conviene saber antes de construir las pantallas si la calidad alcanza y qué hay que cuidar en los prompts.
+Es el núcleo del producto y su anti-objetivo principal: que la IA invente experiencia. Conviene saber antes de construir las pantallas si la calidad alcanza y qué hay que cuidar en los prompts. Los pasantes son público central: un análisis que castiga la falta de experiencia laboral les sirve poco.
 
 ### Qué hay que averiguar
 
 - Prompts para extraer requisitos (básicos y preferidos), palabras clave y preguntas eliminatorias de la oferta.
 - Prompt para sugerencias que apunten al id de un elemento del CV y solo reformulen, reordenen, resuman o enfaticen.
 - Cómo detectar automáticamente una sugerencia que agrega algo que no está en el CV (por ejemplo, una skill o un número nuevo).
+- Cómo cambia el análisis según el perfil de búsqueda (pasantía sin experiencia frente a junior): que no descuente la falta de experiencia laboral y ponga el foco en proyectos, formación y skills. Ver [funcionalidades nuevas](../features/nuevas-funcionalidades.md).
+- Inyección de instrucciones: una oferta pegada puede traer texto que intente cambiar el comportamiento de la IA. Probar casos y cómo se mitigan.
 - Separar lo que se calcula sin LLM (chequeos de estructura, años, brechas) de lo que necesita LLM.
 
 ### Criterios de aceptación
 
-- [ ] Conjunto de prueba: los CVs reales del equipo contra al menos 10 ofertas reales, en español e inglés.
+- [ ] Conjunto de prueba: los CVs reales del equipo y al menos un CV sin experiencia laboral, contra al menos 10 ofertas reales (pasantías y puestos junior), en español e inglés.
 - [ ] Para cada par, el equipo marca requisitos bien y mal mapeados, y sugerencias útiles, inútiles o inventadas.
 - [ ] Cero sugerencias inventadas en el conjunto de prueba, o una lista de los casos y cómo los evita el prompt o un chequeo.
-- [ ] El conjunto de prueba queda guardado para repetirlo cuando cambien los prompts o el proveedor.
+- [ ] Al menos tres ofertas con instrucciones inyectadas, y el resultado de cada una.
+- [ ] El conjunto de prueba queda guardado para repetirlo cuando cambien los prompts, el proveedor o el modelo (S7 lo reutiliza).
 - [ ] Nota en `docs/research/` con los resultados.
 
 ### Blocked by
 
-- S2
+- S1
 - S5
 
 ---
 
-## S7: Importar un CV desde PDF o DOCX
+## S7: Modelos propios: LLM abierto, ajuste fino y análisis visual
+
+**Label:** `ready-for-human`
+
+### Parent
+
+#2
+
+### Pregunta
+
+¿Le conviene a Apply Lane tener un modelo propio, ya sea un LLM de pesos abiertos (gratuito) corriendo local, uno ajustado por nosotros, o un modelo de análisis visual de documentos? ¿Para qué tareas, cuáles hay disponibles, de quién son y qué cuesta entrenarlos o ajustarlos?
+
+### Por qué importa
+
+El ADR-0003 ya prevé modelos locales con Ollama, pero no dice cuáles ni para qué. Un modelo propio podría bajar el costo a cero y mantener los datos en la máquina, a cambio de calidad y de hardware. Entrenar o ajustar es caro y necesita datos que no podemos tomar de los CVs de los usuarios sin consentimiento (§5.8).
+
+### Para qué podría servir
+
+Hipótesis a validar, no decisiones:
+
+1. **Todo el flujo con IA, local y gratis**: extraer la oferta, analizar y sugerir con un modelo abierto vía Ollama.
+2. **Tareas chicas y repetitivas** con un modelo chico (extraer empresa, puesto y fecha; detectar idioma; clasificar requisitos), dejando las sugerencias a un modelo más grande.
+3. **Análisis visual de documentos**: leer CVs importados con columnas, tablas, fotos o sin capa de texto (S8), y revisar el PDF exportado como lo vería un parser.
+4. **Ajuste fino** de un modelo abierto para redactar sugerencias de CVs técnicos en español e inglés.
+
+### Qué hay que averiguar
+
+- Modelos de pesos abiertos disponibles a la fecha del spike: familia, empresa o laboratorio que lo publica, fecha de publicación, tamaños, licencia (uso comercial) y soporte de español.
+- Modelos de visión y de lectura de documentos (incluido OCR) abiertos, con los mismos datos.
+- Qué corre en las máquinas del equipo vía Ollama: memoria necesaria y velocidad.
+- Ajuste fino: técnicas livianas, costo de GPU alquilada, cuántos ejemplos hacen falta y de dónde salen (CVs propios, sintéticos o públicos con licencia).
+- Calidad frente a los proveedores de S5, con el conjunto de prueba de S6.
+
+### Criterios de aceptación
+
+- [ ] Tabla de modelos de texto y de visión con empresa, fecha de publicación, licencia, tamaño, requisitos de hardware y fuente consultada con fecha.
+- [ ] Al menos dos modelos abiertos corridos en una máquina del equipo con el conjunto de prueba de S6, comparados con el proveedor elegido en S5.
+- [ ] Estimación de costo y datos necesarios para un ajuste fino.
+- [ ] Recomendación por tarea (1 a 4): proveedor externo, modelo abierto sin ajustar, modelo ajustado o nada. Si hay cambio de rumbo, ADR.
+- [ ] Nota en `docs/research/` con fuentes y fecha de consulta.
+
+### Blocked by
+
+- S5 (la comparación de calidad también usa el conjunto de prueba de S6; la investigación de modelos puede arrancar antes)
+
+---
+
+## S8: Importar un CV desde PDF o DOCX
 
 **Label:** `ready-for-agent`
 
@@ -271,24 +323,26 @@ Es la funcionalidad que evita tipear todo el CV en el primer uso (anti-objetivo 
 
 ### Qué hay que averiguar
 
-- Extracción de texto de PDF con capa de texto y de DOCX, en Node y en Python, sobre CVs reales con dos columnas, tablas y otros formatos difíciles.
-- Cómo detectar un PDF sin capa de texto para rechazarlo con un mensaje claro.
-- Calidad de la estructura que devuelve el LLM con el esquema de S2, y que no complete campos que el documento no tiene.
+- Extracción de texto de PDF con capa de texto y de DOCX, en Node y en Python, sobre CVs reales con dos columnas, tablas, fotos y otros formatos difíciles.
+- Si un modelo visual de S7 mejora la extracción en los casos difíciles o permite aceptar PDFs sin capa de texto.
+- Cómo detectar un PDF sin capa de texto para rechazarlo con un mensaje claro, si no hay modelo visual.
+- Calidad de la estructura que devuelve el LLM con el esquema de S1, y que no complete campos que el documento no tiene.
 
 ### Criterios de aceptación
 
 - [ ] Al menos 6 CVs reales (incluidos los del equipo) importados con cada opción evaluada, con los errores anotados.
-- [ ] Recomendación: Node o un contenedor aparte, con la razón.
+- [ ] Recomendación: Node o un contenedor aparte, con o sin modelo visual, con la razón.
 - [ ] Nota en `docs/research/`.
 
 ### Blocked by
 
-- S2
+- S1
 - S5
+- S7
 
 ---
 
-## S8: Traer una oferta desde su URL
+## S9: Traer una oferta desde su URL
 
 **Label:** `ready-for-agent`
 
@@ -302,7 +356,7 @@ Es la funcionalidad que evita tipear todo el CV en el primer uso (anti-objetivo 
 
 ### Por qué importa
 
-El alcance lo define como atajo sin garantías (§5.2). El spike dice si vale la pena construirlo y para qué sitios.
+El alcance lo define como atajo sin garantías (§5.2). El spike dice si vale la pena construirlo y para qué sitios. Comparte investigación con S11.
 
 ### Qué hay que averiguar
 
@@ -322,7 +376,7 @@ None (can start immediately).
 
 ---
 
-## S9: Supabase como destino del despliegue
+## S10: Supabase como destino del despliegue
 
 **Label:** `ready-for-human`
 
@@ -344,16 +398,54 @@ El ADR-0004 eligió PostgreSQL para dejar la puerta abierta. Antes de desplegar 
 - Seguridad por fila de Supabase frente a acceder solo desde Nest con Prisma, que se saltea esas políticas.
 - Supabase local con su CLI (corre en Docker) frente a PostgreSQL pelado.
 - Login con Google y GitHub (post-MVP §8) con Supabase frente a hacerlo en Nest.
+- Almacenamiento de archivos (fotos del CV si S4 las admite, CVs importados).
 - Planes, límites y costos; dónde quedan los datos y qué implica para la política de datos.
 - Qué tan fácil es salir de Supabase si no conviene.
 
 ### Criterios de aceptación
 
-- [ ] Prototipo: el esqueleto de S1 apuntando a un proyecto de Supabase, con las migraciones de Prisma aplicadas.
+- [ ] Prototipo: la app apuntando a un proyecto de Supabase, con las migraciones de Prisma aplicadas.
 - [ ] Comparación escrita: solo base de datos, base de datos con login, o no usarlo.
 - [ ] Si se adopta, ADR que lo registre.
+- [ ] Nota en `docs/research/` con fuentes y fecha de consulta.
+
+### Blocked by
+
+None (can start immediately). Necesita el esqueleto del monorepo, que es un ticket de implementación.
+
+---
+
+## S11: Integraciones: LinkedIn, GitHub y fuentes de oportunidades
+
+**Label:** `ready-for-agent`
+
+### Parent
+
+#2
+
+### Pregunta
+
+¿Qué datos se pueden obtener de forma legal y estable de LinkedIn, GitHub y otras fuentes para las [funcionalidades nuevas](../features/nuevas-funcionalidades.md): validar skills, descubrir ofertas, buscar ofertas de forma automática y proponer oportunidades (cursos, certificaciones, hackatones, actividades)?
+
+### Por qué importa
+
+El alcance y la pregunta #7 dicen que LinkedIn no tiene API pública de ofertas y que el scraping viola sus términos. El equipo entiende que podría haberla. Hay que verificarlo con la documentación vigente antes de diseñar la búsqueda automática o el panel de oportunidades.
+
+### Qué hay que averiguar
+
+- LinkedIn: qué APIs existen a la fecha, cuáles son públicas y cuáles exigen ser partner; si alguna permite buscar ofertas, leer el perfil del usuario o postular; qué dicen sus términos sobre automatizar búsquedas y postulaciones.
+- GitHub: qué datos del usuario sirven para validar skills (lenguajes, repos, contribuciones) y con qué permisos.
+- Otras fuentes de ofertas con API o feed (por ejemplo, portales de empleo de la región y páginas de ATS).
+- Fuentes de oportunidades con API o feed: cursos, certificaciones, hackatones, becas y programas de pasantías.
+- Qué cuesta cada una y qué límites de uso tiene.
+
+### Criterios de aceptación
+
+- [ ] Tabla por fuente: qué datos da, si es pública, qué permisos pide, límites, costo, qué permiten sus términos, con fuente y fecha de consulta.
+- [ ] Respuesta explícita: ¿hay una API pública de LinkedIn que permita buscar ofertas o postular?
+- [ ] Recomendación de qué fuentes usar para cada funcionalidad nueva.
 - [ ] Nota en `docs/research/` con fuentes.
 
 ### Blocked by
 
-- S1
+None (can start immediately).

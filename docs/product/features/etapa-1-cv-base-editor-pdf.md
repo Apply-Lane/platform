@@ -59,6 +59,7 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 - [ ] Tipear de corrido en un campo se deshace como un solo paso, no letra por letra.
 - [ ] Deshacer y rehacer actualizan la vista previa al instante y el guardado automático guarda el estado resultante.
 - [ ] El historial es por CV: deshacer en un CV no afecta a otro.
+- [ ] El historial dura mientras el CV está abierto: al cerrarlo o recargar la app se pierde, y el CV queda en su último estado guardado.
 - [ ] Una sección vacía no aparece en la vista previa ni en el PDF.
 
 ### Template y exportación a PDF
@@ -78,7 +79,7 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 
 ## Hipótesis y propuestas a confirmar
 
-- **Propuesta**: el historial de deshacer dura mientras el CV está abierto y se pierde al cerrarlo o recargar la app. Persistirlo entre sesiones agrega complejidad sin un caso claro.
+- **Propuesta aceptada por el equipo (2026-11-04)**: el historial de deshacer dura mientras el CV está abierto y se pierde al cerrarlo o recargar la app. Persistirlo entre sesiones agrega complejidad sin un caso claro.
 - **Propuesta**: borrar un CV base entero no se deshace; pide confirmación antes.
 - **Hipótesis**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
 - **Propuesta**: borrar el CV base principal marca como principal el más reciente, sin preguntar. Alternativa: pedir que el usuario elija.

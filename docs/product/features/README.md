@@ -9,6 +9,8 @@ Un documento por etapa de la [prioridad de construcción](../alcance-mvp.md#7-pr
 | 3 | [Versiones, postulaciones y métricas](etapa-3-versiones-postulaciones-metricas.md) | 5.6, 5.7, 5.10 | Cerrar el loop: qué CV se envió, qué pasó y qué aprender |
 | 4 | [Completar el MVP](etapa-4-completar-mvp.md) | 5.1 (importación), 5.2 (URL), 5.4 (pregunta de la IA), 5.8 (cuenta y exportación), 5.9 (segundo proveedor) | Primer uso sin tipear todo y datos bajo control del usuario |
 
+Las funcionalidades que el equipo propuso después de cerrar el alcance están en [nuevas funcionalidades](nuevas-funcionalidades.md), con su pregunta abierta cada una. Los riesgos técnicos que hay que investigar antes de construir, en los [spikes](../tickets/spikes.md).
+
 ## Cómo leerlos
 
 - Vocabulario según [GLOSSARY.md](../../../GLOSSARY.md). Si un doc necesita un término que no está, se agrega al glosario antes, no se inventa acá.
