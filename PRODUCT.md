@@ -43,7 +43,7 @@ The complete loop under the user's control: adapt the base CV to a posting, appl
 - The analysis reports findings by category (parsing, keywords, requirements with evidence, knockout questions, heuristics marked as such). Never a score. If a number is ever needed it is "N de M requisitos cubiertos".
 - The AI never invents experience, skills or achievements; suggestions without a user answer to a clarifying question do not exist.
 - UI language: Spanish (Rioplatense) for the product; CVs and postings in Spanish or English. Entity names in code are English.
-- Not in the MVP: job board, auto-apply, CV from scratch, integrations (GitHub, email, LinkedIn), cover letters, layout designer, DOCX export, mobile app, browser extension, login, payments. Responsive web is required; a mobile app is post-MVP.
+- Not in the MVP: job board, auto-apply, CV from scratch, integrations (GitHub, email, LinkedIn), cover letters, layout designer, DOCX export, mobile app, browser extension, login, payments. The MVP targets tablet and desktop (768 px and up); phone use (responsive web, then a mobile app) is post-MVP.
 - Never limit or charge by number of CVs or versions. Never ask for much setup before giving value: a CV and a posting are enough for the first optimization.
 - Metrics recorded locally from first use: time from posting to export, suggestions accepted/modified/rejected, applications per week, responses per CV version, time to apply vs responses.
 

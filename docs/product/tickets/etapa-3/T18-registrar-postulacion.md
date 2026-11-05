@@ -1,4 +1,4 @@
-# T18: Registrar una postulación con CV enviado inmutable
+# T18: Registrar una postulación, con CV enviado inmutable si eligió versión
 
 | | |
 |---|---|
@@ -13,14 +13,14 @@
 
 ## Qué construir
 
-El usuario aplicó afuera y registra la postulación desde la oferta, eligiendo la versión que envió. Se guarda una copia inmutable (el CV enviado), la fecha y el tiempo hasta postular.
+El usuario aplicó afuera y registra la postulación desde la oferta. Si elige la versión que envió, se guarda una copia inmutable (el CV enviado); si ya se había postulado sin un CV de la app, la registra sin CV. Se guardan la fecha y el tiempo hasta postular.
 
 ## Incluye
 
 - Acción «Registrar postulación» desde una oferta guardada y desde una versión.
 - Registrar una postulación vieja o hecha por fuera creando en el momento una oferta mínima (empresa y puesto; texto y fecha de publicación opcionales).
-- Elegir la versión de CV; fecha de postulación (por defecto hoy, editable).
-- CV enviado como copia inmutable de la versión.
+- Elegir la versión de CV (opcional); fecha de postulación (por defecto hoy, editable).
+- CV enviado como copia inmutable de la versión, cuando se eligió una; si no, la postulación figura como «sin CV enviado».
 - Tiempo hasta postular en días; «sin dato» si la oferta no tiene fecha de publicación.
 - Estado inicial Aplicado.
 - Contador de postulaciones en la versión y en la sidebar.
@@ -29,11 +29,11 @@ El usuario aplicó afuera y registra la postulación desde la oferta, eligiendo 
 
 - Tablero (T19).
 - Novedades (T20).
-- Postulaciones viejas cuyo CV no está en la app: espera la decisión abierta de la etapa 3.
 
 ## Criterios de aceptación
 
-- [ ] No se puede crear una postulación sin versión de CV ni sin oferta; la oferta puede ser mínima.
+- [ ] No se puede crear una postulación sin oferta; la oferta puede ser mínima.
+- [ ] Se puede crear sin versión de CV; queda marcada «sin CV enviado» en el tablero y en el detalle.
 - [ ] Editar la versión después no cambia el CV enviado (test automatizado).
 - [ ] El tiempo hasta postular se calcula bien y muestra «sin dato» cuando corresponde.
 - [ ] No existe el estado «Pendiente de aplicar».
@@ -45,6 +45,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Registrar una postulación, editar después la versión y confirmar que el CV enviado no cambió.
 2. Registrar con una oferta sin fecha de publicación.
+3. Registrar una postulación vieja con oferta mínima y sin CV.
 
 ## Skills
 

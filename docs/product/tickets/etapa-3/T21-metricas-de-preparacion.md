@@ -37,7 +37,7 @@ El usuario ve cuánto tarda desde cargar una oferta hasta exportar el CV, y cuá
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Cargar dos ofertas, exportar versiones y decidir sugerencias; comparar los números contra lo hecho.
-2. Ver la vista en los cinco tamaños.
+2. Ver la vista en los tres tamaños.
 
 ## Skills
 

@@ -17,7 +17,7 @@ El usuario abre un CV base, completa sus datos de contacto y su resumen en formu
 
 ## Incluye
 
-- Editor en dos columnas (formulario y vista previa en papel) en escritorio; en celular y tablet, el layout de la pantalla mobile del editor en Figma.
+- Editor en dos columnas (formulario y vista previa en papel) en escritorio; en tablet, el layout que muestre Figma.
 - Sección de contacto (nombre, email, teléfono, ubicación, links) y resumen.
 - Template fijo renderizando esas secciones en la vista previa, con los títulos en el idioma del CV.
 - Guardado automático con indicador de estado (guardando, guardado, error).
@@ -44,7 +44,7 @@ El usuario abre un CV base, completa sus datos de contacto y su resumen en formu
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Completar contacto y resumen y ver la vista previa en 1440 × 900.
-2. En 390 × 844, comparar contra la pantalla mobile del editor en Figma y usar formulario y vista previa.
+2. En 768 × 1024, comparar contra Figma y usar formulario y vista previa.
 3. Cortar la conexión con la API (detener el contenedor `api`) y confirmar que el indicador muestra el error.
 
 ## Skills

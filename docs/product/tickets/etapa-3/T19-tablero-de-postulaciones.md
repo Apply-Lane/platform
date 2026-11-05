@@ -18,8 +18,8 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 ## Incluye
 
 - Tablero con los siete estados fijos y contador por columna; los cuatro finales diferenciados.
-- Tarjeta con empresa, puesto, versión enviada y días desde la postulación.
-- Vista de lista alternativa; en celular, el layout de la pantalla mobile de postulaciones en Figma (mock de referencia: `m-postulaciones`).
+- Tarjeta con empresa, puesto, versión enviada (o «sin CV enviado») y días desde la postulación.
+- Vista de lista alternativa.
 - Cambio de estado con select estándar; arrastre opcional en escritorio.
 - Chips de estado con punto, color y texto.
 - Cada cambio de estado queda en el historial con fecha.
@@ -32,7 +32,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 ## Criterios de aceptación
 
 - [ ] Las transiciones entre estados son libres.
-- [ ] El estado se puede cambiar sin arrastrar, con teclado y en celular.
+- [ ] El estado se puede cambiar sin arrastrar, con teclado.
 - [ ] El chip nunca depende solo del color.
 - [ ] El tablero con muchas postulaciones mantiene el scroll por columna sin romper el layout.
 - [ ] Cumple la [definición de terminado](../README.md#definición-de-terminado).
@@ -42,7 +42,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Crear cinco postulaciones y moverlas por varios estados con el select.
-2. Ver el tablero en 1440 × 900 y la lista en 360 × 800.
+2. Ver el tablero en 1440 × 900 y en 768 × 1024, y la lista en los dos.
 3. Cambiar un estado solo con teclado.
 
 ## Skills

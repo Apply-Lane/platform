@@ -38,7 +38,7 @@ El usuario descarga un archivo con todos los datos de su cuenta, para tener una 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Exportar una cuenta con CVs, versiones, ofertas y postulaciones, y revisar que el archivo tenga todo.
-2. Exportar desde 390 × 844 y confirmar que la descarga funciona en celular.
+2. Abrir el archivo exportado y confirmar que se lee sin la app.
 
 ## Skills
 

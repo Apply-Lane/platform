@@ -31,7 +31,7 @@ El usuario administra sus CVs base desde la lista: duplica uno para crear otro (
 - [ ] El duplicado es independiente: editar uno no cambia el otro, y sus elementos tienen identidades nuevas.
 - [ ] Borrar pide confirmación nombrando el CV.
 - [ ] Borrar un CV base no borra sus versiones de CV ni los CVs enviados que salieron de él.
-- [ ] Las acciones están en un menú por tarjeta, accesible con teclado y en celular.
+- [ ] Las acciones están en un menú por tarjeta, accesible con teclado.
 - [ ] Cumple la [definición de terminado](../README.md#definición-de-terminado).
 
 ## Cómo probarlo
@@ -40,7 +40,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Duplicar, editar el duplicado y confirmar que el original no cambió.
 2. Borrar un CV base y confirmar que desaparece de la lista.
-3. Usar el menú de tarjeta en 360 × 800.
+3. Usar el menú de tarjeta solo con teclado.
 
 ## Skills
 

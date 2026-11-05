@@ -44,7 +44,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Desde el estado vacío, crear un CV en español y otro en inglés.
 2. Recargar y confirmar que todo sigue igual.
-3. Ver la lista en los cinco tamaños: en celular las tarjetas pasan a una columna.
+3. Ver la lista en los tres tamaños.
 
 ## Skills
 

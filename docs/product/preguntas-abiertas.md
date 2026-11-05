@@ -184,7 +184,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** el flujo «encuentro una oferta» pasa en el navegador; una extensión podría ser el mejor canal de entrada.
 - **Hipótesis:** web responsive en el MVP; extensión de navegador como primer canal post-MVP.
-- **Estado:** decidida (ronda 2): web responsive en el MVP. Post-MVP: app mobile para seguimiento y novedades de postulaciones; extensión de navegador para capturar ofertas.
+- **Estado:** decidida (ronda 2): web responsive en el MVP. Post-MVP: app mobile para seguimiento y novedades de postulaciones; extensión de navegador para capturar ofertas. Ajuste (2026-11-04): el MVP es web para tablet y escritorio; usar la web desde el celular también pasa a post-MVP.
 
 ### 23. ¿Cómo se autentica el usuario?
 

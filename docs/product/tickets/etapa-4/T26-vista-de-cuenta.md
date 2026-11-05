@@ -37,7 +37,7 @@ El usuario ve en un solo lugar todo lo que hay en su cuenta: cantidades y acceso
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Comparar cada cantidad con su sección.
-2. Ver la cuenta en los cinco tamaños.
+2. Ver la cuenta en los tres tamaños.
 
 ## Skills
 

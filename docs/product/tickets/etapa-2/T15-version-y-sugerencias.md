@@ -48,7 +48,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Pedir sugerencias, aceptar dos, rechazar una y deshacer una aceptación.
 2. Abrir el CV base y confirmar que no cambió.
-3. Decidir sugerencias en 390 × 844 con los botones táctiles.
+3. Decidir sugerencias en 768 × 1024.
 
 ## Skills
 

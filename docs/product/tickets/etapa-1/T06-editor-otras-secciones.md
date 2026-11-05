@@ -43,7 +43,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Cargar un CV real del equipo completo, en español y en inglés.
 2. Reordenar secciones y recargar.
-3. Revisar el editor completo en los cinco tamaños.
+3. Revisar el editor completo en los tres tamaños.
 
 ## Skills
 

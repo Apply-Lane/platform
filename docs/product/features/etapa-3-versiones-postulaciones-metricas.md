@@ -62,8 +62,9 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 
 ### Postulaciones
 
-- [ ] Una postulación nace solo cuando el usuario decide aplicar y elige una versión de CV; no existe una postulación sin CV enviado ni el estado «Pendiente de aplicar» (ADR-0002).
-- [ ] Al crearla se guarda el CV enviado como copia inmutable de la versión en ese momento. Ninguna acción posterior lo modifica.
+- [ ] Una postulación nace cuando el usuario decide aplicar; no existe el estado «Pendiente de aplicar» (ADR-0002).
+- [ ] Elegir una versión de CV es opcional al registrar: una postulación que el usuario ya hizo por fuera se registra sin CV y se muestra como «sin CV enviado».
+- [ ] Si se eligió una versión, al crearla se guarda el CV enviado como copia inmutable de la versión en ese momento. Ninguna acción posterior lo modifica.
 - [ ] Guarda empresa, puesto, fecha de postulación (por defecto hoy, editable), fecha de publicación de la oferta y tiempo hasta postular en días. Sin fecha de publicación, el tiempo hasta postular figura como «sin dato» y no se cuenta en la métrica 5.
 - [ ] Estados fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los cuatro últimos se muestran como finales. Las transiciones son libres.
 - [ ] Una postulación nueva arranca en Aplicado.
@@ -81,7 +82,7 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 - [ ] **Métrica 1**: tiempo desde cargar la oferta hasta la primera exportación a PDF de una versión para esa oferta.
 - [ ] **Métrica 2**: sugerencias aceptadas, modificadas y rechazadas, por análisis y acumuladas.
 - [ ] **Métrica 3**: postulaciones registradas por semana.
-- [ ] **Métrica 4**: respuestas por versión de CV: cuántas postulaciones con esa versión llegaron a Entrevista, Rechazado o Sin respuesta.
+- [ ] **Métrica 4**: respuestas por versión de CV: cuántas postulaciones con esa versión llegaron a Entrevista, Rechazado o Sin respuesta. Las postulaciones sin CV enviado no cuentan acá, y se dice cuántas quedaron afuera.
 - [ ] **Métrica 5**: tiempo hasta postular por postulación y su relación con las respuestas.
 - [ ] Con pocos datos, cada métrica muestra los números crudos y no saca conclusiones.
 
@@ -90,4 +91,4 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 - **Propuesta aceptada por el equipo (2026-11-04)**: para la métrica 4, una postulación «llegó a Entrevista» si alguna vez estuvo en ese estado, aunque después pase a Rechazado. Alternativa: contar solo el estado actual.
 - **Propuesta aceptada por el equipo (2026-11-04)**: «Sin respuesta» lo marca el usuario; la app no lo asigna sola por tiempo transcurrido. Un recordatorio automático queda para después.
 - **Decidido por el equipo (2026-11-04)**: una postulación siempre tiene oferta (ADR-0002), pero para registrar una postulación vieja o hecha por fuera alcanza con una oferta mínima: empresa y puesto, con el texto y la fecha de publicación opcionales.
-- **Abierta**: qué CV enviado lleva una postulación vieja cuyo CV no se armó en la app. Opciones: elegir un CV base, crear una versión en el momento, o permitir la postulación sin CV enviado (contradice el ADR-0002).
+- **Decidido por el equipo (2026-11-04)**: si el usuario ya se postuló, el CV no es necesario. La postulación se registra sin CV enviado; el ADR-0002 quedó ajustado.

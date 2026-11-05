@@ -43,7 +43,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Editar un bullet, agregar otro y reordenar; deshacer tres veces y rehacer dos.
 2. Tipear una frase y confirmar que se deshace en un paso.
-3. En celular, usar los botones (sin atajos).
+3. Usar solo los botones, sin atajos.
 
 ## Skills
 

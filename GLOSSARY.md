@@ -53,7 +53,7 @@ Descripción de un puesto en una empresa, ingresada por el usuario o descubierta
 _Avoid_: «puesto» o «trabajo» a secas para nombrar la entidad; tratar una oferta guardada como postulación.
 
 **Postulación (Application)**:
-Acto de aplicar a una oferta con una versión de CV. Nace cuando el usuario decide aplicar y elige la versión; tiene empresa, puesto, fecha, CV enviado, estado e historial de novedades.
+Acto de aplicar a una oferta, normalmente con una versión de CV. Nace cuando el usuario decide aplicar; tiene empresa, puesto, fecha, estado, historial de novedades y, si eligió una versión, CV enviado. Una postulación que el usuario ya hizo por fuera se puede registrar sin CV ([ADR-0002](docs/adr/0002-oferta-postulacion-cv-enviado.md)).
 _Avoid_: «aplicación» (se confunde con la app); «solicitud» como término principal.
 
 **Estado de postulación (Application Status)**:

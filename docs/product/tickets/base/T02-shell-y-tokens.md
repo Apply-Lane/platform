@@ -13,12 +13,12 @@
 
 ## Qué construir
 
-La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base, Ofertas, Postulaciones, Versiones, Cuenta), topbar con la acción primaria y el menú de cuenta con el cambio de modo oscuro y claro. Funciona en celular, tablet y escritorio. Las secciones todavía muestran su estado vacío.
+La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base, Ofertas, Postulaciones, Versiones, Cuenta), topbar con la acción primaria y el menú de cuenta con el cambio de modo oscuro y claro. Funciona en tablet y escritorio; el celular es post-MVP. Las secciones todavía muestran su estado vacío.
 
 ## Incluye
 
 - Tokens de `tokens.css` cargados en Tailwind; estilos de texto con nombre de la dirección de diseño; tipografía Geist.
-- Sidebar con navegación en pills; se colapsa a rail de íconos con tooltips en escritorio. En celular, la navegación que muestre Figma.
+- Sidebar con navegación en pills; se colapsa a rail de íconos con tooltips.
 - Topbar con botón de colapsar, acción primaria contextual y avatar con menú de cuenta.
 - Modo oscuro por defecto y modo claro, con el toggle en el menú de cuenta; la elección se recuerda.
 - Página de estado vacío para cada sección, con la acción siguiente.
@@ -33,7 +33,7 @@ La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base,
 ## Criterios de aceptación
 
 - [ ] Las seis secciones se navegan desde la sidebar y cada una muestra su estado vacío.
-- [ ] La sidebar se colapsa y se expande en escritorio; en 360 y 390 px de ancho la navegación es un menú que no tapa el contenido de forma permanente.
+- [ ] La sidebar se colapsa y se expande; en 768 px de ancho arranca colapsada y no tapa el contenido.
 - [ ] El cambio de modo aplica a toda la app al instante y persiste al recargar.
 - [ ] Ningún color, tamaño de texto o radio está escrito a mano fuera de los tokens.
 - [ ] La navegación se recorre entera con teclado y el foco se ve en los dos modos.
@@ -44,10 +44,10 @@ La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base,
 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
-1. Recorrer las seis secciones en Responsive Viewer con los cinco tamaños.
+1. Recorrer las seis secciones en Responsive Viewer con los tres tamaños.
 2. Cambiar de modo y recargar.
 3. Recorrer la navegación solo con Tab y Enter.
-4. Comparar contra el shell de Figma en 1440 × 900 y en su versión mobile en 390 × 844.
+4. Comparar contra el shell de Figma en 1440 × 900.
 
 ## Skills
 
