@@ -8,3 +8,17 @@ docs/design/mocks/shots/
 .impeccable/*
 !.impeccable/design.json
 !.impeccable/config.json
+
+# Dependencias y builds
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+coverage/
+next-env.d.ts
+
+# Cliente de Prisma generado
+apps/api/src/generated/
+
+# Variables locales
+.env

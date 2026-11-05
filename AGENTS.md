@@ -1,6 +1,6 @@
 # Apply Lane: platform
 
-Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Hoy el repo tiene solo documentación de producto; no hay código.
+Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Monorepo en TypeScript (ADR-0004): `apps/web` (Next), `apps/api` (Nest + Prisma) y `packages/contracts` (contrato tipado entre las dos). Cómo levantarlo y correr los chequeos: `README.md`.
 
 ## Dónde está cada cosa
 
