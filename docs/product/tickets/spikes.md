@@ -35,7 +35,7 @@ S1, S4 y S5 arrancan ya y en paralelo. S9 y S10 no bloquean el MVP: se hacen cua
 
 No se publica como issue hasta que el equipo retome las funcionalidades post-MVP.
 
-Cada spike deja su resultado en `docs/research/` (una nota con fuentes, como las que ya hay). Si la respuesta es una decisión difícil de revertir, además se escribe un ADR. El prototipo, si hay, no se mergea como código de producto.
+Cada spike dice qué skills del repo usar (ver [skills del repo](README.md#skills-del-repo)). Cada spike deja su resultado en `docs/research/` (una nota con fuentes, como las que ya hay). Si la respuesta es una decisión difícil de revertir, además se escribe un ADR. El prototipo, si hay, no se mergea como código de producto.
 
 **Fuentes con fecha.** Los spikes sobre modelos, APIs y servicios externos (S5, S7, S10 y, después del MVP, S11) cambian rápido: cada dato lleva su fuente y la fecha en que se consultó, y se revisa la información más reciente disponible al hacer el spike. No vale lo que «se sabe» sin fuente.
 
@@ -44,6 +44,8 @@ Cada spike deja su resultado en `docs/research/` (una nota con fuentes, como las
 ## S1: Cómo se guarda el CV
 
 **Label:** `ready-for-human`
+
+**Skills:** `prototype` para las dos opciones de guardado; `domain-modeling` para escribir el ADR-0005. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -84,6 +86,8 @@ None (can start immediately).
 
 **Label:** `ready-for-human`
 
+**Skills:** `prototype` para el PDF de prueba; `research` para las alternativas de render. Al terminar, `pr` para el PR con la nota.
+
 ### Parent
 
 #2
@@ -120,6 +124,8 @@ El PDF es lo que el usuario envía. Si un ATS no lo lee bien, el producto lo per
 ## S3: Cómo se muestran las sugerencias en el editor
 
 **Label:** `ready-for-human`
+
+**Skills:** `research` para cómo lo resuelven otros correctores; `ui-collage` para las tres variantes; `prototype` para la prueba técnica del editor. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -158,6 +164,8 @@ Es la interacción central del producto y la que más tiene que cuidar el anti-o
 
 **Label:** `ready-for-agent`
 
+**Skills:** `research`. Al terminar, `pr` para el PR con la nota.
+
 ### Parent
 
 #2
@@ -191,6 +199,8 @@ None (can start immediately).
 ## S5: Interfaz del LLM y primer proveedor
 
 **Label:** `ready-for-human`
+
+**Skills:** `research` para los SDKs y proveedores; `prototype` para la interfaz en Nest; `codebase-design` para la forma de la interfaz. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -227,6 +237,8 @@ None (can start immediately).
 ## S6: Calidad del análisis y de las sugerencias
 
 **Label:** `ready-for-human`
+
+**Skills:** `prototype` para correr el conjunto de prueba; `grilling` para que el equipo cierre los umbrales de calidad. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -268,6 +280,8 @@ Es el núcleo del producto y su anti-objetivo principal: que la IA invente exper
 ## S7: Modelos propios: LLM abierto, ajuste fino y análisis visual
 
 **Label:** `ready-for-human`
+
+**Skills:** `research` (con fuentes y fecha de consulta); `prototype` para correr los modelos en una máquina del equipo. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -316,6 +330,8 @@ Hipótesis a validar, no decisiones:
 
 **Label:** `ready-for-agent`
 
+**Skills:** `research` para las librerías; `prototype` para importar los CVs de prueba. Al terminar, `pr` para el PR con la nota.
+
 ### Parent
 
 #2
@@ -353,6 +369,8 @@ Es la funcionalidad que evita tipear todo el CV en el primer uso (anti-objetivo 
 
 **Label:** `ready-for-agent`
 
+**Skills:** `research`. Al terminar, `pr` para el PR con la nota.
+
 ### Parent
 
 #2
@@ -386,6 +404,8 @@ None (can start immediately).
 ## S10: Supabase como destino del despliegue
 
 **Label:** `ready-for-human`
+
+**Skills:** `research`; `prototype` para conectar la app a Supabase; `domain-modeling` si se adopta y hay ADR. Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
@@ -425,6 +445,8 @@ None (can start immediately). Necesita el esqueleto del monorepo, que es un tick
 ## S11 (post-MVP): Integraciones: LinkedIn, GitHub y fuentes de oportunidades
 
 **Label:** `ready-for-agent`
+
+**Skills:** `research` (con fuentes y fecha de consulta). Al terminar, `pr` para el PR con la nota.
 
 ### Parent
 
