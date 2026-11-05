@@ -21,7 +21,7 @@ CV derivado de un CV base y adaptado a una oferta concreta. Se identifica con et
 _Avoid_: «copia»; usar «versión» para hablar del CV base.
 
 **CV enviado (Submitted CV)**:
-Copia inmutable de una versión de CV tal como se envió en una postulación. Pertenece a la postulación y no cambia aunque la versión se siga editando.
+Copia inmutable de lo que el usuario envió en una postulación: una versión de CV tal como estaba, o el PDF que adjuntó. Pertenece a la postulación y no cambia aunque la versión se siga editando. Es opcional ([ADR-0002](docs/adr/0002-oferta-postulacion-cv-enviado.md)).
 _Avoid_: «snapshot»; «copia» a secas.
 
 **Etiqueta (Label)**:
@@ -53,7 +53,7 @@ Descripción de un puesto en una empresa, ingresada por el usuario o descubierta
 _Avoid_: «puesto» o «trabajo» a secas para nombrar la entidad; tratar una oferta guardada como postulación.
 
 **Postulación (Application)**:
-Acto de aplicar a una oferta, normalmente con una versión de CV. Nace cuando el usuario decide aplicar; tiene empresa, puesto, fecha, estado, historial de novedades y, si eligió una versión, CV enviado. Una postulación que el usuario ya hizo por fuera se puede registrar sin CV ([ADR-0002](docs/adr/0002-oferta-postulacion-cv-enviado.md)).
+Acto de aplicar a una oferta. Nace cuando el usuario decide aplicar o registra una postulación que ya hizo; tiene empresa, puesto, fecha, estado, historial de novedades y, si el usuario lo adjunta, CV enviado. Siempre tiene oferta, aunque sea mínima.
 _Avoid_: «aplicación» (se confunde con la app); «solicitud» como término principal.
 
 **Estado de postulación (Application Status)**:

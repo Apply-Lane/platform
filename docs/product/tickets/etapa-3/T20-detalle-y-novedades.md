@@ -18,7 +18,7 @@ El usuario abre una postulación y ve el CV enviado, las fechas, el tiempo hasta
 ## Incluye
 
 - Panel lateral de detalle.
-- CV enviado en vista de solo lectura y exportable a PDF; si no hay, «sin CV enviado».
+- CV enviado en vista de solo lectura: la versión, exportable a PDF, o el PDF adjunto, descargable; si no hay, «sin CV enviado».
 - Novedades con fecha y texto, en orden cronológico, junto con los cambios de estado.
 - Cargar, editar y borrar una novedad.
 
@@ -39,7 +39,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Cargar tres novedades con fechas desordenadas y ver el orden.
 2. Exportar el CV enviado y compararlo con el que se registró.
-3. Abrir el detalle en 768 × 1024.
+3. Abrir el detalle en 1280 × 800.
 
 ## Skills
 

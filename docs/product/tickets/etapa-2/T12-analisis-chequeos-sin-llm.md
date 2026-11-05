@@ -45,7 +45,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Analizar un CV con una brecha de ocho meses y un puesto sin fecha de fin; ver los dos hallazgos.
 2. Tocar un hallazgo y llegar al elemento en el editor.
-3. Ver el análisis en los tres tamaños.
+3. Ver el análisis en los dos tamaños.
 
 ## Skills
 

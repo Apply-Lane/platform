@@ -44,7 +44,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Configurar con una key válida y probar; reemplazarla por una inválida y probar.
 2. En la pestaña Network de Chrome, confirmar que la key no viaja al frontend.
-3. Ver la pantalla en los tres tamaños.
+3. Ver la pantalla en los dos tamaños.
 
 ## Skills
 

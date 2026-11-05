@@ -44,7 +44,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Exportar el CV completo de T06 y compararlo lado a lado con la vista previa.
 2. Abrir el PDF en Chrome, seleccionar y copiar texto, y pegarlo para ver el orden.
-3. Exportar desde 768 × 1024.
+3. Exportar desde 1280 × 800.
 
 ## Skills
 

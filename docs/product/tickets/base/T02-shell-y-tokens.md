@@ -13,7 +13,7 @@
 
 ## Qué construir
 
-La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base, Ofertas, Postulaciones, Versiones, Cuenta), topbar con la acción primaria y el menú de cuenta con el cambio de modo oscuro y claro. Funciona en tablet y escritorio; el celular es post-MVP. Las secciones todavía muestran su estado vacío.
+La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base, Ofertas, Postulaciones, Versiones, Cuenta), topbar con la acción primaria y el menú de cuenta con el cambio de modo oscuro y claro. Funciona en escritorio; tablet y celular son post-MVP. Las secciones todavía muestran su estado vacío.
 
 ## Incluye
 
@@ -33,7 +33,7 @@ La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base,
 ## Criterios de aceptación
 
 - [ ] Las seis secciones se navegan desde la sidebar y cada una muestra su estado vacío.
-- [ ] La sidebar se colapsa y se expande; en 768 px de ancho arranca colapsada y no tapa el contenido.
+- [ ] La sidebar se colapsa y se expande, y la elección se recuerda.
 - [ ] El cambio de modo aplica a toda la app al instante y persiste al recargar.
 - [ ] Ningún color, tamaño de texto o radio está escrito a mano fuera de los tokens.
 - [ ] La navegación se recorre entera con teclado y el foco se ve en los dos modos.
@@ -44,7 +44,7 @@ La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base,
 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
-1. Recorrer las seis secciones en Responsive Viewer con los tres tamaños.
+1. Recorrer las seis secciones en Responsive Viewer con los dos tamaños.
 2. Cambiar de modo y recargar.
 3. Recorrer la navegación solo con Tab y Enter.
 4. Comparar contra el shell de Figma en 1440 × 900.

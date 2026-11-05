@@ -42,7 +42,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Cargar tres puestos con varios bullets, reordenarlos y recargar.
 2. Reordenar solo con teclado.
-3. En 768 × 1024, cargar un puesto completo sin scroll horizontal.
+3. En 1280 × 800, cargar un puesto completo sin scroll horizontal.
 
 ## Skills
 

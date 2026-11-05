@@ -33,7 +33,7 @@ Vocabulario según [GLOSSARY.md](../../GLOSSARY.md).
 - Sin cover letters.
 - Sin diseñador de layout; uno o dos templates fijos.
 - Sin exportación a DOCX; solo PDF.
-- Sin app mobile, sin extensión de navegador y sin uso desde el celular: el MVP es para tablet y escritorio. Las tres cosas son post-MVP (§8, [pregunta #22](preguntas-abiertas.md)).
+- Sin app mobile, sin extensión de navegador y sin uso desde tablet o celular: el MVP es solo para escritorio. Todo eso es post-MVP (§8, [pregunta #22](preguntas-abiertas.md)).
 - Sin login ni multiusuario; sin despliegue en servidor.
 - Sin cobro.
 
@@ -92,7 +92,7 @@ Fracasos aunque el producto funcione:
 
 ### 5.7 Postulaciones
 
-- Nace cuando el usuario decide aplicar y, normalmente, elige una versión. Si eligió versión, guarda el CV enviado inmutable; una postulación ya hecha por fuera se registra sin CV (ajuste del ADR-0002, 2026-11-04). Guarda también la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
+- El tablero es un panel de seguimiento de todas las postulaciones, hechas con Apply Lane o no. Toda postulación tiene una oferta, que puede ser mínima (empresa y puesto). Adjuntar el CV es opcional: una versión de CV (se guarda inmutable como CV enviado) o el PDF que se envió (ajuste del ADR-0002, 2026-11-04). Guarda también la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
 - Siete estados fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los últimos cuatro son finales. Transiciones libres en el MVP.
 - Historial de novedades por postulación, cargadas por el usuario.
 - Tablero con todas las postulaciones y su estado.
@@ -124,7 +124,7 @@ Fracasos aunque el producto funcione:
 3. Pide el análisis: ve requisitos cubiertos y no cubiertos con evidencia, y problemas de formato.
 4. Revisa sugerencias por elemento en el editor de contenido: acepta, modifica o rechaza. Responde las preguntas de la IA cuando falta información.
 5. Guarda el resultado como versión con etiqueta, asociada a empresa y puesto. Exporta a PDF.
-6. Aplica afuera y registra la postulación: se guarda el CV enviado y la fecha.
+6. Aplica afuera y registra la postulación con la fecha; si adjunta la versión o el PDF, queda guardado como CV enviado.
 7. Actualiza el estado y las novedades a medida que llegan, hasta cerrarla.
 8. Mira las métricas para decidir qué cambiar en la próxima versión.
 
@@ -140,7 +140,7 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 ## 8. Post-MVP, en orden tentativo
 
 1. Integración con GitHub para validar skills declaradas.
-2. Uso desde el celular: web responsive y, después, app mobile para seguimiento y novedades de postulaciones (no para editar).
+2. Uso desde tablet y celular: web responsive y, después, app mobile para seguimiento y novedades de postulaciones (no para editar).
 3. Extensión de navegador para capturar ofertas desde donde aparecen.
 4. Integración con email para actualizar estados automáticamente.
 5. Cover letters con la misma IA y el mismo análisis.

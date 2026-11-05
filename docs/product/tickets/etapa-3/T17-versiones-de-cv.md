@@ -42,7 +42,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Etiquetar dos versiones y filtrar.
 2. Editar una versión y confirmar que el CV base no cambió.
-3. Ver el historial en 768 × 1024.
+3. Ver el historial en 1280 × 800.
 
 ## Skills
 

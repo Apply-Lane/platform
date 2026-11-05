@@ -45,7 +45,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Pegar una oferta real en español y otra en inglés; corregir un dato y guardar.
 2. Pegar una oferta sin fecha de publicación y confirmar que el campo queda vacío.
-3. Cargar una oferta desde 768 × 1024.
+3. Cargar una oferta desde 1280 × 800.
 
 ## Skills
 

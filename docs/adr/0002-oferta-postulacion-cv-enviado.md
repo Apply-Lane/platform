@@ -17,8 +17,14 @@ Una oferta guardada no es una postulación: la Oferta existe desde que el usuari
 - No «optimizar» el CV enviado reemplazándolo por una referencia a la versión: es deliberado.
 - La versión puede registrar en cuántas postulaciones se usó; cada postulación sabe exactamente qué se envió.
 
-## Ajuste (2026-11-04): postulación sin CV enviado
+## Ajuste (2026-11-04): el CV de la postulación es opcional
 
-El equipo decidió que registrar una postulación que el usuario ya hizo (antes de usar Apply Lane o por fuera de la app) no exige un CV: si ya se postuló, el CV no es necesario. En ese caso la postulación queda sin CV enviado. Cuando el usuario sí elige una versión de CV, se guarda el CV enviado inmutable como dice este ADR. Sigue sin existir una postulación sin oferta (puede ser una oferta mínima con empresa y puesto) y sigue sin existir «Pendiente de aplicar».
+El tablero de postulaciones es un panel de seguimiento: el usuario registra ahí todas sus postulaciones, las haga con Apply Lane o no. Por eso adjuntar un CV es opcional en cualquier postulación. Hay tres casos:
 
-Consecuencia: las postulaciones sin CV enviado no cuentan en las respuestas por versión de CV (métrica 4), que es lo que este ADR protege; sí cuentan en postulaciones por semana y en el tablero.
+- **Adjunta una versión de CV**: se guarda el CV enviado como copia inmutable de la versión, como dice este ADR.
+- **Adjunta el PDF que mandó**: el archivo se guarda tal cual y también es inmutable, pero no es una versión de CV.
+- **No adjunta nada**: la postulación queda «sin CV enviado».
+
+Lo que no cambia: toda postulación tiene una oferta, que puede ser mínima (el usuario completa empresa y puesto, y la oferta se crea por debajo), y sigue sin existir «Pendiente de aplicar».
+
+Consecuencia: solo las postulaciones con una versión de CV cuentan en las respuestas por versión (métrica 4), que es lo que este ADR protege. Todas cuentan en el tablero y en las postulaciones por semana.

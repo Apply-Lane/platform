@@ -17,7 +17,7 @@ El usuario descarga un archivo con todos los datos de su cuenta, para tener una 
 
 ## Incluye
 
-- Exportar un único archivo en un formato abierto y documentado, con versión del esquema.
+- Exportar un único archivo en un formato abierto y documentado, con versión del esquema, que incluye los PDF adjuntos a postulaciones.
 - La API key no se incluye salvo pedido explícito.
 
 ## No incluye

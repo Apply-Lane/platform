@@ -26,5 +26,5 @@ Las funcionalidades que el equipo propuso después de cerrar el alcance están e
 - Las métricas se registran localmente desde el primer uso (§5.10): cada etapa guarda los eventos que genera aunque la vista de métricas llegue en la etapa 3.
 - La IA nunca aplica un cambio sin una decisión del usuario y nunca inventa contenido (§4, anti-objetivo 1).
 - CVs y ofertas en español e inglés desde el día 1 (§1).
-- Tablet y escritorio, desde 768 px de ancho ([pregunta #22](../preguntas-abiertas.md)). Usar la web desde el celular, la app mobile y la extensión de navegador son post-MVP (decisión del equipo, 2026-11-04).
+- Solo escritorio, desde 1280 px de ancho ([pregunta #22](../preguntas-abiertas.md)). Tablet, celular, la app mobile y la extensión de navegador son post-MVP (decisión del equipo, 2026-11-04).
   - El layout de cada pantalla lo define el diseño en Figma; el código no lo inventa.

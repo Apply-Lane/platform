@@ -1,4 +1,4 @@
-# T18: Registrar una postulación, con CV enviado inmutable si eligió versión
+# T18: Registrar una postulación y adjuntar el CV enviado
 
 | | |
 |---|---|
@@ -13,14 +13,14 @@
 
 ## Qué construir
 
-El usuario aplicó afuera y registra la postulación desde la oferta. Si elige la versión que envió, se guarda una copia inmutable (el CV enviado); si ya se había postulado sin un CV de la app, la registra sin CV. Se guardan la fecha y el tiempo hasta postular.
+El tablero es un panel de seguimiento: el usuario registra cualquier postulación, desde una oferta guardada o desde el tablero con solo empresa y puesto. Si quiere, adjunta el CV que envió: una versión de CV (se guarda una copia inmutable) o el PDF que mandó. Se guardan la fecha y el tiempo hasta postular.
 
 ## Incluye
 
 - Acción «Registrar postulación» desde una oferta guardada y desde una versión.
-- Registrar una postulación vieja o hecha por fuera creando en el momento una oferta mínima (empresa y puesto; texto y fecha de publicación opcionales).
-- Elegir la versión de CV (opcional); fecha de postulación (por defecto hoy, editable).
-- CV enviado como copia inmutable de la versión, cuando se eligió una; si no, la postulación figura como «sin CV enviado».
+- «Nueva postulación» desde el tablero con solo empresa y puesto: se crea por debajo una oferta mínima (texto y fecha de publicación opcionales).
+- Adjuntar el CV (opcional): elegir una versión de CV o subir un PDF; fecha de postulación (por defecto hoy, editable).
+- CV enviado inmutable: copia de la versión o el PDF tal cual, guardado localmente; sin adjunto, «sin CV enviado».
 - Tiempo hasta postular en días; «sin dato» si la oferta no tiene fecha de publicación.
 - Estado inicial Aplicado.
 - Contador de postulaciones en la versión y en la sidebar.
@@ -33,7 +33,9 @@ El usuario aplicó afuera y registra la postulación desde la oferta. Si elige l
 ## Criterios de aceptación
 
 - [ ] No se puede crear una postulación sin oferta; la oferta puede ser mínima.
-- [ ] Se puede crear sin versión de CV; queda marcada «sin CV enviado» en el tablero y en el detalle.
+- [ ] Se puede crear sin CV; queda marcada «sin CV enviado» en el tablero y en el detalle.
+- [ ] Un PDF adjunto se guarda tal cual y se puede descargar igual; no aparece como versión de CV.
+- [ ] Un archivo que no es PDF se rechaza con un mensaje claro.
 - [ ] Editar la versión después no cambia el CV enviado (test automatizado).
 - [ ] El tiempo hasta postular se calcula bien y muestra «sin dato» cuando corresponde.
 - [ ] No existe el estado «Pendiente de aplicar».
@@ -45,7 +47,8 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 1. Registrar una postulación, editar después la versión y confirmar que el CV enviado no cambió.
 2. Registrar con una oferta sin fecha de publicación.
-3. Registrar una postulación vieja con oferta mínima y sin CV.
+3. Desde el tablero, agregar una postulación con solo empresa y puesto, sin CV.
+4. Agregar otra adjuntando un PDF y descargarlo desde el detalle.
 
 ## Skills
 

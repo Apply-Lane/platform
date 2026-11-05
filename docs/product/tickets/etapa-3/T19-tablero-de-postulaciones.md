@@ -18,7 +18,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 ## Incluye
 
 - Tablero con los siete estados fijos y contador por columna; los cuatro finales diferenciados.
-- Tarjeta con empresa, puesto, versión enviada (o «sin CV enviado») y días desde la postulación.
+- Tarjeta con empresa, puesto, CV enviado (versión, «PDF adjunto» o «sin CV enviado») y días desde la postulación.
 - Vista de lista alternativa.
 - Cambio de estado con select estándar; arrastre opcional en escritorio.
 - Chips de estado con punto, color y texto.
@@ -42,7 +42,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Crear cinco postulaciones y moverlas por varios estados con el select.
-2. Ver el tablero en 1440 × 900 y en 768 × 1024, y la lista en los dos.
+2. Ver el tablero y la lista en 1440 × 900 y en 1280 × 800.
 3. Cambiar un estado solo con teclado.
 
 ## Skills
