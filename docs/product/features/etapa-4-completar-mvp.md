@@ -38,13 +38,12 @@ Completa el MVP. La IA pregunta en lugar de callar cuando falta información, el
 ### Cuenta y datos
 
 8. Como usuario, quiero ver todo lo que hay en mi cuenta (CVs base, versiones, ofertas, postulaciones, configuración, métricas), para saber qué guarda la app de mí.
-9. Como usuario, quiero exportar todos mis datos en un archivo, para respaldarlos y no perderlos.
-10. Como usuario, quiero restaurar mis datos desde ese archivo, para recuperarlos en otra máquina o después de un problema.
+9. Como usuario, quiero exportar todos mis datos en un archivo, para tener una copia propia de todo lo que guardé.
 
 ### Segundo proveedor de LLM
 
-11. Como usuario, quiero elegir entre al menos dos proveedores de LLM, para usar el que tengo o un modelo local.
-12. Como usuario, quiero cambiar de proveedor sin perder nada ni reconfigurar el resto de la app.
+10. Como usuario, quiero elegir entre al menos dos proveedores de LLM, para usar el que tengo o un modelo local.
+11. Como usuario, quiero cambiar de proveedor sin perder nada ni reconfigurar el resto de la app.
 
 ## Criterios de aceptación
 
@@ -74,8 +73,7 @@ Completa el MVP. La IA pregunta en lugar de callar cuando falta información, el
 
 - [ ] La vista de cuenta muestra cantidades y acceso a CVs base, versiones, ofertas, postulaciones, configuración del LLM y métricas.
 - [ ] Exportar genera un único archivo con todos los datos de la cuenta, en un formato abierto y documentado. La API key no se incluye salvo que el usuario lo pida explícitamente.
-- [ ] Restaurar desde ese archivo recupera todos los datos, incluidos los CVs enviados intactos.
-- [ ] Restaurar sobre una cuenta con datos pide confirmación y explica qué pasa con los existentes.
+- [ ] El archivo incluye todos los datos de la cuenta, con los CVs enviados tal como se guardaron.
 
 ### Segundo proveedor de LLM
 
@@ -85,7 +83,7 @@ Completa el MVP. La IA pregunta en lugar de callar cuando falta información, el
 
 ## Hipótesis y propuestas a confirmar
 
-- **Hipótesis**: «exportar y respaldar» (§5.8) incluye restaurar. Sin restaurar, el respaldo no evita perder datos.
-- **Propuesta**: la pregunta de la IA se genera durante el análisis, junto con las sugerencias. Alternativa: que el usuario la pida desde un requisito no cubierto.
+- **Decidido por el equipo (2026-11-04)**: se exportan los datos, pero restaurar no entra en el MVP. Riesgo asumido: si se pierde el volumen de la base local, el archivo exportado sirve para consultar los datos, no para recuperarlos en la app.
+- **Propuesta aceptada por el equipo (2026-11-04)**: la pregunta de la IA se genera durante el análisis, junto con las sugerencias. Alternativa: que el usuario la pida desde un requisito no cubierto.
 - **Abierta**: si el segundo proveedor es Ollama (local, sin costo, peor calidad) o el otro proveedor pago. Lo define el primero que se elija en la etapa 2.
 - **Recordatorio del alcance**: la importación es decisión de Claude, no del equipo; el equipo puede bajarla de prioridad (§5.1).

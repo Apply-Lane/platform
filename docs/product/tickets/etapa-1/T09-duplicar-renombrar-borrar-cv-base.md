@@ -19,7 +19,7 @@ El usuario administra sus CVs base desde la lista: duplica uno para crear otro (
 
 - Duplicar un CV base con todo su contenido, con nombre «(copia)» editable.
 - Renombrar y cambiar el idioma.
-- Borrar con confirmación; si era el principal, el más reciente pasa a principal.
+- Borrar con confirmación.
 
 ## No incluye
 
@@ -30,7 +30,7 @@ El usuario administra sus CVs base desde la lista: duplica uno para crear otro (
 
 - [ ] El duplicado es independiente: editar uno no cambia el otro, y sus elementos tienen identidades nuevas.
 - [ ] Borrar pide confirmación nombrando el CV.
-- [ ] Después de borrar el principal, hay un nuevo principal (el más reciente) y se avisa.
+- [ ] Borrar un CV base no borra sus versiones de CV ni los CVs enviados que salieron de él.
 - [ ] Las acciones están en un menú por tarjeta, accesible con teclado y en celular.
 - [ ] Cumple la [definición de terminado](../README.md#definición-de-terminado).
 
@@ -39,7 +39,7 @@ El usuario administra sus CVs base desde la lista: duplica uno para crear otro (
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
 1. Duplicar, editar el duplicado y confirmar que el original no cambió.
-2. Borrar el principal y ver cuál queda como principal.
+2. Borrar un CV base y confirmar que desaparece de la lista.
 3. Usar el menú de tarjeta en 360 × 800.
 
 ## Skills

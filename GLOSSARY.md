@@ -13,7 +13,7 @@ Conjunto de todo lo que pertenece a un usuario: CVs base, versiones, ofertas, po
 _Avoid_: datos sin usuario dueño; «perfil» para nombrar la cuenta.
 
 **CV base (Base CV)**:
-CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. Un usuario puede tener varios (por idioma o por perfil), sin límite, y marca uno como principal.
+CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. Un usuario puede tener varios (por idioma o por perfil), sin límite. No hay un CV base principal: para cada oferta el usuario elige de cuál partir.
 _Avoid_: «CV original» o «CV maestro»; llamar «CV base» a una versión adaptada.
 
 **Versión de CV (CV Version)**:

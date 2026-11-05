@@ -38,7 +38,7 @@ El núcleo del producto. El usuario configura su LLM, pega una oferta, pide el a
 
 ### Análisis
 
-8. Como usuario, quiero comparar un CV con una oferta y ver los hallazgos por categoría (parseo, palabras clave, requisitos, preguntas eliminatorias, heurísticas), para saber qué mejorar.
+8. Como usuario, quiero elegir con cuál de mis CVs base trabajo cada oferta y compararlo con ella y ver los hallazgos por categoría (parseo, palabras clave, requisitos, preguntas eliminatorias, heurísticas), para saber qué mejorar.
 9. Como usuario, quiero ver cada requisito de la oferta con su marca (cubierto o no) y la evidencia en mi CV, para entender por qué está o no cubierto.
 10. Como usuario, quiero ver «N de M requisitos cubiertos» en lugar de un puntaje, para tener un indicador que pueda explicar.
 11. Como usuario, quiero que el análisis me avise de las preguntas eliminatorias que detecta en la oferta (autorización de trabajo, ubicación o huso horario, salario, años exigidos), para responderlas con consistencia en el formulario.
@@ -75,7 +75,7 @@ El núcleo del producto. El usuario configura su LLM, pega una oferta, pide el a
 
 ### Análisis
 
-- [ ] El usuario elige el CV a analizar; por defecto, el CV base principal.
+- [ ] El usuario elige con cuál de sus CVs base analizar la oferta; no hay uno por defecto. Si tiene uno solo, aparece ya elegido. Desde la etapa 4, también puede importar uno en ese momento.
 - [ ] El resultado es una lista por categoría, sin puntaje único. Arriba muestra «N de M requisitos cubiertos».
 - [ ] **Parseo**: los chequeos de §5.3 que se pueden evaluar sobre el CV y el template se informan uno por uno con su resultado.
 - [ ] Los chequeos que dependen solo de la estructura del CV (email y teléfono presentes, fechas completas, títulos estándar, años de experiencia, brechas) se calculan sin LLM y dan siempre el mismo resultado para el mismo CV.

@@ -13,14 +13,13 @@
 
 ## Qué construir
 
-El usuario crea un CV base con nombre e idioma, lo ve en la lista de CVs base y uno queda marcado como principal. El CV se guarda con el esquema tipado que definió el spike S1 (ADR-0005), vacío salvo el nombre.
+El usuario crea un CV base con nombre e idioma, y lo ve en la lista de CVs base. El CV se guarda con el esquema tipado que definió el spike S1 (ADR-0005), vacío salvo el nombre.
 
 ## Incluye
 
 - Esquema del CV en el paquete compartido, según ADR-0005.
 - Crear un CV base con nombre e idioma (español o inglés).
-- Lista de CVs base con nombre, idioma, marca de principal y fecha de última edición; estado vacío con la acción de crear el primero.
-- El primero que se crea queda como principal; marcar otro desmarca el anterior.
+- Lista de CVs base con nombre, idioma y fecha de última edición; estado vacío con la acción de crear el primero.
 - Abrir un CV base lleva al editor (vacío hasta T04).
 - Contador de CVs base en la sidebar.
 
@@ -29,11 +28,11 @@ El usuario crea un CV base con nombre e idioma, lo ve en la lista de CVs base y 
 - Editar el contenido (T04 a T06).
 - Duplicar, renombrar y borrar (T09).
 - Importar (T24).
+- Marcar un CV base como principal: no existe (para cada oferta se elige el CV).
 
 ## Criterios de aceptación
 
 - [ ] Se crean varios CVs base sin límite ni mensajes que sugieran uno.
-- [ ] Siempre hay exactamente un principal cuando hay al menos un CV base.
 - [ ] Cada CV base pertenece a la cuenta del usuario local.
 - [ ] La lista muestra skeleton mientras carga y el estado vacío cuando no hay ninguno.
 - [ ] Un error al guardar se muestra inline y no pierde lo cargado en el formulario.
@@ -43,7 +42,7 @@ El usuario crea un CV base con nombre e idioma, lo ve en la lista de CVs base y 
 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
-1. Desde el estado vacío, crear un CV en español y otro en inglés; marcar el segundo como principal.
+1. Desde el estado vacío, crear un CV en español y otro en inglés.
 2. Recargar y confirmar que todo sigue igual.
 3. Ver la lista en los cinco tamaños: en celular las tarjetas pasan a una columna.
 

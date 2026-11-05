@@ -23,18 +23,17 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 
 1. Como usuario, quiero crear un CV base completando formularios por sección, para no tener que pelearme con el formato.
 2. Como usuario, quiero tener varios CVs base sin límite (por ejemplo, uno en español y otro en inglés, o uno backend y otro data), para partir del más cercano a cada búsqueda.
-3. Como usuario, quiero marcar uno de mis CVs base como principal, para que sea el que la app propone por defecto.
-4. Como usuario, quiero ver la lista de mis CVs base con su nombre, idioma y fecha de última edición, para encontrar el que busco.
-5. Como usuario, quiero cargar mis datos de contacto, resumen, experiencia (con puestos y bullets), educación, skills, proyectos, idiomas y certificaciones, para que el CV tenga todo lo que un CV puede tener.
-6. Como usuario, quiero agregar, editar, reordenar y borrar elementos dentro de cada sección (un puesto, un bullet, una skill), para darle al CV el orden que quiero.
-7. Como usuario, quiero ver la vista previa renderizada al lado del formulario mientras edito, para saber cómo va a quedar sin exportar.
-8. Como usuario, quiero exportar un CV a PDF con el template fijo, para enviarlo a una postulación.
-9. Como usuario, quiero que el PDF exportado sea legible por un ATS (texto seleccionable, una columna, títulos de sección estándar), para que el formato no me perjudique.
-10. Como usuario, quiero duplicar un CV base, para crear otro (por ejemplo, la versión en inglés) sin empezar de cero.
-11. Como usuario, quiero que mis cambios se guarden solos, para no perder trabajo si cierro la app.
-12. Como usuario, quiero que mis CVs se guarden solo en mi máquina, para no depender de un servidor ni exponer mis datos.
-13. Como usuario, quiero que los títulos de sección del PDF salgan en el idioma del CV, para que un CV en inglés no tenga «Experiencia».
-14. Como usuario, quiero deshacer y rehacer mis ediciones en el editor de contenido, para probar cambios sin miedo a perder lo que tenía.
+3. Como usuario, quiero ver la lista de mis CVs base con su nombre, idioma y fecha de última edición, para encontrar el que busco.
+4. Como usuario, quiero cargar mis datos de contacto, resumen, experiencia (con puestos y bullets), educación, skills, proyectos, idiomas y certificaciones, para que el CV tenga todo lo que un CV puede tener.
+5. Como usuario, quiero agregar, editar, reordenar y borrar elementos dentro de cada sección (un puesto, un bullet, una skill), para darle al CV el orden que quiero.
+6. Como usuario, quiero ver la vista previa renderizada al lado del formulario mientras edito, para saber cómo va a quedar sin exportar.
+7. Como usuario, quiero exportar un CV a PDF con el template fijo, para enviarlo a una postulación.
+8. Como usuario, quiero que el PDF exportado sea legible por un ATS (texto seleccionable, una columna, títulos de sección estándar), para que el formato no me perjudique.
+9. Como usuario, quiero duplicar un CV base, para crear otro (por ejemplo, la versión en inglés) sin empezar de cero.
+10. Como usuario, quiero que mis cambios se guarden solos, para no perder trabajo si cierro la app.
+11. Como usuario, quiero que mis CVs se guarden solo en mi máquina, para no depender de un servidor ni exponer mis datos.
+12. Como usuario, quiero que los títulos de sección del PDF salgan en el idioma del CV, para que un CV en inglés no tenga «Experiencia».
+13. Como usuario, quiero deshacer y rehacer mis ediciones en el editor de contenido, para probar cambios sin miedo a perder lo que tenía.
 
 ## Criterios de aceptación
 
@@ -42,9 +41,8 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 
 - [ ] Se puede crear, renombrar, duplicar y borrar un CV base. Borrar pide confirmación.
 - [ ] No hay límite de cantidad de CVs base, ni mensajes que sugieran uno (anti-objetivo 4).
-- [ ] Exactamente un CV base es el principal cuando hay al menos uno. El primero que se crea queda como principal; marcar otro desmarca el anterior; borrar el principal pide elegir otro o marca el más reciente.
 - [ ] Cada CV base tiene un idioma (español o inglés) elegido al crearlo y editable.
-- [ ] La lista de CVs base muestra nombre, idioma, marca de principal y fecha de última edición, y tiene estado vacío con la acción de crear el primero.
+- [ ] La lista de CVs base muestra nombre, idioma y fecha de última edición, y tiene estado vacío con la acción de crear el primero.
 
 ### Estructura y editor de contenido
 
@@ -82,5 +80,5 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 - **Propuesta aceptada por el equipo (2026-11-04)**: el historial de deshacer dura mientras el CV está abierto y se pierde al cerrarlo o recargar la app. Persistirlo entre sesiones agrega complejidad sin un caso claro.
 - **Propuesta**: borrar un CV base entero no se deshace; pide confirmación antes.
 - **Propuesta aceptada por el equipo (2026-11-04)**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
-- **Propuesta**: borrar el CV base principal marca como principal el más reciente, sin preguntar. Alternativa: pedir que el usuario elija.
+- **Decidido por el equipo (2026-11-04)**: no hay CV base principal. Cada oferta se adapta con el CV que el usuario elige para ella (etapa 2).
 - **Propuesta**: secciones adicionales «que aparezcan» (ADR-0001), como voluntariado o publicaciones, se modelan como una sección genérica con título y elementos. A decidir al definir el esquema.

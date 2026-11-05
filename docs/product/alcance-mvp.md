@@ -52,7 +52,7 @@ Fracasos aunque el producto funcione:
 
 ### 5.1 CVs base
 
-- Varios CVs base por usuario, sin límite, uno marcado como principal. Caso típico: uno en español y otro en inglés, o uno backend y otro data.
+- Varios CVs base por usuario, sin límite. No hay un CV base principal: para cada oferta, el usuario elige con cuál de sus CVs trabajar o importa uno (ajuste del equipo, 2026-11-04). Caso típico: uno en español y otro en inglés, o uno backend y otro data.
 - Se guardan como estructura tipada con todo lo que un CV puede tener; los templates solo renderizan ([ADR-0001](../adr/0001-cv-estructurado.md)).
 - Carga: completar en el editor de contenido o importar desde PDF o DOCX con extracción asistida por IA y revisión del usuario antes de guardar. La importación es decisión de Claude para que el primer uso no sea tipear todo; el equipo puede bajarla de prioridad.
 
@@ -101,7 +101,7 @@ Fracasos aunque el producto funcione:
 
 - Todo dato pertenece a un usuario desde el día 1, aunque en el MVP haya uno solo y local. Nada queda «en el aire».
 - Vista de cuenta: todo lo que existe (CVs base, versiones, ofertas, postulaciones, configuración, métricas).
-- Exportar y respaldar todos los datos de la cuenta, para no perderlos.
+- Exportar todos los datos de la cuenta en un archivo. Restaurar desde ese archivo no entra en el MVP (decisión del equipo, 2026-11-04).
 - Privacidad en el MVP, tres reglas: los datos no salen de la máquina salvo hacia el LLM que el usuario configuró; sin telemetría ni analytics externos; política de datos formal antes del primer usuario externo, y nunca usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
 
 ### 5.9 LLM
@@ -120,7 +120,7 @@ Fracasos aunque el producto funcione:
 ## 6. Flujo del MVP
 
 1. El usuario carga un CV base (editor o importación) y configura su LLM.
-2. Encuentra una oferta afuera y pega el texto. La IA completa empresa, puesto y fecha de publicación.
+2. Encuentra una oferta afuera y pega el texto. La IA completa empresa, puesto y fecha de publicación. Elige con cuál de sus CVs base trabajar esa oferta.
 3. Pide el análisis: ve requisitos cubiertos y no cubiertos con evidencia, y problemas de formato.
 4. Revisa sugerencias por elemento en el editor de contenido: acepta, modifica o rechaza. Responde las preguntas de la IA cuando falta información.
 5. Guarda el resultado como versión con etiqueta, asociada a empresa y puesto. Exporta a PDF.
@@ -145,7 +145,7 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 4. Integración con email para actualizar estados automáticamente.
 5. Cover letters con la misma IA y el mismo análisis.
 6. Exportación a DOCX.
-7. Diseñador de layout.
+7. Diseñador de layout y templates personalizables al estilo de FlowCV: galería de diseños, colores, tipografías, columnas y bloques. Cada diseño tiene que seguir pasando los chequeos de parseo de §5.3.
 8. Despliegue multiusuario con login (Google y GitHub), política de datos formal y decisión de quién paga el LLM. Si se cobra, por volumen de análisis, nunca por cantidad de CVs.
 9. LinkedIn, último: sin API pública de ofertas; sujeto a lo que permita.
 

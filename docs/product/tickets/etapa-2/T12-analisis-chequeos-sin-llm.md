@@ -17,7 +17,7 @@ El usuario pide el análisis de una oferta contra un CV base y ve la primera par
 
 ## Incluye
 
-- Elegir el CV a analizar (por defecto, el principal) y pedir el análisis desde la oferta.
+- Elegir con cuál de los CVs base analizar la oferta (sin uno por defecto; si hay uno solo, ya elegido) y pedir el análisis desde la oferta.
 - Pantalla de análisis con lista por categoría.
 - Categoría parseo: los chequeos de §5.3 evaluables sobre el CV y el template, uno por uno.
 - Años de experiencia calculados desde las fechas, brechas mayores a seis meses, empleos con datos incompletos.

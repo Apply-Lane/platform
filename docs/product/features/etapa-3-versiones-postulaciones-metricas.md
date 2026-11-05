@@ -73,6 +73,7 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 - [ ] El estado se cambia con un select estándar; arrastrar es opcional.
 - [ ] El detalle muestra el CV enviado (y permite exportarlo a PDF), fechas, tiempo hasta postular y novedades.
 - [ ] Desde una oferta guardada se puede iniciar la postulación.
+- [ ] Para una postulación vieja o hecha por fuera se puede crear en el momento una oferta mínima con empresa y puesto; texto y fecha de publicación son opcionales.
 
 ### Métricas
 
@@ -87,5 +88,6 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 ## Hipótesis y propuestas a confirmar
 
 - **Propuesta aceptada por el equipo (2026-11-04)**: para la métrica 4, una postulación «llegó a Entrevista» si alguna vez estuvo en ese estado, aunque después pase a Rechazado. Alternativa: contar solo el estado actual.
-- **Propuesta**: «Sin respuesta» lo marca el usuario; la app no lo asigna sola por tiempo transcurrido. Un recordatorio automático queda para después.
-- **Abierta**: si una postulación puede registrarse sin oferta cargada (por ejemplo, una postulación vieja). El ADR-0002 la ata a una oferta; la propuesta es exigir la oferta, aunque sea con texto mínimo.
+- **Propuesta aceptada por el equipo (2026-11-04)**: «Sin respuesta» lo marca el usuario; la app no lo asigna sola por tiempo transcurrido. Un recordatorio automático queda para después.
+- **Decidido por el equipo (2026-11-04)**: una postulación siempre tiene oferta (ADR-0002), pero para registrar una postulación vieja o hecha por fuera alcanza con una oferta mínima: empresa y puesto, con el texto y la fecha de publicación opcionales.
+- **Abierta**: qué CV enviado lleva una postulación vieja cuyo CV no se armó en la app. Opciones: elegir un CV base, crear una versión en el momento, o permitir la postulación sin CV enviado (contradice el ADR-0002).

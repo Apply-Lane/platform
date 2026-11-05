@@ -18,6 +18,7 @@ El usuario aplicó afuera y registra la postulación desde la oferta, eligiendo 
 ## Incluye
 
 - Acción «Registrar postulación» desde una oferta guardada y desde una versión.
+- Registrar una postulación vieja o hecha por fuera creando en el momento una oferta mínima (empresa y puesto; texto y fecha de publicación opcionales).
 - Elegir la versión de CV; fecha de postulación (por defecto hoy, editable).
 - CV enviado como copia inmutable de la versión.
 - Tiempo hasta postular en días; «sin dato» si la oferta no tiene fecha de publicación.
@@ -28,10 +29,11 @@ El usuario aplicó afuera y registra la postulación desde la oferta, eligiendo 
 
 - Tablero (T19).
 - Novedades (T20).
+- Postulaciones viejas cuyo CV no está en la app: espera la decisión abierta de la etapa 3.
 
 ## Criterios de aceptación
 
-- [ ] No se puede crear una postulación sin versión de CV ni sin oferta.
+- [ ] No se puede crear una postulación sin versión de CV ni sin oferta; la oferta puede ser mínima.
 - [ ] Editar la versión después no cambia el CV enviado (test automatizado).
 - [ ] El tiempo hasta postular se calcula bien y muestra «sin dato» cuando corresponde.
 - [ ] No existe el estado «Pendiente de aplicar».

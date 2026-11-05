@@ -108,7 +108,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** cambia el modelo de datos y la navegación (por idioma, por perfil backend o data).
 - **Hipótesis:** varios, con uno marcado como principal.
-- **Estado:** decidida (ronda 2): varios CVs base por usuario, sin límite, uno marcado como principal.
+- **Estado:** decidida (ronda 2): varios CVs base por usuario, sin límite, uno marcado como principal. Ajuste (2026-11-04): se quita el CV base principal. Cada oferta se trabaja con un CV distinto, así que un principal por defecto llevaría a usar el mismo para todas; para cada oferta el usuario elige uno de sus CVs base o importa uno.
 
 ### 12. ¿Qué pasa si se edita una versión de CV ya usada en una postulación enviada?
 

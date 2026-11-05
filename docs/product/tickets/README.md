@@ -24,7 +24,7 @@ Etapa 2  S5 ── T10 LLM ── T11 ofertas ── T12 chequeos sin LLM ──
                                          T15 versión y sugerencias ── T16 modificar
 Etapa 3  T17 versiones ── T18 registrar postulación ── T19 tablero ── T20 novedades ── T22 métricas de resultados
                                                         T21 métricas de preparación (tras T08, T16)
-Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cuenta · T27 exportar y restaurar · T28 segundo proveedor
+Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cuenta · T27 exportar datos · T28 segundo proveedor
 ```
 
 ## Índice
@@ -57,7 +57,7 @@ Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cu
 | [T24](etapa-4/T24-importar-cv.md) | Importar un CV desde PDF o DOCX | 4 | T06, S8 |
 | [T25](etapa-4/T25-oferta-desde-url.md) | Cargar una oferta desde su URL | 4 | T11, S9 |
 | [T26](etapa-4/T26-vista-de-cuenta.md) | Vista de cuenta | 4 | T22 |
-| [T27](etapa-4/T27-exportar-y-restaurar-datos.md) | Exportar y restaurar los datos de la cuenta | 4 | T20 |
+| [T27](etapa-4/T27-exportar-datos.md) | Exportar los datos de la cuenta | 4 | T20 |
 | [T28](etapa-4/T28-segundo-proveedor-llm.md) | Segundo proveedor de LLM | 4 | T16, S5 |
 
 **Sin ticket todavía**: la foto en el CV espera la [pregunta #30](../preguntas-abiertas.md) (spike S4). Las [funcionalidades nuevas](../features/nuevas-funcionalidades.md) son post-MVP.

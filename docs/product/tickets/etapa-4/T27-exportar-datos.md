@@ -1,4 +1,4 @@
-# T27: Exportar y restaurar los datos de la cuenta
+# T27: Exportar los datos de la cuenta
 
 | | |
 |---|---|
@@ -13,23 +13,23 @@
 
 ## Qué construir
 
-El usuario descarga un archivo con todos los datos de su cuenta y lo puede volver a cargar para recuperarlos, en la misma máquina o en otra.
+El usuario descarga un archivo con todos los datos de su cuenta, para tener una copia propia de todo lo que guardó.
 
 ## Incluye
 
 - Exportar un único archivo en un formato abierto y documentado, con versión del esquema.
-- Restaurar desde ese archivo, con confirmación si la cuenta tiene datos y explicación de qué pasa con los existentes.
 - La API key no se incluye salvo pedido explícito.
 
 ## No incluye
 
+- Restaurar desde el archivo (fuera del MVP, decisión del equipo).
 - Respaldos automáticos programados.
 - Sincronización entre máquinas.
 
 ## Criterios de aceptación
 
-- [ ] Exportar y restaurar en una instalación limpia deja todo igual, incluidos los CVs enviados intactos (test automatizado de ida y vuelta).
-- [ ] Un archivo inválido o de otra versión del esquema se rechaza con un mensaje claro, sin tocar los datos.
+- [ ] El archivo incluye todos los datos de la cuenta, con los CVs enviados tal como se guardaron (test automatizado que compara el archivo con la base).
+- [ ] La exportación no modifica ningún dato.
 - [ ] El formato queda documentado en el repo.
 - [ ] Cumple la [definición de terminado](../README.md#definición-de-terminado).
 
@@ -37,13 +37,13 @@ El usuario descarga un archivo con todos los datos de su cuenta y lo puede volve
 
 En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md#cómo-probar-en-chrome), y además:
 
-1. Exportar, levantar la app desde cero con volúmenes nuevos y restaurar.
-2. Intentar restaurar un archivo modificado a mano.
+1. Exportar una cuenta con CVs, versiones, ofertas y postulaciones, y revisar que el archivo tenga todo.
+2. Exportar desde 390 × 844 y confirmar que la descarga funciona en celular.
 
 ## Skills
 
 - `implement` con el número del ticket: implementa con `tdd` en los límites acordados y cierra con `code-review` contra este ticket.
-- `tdd`: empezar por el test de ida y vuelta.
+- `tdd`: empezar por el test que compara el archivo con la base.
 - `pr` para la descripción del PR.
 - `diagnosing-bugs` si algo se rompe y la causa no es obvia.
 

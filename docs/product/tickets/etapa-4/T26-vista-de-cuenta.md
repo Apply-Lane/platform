@@ -23,7 +23,7 @@ El usuario ve en un solo lugar todo lo que hay en su cuenta: cantidades y acceso
 
 ## No incluye
 
-- Exportar y restaurar (T27).
+- Exportar los datos (T27).
 - Borrar la cuenta entera.
 
 ## Criterios de aceptación
