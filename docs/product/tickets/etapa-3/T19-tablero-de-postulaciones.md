@@ -53,4 +53,4 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 
 ## Blocked by
 
-- [T18](../etapa-3/T18-registrar-postulacion.md): Registrar una postulación con CV enviado inmutable
+- [T18](../etapa-3/T18-registrar-postulacion.md): Registrar una postulación y adjuntar el CV enviado

@@ -92,7 +92,7 @@ Fracasos aunque el producto funcione:
 
 ### 5.7 Postulaciones
 
-- El tablero es un panel de seguimiento de todas las postulaciones, hechas con Apply Lane o no. Toda postulación tiene una oferta, que puede ser mínima (empresa y puesto). Adjuntar el CV es opcional: una versión de CV (se guarda inmutable como CV enviado) o el PDF que se envió (ajuste del ADR-0002, 2026-11-04). Guarda también la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
+- El tablero es un panel de seguimiento de todas las postulaciones, hechas con Apply Lane o no. Toda postulación tiene una oferta, que puede ser mínima (empresa y puesto). Adjuntar el CV es opcional: una versión de CV (se guarda una copia como CV enviado, que no cambia si se edita la versión) o el PDF que se envió. El adjunto se puede reemplazar o quitar (ajuste del ADR-0002, 2026-11-04). Guarda también la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
 - Siete estados fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los últimos cuatro son finales. Transiciones libres en el MVP.
 - Historial de novedades por postulación, cargadas por el usuario.
 - Tablero con todas las postulaciones y su estado.

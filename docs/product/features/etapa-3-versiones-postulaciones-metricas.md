@@ -64,8 +64,8 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 
 - [ ] Una postulación nace cuando el usuario decide aplicar; no existe el estado «Pendiente de aplicar» (ADR-0002).
 - [ ] Adjuntar un CV es opcional en cualquier postulación. Se puede adjuntar una versión de CV o el PDF que se envió (solo PDF, hasta 5 MB); sin adjunto, se muestra «sin CV enviado».
-- [ ] A una postulación sin CV se le puede adjuntar uno después, una sola vez; una vez adjunto no se cambia ni se quita.
-- [ ] Si se adjuntó una versión, se guarda el CV enviado como copia inmutable de la versión en ese momento. Si se adjuntó un PDF, se guarda tal cual. Ninguno de los dos cambia después. Ninguna acción posterior lo modifica.
+- [ ] El CV adjunto se puede agregar, reemplazar o quitar en cualquier momento. Cada cambio queda en el historial de la postulación con fecha.
+- [ ] Si se adjuntó una versión, se guarda el CV enviado como copia de la versión en ese momento; editar la versión después no lo cambia. Si se adjuntó un PDF, se guarda tal cual. Ninguna acción posterior lo modifica.
 - [ ] Guarda empresa, puesto, fecha de postulación (por defecto hoy, editable), fecha de publicación de la oferta y tiempo hasta postular en días. Sin fecha de publicación, el tiempo hasta postular figura como «sin dato» y no se cuenta en la métrica 5.
 - [ ] Estados fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los cuatro últimos se muestran como finales. Las transiciones son libres.
 - [ ] Una postulación nueva arranca en Aplicado.
@@ -92,4 +92,4 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 - **Propuesta aceptada por el equipo (2026-11-04)**: para la métrica 4, una postulación «llegó a Entrevista» si alguna vez estuvo en ese estado, aunque después pase a Rechazado. Alternativa: contar solo el estado actual.
 - **Propuesta aceptada por el equipo (2026-11-04)**: «Sin respuesta» lo marca el usuario; la app no lo asigna sola por tiempo transcurrido. Un recordatorio automático queda para después.
 - **Decidido por el equipo (2026-11-04)**: el tablero de postulaciones es un panel de seguimiento. Toda postulación tiene oferta, que puede ser mínima (empresa y puesto); el CV es opcional y puede ser una versión o un PDF. El ADR-0002 quedó ajustado.
-- **Propuesta aceptada por el equipo (2026-11-04)**: a una postulación sin CV se le puede adjuntar uno después, una sola vez; una vez adjunto no cambia. El PDF adjunto acepta solo PDF de hasta 5 MB.
+- **Decidido por el equipo (2026-11-04)**: el CV adjunto a una postulación se puede agregar, reemplazar o quitar cuando el usuario quiera; el PDF adjunto acepta solo PDF de hasta 5 MB. Lo que se congela es cada adjunto: editar la versión de CV no cambia el que ya está adjunto; para cambiarlo, se adjunta otro.

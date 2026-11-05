@@ -27,4 +27,6 @@ El tablero de postulaciones es un panel de seguimiento: el usuario registra ahí
 
 Lo que no cambia: toda postulación tiene una oferta, que puede ser mínima (el usuario completa empresa y puesto, y la oferta se crea por debajo), y sigue sin existir «Pendiente de aplicar».
 
-Consecuencia: solo las postulaciones con una versión de CV cuentan en las respuestas por versión (métrica 4), que es lo que este ADR protege. Todas cuentan en el tablero y en las postulaciones por semana.
+El adjunto se puede agregar, reemplazar o quitar cuando el usuario quiera, y cada cambio queda en el historial de la postulación. Lo que se mantiene de este ADR es que cada adjunto es una copia congelada: editar la versión de CV después no cambia el CV ya adjunto; para actualizarlo, se adjunta otro.
+
+Consecuencias: solo las postulaciones con una versión de CV adjunta cuentan en las respuestas por versión (métrica 4), y cuentan con la versión adjunta al momento de calcularla. Como el usuario puede reemplazar el adjunto, la métrica refleja lo que él dice que envió, no un registro que la app garantice. Todas las postulaciones cuentan en el tablero y en las postulaciones por semana.

@@ -21,7 +21,7 @@ CV derivado de un CV base y adaptado a una oferta concreta. Se identifica con et
 _Avoid_: «copia»; usar «versión» para hablar del CV base.
 
 **CV enviado (Submitted CV)**:
-Copia inmutable de lo que el usuario envió en una postulación: una versión de CV tal como estaba, o el PDF que adjuntó. Pertenece a la postulación y no cambia aunque la versión se siga editando. Es opcional ([ADR-0002](docs/adr/0002-oferta-postulacion-cv-enviado.md)).
+Copia de lo que el usuario envió en una postulación: una versión de CV tal como estaba al adjuntarla, o el PDF que adjuntó. Pertenece a la postulación y no cambia aunque la versión se siga editando; el usuario puede reemplazarla o quitarla. Es opcional ([ADR-0002](docs/adr/0002-oferta-postulacion-cv-enviado.md)).
 _Avoid_: «snapshot»; «copia» a secas.
 
 **Etiqueta (Label)**:
