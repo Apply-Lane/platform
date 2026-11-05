@@ -24,13 +24,20 @@ El esqueleto del monorepo en Docker y deshacer y rehacer no llevan spike: el ADR
 | S8 | Importar un CV desde PDF o DOCX | Importación (etapa 4) | S1, S5, S7 | 2 días |
 | S9 | Traer una oferta desde su URL | URL de oferta (etapa 4) | — | 1 día |
 | S10 | Supabase como destino del despliegue | Despliegue post-MVP | — | 2 días |
-| S11 | Integraciones: LinkedIn, GitHub y fuentes de oportunidades | Funcionalidades nuevas (post-MVP) | — | 2 días |
 
-S1, S4 y S5 arrancan ya y en paralelo. S9, S10 y S11 no bloquean el MVP: se hacen cuando haya alguien libre.
+S1, S4 y S5 arrancan ya y en paralelo. S9 y S10 no bloquean el MVP: se hacen cuando haya alguien libre.
+
+### Después del MVP
+
+| # | Spike | Bloquea | Bloqueado por | Tiempo |
+|---|---|---|---|---|
+| S11 | Integraciones: LinkedIn, GitHub y fuentes de oportunidades | [Funcionalidades nuevas](../features/nuevas-funcionalidades.md) | — | 2 días |
+
+No se publica como issue hasta que el equipo retome las funcionalidades post-MVP.
 
 Cada spike deja su resultado en `docs/research/` (una nota con fuentes, como las que ya hay). Si la respuesta es una decisión difícil de revertir, además se escribe un ADR. El prototipo, si hay, no se mergea como código de producto.
 
-**Fuentes con fecha.** Los spikes sobre modelos, APIs y servicios externos (S5, S7, S10, S11) cambian rápido: cada dato lleva su fuente y la fecha en que se consultó, y se revisa la información más reciente disponible al hacer el spike. No vale lo que «se sabe» sin fuente.
+**Fuentes con fecha.** Los spikes sobre modelos, APIs y servicios externos (S5, S7, S10 y, después del MVP, S11) cambian rápido: cada dato lleva su fuente y la fecha en que se consultó, y se revisa la información más reciente disponible al hacer el spike. No vale lo que «se sabe» sin fuente.
 
 ---
 
@@ -57,7 +64,7 @@ El ADR-0001 dice que el esquema del CV es la pieza más estable del sistema y qu
 - Cómo se copia una versión de un CV base y cómo se congela el CV enviado (ADR-0002) en cada opción.
 - Cómo se migra un CV guardado cuando cambia el esquema.
 - Cómo tipa Prisma un campo JSON y cómo se valida al leer y al escribir.
-- Dónde entran una foto (si S4 la admite) y el perfil de búsqueda (si se aprueba).
+- Dónde entra una foto, si S4 la admite.
 - Referencias: JSON Resume y el esquema de Reactive Resume (`ResumeData`), solo como ideas.
 
 ### Criterios de aceptación
@@ -227,7 +234,7 @@ None (can start immediately).
 
 ### Pregunta
 
-¿Puede el LLM extraer requisitos y palabras clave de una oferta, mapearlos a elementos del CV con evidencia y proponer sugerencias por elemento sin inventar nada, con calidad suficiente para el equipo y para CVs sin experiencia laboral?
+¿Puede el LLM extraer requisitos y palabras clave de una oferta, mapearlos a elementos del CV con evidencia y proponer sugerencias por elemento sin inventar nada, con calidad suficiente para el equipo y para CVs con poca o ninguna experiencia laboral?
 
 ### Por qué importa
 
@@ -238,7 +245,7 @@ Es el núcleo del producto y su anti-objetivo principal: que la IA invente exper
 - Prompts para extraer requisitos (básicos y preferidos), palabras clave y preguntas eliminatorias de la oferta.
 - Prompt para sugerencias que apunten al id de un elemento del CV y solo reformulen, reordenen, resuman o enfaticen.
 - Cómo detectar automáticamente una sugerencia que agrega algo que no está en el CV (por ejemplo, una skill o un número nuevo).
-- Cómo cambia el análisis según el perfil de búsqueda (pasantía sin experiencia frente a junior): que no descuente la falta de experiencia laboral y ponga el foco en proyectos, formación y skills. Ver [funcionalidades nuevas](../features/nuevas-funcionalidades.md).
+- Cómo se comporta el análisis con un CV sin experiencia laboral frente a una pasantía. Adaptarlo a un perfil de búsqueda es post-MVP ([funcionalidades nuevas](../features/nuevas-funcionalidades.md)); acá solo se registra qué pasa hoy, como insumo.
 - Inyección de instrucciones: una oferta pegada puede traer texto que intente cambiar el comportamiento de la IA. Probar casos y cómo se mitigan.
 - Separar lo que se calcula sin LLM (chequeos de estructura, años, brechas) de lo que necesita LLM.
 
@@ -415,7 +422,7 @@ None (can start immediately). Necesita el esqueleto del monorepo, que es un tick
 
 ---
 
-## S11: Integraciones: LinkedIn, GitHub y fuentes de oportunidades
+## S11 (post-MVP): Integraciones: LinkedIn, GitHub y fuentes de oportunidades
 
 **Label:** `ready-for-agent`
 

@@ -106,7 +106,7 @@ _Avoid_: tratar una skill declarada como validada sin evidencia.
 **Integración (Integration)**:
 Conexión con un servicio externo del usuario. Previstas en la visión: GitHub (validación de skills), LinkedIn (descubrimiento de ofertas) y Email (seguimiento automático). Ninguna entra en el MVP; el orden posterior es GitHub, email, LinkedIn.
 
-**Perfil de búsqueda (Search Profile)** _(a confirmar, #31)_:
+**Perfil de búsqueda (Search Profile)** _(a confirmar, post-MVP, #31)_:
 Momento de búsqueda del usuario (pasantía sin experiencia laboral, junior, semi-senior), su rubro, qué busca y su orientación (más técnica o más social). Adapta el análisis y las sugerencias: con «pasantía sin experiencia», la falta de experiencia laboral no se descuenta.
 _Avoid_: «perfil» a secas (se confunde con la cuenta); «seniority» como nombre de la entidad.
 

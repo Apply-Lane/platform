@@ -9,7 +9,7 @@ Un documento por etapa de la [prioridad de construcción](../alcance-mvp.md#7-pr
 | 3 | [Versiones, postulaciones y métricas](etapa-3-versiones-postulaciones-metricas.md) | 5.6, 5.7, 5.10 | Cerrar el loop: qué CV se envió, qué pasó y qué aprender |
 | 4 | [Completar el MVP](etapa-4-completar-mvp.md) | 5.1 (importación), 5.2 (URL), 5.4 (pregunta de la IA), 5.8 (cuenta y exportación), 5.9 (segundo proveedor) | Primer uso sin tipear todo y datos bajo control del usuario |
 
-Las funcionalidades que el equipo propuso después de cerrar el alcance están en [nuevas funcionalidades](nuevas-funcionalidades.md), con su pregunta abierta cada una. Los riesgos técnicos que hay que investigar antes de construir, en los [spikes](../tickets/spikes.md).
+Las funcionalidades que el equipo propuso después de cerrar el alcance están en [nuevas funcionalidades](nuevas-funcionalidades.md); son post-MVP. Los riesgos técnicos que hay que investigar antes de construir, en los [spikes](../tickets/spikes.md).
 
 ## Cómo leerlos
 
@@ -26,3 +26,6 @@ Las funcionalidades que el equipo propuso después de cerrar el alcance están e
 - Las métricas se registran localmente desde el primer uso (§5.10): cada etapa guarda los eventos que genera aunque la vista de métricas llegue en la etapa 3.
 - La IA nunca aplica un cambio sin una decisión del usuario y nunca inventa contenido (§4, anti-objetivo 1).
 - CVs y ofertas en español e inglés desde el día 1 (§1).
+- Web responsive ([pregunta #22](../preguntas-abiertas.md)): toda pantalla se puede usar desde el celular sin scroll horizontal, con objetivos táctiles cómodos. No hay app mobile en el MVP.
+  - **Hipótesis**: en celular, el editor de contenido muestra el formulario y la vista previa en pestañas, no en dos columnas, y el tablero de postulaciones pasa a lista (como el mock `m-postulaciones`). El uso principal en celular es ver postulaciones y cargar novedades.
+  - Mientras el MVP corra local en Docker, el celular solo llega a la app si está en la misma red que la computadora. El uso cómodo desde el celular llega con el despliegue.

@@ -33,7 +33,7 @@ Vocabulario según [GLOSSARY.md](../../GLOSSARY.md).
 - Sin cover letters.
 - Sin diseñador de layout; uno o dos templates fijos.
 - Sin exportación a DOCX; solo PDF.
-- Sin app mobile ni extensión de navegador.
+- Sin app mobile ni extensión de navegador. La web sí es responsive y se usa desde el celular ([pregunta #22](preguntas-abiertas.md)).
 - Sin login ni multiusuario; sin despliegue en servidor.
 - Sin cobro.
 
@@ -151,6 +151,7 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 
 Propuestas por el equipo el 2026-11-04, sin orden todavía ([funcionalidades nuevas](features/nuevas-funcionalidades.md)):
 
+- Perfil de búsqueda (pasantía sin experiencia, junior, semi-senior; orientación técnica o social) que adapte el análisis y las sugerencias ([pregunta #31](preguntas-abiertas.md)).
 - Panel de oportunidades: cursos, certificaciones, hackatones y actividades que sumen valor al CV según el perfil de búsqueda.
 - Búsqueda automática de ofertas según el perfil de búsqueda ([pregunta #32](preguntas-abiertas.md)). Postular por el usuario sigue siendo un no objetivo (§3).
 

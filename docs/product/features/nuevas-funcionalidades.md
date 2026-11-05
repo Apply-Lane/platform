@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | Propuestas, sin decidir. Cada una tiene su pregunta abierta; hasta que se decida, no entra en ninguna etapa. |
+| **Estado** | Post-MVP (decisión del equipo, 2026-11-04). No entran en ninguna etapa del MVP; sus spikes también van después. |
 | **Fecha** | 2026-11-04 |
 | **Origen** | Propuestas del equipo después de cerrar el alcance. |
 
@@ -10,7 +10,7 @@ Vocabulario según [GLOSSARY.md](../../../GLOSSARY.md). Los términos nuevos (pe
 
 | Funcionalidad | Dónde caería | Pregunta | Spike |
 |---|---|---|---|
-| Perfil de búsqueda | MVP, etapa 2 (hipótesis) | [#31](../preguntas-abiertas.md) | S6 |
+| Perfil de búsqueda | Post-MVP | [#31](../preguntas-abiertas.md) | S11 |
 | Panel de oportunidades | Post-MVP | — | S11 |
 | Búsqueda automática de ofertas | Post-MVP | [#32](../preguntas-abiertas.md) | S11 |
 
@@ -39,7 +39,7 @@ El usuario indica en qué momento de su búsqueda está (pasantía sin experienc
 
 ### Preguntas para decidir
 
-- ¿Entra en el MVP (hipótesis: etapa 2) o después? [Pregunta #31](../preguntas-abiertas.md).
+- Decidido: post-MVP ([pregunta #31](../preguntas-abiertas.md)). Mientras tanto, el análisis del MVP se prueba también con CVs sin experiencia laboral (spike S6), porque los pasantes son público central.
 - ¿El perfil es de la cuenta o de cada CV base? Un usuario puede buscar pasantía en data y junior en backend a la vez.
 - ¿La orientación técnica o social es una opción cerrada o texto libre?
 
@@ -85,4 +85,4 @@ La plataforma busca ofertas por el usuario, según su perfil de búsqueda, y se 
 ### Preguntas para decidir
 
 - ¿Qué fuentes de ofertas lo permiten? Spike S11.
-- ¿Postular por el usuario se reabre como objetivo? Pregunta #32.
+- ¿Postular por el usuario se reabre como objetivo? Sigue abierta en la pregunta #32.

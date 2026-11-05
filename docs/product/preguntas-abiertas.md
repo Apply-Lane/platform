@@ -14,7 +14,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-03:** #29 decidida: construimos propio.
 
-**Estado al 2026-11-04:** #30, #31 y #32 abiertas, a partir de funcionalidades nuevas propuestas por el equipo.
+**Estado al 2026-11-04:** #30 abierta. #31 y #32, funcionalidades nuevas propuestas por el equipo, decididas como post-MVP (la postulación automática de #32 sigue abierta).
 
 ## Bloque 1: Para quién y por qué ahora
 
@@ -98,7 +98,7 @@ Objetivos, no objetivos y anti-objetivos.
 
 - **Por qué importa:** el equipo propuso (2026-11-04) automatizar la búsqueda de trabajo y que la plataforma la haga por el usuario. Hoy es un no objetivo del MVP: «No postula automáticamente en nombre del usuario» (§3), y las ofertas recomendadas dependen de LinkedIn, que según la pregunta #7 no tiene API pública de ofertas. Postular solo también choca con el control del usuario sobre lo que se envía.
 - **Hipótesis:** separar dos cosas. **Búsqueda automática** (la plataforma encuentra ofertas según el perfil de búsqueda y las propone): post-MVP, junto con las recomendaciones de oferta. **Postulación automática** (la plataforma envía la postulación): sigue fuera, salvo que el equipo lo reabra; si se reabre, siempre con confirmación del usuario por postulación. Qué fuentes lo permiten lo responde el spike S11.
-- **Estado:** abierta.
+- **Estado:** decidida en parte (2026-11-04): la búsqueda automática es post-MVP. Si además postula por el usuario sigue abierta, y el MVP no lo hace (§3).
 
 ## Bloque 3: Modelo de dominio
 
@@ -170,7 +170,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** los pasantes son público central (#1). Un análisis que exige experiencia laboral les descuenta lo que todavía no pueden tener y no pone en valor lo que sí tienen: proyectos, formación, actividades y un perfil más técnico o más social. Propuesto por el equipo el 2026-11-04.
 - **Hipótesis:** entra en el MVP, en la etapa 2, porque cambia el análisis y las sugerencias desde la primera oferta. El perfil de búsqueda vive en la cuenta, con valor por CV base si hace falta. Con «pasantía sin experiencia», la falta de experiencia laboral no cuenta como requisito no cubierto salvo que la oferta la exija, y el análisis pone el foco en proyectos, educación y skills. Detalle en [funcionalidades nuevas](features/nuevas-funcionalidades.md).
-- **Estado:** abierta.
+- **Estado:** decidida (2026-11-04): post-MVP, no entra en ninguna etapa del MVP. Quedan por definir los detalles (perfil de la cuenta o de cada CV base, opciones de orientación) cuando se retome.
 
 ## Bloque 5: Producto y negocio
 
