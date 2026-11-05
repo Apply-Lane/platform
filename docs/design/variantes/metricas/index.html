@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply Lane · variantes de Métricas</title>
+<link rel="stylesheet" href="../../mocks/tokens.css">
+<style>
+  /* La galería no es parte del producto: usa los tokens y nada más. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-family: var(--font); font-size: 16px; line-height: 1.5; }
+  body { margin: 0; background: var(--surface-base); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--surface-accent-subtle); }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  a { color: inherit; text-underline-offset: 3px; }
+  p { text-wrap: pretty; margin: 0; }
+  h1, h2 { text-wrap: balance; margin: 0; }
+  .heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; }
+  .heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; }
+  .title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .body-3 { font-size: 16px; line-height: 24px; font-weight: 400; }
+  .body-6 { font-size: 14px; line-height: 20px; font-weight: 400; }
+  .caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
+  .caption-5 { font-size: 12px; line-height: 16px; font-weight: 400; }
+  .muted { color: var(--text-tertiary); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header.top { padding: var(--space-600) var(--space-400) var(--space-400); border-bottom: 1px solid var(--border-primary); display: grid; gap: var(--space-200); }
+  .wordmark { display: inline-flex; align-items: center; gap: var(--space-100); }
+  .wordmark svg { width: 32px; height: 32px; }
+  .wordmark span { font-size: 14px; line-height: 20px; font-weight: 600; }
+  header.top p { max-width: 54ch; color: var(--text-secondary); }
+  .pill { display: inline-flex; align-items: center; gap: var(--space-50); padding: var(--space-25) var(--space-100); border-radius: var(--radius-full); border: 1px solid var(--border-secondary); color: var(--text-tertiary); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+  .pill.ia { background: var(--surface-accent-subtle); color: var(--text-primary); border-color: transparent; }
+  .pill.new { background: var(--surface-inverted); color: var(--text-inverted); border-color: transparent; }
+  .pill.spec { font-variant-numeric: tabular-nums; }
+  nav.pills { display: flex; flex-wrap: wrap; gap: var(--space-50); position: sticky; top: 0; z-index: 5; padding: var(--space-100) var(--space-400); background: var(--surface-glass); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); border-bottom: 1px solid var(--border-glass); }
+  nav.pills a { display: inline-flex; align-items: center; padding: var(--space-50) var(--space-100); border-radius: var(--radius-full); text-decoration: none; color: var(--text-secondary); font-size: 14px; line-height: 20px; font-weight: 500; transition: background-color var(--dur-color) var(--ease), color var(--dur-color) var(--ease); }
+  nav.pills a:hover { background: var(--surface-secondary); color: var(--text-primary); }
+  main { display: grid; gap: var(--space-800); padding: var(--space-600) var(--space-400) var(--space-900); }
+  section { display: grid; gap: var(--space-300); scroll-margin-top: 72px; }
+  section > .head { display: grid; gap: var(--space-100); }
+  section > .head .chips { display: flex; flex-wrap: wrap; gap: var(--space-50); align-items: center; }
+  section > .head p { color: var(--text-secondary); max-width: 54ch; }
+  section > .head .states { display: flex; flex-wrap: wrap; gap: var(--space-50) var(--space-200); font-size: 14px; line-height: 20px; color: var(--text-tertiary); }
+  .frames { display: flex; flex-wrap: wrap; gap: var(--space-400); align-items: flex-start; }
+  figure { margin: 0; display: grid; gap: var(--space-100); }
+  figcaption { display: grid; gap: var(--space-25); max-width: 864px; font-size: 14px; line-height: 20px; }
+  figcaption .cap { display: flex; align-items: baseline; gap: var(--space-100); font-weight: 500; }
+  figcaption a { color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
+  figcaption small { color: var(--text-tertiary); font-size: 12px; line-height: 16px; }
+  .desk { width: 864px; padding: 0 12px 12px; background: var(--gray-900); border: 1px solid var(--border-secondary); border-radius: var(--radius-16); }
+  .desk::before { content: ""; display: block; width: 8px; height: 8px; margin: 10px 0 10px 8px; border-radius: var(--radius-full); background: var(--gray-600); box-shadow: 16px 0 0 var(--gray-600), 32px 0 0 var(--gray-600); }
+  .vp { width: 840px; height: 580px; overflow: hidden; border-radius: var(--radius-8); background: var(--surface-base); position: relative; }
+  .vp iframe { width: 1440px; height: 994px; border: 0; transform: scale(.58333); transform-origin: 0 0; display: block; background: var(--surface-base); }
+  .phone { width: 410px; padding: 10px; background: var(--gray-900); border: 1px solid var(--border-secondary); border-radius: 52px; }
+  .phone iframe { width: 390px; height: 844px; border: 0; border-radius: 42px; display: block; background: var(--surface-base); }
+  body.full .vp { height: auto; }
+  body.full .phone iframe { min-height: 844px; }
+  body.bare header.top, body.bare nav.pills, body.bare footer { display: none; }
+  body.bare main { padding-top: var(--space-400); }
+  footer { padding: var(--space-400); border-top: 1px solid var(--border-primary); color: var(--text-tertiary); font-size: 12px; line-height: 16px; display: grid; gap: var(--space-50); }
+  @media (max-width: 920px) { .desk { width: 100%; } .vp { width: 100%; height: auto; aspect-ratio: 1440 / 994; } .vp iframe { transform: scale(var(--k, .58333)); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; } }
+</style>
+<style>
+  table.cmp { width: 100%; max-width: 1200px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+  table.cmp th { text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary); padding: var(--space-75) var(--space-100); border-bottom: 1px solid var(--border-primary); }
+  table.cmp td { padding: var(--space-100); border-bottom: 1px solid var(--border-primary); vertical-align: top; color: var(--text-secondary); }
+  table.cmp td:first-child { color: var(--text-primary); font-weight: 500; width: 28%; }
+  ul.q { margin: 0; padding-left: var(--space-300); color: var(--text-secondary); display: grid; gap: var(--space-50); max-width: 80ch; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="wordmark" href="#" aria-label="Apply Lane"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 76 L50 22 L74 70 C79 80 68 86 60 78 L56 73"/></svg><span>Apply Lane</span></a>
+  <h1 class="heading-3">Cuenta › Métricas · propuesta B</h1>
+  <p class="body-3">Alternativa a la pantalla de métricas actual (A), a partir de los comentarios del equipo en Figma. Mismas cinco métricas del alcance (§5.10), ordenadas por la pregunta que responden y pensadas para que sigan funcionando con muchas postulaciones.</p>
+  <div><span class="pill">Datos de ejemplo, nada es real</span> <span class="pill spec">§5.10</span> <span class="pill spec">T21 #37 · T22 #38</span></div>
+</header>
+<nav class="pills" aria-label="Secciones"><a href="#s-propuesta">1 · Propuesta B</a><a href="#s-estados">2 · Estados</a><a href="#s-comparar">3 · Actual y propuesta</a><a href="#s-cambios">4 · Qué cambia y por qué</a></nav>
+
+<main>
+  <section id="s-propuesta">
+    <div class="head">
+      <h2 class="heading-6">1 · Propuesta B con seis meses de datos</h2>
+      <p>42 postulaciones y 46 análisis en 26 semanas: el caso que la pantalla actual no resuelve. Arriba, una sola fila de filtros (período y CV base) que aplica a todo. Después, cuatro números de lectura rápida y dos grupos: Preparación y Resultados. Cada tarjeta tiene su tabla gemela («Ver tabla») y tooltips al pasar el mouse o con el teclado.</p>
+    </div>
+    <div class="frames" data-frames="
+      d|d-metricas.html|Seis meses, oscuro|Abrir para probar filtros, tablas y «Ver las 14 versiones».
+      d|d-metricas.html?tema=claro|Seis meses, claro|Valida los tokens claros de gráficos.
+    "></div>
+  </section>
+
+  <section id="s-estados">
+    <div class="head">
+      <h2 class="heading-6">2 · Estados: pocos datos y vacío</h2>
+      <p>Con menos de 10 postulaciones cerradas (o menos de 20 sugerencias, o menos de 3 postulaciones por versión) se muestran los números y no los porcentajes: con 7 postulaciones, una sola respuesta mueve la tasa de 0% a 14%. El vacío explica cuándo aparece cada métrica.</p>
+    </div>
+    <div class="frames" data-frames="
+      d|d-metricas.html?datos=pocos|Pocos datos (los 7 de hoy)|Los mismos datos de la pantalla actual.
+      d|d-metricas.html?estado=vacio|Vacío, primer uso|Sin análisis ni postulaciones.
+    "></div>
+  </section>
+
+  <section id="s-comparar">
+    <div class="head">
+      <h2 class="heading-6">3 · Actual (A) y propuesta (B), mismos datos</h2>
+      <p>La A tal como está en la galería principal y en Figma, al lado de la B con sus mismos 7 análisis y 7 postulaciones.</p>
+    </div>
+    <div class="frames" data-frames="
+      d|../../mocks/d-cuenta.html?vista=metricas|A · actual|Una barra por análisis o por empresa: con más datos se aprietan y las etiquetas se pisan.
+      d|d-metricas.html?datos=pocos|B · propuesta|Misma información, organizada por pregunta.
+    "></div>
+  </section>
+
+  <section id="s-cambios">
+    <div class="head">
+      <h2 class="heading-6">4 · Qué cambia y por qué</h2>
+      <p>Un comentario de Figma por fila. Las decisiones de gráfico siguen la skill <code>dataviz</code>: un solo color de acento cuando hay una sola serie, gris para el contexto, curvas monótonas (no inventan picos ni valles) y la paleta de las sugerencias validada contra daltonismo.</p>
+    </div>
+    <table class="cmp">
+      <thead><tr><th>Comentario</th><th>Qué hace la propuesta</th></tr></thead>
+      <tbody>
+        <tr><td>¿Qué pasa si tengo más postulaciones de las que entran en el gráfico?</td><td>Ningún gráfico usa una barra por empresa o por análisis. El tiempo y las postulaciones van sobre un eje de semanas, que se comprime y espacia las fechas solo; las respuestas por versión son una tabla que muestra 6 y se expande («Ver las 14 versiones»); el resto agrega por tramo o por estado. Con 26 o con 260 postulaciones, el layout es el mismo. Un filtro de período (8 semanas, 3 meses, todo) y uno por CV base acotan todo a la vez.</td></tr>
+        <tr><td>Iterar sobre cómo se muestran los datos</td><td>Cada tarjeta responde una pregunta («¿Cuánto tardás en tener el CV listo?», «¿Qué versión de CV te funciona mejor?») y dice en una línea qué se está midiendo. Tooltip en cada punto, barra y semana (también con teclado), y una tabla gemela por tarjeta para leer los números exactos.</td></tr>
+        <tr><td>Usar curvas</td><td>Curvas suaves en tiempo hasta exportar (mediana de 4 semanas sobre los puntos de cada análisis), en el porcentaje de sugerencias usadas por semana y en el promedio de postulaciones por semana. La curva es monótona entre puntos: no dibuja subidas ni bajadas que no están en los datos.</td></tr>
+        <tr><td>Disponer mejor las cosas</td><td>Una fila de filtros arriba, cuatro números de lectura rápida con su tendencia, y dos grupos: Preparación (tiempo, sugerencias) y Resultados (ritmo, embudo, versiones, tiempo hasta postular). Lo más consultado queda arriba a la izquierda.</td></tr>
+        <tr><td>Cambiar las métricas, representarlos mejor</td><td>Las cinco métricas del alcance siguen (§5.10). Cambia cómo se leen: sugerencias como proporción (barra segmentada) y su tendencia; respuestas por versión como «llegó a entrevista» con un medidor por fila; tiempo hasta postular por tramos de días con la parte que llegó a entrevista, en vez de puntos sueltos; y un embudo nuevo de cuántas postulaciones pasaron por cada estado. Se agrega la métrica 5, que en la pantalla actual no está.</td></tr>
+      </tbody>
+    </table>
+    <div class="head">
+      <h2 class="heading-6">Para decidir en equipo</h2>
+      <ul class="q">
+        <li><strong>Propuesta:</strong> el número «Llegaron a entrevista» y el embudo son nuevos. No cambian las métricas del alcance: resumen la 4 (respuestas por versión) para todas las postulaciones. Si no los quieren, la pantalla funciona sin ellos.</li>
+        <li><strong>Propuesta:</strong> los umbrales de «pocos datos» (10 cerradas, 20 sugerencias, 3 postulaciones por versión) son arbitrarios; conviene fijarlos en T21 y T22.</li>
+        <li><strong>Propuesta:</strong> tres tokens nuevos para los segmentos de sugerencias en gráficos (<code>--chart-sug-*</code>). En modo claro, los <code>--sug-*</code> actuales (verde 700 y amarillo 700) son difíciles de distinguir entre sí; quedan anotados en la dirección de diseño.</li>
+        <li>Lo que se elija se pasa a Figma, que es donde viven las pantallas aprobadas.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Variante de una pantalla puntual, hecha con la skill ui-collage. Usa tokens.css, ui.css, data.js y app.js de docs/design/mocks/.</span>
+  <span>2026-11-05 · Datos de ejemplo, nada es real.</span>
+</footer>
+
+<script>
+  const Q = new URLSearchParams(location.search);
+  const full = Q.get('full') === '1', bare = Q.get('bare') === '1', only = Q.get('s'), measure = Q.get('measure') === '1';
+  if (full) document.body.classList.add('full');
+  if (bare) document.body.classList.add('bare');
+  if (only) document.querySelectorAll('main > section').forEach((s) => { if (s.id !== 's-' + only) s.remove(); });
+
+  const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const parse = (s) => s.trim().split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|'));
+  document.querySelectorAll('[data-frames]').forEach((el) => {
+    el.innerHTML = parse(el.dataset.frames).map(([k, src, t, d]) => k === 'm'
+      ? `<figure><div class="phone"><iframe src="${esc(src)}" title="${esc(t)}" loading="eager"></iframe></div><figcaption><span class="cap">${esc(t)} <a href="${esc(src)}" target="_blank">abrir</a></span><small>${esc(d)}</small></figcaption></figure>`
+      : `<figure><div class="desk"><div class="vp"><iframe src="${esc(src)}" title="${esc(t)}" loading="eager"></iframe></div></div><figcaption><span class="cap">${esc(t)} <a href="${esc(src)}" target="_blank">abrir</a></span><small>${esc(d)}</small></figcaption></figure>`).join('');
+  });
+
+  /* Las pantallas avisan su alto; en ?full=1 el marco crece a esa medida (escalada en el laptop). */
+  const K = 840 / 1440;
+  let timer;
+  function writeMeasure() { if (!measure) return; clearTimeout(timer); timer = setTimeout(() => { document.title = 'H=' + Math.ceil(document.documentElement.scrollHeight); }, 150); }
+  window.addEventListener('message', (e) => {
+    if (!e.data || e.data.type !== 'al:height') return;
+    const fr = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
+    if (!fr || !full) return;
+    const h = Math.max(e.data.height, fr.closest('.phone') ? 844 : 994);
+    fr.style.height = h + 'px';
+    const vp = fr.closest('.vp');
+    if (vp) vp.style.height = Math.ceil(h * K) + 'px';
+    writeMeasure();
+  });
+  window.addEventListener('load', () => { writeMeasure(); setTimeout(writeMeasure, 1500); setTimeout(writeMeasure, 4000); });
+</script>
+</body>
+</html>

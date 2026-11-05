@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métricas · propuesta B · Apply Lane</title>
+<link rel="stylesheet" href="../../mocks/tokens.css">
+<link rel="stylesheet" href="../../mocks/ui.css">
+<script src="../../mocks/data.js"></script>
+<script>
+  /* La variante vive fuera de mocks/: los links del shell apuntan a las pantallas de la galería principal. */
+  AL.nav.forEach((n) => { n.href = '../../mocks/' + n.href; });
+</script>
+<script src="../../mocks/app.js"></script>
+<style>
+  /* Propuesta B de métricas. Solo componentes nuevos; el resto sale de ui.css. */
+  #page { display: grid; gap: var(--space-300); align-content: start; }
+  .filters { display: flex; align-items: center; gap: var(--space-200); flex-wrap: wrap; }
+  .filters .field-inline { display: inline-flex; align-items: center; gap: var(--space-75); }
+  .filters .field-inline label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary); }
+  .filters select.input { min-height: 32px; padding-top: var(--space-50); padding-bottom: var(--space-50); font-size: 14px; }
+  .filters .scope { margin-left: auto; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+
+  .group-title { display: flex; align-items: baseline; gap: var(--space-100); margin-top: var(--space-100); }
+  .group-title .heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; }
+
+  .kpi { display: grid; gap: var(--space-75); align-content: start; }
+  .kpi .label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-tertiary); }
+  .kpi .value { font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: proportional-nums; }
+  .kpi .value small { display: block; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-tertiary); }
+  .kpi .ctx { display: flex; align-items: center; gap: var(--space-50); font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+  .kpi .ctx svg { width: 14px; height: 14px; color: var(--icon-subtle); flex: none; }
+  .kpi .spark { height: 32px; }
+  .kpi .spark svg { width: 100%; height: 32px; display: block; overflow: visible; }
+
+  .chead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-200); }
+  .chead .t { display: grid; gap: var(--space-25); min-width: 0; }
+  .chead .t .title-3 { text-wrap: balance; }
+  .toggle { flex: none; }
+  .cfoot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-200); flex-wrap: wrap; }
+  .chart { min-height: 40px; }
+  .chart .dot.ctx { fill: var(--text-tertiary); stroke: var(--surface-primary); stroke-width: 2; }
+  .chart .area { fill: var(--chart-accent); opacity: .12; }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:focus { outline: none; }
+  .chart .hit:focus-visible + .ring, .chart .ring.on { stroke: var(--focus-ring); stroke-width: 2; fill: none; }
+  .chart .ring { fill: none; stroke: transparent; }
+  .chart .xh { stroke: var(--border-tertiary); stroke-width: 1; }
+  .chart .endlabel { fill: var(--text-primary); font-weight: 600; }
+
+  .segbar { display: flex; gap: 2px; height: 28px; }
+  .segbar span { display: flex; align-items: center; padding: 0 var(--space-75); border-radius: var(--radius-4); font-size: 12px; line-height: 16px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: visible; }
+  .segbar span.dark { color: var(--gray-1000); } .segbar span.light { color: var(--gray-00); }
+  .legend i.rect { border-radius: var(--radius-2); }
+
+  .hbars { display: grid; gap: var(--space-100); }
+  .hbar { display: grid; grid-template-columns: 112px minmax(0, 1fr) 96px; align-items: center; gap: var(--space-100); font-size: 14px; line-height: 20px; }
+  .hbar .name { color: var(--text-secondary); }
+  .hbar .track { position: relative; height: 16px; }
+  .hbar .fill { position: absolute; inset: 0 auto 0 0; background: var(--chart-accent); border-radius: 0 var(--radius-4) var(--radius-4) 0; min-width: 2px; }
+  .hbar .fill.muted { background: var(--surface-tertiary); }
+  .hbar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .hbar .v small { color: var(--text-tertiary); font-size: 12px; }
+
+  .meter { display: inline-grid; grid-template-columns: 72px auto; align-items: center; gap: var(--space-75); }
+  .meter .track { height: 8px; border-radius: var(--radius-full); background: var(--surface-tertiary); overflow: hidden; }
+  .meter .track i { display: block; height: 100%; background: var(--chart-accent); border-radius: var(--radius-full); }
+  .table td:first-child { min-width: 240px; }
+  .table td .sub { display: block; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+  .table th.sortable { cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--space-50); }
+
+  #tip { position: fixed; z-index: 50; pointer-events: none; padding: var(--space-75) var(--space-100); border-radius: var(--radius-8); background: var(--surface-inverted); color: var(--text-inverted); font-size: 12px; line-height: 16px; box-shadow: var(--shadow-float); display: grid; gap: var(--space-25); max-width: 260px; }
+  #tip[hidden] { display: none; }
+  #tip strong { font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .steps { display: grid; gap: var(--space-75); text-align: left; }
+  .steps span { display: flex; align-items: center; gap: var(--space-75); }
+  .empty .steps svg { width: 16px; height: 16px; flex: none; }
+  .new { display: inline-flex; align-items: center; padding: 0 var(--space-75); min-height: 20px; border-radius: var(--radius-full); background: var(--surface-inverted); color: var(--text-inverted); font-size: 12px; line-height: 16px; font-weight: 500; }
+</style>
+</head>
+<body class="shell" data-active="cuenta" data-title="Métricas" data-crumbs="Cuenta=../../mocks/d-cuenta.html|Métricas" data-sub="Las cinco del alcance, registradas en esta máquina desde el primer uso. Cada una responde una pregunta para decidir qué cambiar en la próxima versión, no para ponerte un puntaje.">
+<div id="act"></div>
+<div id="headact-src"></div>
+<div id="page"></div>
+<div id="tip" role="status" hidden></div>
+<script>
+AL.render = function () {
+  const { icon, esc, Q } = AL;
+  const page = document.getElementById('page'), act = document.getElementById('act'), headact = document.getElementById('headact');
+  const mk = (p) => '../../mocks/' + p;
+  headact.innerHTML = `<nav class="seg" aria-label="Sección de la cuenta"><a href="${AL.href(mk('d-cuenta.html'))}">Resumen</a><a href="${AL.href(mk('d-cuenta.html?vista=llm'))}">LLM</a><a href="#" aria-current="page">Métricas</a></nav>`;
+  act.innerHTML = `<button class="btn secondary sm" type="button">${icon('download')}Exportar métricas</button>`;
+
+  const fewMode = Q.get('datos') === 'pocos', empty = Q.get('estado') === 'vacio';
+  const DAY = 864e5, TODAY = new Date(2026, 10, 5);
+  const MON = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const fmt = (d) => `${d.getDate()} ${MON[d.getMonth()]}`;
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const nf = (x) => String(x).replace('.', ',');
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const clampDay = (d) => (d > TODAY - DAY ? new Date(TODAY.getTime() - DAY) : d);
+
+  if (empty) {
+    page.innerHTML = `
+      <div class="card">
+        <div class="empty">
+          ${icon('chart')}
+          <span class="title-3">Todavía no hay métricas</span>
+          <p class="body-6 muted">Se registran solas, en esta máquina, desde el primer uso. Cada una aparece cuando hay con qué calcularla:</p>
+          <div class="steps">
+            <span class="body-6">${icon('clock')} Tiempo hasta exportar: cuando cargues una oferta y exportes su CV.</span>
+            <span class="body-6">${icon('sparkle')} Sugerencias: cuando decidas las de tu primer análisis.</span>
+            <span class="body-6">${icon('kanban')} Postulaciones y respuestas: cuando registres tu primera postulación.</span>
+          </div>
+          <div class="row"><a class="btn primary" href="${AL.href(mk('d-oferta.html'))}">${icon('plus')}Cargar una oferta</a></div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  /* ---------- Datos de ejemplo ---------- */
+  let seed = 7;
+  const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const CVS = ['Backend · español', 'Backend · inglés', 'Datos · pasantía'];
+  const COMP = ['Nubix Pagos', 'Almendra Software', 'Kiosco Digital', 'Ruta Logística', 'Tandil Data', 'Pampa Seguros', 'Cuyo Fintech', 'Mareo Labs', 'Delta Energía', 'Lumen Salud', 'Quebracho Cloud', 'Ceibo Apps', 'Norte Agro', 'Puerto Retail', 'Andes Mobility', 'Ñandú Games', 'Brava Travel', 'Calafate Bank', 'Tilcara AI', 'Patagonia Soft', 'Sierra Media', 'Ombú Learning', 'Litoral Data', 'Médano Ads'];
+  let A = [], P = [], WEEKS;
+
+  if (!fewMode) {
+    WEEKS = 26;
+    const start = new Date(TODAY.getTime() - (WEEKS * 7 - 3) * DAY);
+    const versions = Array.from({ length: 18 }, (_, i) => ({ id: 'v' + i, cv: i < 9 ? CVS[0] : i < 14 ? CVS[1] : CVS[2], label: (i < 14 ? 'Backend' : 'Datos') + ' · ' + COMP[i] }));
+    for (let i = 0; i < 46; i++) {
+      const t = i / 45, d = clampDay(new Date(start.getTime() + Math.floor(t * (WEEKS * 7 - 4) + rnd() * 3) * DAY));
+      const minutes = Math.max(6, Math.round(31 - 18 * t + (rnd() - .5) * 12));
+      const total = 4 + Math.floor(rnd() * 6), acc = Math.round(total * (.42 + .25 * t + (rnd() - .5) * .2)), mod = Math.min(total - acc, Math.round(total * (.12 + rnd() * .14)));
+      const v = versions[i % 18];
+      A.push({ date: d, company: v.label.split(' · ')[1], cv: v.cv, minutes, a: acc, m: mod, r: total - acc - mod });
+    }
+    for (let i = 0; i < 42; i++) {
+      const t = i / 41, d = clampDay(new Date(start.getTime() + Math.floor(t * (WEEKS * 7 - 5) + rnd() * 4) * DAY));
+      const v = versions[Math.min(17, Math.floor(rnd() * rnd() * 18 + (i % 3 === 0 ? 0 : 2)) % 18)];
+      const tta = rnd() < .12 ? null : Math.floor(rnd() < .5 ? rnd() * 5 : 3 + rnd() * 16);
+      const pInt = tta == null ? .25 : tta <= 2 ? .5 : tta <= 5 ? .36 : tta <= 10 ? .2 : .1;
+      const age = (TODAY - d) / DAY;
+      let reached = 'applied', status;
+      if (rnd() < .62) reached = 'review';
+      if (rnd() < pInt) reached = 'interview';
+      if (reached === 'interview' && rnd() < .2) reached = 'offer';
+      if (age < 21) status = reached === 'offer' ? 'offer' : reached;
+      else if (reached === 'offer') status = 'offer';
+      else if (reached === 'interview') status = rnd() < .5 ? 'rejected' : (age < 45 ? 'interview' : 'rejected');
+      else status = rnd() < .08 ? 'withdrawn' : rnd() < .5 ? 'rejected' : 'silent';
+      P.push({ date: d, version: v.label, cv: v.cv, tta, reached, status });
+    }
+  } else {
+    /* Pocos datos: lo mismo que la pantalla actual (7 análisis, 7 postulaciones en 8 semanas). */
+    WEEKS = 8;
+    const M = AL.metrics, start = new Date(TODAY.getTime() - (WEEKS * 7 - 3) * DAY);
+    M.timeToExport.series.forEach((s, i) => { const sg = M.suggestions.perAnalysis[i]; A.push({ date: new Date(start.getTime() + (i * 8 + 2) * DAY), company: s.label, cv: i === 1 ? CVS[1] : CVS[0], minutes: s.v, a: sg.a, m: sg.m, r: sg.r }); });
+    const outc = { interview: ['interview', 'interview'], rejected: ['review', 'rejected'], silent: ['applied', 'silent'], review: ['review', 'review'], applied: ['applied', 'applied'], withdrawn: ['applied', 'withdrawn'] };
+    const vmap = { 'Nubix Pagos': 'Backend · Nubix Pagos', Almendra: 'Backend · Almendra', Kiosco: 'Backend · Kiosco Digital', Ruta: 'Backend · Ruta Logística', Tandil: 'Backend · Tandil', Pampa: 'Backend · Pampa', 'Tandil Py': 'Datos · Tandil Data' };
+    M.tta.forEach((x, i) => P.push({ date: new Date(start.getTime() + (i * 8 + 3) * DAY), version: vmap[x.label], cv: CVS[0], tta: x.days, reached: outc[x.outcome][0] === 'interview' || x.outcome === 'interview' ? 'interview' : outc[x.outcome][0], status: outc[x.outcome][1] }));
+  }
+  const weekStart = (k) => new Date(TODAY.getTime() - ((WEEKS - k) * 7 - 3) * DAY);
+  const weekOf = (d) => Math.min(WEEKS - 1, Math.max(0, Math.floor((d - weekStart(0)) / (7 * DAY))));
+
+  /* ---------- Filtros (una fila, aplican a todo) ---------- */
+  const state = { range: fewMode ? 8 : 26, cv: 'all', allVersions: false, tables: {} };
+  const RANGES = fewMode ? [[8, 'Todo (8 semanas)']] : [[8, '8 semanas'], [13, '3 meses'], [26, 'Todo (6 meses)']];
+
+  function slice() {
+    const from = WEEKS - state.range, inRange = (x) => weekOf(x.date) >= from, byCv = (x) => state.cv === 'all' || x.cv === state.cv;
+    const prevFrom = from - state.range, inPrev = (x) => { const w = weekOf(x.date); return w >= prevFrom && w < from && prevFrom >= 0; };
+    return { from, a: A.filter((x) => inRange(x) && byCv(x)), p: P.filter((x) => inRange(x) && byCv(x)), pa: A.filter((x) => inPrev(x) && byCv(x)), pp: P.filter((x) => inPrev(x) && byCv(x)), hasPrev: from - state.range >= 0 };
+  }
+
+  /* ---------- Dibujo ---------- */
+  const T = (x, y, t, cls, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor || 'middle'}" class="${cls || ''}">${esc(t)}</text>`;
+  function smooth(pts) { /* curva monótona (Fritsch-Carlson): sigue los puntos sin inventar picos */
+    const n = pts.length; if (n < 2) return n ? `M${pts[0][0]},${pts[0][1]}` : '';
+    const dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i]; }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { t[i] = t[i + 1] = 0; continue; } const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b; if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; } }
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < n - 1; i++) d += ` C${pts[i][0] + dx[i] / 3},${pts[i][1] + t[i] * dx[i] / 3} ${pts[i + 1][0] - dx[i] / 3},${pts[i + 1][1] - t[i + 1] * dx[i] / 3} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+    return d;
+  }
+  const niceMax = (v, step) => Math.max(step, Math.ceil(v / step) * step);
+  const tipAttr = (val, ...lines) => `data-tip="${esc([val, ...lines].join('|'))}"`;
+
+  function frame(W, H, pad, yMax, yStep, yFmt) {
+    let g = '';
+    for (let y = 0; y <= yMax; y += yStep) { const py = H - pad.b - (y / yMax) * (H - pad.t - pad.b); g += `<line class="gridline" x1="${pad.l}" x2="${W - pad.r}" y1="${py}" y2="${py}"/>${T(pad.l - 8, py + 4, yFmt ? yFmt(y) : y, 'num', 'end')}`; }
+    return g;
+  }
+  function weekAxis(W, H, pad, from) {
+    const n = state.range, sx = (W - pad.l - pad.r) / Math.max(1, n - 1), need = Math.ceil(56 / sx), every = need <= 1 ? 1 : need <= 2 ? 2 : need <= 4 ? 4 : 8;
+    let s = '';
+    for (let k = 0; k < n; k += every) s += T(pad.l + k * sx, H - 8, fmt(weekStart(from + k)));
+    return { s, sx };
+  }
+
+  function sparkline(vals, W) {
+    const H = 32, n = vals.length, max = Math.max(1, ...vals.filter((v) => v != null)), pts = [];
+    vals.forEach((v, i) => { if (v != null) pts.push([4 + (i / Math.max(1, n - 1)) * (W - 8), H - 4 - (v / max) * (H - 8)]); });
+    if (pts.length < 2) return '';
+    const last = pts[pts.length - 1];
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${smooth(pts)}" fill="none" stroke="var(--text-tertiary)" stroke-width="1.5" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="4" fill="var(--chart-accent)" stroke="var(--surface-primary)" stroke-width="2"/></svg>`;
+  }
+
+  const weekly = (arr, fn, from) => Array.from({ length: state.range }, (_, k) => fn(arr.filter((x) => weekOf(x.date) === from + k)));
+
+  function render() {
+    const S = slice(), a = S.a, p = S.p, from = S.from;
+    const sug = a.reduce((o, x) => ({ a: o.a + x.a, m: o.m + x.m, r: o.r + x.r }), { a: 0, m: 0, r: 0 }), sugT = sug.a + sug.m + sug.r;
+    const closed = p.filter((x) => ['offer', 'rejected', 'silent', 'withdrawn'].includes(x.status));
+    const adv = (x) => x.reached === 'interview' || x.reached === 'offer';
+    const few = closed.length < 10;
+    const medT = median(a.map((x) => x.minutes));
+    const recent = a.filter((x) => weekOf(x.date) >= WEEKS - 4), first = a.filter((x) => weekOf(x.date) < from + 4);
+    const medRecent = median(recent.map((x) => x.minutes)) ?? medT, medFirst = state.range > 8 ? median(first.map((x) => x.minutes)) : null;
+
+    /* KPI */
+    const wMin = weekly(a, (xs) => median(xs.map((x) => x.minutes)), from);
+    const wSug = weekly(a, (xs) => { const t = xs.reduce((s, x) => s + x.a + x.m + x.r, 0); return t ? pct(xs.reduce((s, x) => s + x.a + x.m, 0), t) : null; }, from);
+    const wApp = weekly(p, (xs) => xs.length, from);
+    const kpis = [
+      { label: 'Tiempo hasta exportar', value: medRecent == null ? '—' : nf(Math.round(medRecent)), unit: 'min · últimas 4 semanas', ctx: medFirst == null ? `Mediana de ${pl(a.length, 'análisis', 'análisis')}` : `Mediana. Al empezar: ${Math.round(medFirst)} min`, ic: 'clock', spark: wMin },
+      { label: 'Sugerencias que usaste', value: sugT < 20 ? `${sug.a + sug.m}` : `${pct(sug.a + sug.m, sugT)}%`, unit: sugT < 20 ? `de ${sugT} aceptadas o modificadas` : 'aceptadas o modificadas', ctx: sugT < 20 ? `Menos de 20 sugerencias: mostramos el número` : `${sug.a + sug.m} de ${sugT}, en ${pl(a.length, 'análisis', 'análisis')}`, ic: 'sparkle', spark: wSug },
+      { label: 'Postulaciones', value: `${p.length}`, unit: `en ${state.range} semanas`, ctx: `${nf((p.length / state.range).toFixed(1))} por semana en promedio`, ic: 'calendar', spark: wApp },
+      { label: 'Llegaron a entrevista', value: few ? `${p.filter(adv).length}` : `${pct(p.filter(adv).length, p.length)}%`, unit: few ? `de ${p.length}` : 'de tus postulaciones', ctx: few ? 'Menos de 10 cerradas: mostramos el número' : `${p.filter(adv).length} de ${p.length}; ${pl(p.length - closed.length, 'sigue abierta', 'siguen abiertas')}`, ic: 'kanban', spark: null, isNew: true }
+    ];
+    const kpiHtml = kpis.map((k, i) => `<div class="card col-3 kpi"><span class="label">${esc(k.label)}${k.isNew ? ' <span class="new">Nuevo</span>' : ''}</span><span class="value">${esc(k.value)}<small>${esc(k.unit)}</small></span><span class="ctx">${icon(k.ic)}${esc(k.ctx)}</span><div class="spark" data-spark="${i}"></div></div>`).join('');
+
+    const card = (id, cols, title, sub, body, foot) => `<section class="card col-${cols} metric" aria-labelledby="h-${id}"><div class="chead"><div class="t"><span class="title-3" id="h-${id}">${title}</span><span class="caption-5 muted">${sub}</span></div><button class="btn tertiary sm toggle" type="button" data-toggle="${id}" aria-pressed="${state.tables[id] ? 'true' : 'false'}">${icon(state.tables[id] ? 'chart' : 'list')}${state.tables[id] ? 'Ver gráfico' : 'Ver tabla'}</button></div><div data-body="${id}">${body}</div>${foot ? `<div class="cfoot">${foot}</div>` : ''}</section>`;
+
+    /* Tablas gemelas */
+    const tbl = (head, rows) => `<div style="max-height: 320px; overflow: auto"><table class="table"><thead><tr>${head.map((h, i) => `<th${i ? ' class="num"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+    /* Respuestas por versión */
+    const vers = {};
+    p.forEach((x) => { const v = (vers[x.version] = vers[x.version] || { label: x.version, cv: x.cv, n: 0, adv: 0, closedNo: 0, open: 0, last: x.date }); v.n++; if (adv(x)) v.adv++; else if (['rejected', 'silent', 'withdrawn'].includes(x.status)) v.closedNo++; else v.open++; if (x.date > v.last) v.last = x.date; });
+    const vlist = Object.values(vers).sort((x, y) => (y.n >= 3) - (x.n >= 3) || y.adv / y.n - x.adv / x.n || y.n - x.n);
+    const shown = state.allVersions ? vlist : vlist.slice(0, 6);
+    const vrows = shown.map((v) => `<tr><td><span class="body-5">${esc(v.label)}</span><span class="sub">${esc(v.cv)} · última ${esc(fmt(v.last))}</span></td><td class="num">${v.n}</td><td class="num">${v.adv}</td><td class="num">${v.open}</td><td>${v.n >= 3 ? `<span class="meter" aria-label="${pct(v.adv, v.n)}% llegó a entrevista"><span class="track"><i style="width:${pct(v.adv, v.n)}%"></i></span><span class="num body-6">${pct(v.adv, v.n)}%</span></span>` : `<span class="chip tag">pocos datos</span>`}</td></tr>`).join('');
+    const versionsHtml = `<table class="table"><thead><tr><th>Versión</th><th class="num">Postulaciones</th><th class="num">Entrevista u oferta</th><th class="num">Abiertas</th><th>Llegó a entrevista</th></tr></thead><tbody>${vrows}</tbody></table>`;
+    const versionsFoot = vlist.length > 6 ? `<span class="caption-5 muted">${state.allVersions ? `Las ${vlist.length} versiones` : `6 de ${vlist.length} versiones, las de más postulaciones con mejor resultado primero`}</span><button class="btn secondary sm" type="button" data-allversions>${state.allVersions ? 'Mostrar menos' : `Ver las ${vlist.length} versiones`}</button>` : `<span class="caption-5 muted">Con menos de 3 postulaciones, una versión muestra los números y no un porcentaje.</span>`;
+
+    /* Embudo */
+    const reach = { applied: p.length, review: p.filter((x) => x.reached !== 'applied').length, interview: p.filter(adv).length, offer: p.filter((x) => x.reached === 'offer').length };
+    const funnel = [['Aplicado', reach.applied], ['En revisión', reach.review], ['Entrevista', reach.interview], ['Oferta recibida', reach.offer]];
+    const funnelHtml = `<div class="hbars">${funnel.map(([n, v]) => `<div class="hbar" ${tipAttr(pl(v, 'postulación', 'postulaciones'), `${n}: ${pct(v, p.length)}% del total`)} tabindex="0"><span class="name">${n}</span><span class="track"><span class="fill" style="width:${pct(v, Math.max(1, p.length))}%"></span></span><span class="v">${v} <small>${few ? '' : pct(v, p.length) + '%'}</small></span></div>`).join('')}</div>`;
+    const cnt = (s) => p.filter((x) => x.status === s).length;
+    const funnelFoot = `<div class="chips"><span class="chip rejected">Rechazado ${cnt('rejected')}</span><span class="chip silent">Sin respuesta ${cnt('silent')}</span><span class="chip withdrawn">Retirada ${cnt('withdrawn')}</span><span class="chip applied">Abiertas ${p.length - closed.length}</span></div>`;
+
+    /* Tiempo hasta postular por tramo */
+    const B = [['0 a 2 días', 0, 2], ['3 a 5 días', 3, 5], ['6 a 10 días', 6, 10], ['Más de 10', 11, 999]];
+    const withT = p.filter((x) => x.tta != null), noT = p.length - withT.length;
+    const buckets = B.map(([n, lo, hi]) => { const xs = withT.filter((x) => x.tta >= lo && x.tta <= hi); return { n, total: xs.length, adv: xs.filter(adv).length }; });
+    const bmax = Math.max(1, ...buckets.map((b) => (few ? b.adv : pct(b.adv, b.total))));
+    const ttaHtml = `<div class="hbars">${buckets.map((b) => `<div class="hbar" ${tipAttr(few ? `${b.adv} de ${b.total}` : `${pct(b.adv, b.total)}%`, `${b.n}: ${b.adv} de ${b.total} llegaron a entrevista`)} tabindex="0"><span class="name">${b.n}</span><span class="track"><span class="fill${b.total < 3 ? ' muted' : ''}" style="width:${((few ? b.adv : pct(b.adv, b.total)) / bmax) * 100}%"></span></span><span class="v">${few ? `${b.adv} <small>de ${b.total}</small>` : `${pct(b.adv, b.total)}% <small>${b.adv} de ${b.total}</small>`}</span></div>`).join('')}</div>`;
+    const ttaFoot = `<span class="caption-5 muted">${noT ? `${noT} sin fecha de publicación no entran. ` : ''}Muestra una relación, no prueba que postular antes cause más entrevistas.</span>`;
+
+    /* Sugerencias: barra segmentada + curva */
+    const segs = [['aceptadas', sug.a, 'var(--chart-sug-accepted)'], ['modificadas', sug.m, 'var(--chart-sug-modified)'], ['rechazadas', sug.r, 'var(--chart-sug-rejected)']];
+    const segHtml = `<div class="segbar" role="img" aria-label="${segs.map(([n, v]) => `${v} ${n}`).join(', ')}">${segs.filter((s) => s[1]).map(([n, v, c]) => `<span data-fill="${c}" style="flex:${v};background:${c}" ${tipAttr(`${v} ${n}`, `${pct(v, sugT)}% de ${sugT}`)} tabindex="0">${pct(v, sugT) >= 12 ? pct(v, sugT) + '%' : ''}</span>`).join('')}</div><div class="legend">${segs.map(([n, v, c]) => `<span><i class="rect" style="--c:${c}"></i>${v} ${n}</span>`).join('')}</div>`;
+
+    page.innerHTML = `
+      <div class="filters" role="group" aria-label="Filtros de métricas">
+        <nav class="seg" aria-label="Período">${RANGES.map(([v, l]) => `<button type="button" data-range="${v}" aria-pressed="${state.range === v}">${l}</button>`).join('')}</nav>
+        <span class="field-inline"><label for="cvf">CV base</label><span class="selectwrap"><select class="input" id="cvf"><option value="all">Todos</option>${CVS.map((c) => `<option${state.cv === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>${icon('caret')}</span></span>
+        <span class="scope num">${pl(a.length, 'análisis', 'análisis')} · ${pl(p.length, 'postulación', 'postulaciones')} · desde el ${fmt(weekStart(from))}</span>
+      </div>
+      ${fewMode ? `<div class="note warn">${icon('info')}<div class="body"><span class="body-5">Con ${p.length} postulaciones, una sola respuesta mueve mucho los porcentajes</span><span class="body-6 muted">Mientras haya menos de 10 cerradas mostramos los números y no las tasas. Los gráficos ya están; se completan a medida que registrás.</span></div></div>` : ''}
+      <div class="grid">${kpiHtml}</div>
+      <div class="group-title"><span class="heading-6">Preparación</span><span class="caption-5 muted">Cuánto tardás y cuánto te sirve la IA</span></div>
+      <div class="grid">
+        ${card('t', 7, '¿Cuánto tardás en tener el CV listo?', 'Cada punto es un análisis: minutos desde cargar la oferta hasta exportar el CV. La curva es la mediana de las últimas 4 semanas.', `<div class="chart" data-chart="time"></div>`, '')}
+        ${card('s', 5, '¿Qué hacés con las sugerencias?', 'Todas las del período, y la parte que aceptaste o modificaste semana a semana.', `${segHtml}<div class="chart" data-chart="sug" style="margin-top: var(--space-200)"></div>`, '')}
+      </div>
+      <div class="group-title"><span class="heading-6">Resultados</span><span class="caption-5 muted">Qué pasa después de postular</span></div>
+      <div class="grid">
+        ${card('w', 7, '¿Cuánto estás postulando?', 'Cada columna es una semana; la curva, el promedio de las últimas 4. Con muchas semanas el gráfico se comprime, no se corta.', `<div class="chart" data-chart="week"></div>`, '')}
+        ${card('f', 5, '¿Hasta dónde llegan tus postulaciones?', 'Cuántas pasaron alguna vez por cada estado.', funnelHtml, funnelFoot)}
+        ${card('v', 8, '¿Qué versión de CV te funciona mejor?', 'Cada postulación cuenta con la versión que enviaste. Entrevista u oferta, si alguna vez pasó por ese estado.', versionsHtml, versionsFoot)}
+        ${card('p', 4, '¿Postular temprano cambia algo?', 'Días entre la publicación de la oferta y tu postulación, y la parte que llegó a entrevista.', ttaHtml, ttaFoot)}
+      </div>`;
+
+    /* Tablas gemelas: se arman al pedirlas */
+    const twins = {
+      t: () => tbl(['Análisis', 'Fecha', 'Minutos'], a.map((x) => [x.company, fmt(x.date), x.minutes])),
+      s: () => tbl(['Semana', 'Aceptadas', 'Modificadas', 'Rechazadas'], Array.from({ length: state.range }, (_, k) => { const xs = a.filter((x) => weekOf(x.date) === from + k); return [fmt(weekStart(from + k)), xs.reduce((s, x) => s + x.a, 0), xs.reduce((s, x) => s + x.m, 0), xs.reduce((s, x) => s + x.r, 0)]; })),
+      w: () => tbl(['Semana', 'Postulaciones'], wApp.map((v, k) => [fmt(weekStart(from + k)), v])),
+      f: () => tbl(['Estado', 'Postulaciones', '% del total'], funnel.map(([n, v]) => [n, v, pct(v, p.length) + '%'])),
+      v: () => versionsHtml,
+      p: () => tbl(['Tramo', 'Postulaciones', 'Llegaron a entrevista'], buckets.map((b) => [b.n, b.total, b.adv]))
+    };
+    Object.keys(state.tables).forEach((id) => { if (state.tables[id] && id !== 'v') document.querySelector(`[data-body="${id}"]`).innerHTML = twins[id](); });
+
+    document.querySelectorAll('[data-spark]').forEach((el) => { const k = kpis[+el.dataset.spark]; el.innerHTML = k.spark ? sparkline(k.spark, el.clientWidth) : ''; });
+    document.querySelectorAll('.segbar span').forEach((s) => { const c = getComputedStyle(s).backgroundColor.match(/\d+/g).map(Number), L = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255; s.classList.add(L > .45 ? 'dark' : 'light'); });
+
+    /* 1 · Tiempo hasta exportar: puntos + mediana móvil */
+    const elT = document.querySelector('[data-chart="time"]');
+    if (elT) {
+      const W = elT.clientWidth, H = 220, pad = { l: 36, r: 64, t: 12, b: 28 }, yMax = niceMax(Math.max(10, ...a.map((x) => x.minutes)), 10);
+      const { s: xs, sx } = weekAxis(W, H, pad, from), y = (v) => H - pad.b - (v / yMax) * (H - pad.t - pad.b);
+      const xd = (d) => pad.l + ((d - weekStart(from)) / (7 * DAY)) * sx;
+      const med = []; for (let k = 0; k < state.range; k++) { const xsw = a.filter((x) => { const w = weekOf(x.date) - from; return w <= k && w > k - 4; }).map((x) => x.minutes); if (xsw.length) med.push([pad.l + k * sx + sx * .5, y(median(xsw))]); }
+      const last = med[med.length - 1];
+      const dots = a.map((x) => `<g><circle class="hit" cx="${xd(x.date)}" cy="${y(x.minutes)}" r="12" tabindex="0" ${tipAttr(`${x.minutes} min`, x.company, fmt(x.date))}/><circle class="dot ctx" cx="${xd(x.date)}" cy="${y(x.minutes)}" r="4"/></g>`).join('');
+      elT.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutos hasta exportar por análisis, con la mediana de 4 semanas">${frame(W, H, pad, yMax, 10)}${xs}${dots}${med.length > 1 ? `<path class="line" d="${smooth(med)}"/>` : ''}${last ? `<circle class="dot" cx="${last[0]}" cy="${last[1]}" r="4"/>${T(last[0] + 10, last[1] + 4, `${Math.round(median(a.filter((x) => weekOf(x.date) > WEEKS - 5).map((x) => x.minutes)) ?? medT)} min`, 'endlabel', 'start')}` : ''}</svg><div class="legend"><span><i style="--c: var(--text-tertiary)"></i>un análisis</span><span><i class="rect" style="--c: var(--chart-accent); height: 2px; width: 14px"></i>mediana de 4 semanas</span></div>`;
+    }
+
+    /* 2 · Sugerencias: % usadas por semana */
+    const elS = document.querySelector('[data-chart="sug"]');
+    if (elS) {
+      const W = elS.clientWidth, H = 150, pad = { l: 40, r: 48, t: 12, b: 28 };
+      const { s: xs, sx } = weekAxis(W, H, pad, from), y = (v) => H - pad.b - (v / 100) * (H - pad.t - pad.b);
+      const pts = []; wSug.forEach((v, k) => { if (v != null) pts.push([pad.l + k * sx, y(v), v, k]); });
+      const last = pts[pts.length - 1];
+      elS.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Porcentaje de sugerencias aceptadas o modificadas por semana">${frame(W, H, pad, 100, 50, (v) => v + '%')}${xs}${pts.length > 1 ? `<path class="line" d="${smooth(pts)}"/>` : ''}${pts.map((q) => `<circle class="hit" cx="${q[0]}" cy="${q[1]}" r="12" tabindex="0" ${tipAttr(`${q[2]}%`, `semana del ${fmt(weekStart(from + q[3]))}`)}/>`).join('')}${last ? `<circle class="dot" cx="${last[0]}" cy="${last[1]}" r="4"/>${T(last[0] + 10, last[1] + 4, last[2] + '%', 'endlabel', 'start')}` : ''}</svg>`;
+    }
+
+    /* 3 · Postulaciones por semana: columnas finas por semana + curva del promedio de 4 semanas */
+    const elW = document.querySelector('[data-chart="week"]');
+    if (elW) {
+      const W = elW.clientWidth, H = 220, pad = { l: 36, r: 72, t: 16, b: 28 }, yMax = niceMax(Math.max(2, ...wApp), 2);
+      const { s: xs, sx } = weekAxis(W, H, pad, from), y = (v) => H - pad.b - (v / yMax) * (H - pad.t - pad.b);
+      const avg = wApp.map((_, k) => { const w = wApp.slice(Math.max(0, k - 3), k + 1); return w.reduce((t, v) => t + v, 0) / w.length; });
+      const pts = avg.map((v, k) => [pad.l + k * sx, y(v)]), last = pts[pts.length - 1];
+      const bw = Math.min(16, sx * .5);
+      const cols = wApp.map((v, k) => v ? `<path class="bar muted" d="M${pad.l + k * sx - bw / 2},${H - pad.b} V${y(v) + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H - pad.b} Z"/>` : '').join('');
+      elW.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Postulaciones por semana y promedio de 4 semanas">${frame(W, H, pad, yMax, yMax <= 4 ? 1 : Math.ceil(yMax / 4))}${xs}${cols}<path class="line" d="${smooth(pts)}"/><line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${H - pad.b}" visibility="hidden"/><circle class="dot" cx="${last[0]}" cy="${last[1]}" r="4"/>${T(last[0] + 10, last[1] + 4, nf(avg[avg.length - 1].toFixed(1)) + ' por sem.', 'endlabel', 'start')}<rect class="hit" data-cross x="${pad.l - sx / 2}" y="${pad.t}" width="${W - pad.l - pad.r + sx}" height="${H - pad.t - pad.b}"/></svg><div class="legend"><span><i class="rect" style="--c: var(--surface-tertiary)"></i>postulaciones de la semana</span><span><i class="rect" style="--c: var(--chart-accent); height: 2px; width: 14px"></i>promedio de 4 semanas</span></div>`;
+      const svg = elW.querySelector('svg'), xh = svg.querySelector('.xh'), hit = svg.querySelector('[data-cross]');
+      hit.addEventListener('pointermove', (e) => { const rr = svg.getBoundingClientRect(), x = (e.clientX - rr.left) * (W / rr.width), k = Math.max(0, Math.min(state.range - 1, Math.round((x - pad.l) / sx))); xh.setAttribute('x1', pts[k][0]); xh.setAttribute('x2', pts[k][0]); xh.setAttribute('visibility', 'visible'); showTip(e.clientX, e.clientY, [pl(wApp[k], 'postulación', 'postulaciones'), `semana del ${fmt(weekStart(from + k))}`, `promedio de 4 semanas: ${nf(avg[k].toFixed(1))}`]); });
+      hit.addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); hideTip(); });
+    }
+    if (state.tables.v) {} /* la tabla de versiones ya es su propia vista */
+  }
+
+  /* ---------- Tooltip (realza, nunca es la única forma de leer un valor) ---------- */
+  const tip = document.getElementById('tip');
+  function showTip(x, y, lines) { tip.replaceChildren(); lines.forEach((l, i) => { const e = document.createElement(i ? 'span' : 'strong'); e.textContent = l; tip.appendChild(e); }); tip.hidden = false; const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px'; tip.style.top = (y - tip.offsetHeight - 12) + 'px'; }
+  function hideTip() { tip.hidden = true; }
+  page.addEventListener('pointerover', (e) => { const t = e.target.closest('[data-tip]'); if (t) { const r = t.getBoundingClientRect(); showTip(e.clientX || r.right, e.clientY || r.top, t.dataset.tip.split('|')); } });
+  page.addEventListener('pointermove', (e) => { const t = e.target.closest('[data-tip]'); if (t) showTip(e.clientX, e.clientY, t.dataset.tip.split('|')); });
+  page.addEventListener('pointerout', (e) => { if (e.target.closest('[data-tip]')) hideTip(); });
+  page.addEventListener('focusin', (e) => { const t = e.target.closest('[data-tip]'); if (t) { const r = t.getBoundingClientRect(); showTip(r.left + r.width / 2, r.top, t.dataset.tip.split('|')); } });
+  page.addEventListener('focusout', hideTip);
+
+  page.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-range]'); if (r) { state.range = +r.dataset.range; render(); return; }
+    const tg = e.target.closest('[data-toggle]'); if (tg) { const id = tg.dataset.toggle; state.tables[id] = !state.tables[id]; render(); return; }
+    if (e.target.closest('[data-allversions]')) { state.allVersions = !state.allVersions; render(); }
+  });
+  page.addEventListener('change', (e) => { if (e.target.id === 'cvf') { state.cv = e.target.value === 'Todos' || e.target.value === 'all' ? 'all' : e.target.value; render(); } });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  render();
+};
+</script>
+</body>
+</html>
