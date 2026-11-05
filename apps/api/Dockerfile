@@ -36,7 +36,8 @@ RUN pnpm build
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm --filter @apply-lane/api deploy --prod --legacy /out
 
-# Producción: sin dependencias de desarrollo ni código fuente del monorepo.
+# Producción: sin dependencias de desarrollo ni código fuente (solo dist,
+# migraciones y la CLI de Prisma, que corre `migrate deploy` al arrancar).
 FROM node:24-slim AS prod
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*

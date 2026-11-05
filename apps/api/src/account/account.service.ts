@@ -12,18 +12,18 @@ export const LOCAL_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
 export class AccountService implements OnApplicationBootstrap {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** La cuenta se crea sola en el primer arranque. */
+  /** La cuenta se crea sola en el primer arranque (idempotente). */
   async onApplicationBootstrap() {
-    await this.localAccount();
-  }
-
-  /** Devuelve la cuenta local; la crea si no existe. Idempotente. */
-  async localAccount(): Promise<Account> {
-    const row = await this.prisma.account.upsert({
+    await this.prisma.account.upsert({
       where: { id: LOCAL_ACCOUNT_ID },
       create: { id: LOCAL_ACCOUNT_ID },
       update: {},
     });
+  }
+
+  /** La cuenta local. Existe siempre después del arranque. */
+  async localAccount(): Promise<Account> {
+    const row = await this.prisma.account.findUniqueOrThrow({ where: { id: LOCAL_ACCOUNT_ID } });
     return { id: row.id, createdAt: row.createdAt.toISOString() };
   }
 }

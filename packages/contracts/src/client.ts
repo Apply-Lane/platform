@@ -13,10 +13,6 @@ export interface ApiClientOptions {
 
 /** Cliente tipado de la API a partir del contrato. Lanza si la API responde con error. */
 export function createApiClient(baseUrl: string, options: ApiClientOptions = {}): ApiClient {
-  const { fetch } = options;
-  const link = new OpenAPILink(contract, {
-    url: baseUrl,
-    ...(fetch ? { fetch: (request: Request) => fetch(request) } : {}),
-  });
+  const link = new OpenAPILink(contract, { url: baseUrl, ...options });
   return createORPCClient(link);
 }

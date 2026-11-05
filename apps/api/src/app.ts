@@ -9,6 +9,9 @@ import { AppModule } from './app.module.js';
  * Nest queda apagado.
  */
 export async function createApp(): Promise<INestApplication> {
-  const logger = process.env.NODE_ENV === 'test' ? (['error', 'warn'] as const) : undefined;
-  return NestFactory.create(AppModule, { bodyParser: false, ...(logger && { logger: [...logger] }) });
+  const quiet = process.env.NODE_ENV === 'test';
+  return NestFactory.create(AppModule, {
+    bodyParser: false,
+    ...(quiet && { logger: ['error', 'warn'] }),
+  });
 }

@@ -3,12 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist",
+    "prisma",
+    "prisma.config.ts"
+  ],
   "scripts": {
-    "build": "prisma generate && nest build -p tsconfig.build.json",
-    "dev": "prisma generate && prisma migrate deploy && nest start --watch --preserveWatchOutput",
-    "start": "prisma migrate deploy && node dist/main.js",
-    "typecheck": "prisma generate && tsc --noEmit",
-    "test": "prisma generate && vitest run"
+    "build": "CHECKPOINT_DISABLE=1 prisma generate && nest build -p tsconfig.build.json",
+    "dev": "CHECKPOINT_DISABLE=1 prisma generate && prisma migrate deploy && nest start --watch --preserveWatchOutput",
+    "typecheck": "CHECKPOINT_DISABLE=1 prisma generate && tsc --noEmit",
+    "test": "CHECKPOINT_DISABLE=1 prisma generate && vitest run"
   },
   "dependencies": {
     "@apply-lane/contracts": "workspace:*",

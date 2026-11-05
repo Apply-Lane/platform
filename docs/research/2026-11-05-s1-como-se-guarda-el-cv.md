@@ -318,7 +318,7 @@ Decisiones del boceto que conviene revisar:
 ## 12. Preguntas abiertas para el equipo
 
 1. ¿Documento (A) o tablas (B)? Es la pregunta del spike; queda para el ADR-0005, después del prototipo.
-2. ¿Qué versión de Prisma fija el esqueleto: 7.10.x estable o 8 RC? `npm` hoy instala 8 RC por defecto [11]. Con 7, ¿se usa `prisma-json-types-generator` o un cast después de validar con Zod?
+2. El esqueleto (T01, #17) fijó Prisma `^7.10.1` estable, porque `npm` hoy instala 8 RC por defecto [11]. Queda abierto: ¿se usa `prisma-json-types-generator` o un cast después de validar con Zod? ¿Cuándo se reevalúa Prisma 8?
 3. ¿El CV enviado se migra solo en memoria (bytes intactos) o también se reescribe en lote? ¿Hasta cuándo se mantienen las migraciones viejas?
 4. ¿El usuario puede reordenar secciones, o el orden lo fija el template? Cambia el esquema: claves fijas o array de secciones.
 5. ¿Hay texto con formato dentro de un bullet (negrita, links)? Si lo hay, ¿cómo se representa sin perder la identidad del elemento?
