@@ -13,7 +13,7 @@ Conjunto de todo lo que pertenece a un usuario: CVs base, versiones, ofertas, po
 _Avoid_: datos sin usuario dueño; «perfil» para nombrar la cuenta.
 
 **CV base (Base CV)**:
-CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. Un usuario puede tener varios (por idioma o por perfil), sin límite, y marca uno como principal.
+CV genérico que el usuario carga como punto de partida. De él derivan las versiones de CV. Un usuario puede tener varios (por idioma o por perfil), sin límite. No hay un CV base principal: para cada oferta el usuario elige de cuál partir.
 _Avoid_: «CV original» o «CV maestro»; llamar «CV base» a una versión adaptada.
 
 **Versión de CV (CV Version)**:
@@ -106,8 +106,16 @@ _Avoid_: tratar una skill declarada como validada sin evidencia.
 **Integración (Integration)**:
 Conexión con un servicio externo del usuario. Previstas en la visión: GitHub (validación de skills), LinkedIn (descubrimiento de ofertas) y Email (seguimiento automático). Ninguna entra en el MVP; el orden posterior es GitHub, email, LinkedIn.
 
+**Perfil de búsqueda (Search Profile)** _(a confirmar, post-MVP, #31)_:
+Momento de búsqueda del usuario (pasantía sin experiencia laboral, junior, semi-senior), su rubro, qué busca y su orientación (más técnica o más social). Adapta el análisis y las sugerencias: con «pasantía sin experiencia», la falta de experiencia laboral no se descuenta.
+_Avoid_: «perfil» a secas (se confunde con la cuenta); «seniority» como nombre de la entidad.
+
+**Oportunidad (Opportunity)** _(a confirmar)_:
+Curso, certificación, hackatón, actividad, beca o programa de pasantías que la plataforma propone para sumar valor al CV, según el perfil de búsqueda y los requisitos no cubiertos. Post-MVP.
+_Avoid_: «sugerencia» (reservada para cambios al CV) y «recomendación» (reservada para ofertas).
+
 **Recomendación de oferta (Job Recommendation)**:
-Oferta que la plataforma propone al usuario según su perfil y sus CVs, a partir de la integración con LinkedIn.
+Oferta que la plataforma propone al usuario según su perfil de búsqueda y sus CVs, a partir de una integración (en la visión, LinkedIn).
 _Avoid_: «sugerencia» para esto.
 
 **Mejora continua (Feedback loop)**:

@@ -12,7 +12,9 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-01:** las 28 preguntas quedaron decididas en la sesión de mapa de visión. El resultado consolidado está en [alcance-mvp.md](alcance-mvp.md); las decisiones difíciles de revertir, en `docs/adr/`. Este archivo queda como registro de por qué se decidió cada cosa y para sumar preguntas nuevas.
 
-**Estado al 2026-11-02:** #29 está abierta.
+**Estado al 2026-11-03:** #29 decidida: construimos propio.
+
+**Estado al 2026-11-04:** #30 abierta. #31 y #32, funcionalidades nuevas propuestas por el equipo, decididas como post-MVP (la postulación automática de #32 sigue abierta).
 
 ## Bloque 1: Para quién y por qué ahora
 
@@ -44,7 +46,7 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 - **Por qué importa:** [Reactive Resume](https://github.com/reactive-resume/reactive-resume) v6 es gratis, MIT y ya cierra el loop que #4 tomó como diferencial: adapta el CV a una oferta con IA, guarda el CV enviado, sigue la postulación y compara resultados de CVs adaptados contra genéricos. Coincide con los ADR 0001 a 0003 y difiere en el ADR-0002 y en el puntaje. Condiciona el ADR-0004 (stack) y la redacción del diferencial en alcance-mvp.md §1. Comparación con fuentes: [docs/research/2026-11-02-reactive-resume.md](../research/2026-11-02-reactive-resume.md).
 - **Hipótesis:** antes de escribir código, cada integrante usa Reactive Resume una o dos semanas para sus postulaciones reales (es el primer hito de éxito, #3). Si cubre el loop, lo que queda propio (público LATAM, detección de preguntas eliminatorias, tiempo hasta postular, respuestas por versión, local sin cuenta) alcanza para un fork o para contribuir, no para un producto nuevo. Si no lo cubre, lo que falle define el diferencial concreto.
-- **Estado:** abierta.
+- **Estado:** decidida (2026-11-03): no hacemos fork ni contribuimos a Reactive Resume; construimos propio. Puede servir de referencia para ideas puntuales, no como base de código. El stack queda en el ADR-0004. Falta ajustar la redacción del diferencial en alcance-mvp.md §1, que hoy dice que ninguna herramienta probada cierra el loop.
 
 ## Bloque 2: Alcance del MVP
 
@@ -86,6 +88,18 @@ Objetivos, no objetivos y anti-objetivos.
 - **Hipótesis:** que la IA invente experiencia o skills; que el usuario no entienda por qué se le sugiere algo; que el producto se perciba como «otro generador de CVs con IA».
 - **Estado:** decidida (ronda 1): seis anti-objetivos (ver alcance-mvp.md): inventar experiencia o skills; sugerencias inexplicables; percibirse como «otro generador de CVs con IA»; limitar o cobrar por cantidad de CVs; fricción de configuración antes del primer valor; perder el historial de qué cambió y por qué.
 
+### 30. ¿El CV admite foto u otras imágenes?
+
+- **Por qué importa:** en Argentina y LATAM la foto es habitual; para empleadores de EE.UU. se recomienda omitirla (heurística de §5.3), y el chequeo de parseo excluye gráficos e íconos que porten información. Condiciona el esquema del CV, el template y el análisis.
+- **Hipótesis:** foto opcional en el CV base; el análisis avisa cuando conviene sacarla según la oferta (por ejemplo, empleador de EE.UU.). Ninguna otra imagen (logos, íconos de contacto, barras de skills). A validar con el spike S4 ([spikes](tickets/spikes.md)).
+- **Estado:** abierta.
+
+### 32. ¿La plataforma busca ofertas y postula por el usuario?
+
+- **Por qué importa:** el equipo propuso (2026-11-04) automatizar la búsqueda de trabajo y que la plataforma la haga por el usuario. Hoy es un no objetivo del MVP: «No postula automáticamente en nombre del usuario» (§3), y las ofertas recomendadas dependen de LinkedIn, que según la pregunta #7 no tiene API pública de ofertas. Postular solo también choca con el control del usuario sobre lo que se envía.
+- **Hipótesis:** separar dos cosas. **Búsqueda automática** (la plataforma encuentra ofertas según el perfil de búsqueda y las propone): post-MVP, junto con las recomendaciones de oferta. **Postulación automática** (la plataforma envía la postulación): sigue fuera, salvo que el equipo lo reabra; si se reabre, siempre con confirmación del usuario por postulación. Qué fuentes lo permiten lo responde el spike S11.
+- **Estado:** decidida en parte (2026-11-04): la búsqueda automática es post-MVP. Si además postula por el usuario sigue abierta, y el MVP no lo hace (§3).
+
 ## Bloque 3: Modelo de dominio
 
 Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
@@ -94,7 +108,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** cambia el modelo de datos y la navegación (por idioma, por perfil backend o data).
 - **Hipótesis:** varios, con uno marcado como principal.
-- **Estado:** decidida (ronda 2): varios CVs base por usuario, sin límite, uno marcado como principal.
+- **Estado:** decidida (ronda 2): varios CVs base por usuario, sin límite, uno marcado como principal. Ajuste (2026-11-04): se quita el CV base principal. Cada oferta se trabaja con un CV distinto, así que un principal por defecto llevaría a usar el mismo para todas; para cada oferta el usuario elige uno de sus CVs base o importa uno.
 
 ### 12. ¿Qué pasa si se edita una versión de CV ya usada en una postulación enviada?
 
@@ -152,6 +166,12 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 - **Hipótesis:** política mínima escrita antes del primer usuario externo; nada de usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
 - **Estado:** decidida (ronda 4): tres reglas en el MVP: los datos no salen de la máquina salvo hacia el LLM configurado; sin telemetría ni analytics externos; política formal antes del primer usuario externo, y nunca usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
 
+### 31. ¿El usuario elige un perfil de búsqueda (pasantía sin experiencia, junior, semi-senior) que adapte el análisis?
+
+- **Por qué importa:** los pasantes son público central (#1). Un análisis que exige experiencia laboral les descuenta lo que todavía no pueden tener y no pone en valor lo que sí tienen: proyectos, formación, actividades y un perfil más técnico o más social. Propuesto por el equipo el 2026-11-04.
+- **Hipótesis:** entra en el MVP, en la etapa 2, porque cambia el análisis y las sugerencias desde la primera oferta. El perfil de búsqueda vive en la cuenta, con valor por CV base si hace falta. Con «pasantía sin experiencia», la falta de experiencia laboral no cuenta como requisito no cubierto salvo que la oferta la exija, y el análisis pone el foco en proyectos, educación y skills. Detalle en [funcionalidades nuevas](features/nuevas-funcionalidades.md).
+- **Estado:** decidida (2026-11-04): post-MVP, no entra en ninguna etapa del MVP. Quedan por definir los detalles (perfil de la cuenta o de cada CV base, opciones de orientación) cuando se retome.
+
 ## Bloque 5: Producto y negocio
 
 ### 21. ¿Modelo de negocio: gratis, freemium o pago?
@@ -164,7 +184,7 @@ Alimenta [`GLOSSARY.md`](../../GLOSSARY.md).
 
 - **Por qué importa:** el flujo «encuentro una oferta» pasa en el navegador; una extensión podría ser el mejor canal de entrada.
 - **Hipótesis:** web responsive en el MVP; extensión de navegador como primer canal post-MVP.
-- **Estado:** decidida (ronda 2): web responsive en el MVP. Post-MVP: app mobile para seguimiento y novedades de postulaciones; extensión de navegador para capturar ofertas.
+- **Estado:** decidida (ronda 2): web responsive en el MVP. Post-MVP: app mobile para seguimiento y novedades de postulaciones; extensión de navegador para capturar ofertas. Ajuste (2026-11-04): el MVP es web solo para escritorio; usarla desde tablet o celular también pasa a post-MVP.
 
 ### 23. ¿Cómo se autentica el usuario?
 

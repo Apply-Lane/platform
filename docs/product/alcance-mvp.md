@@ -33,7 +33,7 @@ Vocabulario según [GLOSSARY.md](../../GLOSSARY.md).
 - Sin cover letters.
 - Sin diseñador de layout; uno o dos templates fijos.
 - Sin exportación a DOCX; solo PDF.
-- Sin app mobile ni extensión de navegador.
+- Sin app mobile, sin extensión de navegador y sin uso desde tablet o celular: el MVP es solo para escritorio. Todo eso es post-MVP (§8, [pregunta #22](preguntas-abiertas.md)).
 - Sin login ni multiusuario; sin despliegue en servidor.
 - Sin cobro.
 
@@ -52,7 +52,7 @@ Fracasos aunque el producto funcione:
 
 ### 5.1 CVs base
 
-- Varios CVs base por usuario, sin límite, uno marcado como principal. Caso típico: uno en español y otro en inglés, o uno backend y otro data.
+- Varios CVs base por usuario, sin límite. No hay un CV base principal: para cada oferta, el usuario elige con cuál de sus CVs trabajar o importa uno (ajuste del equipo, 2026-11-04). Caso típico: uno en español y otro en inglés, o uno backend y otro data.
 - Se guardan como estructura tipada con todo lo que un CV puede tener; los templates solo renderizan ([ADR-0001](../adr/0001-cv-estructurado.md)).
 - Carga: completar en el editor de contenido o importar desde PDF o DOCX con extracción asistida por IA y revisión del usuario antes de guardar. La importación es decisión de Claude para que el primer uso no sea tipear todo; el equipo puede bajarla de prioridad.
 
@@ -82,6 +82,7 @@ Fracasos aunque el producto funcione:
 ### 5.5 Editor de contenido y exportación
 
 - Secciones en formularios, vista previa renderizada en vivo, sugerencias sobre el elemento que tocan con sus tres botones. Aceptar se ve al instante en la vista previa.
+- Deshacer y rehacer las ediciones en el editor de contenido (agregado por el equipo el 2026-11-04).
 - Uno o dos templates fijos. Exportación a PDF.
 
 ### 5.6 Versiones de CV
@@ -91,7 +92,7 @@ Fracasos aunque el producto funcione:
 
 ### 5.7 Postulaciones
 
-- Nace cuando el usuario decide aplicar y elige una versión. Guarda el CV enviado inmutable, la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
+- Nace cuando el usuario decide aplicar y elige una versión. Guarda el CV enviado inmutable, la fecha, la fecha de publicación de la oferta y el tiempo hasta postular ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)). La oferta puede ser mínima: empresa y puesto, con el texto y la fecha de publicación opcionales (ajuste del equipo, 2026-11-04).
 - Siete estados fijos: Aplicado, En revisión, Entrevista, Oferta recibida, Rechazado, Sin respuesta, Retirada. Los últimos cuatro son finales. Transiciones libres en el MVP.
 - Historial de novedades por postulación, cargadas por el usuario.
 - Tablero con todas las postulaciones y su estado.
@@ -100,7 +101,7 @@ Fracasos aunque el producto funcione:
 
 - Todo dato pertenece a un usuario desde el día 1, aunque en el MVP haya uno solo y local. Nada queda «en el aire».
 - Vista de cuenta: todo lo que existe (CVs base, versiones, ofertas, postulaciones, configuración, métricas).
-- Exportar y respaldar todos los datos de la cuenta, para no perderlos.
+- Exportar todos los datos de la cuenta en un archivo. Restaurar desde ese archivo no entra en el MVP (decisión del equipo, 2026-11-04).
 - Privacidad en el MVP, tres reglas: los datos no salen de la máquina salvo hacia el LLM que el usuario configuró; sin telemetría ni analytics externos; política de datos formal antes del primer usuario externo, y nunca usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
 
 ### 5.9 LLM
@@ -119,7 +120,7 @@ Fracasos aunque el producto funcione:
 ## 6. Flujo del MVP
 
 1. El usuario carga un CV base (editor o importación) y configura su LLM.
-2. Encuentra una oferta afuera y pega el texto. La IA completa empresa, puesto y fecha de publicación.
+2. Encuentra una oferta afuera y pega el texto. La IA completa empresa, puesto y fecha de publicación. Elige con cuál de sus CVs base trabajar esa oferta.
 3. Pide el análisis: ve requisitos cubiertos y no cubiertos con evidencia, y problemas de formato.
 4. Revisa sugerencias por elemento en el editor de contenido: acepta, modifica o rechaza. Responde las preguntas de la IA cuando falta información.
 5. Guarda el resultado como versión con etiqueta, asociada a empresa y puesto. Exporta a PDF.
@@ -129,7 +130,7 @@ Fracasos aunque el producto funcione:
 
 ## 7. Prioridad de construcción
 
-Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a tickets en la fase 3.
+Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a tickets en la fase 3. Cada etapa tiene su doc con user stories y criterios de aceptación en [features/](features/README.md).
 
 1. **CV base estructurado, editor de contenido y exportación a PDF**, sin IA. Ya resuelve «tener el CV a mano».
 2. **Oferta, análisis y sugerencias** con aceptar, modificar y rechazar, y la interfaz de LLM con un proveedor. El núcleo del producto.
@@ -139,18 +140,24 @@ Orden propuesto por Claude para que cada etapa deje algo usable; se traduce a ti
 ## 8. Post-MVP, en orden tentativo
 
 1. Integración con GitHub para validar skills declaradas.
-2. App mobile para seguimiento y novedades de postulaciones (no para editar).
+2. Uso desde tablet y celular: web responsive y, después, app mobile para seguimiento y novedades de postulaciones (no para editar).
 3. Extensión de navegador para capturar ofertas desde donde aparecen.
 4. Integración con email para actualizar estados automáticamente.
 5. Cover letters con la misma IA y el mismo análisis.
 6. Exportación a DOCX.
-7. Diseñador de layout.
+7. Diseñador de layout y templates personalizables al estilo de FlowCV: galería de diseños, colores, tipografías, columnas y bloques. Cada diseño tiene que seguir pasando los chequeos de parseo de §5.3.
 8. Despliegue multiusuario con login (Google y GitHub), política de datos formal y decisión de quién paga el LLM. Si se cobra, por volumen de análisis, nunca por cantidad de CVs.
 9. LinkedIn, último: sin API pública de ofertas; sujeto a lo que permita.
+
+Propuestas por el equipo el 2026-11-04, sin orden todavía ([funcionalidades nuevas](features/nuevas-funcionalidades.md)):
+
+- Perfil de búsqueda (pasantía sin experiencia, junior, semi-senior; orientación técnica o social) que adapte el análisis y las sugerencias ([pregunta #31](preguntas-abiertas.md)).
+- Panel de oportunidades: cursos, certificaciones, hackatones y actividades que sumen valor al CV según el perfil de búsqueda.
+- Búsqueda automática de ofertas según el perfil de búsqueda ([pregunta #32](preguntas-abiertas.md)). Postular por el usuario sigue siendo un no objetivo (§3).
 
 ## 9. Pendientes que no bloquean el alcance
 
 - **Chequeos ATS**: incorporar a 5.3 los que la investigación confirme con fuentes.
-- **Stack**: se decide con este alcance cerrado y se registra como ADR-0004. Condicionado por el ADR-0001 (estructura tipada), el ADR-0003 (local, LLM intercambiable) y la exportación a PDF.
+- **Stack**: decidido en el [ADR-0004](../adr/0004-stack.md). Lo que queda por validar antes de implementar está en los [spikes](tickets/spikes.md).
 - **Dirección de diseño**: el equipo quiere fijar estilo y patrones de UI antes de los mocks.
 - **Mocks clickeables** de las pantallas del MVP (lista de CVs, editor con sugerencias, oferta y análisis, tablero) antes de escribir código.

@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Undecided: ADR-0004 is pending and depends on ADR-0001 (typed CV structure), ADR-0003 (local-first, swappable LLM) and PDF export. Question #29 (build from scratch, fork Reactive Resume, or contribute to it) is also open. Design mocks are static HTML/CSS in `docs/design/mocks/` and do not presuppose a framework.
+Decided in ADR-0004 (`docs/adr/0004-stack.md`): a TypeScript monorepo with Next (frontend only) and Tailwind, Nest (all domain logic, LLM interface, PDF export), Prisma on PostgreSQL, all in Docker containers with multi-stage builds. Runs locally for the MVP, designed to be deployed later; Supabase is a candidate to evaluate. Built from scratch, not a Reactive Resume fork (question #29). Open details are tracked as spikes in `docs/product/tickets/spikes.md`.
 
 ## Users
 
@@ -43,7 +43,7 @@ The complete loop under the user's control: adapt the base CV to a posting, appl
 - The analysis reports findings by category (parsing, keywords, requirements with evidence, knockout questions, heuristics marked as such). Never a score. If a number is ever needed it is "N de M requisitos cubiertos".
 - The AI never invents experience, skills or achievements; suggestions without a user answer to a clarifying question do not exist.
 - UI language: Spanish (Rioplatense) for the product; CVs and postings in Spanish or English. Entity names in code are English.
-- Not in the MVP: job board, auto-apply, CV from scratch, integrations (GitHub, email, LinkedIn), cover letters, layout designer, DOCX export, mobile app, browser extension, login, payments. Responsive web is required; a mobile app is post-MVP.
+- Not in the MVP: job board, auto-apply, CV from scratch, integrations (GitHub, email, LinkedIn), cover letters, layout designer, DOCX export, mobile app, browser extension, login, payments. The MVP targets desktop only (1280 px and up); tablet and phone use (responsive web, then a mobile app) is post-MVP.
 - Never limit or charge by number of CVs or versions. Never ask for much setup before giving value: a CV and a posting are enough for the first optimization.
 - Metrics recorded locally from first use: time from posting to export, suggestions accepted/modified/rejected, applications per week, responses per CV version, time to apply vs responses.
 
