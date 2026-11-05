@@ -81,6 +81,6 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 
 - **Propuesta aceptada por el equipo (2026-11-04)**: el historial de deshacer dura mientras el CV está abierto y se pierde al cerrarlo o recargar la app. Persistirlo entre sesiones agrega complejidad sin un caso claro.
 - **Propuesta**: borrar un CV base entero no se deshace; pide confirmación antes.
-- **Hipótesis**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
+- **Propuesta aceptada por el equipo (2026-11-04)**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
 - **Propuesta**: borrar el CV base principal marca como principal el más reciente, sin preguntar. Alternativa: pedir que el usuario elija.
 - **Propuesta**: secciones adicionales «que aparezcan» (ADR-0001), como voluntariado o publicaciones, se modelan como una sección genérica con título y elementos. A decidir al definir el esquema.

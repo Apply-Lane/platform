@@ -111,7 +111,7 @@ Cada ticket trae su sección «Cómo probarlo» con los pasos propios. Además, 
    | Notebook | 1280 × 800 |
    | Escritorio | 1440 × 900 |
 
-3. En los cinco: sin scroll horizontal, nada cortado ni superpuesto, botones de al menos 44 × 44 px en los tamaños de celular, textos legibles.
+3. En los cinco: el layout coincide con Figma (versión mobile en 360 y 390, escritorio en 1280 y 1440); sin scroll horizontal, nada cortado ni superpuesto, botones de al menos 44 × 44 px en los tamaños de celular, textos legibles.
 4. Repetir en modo oscuro (principal) y modo claro.
 5. Recorrer con teclado: todo se alcanza con Tab, el foco se ve y Enter o Espacio activan.
 6. Revisar los estados obligatorios donde apliquen (§11 de la dirección de diseño): vacío, cargando (skeleton, nunca spinner), error inline, deshabilitado. En los tickets con IA, además: LLM no configurado, error del proveedor y analizando.

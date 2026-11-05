@@ -19,7 +19,7 @@ El usuario ve todas sus postulaciones en un tablero con una columna por estado, 
 
 - Tablero con los siete estados fijos y contador por columna; los cuatro finales diferenciados.
 - Tarjeta con empresa, puesto, versión enviada y días desde la postulación.
-- Vista de lista alternativa; en celular, la lista es la vista por defecto.
+- Vista de lista alternativa; en celular, el layout de la pantalla mobile de postulaciones en Figma (mock de referencia: `m-postulaciones`).
 - Cambio de estado con select estándar; arrastre opcional en escritorio.
 - Chips de estado con punto, color y texto.
 - Cada cambio de estado queda en el historial con fecha.

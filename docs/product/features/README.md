@@ -27,5 +27,5 @@ Las funcionalidades que el equipo propuso después de cerrar el alcance están e
 - La IA nunca aplica un cambio sin una decisión del usuario y nunca inventa contenido (§4, anti-objetivo 1).
 - CVs y ofertas en español e inglés desde el día 1 (§1).
 - Web responsive ([pregunta #22](../preguntas-abiertas.md)): toda pantalla se puede usar desde el celular sin scroll horizontal, con objetivos táctiles cómodos. No hay app mobile en el MVP.
-  - **Hipótesis**: en celular, el editor de contenido muestra el formulario y la vista previa en pestañas, no en dos columnas, y el tablero de postulaciones pasa a lista (como el mock `m-postulaciones`). El uso principal en celular es ver postulaciones y cargar novedades.
+  - **Decidido por el equipo (2026-11-04)**: cómo se ve cada pantalla en celular lo define el diseño en Figma. Si una pantalla no tiene versión mobile en Figma, se diseña ahí antes de implementarla; el código no inventa el layout mobile.
   - Mientras el MVP corra local en Docker, el celular solo llega a la app si está en la misma red que la computadora. El uso cómodo desde el celular llega con el despliegue.

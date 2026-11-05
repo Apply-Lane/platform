@@ -86,6 +86,6 @@ Cierra el loop. Cada optimización queda como versión de CV con etiqueta, empre
 
 ## Hipótesis y propuestas a confirmar
 
-- **Propuesta**: para la métrica 4, una postulación «llegó a Entrevista» si alguna vez estuvo en ese estado, aunque después pase a Rechazado. Alternativa: contar solo el estado actual.
+- **Propuesta aceptada por el equipo (2026-11-04)**: para la métrica 4, una postulación «llegó a Entrevista» si alguna vez estuvo en ese estado, aunque después pase a Rechazado. Alternativa: contar solo el estado actual.
 - **Propuesta**: «Sin respuesta» lo marca el usuario; la app no lo asigna sola por tiempo transcurrido. Un recordatorio automático queda para después.
 - **Abierta**: si una postulación puede registrarse sin oferta cargada (por ejemplo, una postulación vieja). El ADR-0002 la ata a una oferta; la propuesta es exigir la oferta, aunque sea con texto mínimo.

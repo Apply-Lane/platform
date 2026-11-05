@@ -18,7 +18,7 @@ La app tiene su estructura visual: sidebar con la navegación (Inicio, CVs base,
 ## Incluye
 
 - Tokens de `tokens.css` cargados en Tailwind; estilos de texto con nombre de la dirección de diseño; tipografía Geist.
-- Sidebar con navegación en pills; se colapsa a rail de íconos con tooltips en escritorio y pasa a menú en celular.
+- Sidebar con navegación en pills; se colapsa a rail de íconos con tooltips en escritorio. En celular, la navegación que muestre Figma.
 - Topbar con botón de colapsar, acción primaria contextual y avatar con menú de cuenta.
 - Modo oscuro por defecto y modo claro, con el toggle en el menú de cuenta; la elección se recuerda.
 - Página de estado vacío para cada sección, con la acción siguiente.
@@ -47,7 +47,7 @@ En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](../README.md
 1. Recorrer las seis secciones en Responsive Viewer con los cinco tamaños.
 2. Cambiar de modo y recargar.
 3. Recorrer la navegación solo con Tab y Enter.
-4. Comparar contra el shell de Figma en 1440 × 900.
+4. Comparar contra el shell de Figma en 1440 × 900 y en su versión mobile en 390 × 844.
 
 ## Skills
 
