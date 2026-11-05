@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#44](https://github.com/Apply-Lane/platform/issues/44) (fuente de verdad) |
 | **Etapa** | 4 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 4, segundo proveedor](../../features/etapa-4-completar-mvp.md), [ADR-0003](../../../adr/0003-llm-intercambiable-local-first.md) |

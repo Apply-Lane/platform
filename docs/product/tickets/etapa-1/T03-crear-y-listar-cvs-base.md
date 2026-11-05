@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#19](https://github.com/Apply-Lane/platform/issues/19) (fuente de verdad) |
 | **Etapa** | 1 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 1, CVs base](../../features/etapa-1-cv-base-editor-pdf.md) |

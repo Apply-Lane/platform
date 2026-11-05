@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#37](https://github.com/Apply-Lane/platform/issues/37) (fuente de verdad) |
 | **Etapa** | 3 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 3, métricas](../../features/etapa-3-versiones-postulaciones-metricas.md), [Alcance §5.10](../../alcance-mvp.md#510-métricas-registradas-localmente-desde-el-primer-uso) |

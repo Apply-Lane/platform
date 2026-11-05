@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#23](https://github.com/Apply-Lane/platform/issues/23) (fuente de verdad) |
 | **Etapa** | 1 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 1, criterios de deshacer y rehacer](../../features/etapa-1-cv-base-editor-pdf.md) |

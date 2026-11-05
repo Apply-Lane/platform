@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#24](https://github.com/Apply-Lane/platform/issues/24) (fuente de verdad) |
 | **Etapa** | 1 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 1, template y exportación a PDF](../../features/etapa-1-cv-base-editor-pdf.md), [Alcance §5.3, parseo](../../alcance-mvp.md#53-análisis) |

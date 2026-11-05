@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#35](https://github.com/Apply-Lane/platform/issues/35) (fuente de verdad) |
 | **Etapa** | 3 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 3, postulaciones](../../features/etapa-3-versiones-postulaciones-metricas.md), [Dirección de diseño §12, postulaciones y chips](../../../design/direccion-de-diseno.md) |

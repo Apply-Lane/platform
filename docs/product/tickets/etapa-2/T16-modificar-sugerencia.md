@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#32](https://github.com/Apply-Lane/platform/issues/32) (fuente de verdad) |
 | **Etapa** | 2 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 2, sugerencias](../../features/etapa-2-oferta-analisis-sugerencias.md) |

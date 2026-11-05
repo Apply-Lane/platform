@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#20](https://github.com/Apply-Lane/platform/issues/20) (fuente de verdad) |
 | **Etapa** | 1 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 1, estructura y editor de contenido](../../features/etapa-1-cv-base-editor-pdf.md), [Dirección de diseño §12, editor](../../../design/direccion-de-diseno.md) |

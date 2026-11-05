@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#26](https://github.com/Apply-Lane/platform/issues/26) (fuente de verdad) |
 | **Etapa** | 2 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 2, configuración del LLM](../../features/etapa-2-oferta-analisis-sugerencias.md), [ADR-0003](../../../adr/0003-llm-intercambiable-local-first.md) |

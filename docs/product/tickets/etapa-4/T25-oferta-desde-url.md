@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#41](https://github.com/Apply-Lane/platform/issues/41) (fuente de verdad) |
 | **Etapa** | 4 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 4, URL de oferta](../../features/etapa-4-completar-mvp.md) |

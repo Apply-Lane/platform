@@ -1,7 +1,8 @@
-# T02: Shell de la app con tokens y navegación responsive
+# T02: Shell de la app con tokens y navegación
 
 | | |
 |---|---|
+| **Issue** | [#18](https://github.com/Apply-Lane/platform/issues/18) (fuente de verdad) |
 | **Etapa** | Base |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Dirección de diseño §2, §4 a §12](../../../design/direccion-de-diseno.md) |

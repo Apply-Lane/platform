@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Issue** | [#40](https://github.com/Apply-Lane/platform/issues/40) (fuente de verdad) |
 | **Etapa** | 4 |
 | **Label** | `ready-for-agent` |
 | **Docs** | [Etapa 4, importación de CV](../../features/etapa-4-completar-mvp.md) |
