@@ -1,11 +1,21 @@
 ---
 status: accepted
 date: 2026-11-04
+updated: 2026-11-05
 ---
 
 # Monorepo TypeScript con Next, Nest, Prisma y PostgreSQL en contenedores Docker
 
 El MVP corre local (ADR-0003), pero el equipo quiere que esté pensado para desplegarse sin reescribirlo. Decidimos un monorepo en TypeScript con Next para el frontend (con Tailwind, según la [dirección de diseño](../design/direccion-de-diseno.md)), Nest para el backend y Prisma sobre PostgreSQL, todo en contenedores Docker con builds multi-stage y Docker Compose. Next solo hace interfaz. Todo el dominio vive en Nest: CVs, ofertas, análisis, sugerencias, versiones, postulaciones, la interfaz del LLM y la exportación a PDF. PostgreSQL se usa desde el día 1 porque Supabase, el destino que el equipo quiere evaluar para el despliegue, es PostgreSQL: llegado el caso, pasar de uno a otro es mover datos y cambiar la conexión, no migrar el esquema. Construimos propio, sin fork de Reactive Resume ([pregunta #29](../product/preguntas-abiertas.md)).
+
+## Actualización (2026-11-05): front y back independientes, sin paquetes compartidos
+
+Al armar el esqueleto (T01, #17) el equipo eligió que `front/` (Next) y `back/` (Nest) sean dos proyectos independientes, como en otros proyectos del equipo, en lugar de un monorepo con paquetes compartidos. Cada uno tiene su `package.json` (npm, un lockfile por carpeta), su configuración y su Dockerfile, y no comparten código. Los contenedores se llaman `frontend`, `backend` y `db` (antes `web`, `api` y `db`). Donde este ADR dice otra cosa, manda esta actualización.
+
+- **Contrato entre front y back:** el back describe la API con DTOs de Nest y Swagger y exporta `back/openapi.json`; el front genera sus tipos desde ese archivo (`openapi-typescript`) y llama con `openapi-fetch`. Así el front tiene tipos sin escribirlos a mano y sin importar código del back.
+- **Esquema del CV:** sigue siendo la fuente de verdad (ADR-0001), pero se define una vez en el back; el front lo recibe tipado por el `openapi.json`. Lo mismo vale para el template del CV y la interfaz del LLM, que viven en el back.
+- **Descartadas:** oRPC con un paquete `contracts` compartido (fue la primera versión del esqueleto: tipos de punta a punta sin generar código, pero acopla front y back a un paquete en común); tRPC (sin integración con Nest); axios con tipos a mano (los cambios del back rompen al front recién en ejecución).
+- **Consecuencia:** cada cambio de la API pide regenerar `openapi.json` y los tipos del front (`npm run api:sync`); la CI falla si alguno quedó desactualizado.
 
 ## Forma
 

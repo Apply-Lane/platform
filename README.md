@@ -2,7 +2,74 @@
 
 Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con inteligencia artificial: adaptar el CV a cada oferta con control total del usuario, centralizar versiones y postulaciones en un solo lugar, y aprender de los resultados.
 
-**Estado:** definición de producto. Todavía no hay código.
+**Estado:** esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)). Las pantallas del MVP se construyen desde T02.
+
+## Levantar la app
+
+Requisitos: Docker (Docker Desktop en macOS) con Compose 2.22 o más nuevo. Para correr chequeos y tests fuera de Docker, además Node 24 (`.nvmrc`).
+
+```bash
+git clone https://github.com/Apply-Lane/platform.git && cd platform
+```
+
+```bash
+docker compose up --build --watch
+```
+
+Abrir <http://localhost:3000>: la página de inicio muestra la fecha de creación de la cuenta local, leída de PostgreSQL a través del back. La cuenta se crea sola en el primer arranque. La documentación de la API (Swagger) queda en <http://localhost:3001/api/docs>.
+
+| Contenedor | Qué corre | Puerto |
+|---|---|---|
+| `frontend` | Next (`front/`) | 3000 |
+| `backend` | Nest (`back/`), rutas bajo `/api` | 3001 |
+| `db` | PostgreSQL 17 | 5432 |
+
+- `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
+- Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
+- Empezar de cero (borra la base local): `docker compose down -v`.
+- Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
+- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
+
+## Estructura
+
+`front/` y `back/` son dos proyectos independientes: cada uno tiene su `package.json`, su `package-lock.json`, su configuración de TypeScript y ESLint, y su Dockerfile. No comparten código.
+
+| Carpeta | Qué es |
+|---|---|
+| `back/` | Nest 12: todo el dominio. Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
+| `front/` | Next 16: solo interfaz. Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
+
+### Cómo se conectan
+
+El back define cada respuesta como un DTO de Nest con `@ApiProperty` (y valida las entradas con `class-validator`). Swagger arma con eso el documento OpenAPI, que se commitea como `back/openapi.json`. El front genera sus tipos desde ese archivo con `openapi-typescript` (`front/src/api/schema.d.ts`, también commiteado) y llama al back con `openapi-fetch`, que queda tipado por ruta: `api.GET('/api/account')`.
+
+Cuando cambia algo de la API en el back:
+
+```bash
+npm run api:sync
+```
+
+Regenera `back/openapi.json` y `front/src/api/schema.d.ts`; si el cambio rompe al front, su chequeo de tipos lo marca. La CI falla si alguno de los dos archivos quedó desactualizado.
+
+Se eligió así para que front y back no compartan código, como en otros proyectos del equipo, y el front igual tenga tipos de la API sin escribirlos a mano. Se descartaron oRPC con un paquete compartido (acopla front y back a un contrato en común), tRPC (no tiene integración con Nest) y axios con tipos a mano (los cambios del back rompen al front recién en ejecución).
+
+## Chequeos y tests
+
+Cada proyecto se instala y se chequea por separado:
+
+```bash
+cd back && npm install && cd ../front && npm install
+```
+
+```bash
+docker compose up -d --wait db
+```
+
+```bash
+npm run check
+```
+
+En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: chequeo de tipos, lint y tests (también se corren por separado con `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR, verifica que `openapi.json` y `schema.d.ts` estén al día y construye las imágenes de producción.
 
 ## Documentación
 

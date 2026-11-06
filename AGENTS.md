@@ -1,6 +1,6 @@
 # Apply Lane: platform
 
-Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Hoy el repo tiene solo documentación de producto; no hay código.
+Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Código en dos proyectos independientes (ADR-0004): `front/` (Next) y `back/` (Nest + Prisma), cada uno con su `package.json`. El front genera los tipos de la API desde `back/openapi.json`. Cómo levantarlo y correr los chequeos: `README.md`.
 
 ## Dónde está cada cosa
 

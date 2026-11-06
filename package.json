@@ -1,0 +1,12 @@
+{
+  "name": "apply-lane",
+  "private": true,
+  "description": "Atajos para correr lo mismo en back/ y front/. Cada carpeta tiene sus propias dependencias.",
+  "scripts": {
+    "dev": "docker compose up --build --watch",
+    "prod": "docker compose -f compose.yaml -f compose.prod.yaml up --build",
+    "install:all": "npm --prefix back install && npm --prefix front install",
+    "api:sync": "npm --prefix back run openapi && npm --prefix front run api:types",
+    "check": "npm --prefix back run check && npm --prefix front run check"
+  }
+}

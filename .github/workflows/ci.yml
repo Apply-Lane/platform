@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  back:
+    name: Back (tipos, lint, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: applylane
+          POSTGRES_PASSWORD: applylane
+          POSTGRES_DB: applylane
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U applylane"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      CHECKPOINT_DISABLE: "1"
+      TEST_DATABASE_URL: postgresql://applylane:applylane@localhost:5432/applylane_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - name: openapi.json al día con el código
+        run: |
+          npm run openapi
+          git diff --exit-code openapi.json || (echo "::error::openapi.json no coincide con el código: correr 'npm run openapi' en back/ y commitear" && exit 1)
+
+  front:
+    name: Front (tipos, lint, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      - name: Tipos de la API al día con back/openapi.json
+        run: |
+          npm run api:types
+          git diff --exit-code src/api/schema.d.ts || (echo "::error::schema.d.ts no coincide con back/openapi.json: correr 'npm run api:types' en front/ y commitear" && exit 1)
+      - run: npm run check
+
+  docker:
+    name: Imágenes de producción
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose -f compose.yaml -f compose.prod.yaml build

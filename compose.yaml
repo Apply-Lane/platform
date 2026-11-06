@@ -1,0 +1,79 @@
+# Desarrollo: `docker compose up --build --watch` (o `npm run dev` en la raíz).
+# Producción local: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
+name: apply-lane
+
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-applylane}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-applylane}
+  POSTGRES_DB: ${POSTGRES_DB:-applylane}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *db-env
+    ports:
+      # Solo en localhost: lo usan los tests del back corridos desde el host.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ./back
+      target: dev
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
+      PORT: "3001"
+    ports:
+      # API en /api y Swagger en /api/docs.
+      - "127.0.0.1:${API_PORT:-3001}:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/account').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    develop:
+      watch:
+        - path: back/src
+          target: /app/src
+          action: sync
+          ignore:
+            - generated/
+        - path: back/prisma
+          action: rebuild
+        - path: back/package.json
+          action: rebuild
+
+  frontend:
+    build:
+      context: ./front
+      target: dev
+    environment:
+      # El front llama al back por la red interna de Compose, desde el servidor.
+      API_URL: http://backend:3001
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    develop:
+      watch:
+        - path: front/app
+          target: /app/app
+          action: sync
+        - path: front/src
+          target: /app/src
+          action: sync
+        - path: front/package.json
+          action: rebuild
+
+volumes:
+  db-data:

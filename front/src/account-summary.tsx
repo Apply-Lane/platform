@@ -1,0 +1,10 @@
+import type { AccountResult } from './api/client';
+
+const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
+
+export function AccountSummary({ result }: { result: AccountResult }) {
+  if (!result.ok) {
+    return <p role="alert">No se pudo leer la cuenta. Probá recargar en unos segundos.</p>;
+  }
+  return <p>Cuenta local creada el {dateFormat.format(new Date(result.account.createdAt))}.</p>;
+}

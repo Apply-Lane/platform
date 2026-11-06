@@ -1,0 +1,10 @@
+# Imágenes de producción:
+# `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
+services:
+  backend:
+    build:
+      target: prod
+
+  frontend:
+    build:
+      target: prod
