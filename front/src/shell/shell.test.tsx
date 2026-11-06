@@ -1,0 +1,175 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShell } from './app-shell';
+import { areaForPath, areas } from './areas';
+
+let pathname = '/';
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+
+function renderShell(options: { path?: string; collapsed?: boolean } = {}) {
+  pathname = options.path ?? '/';
+  document.documentElement.setAttribute('data-theme', 'dark');
+  return render(
+    <AppShell initialLayout={options.collapsed ? 'rail' : 'expanded'} initialTheme="dark">
+      <p>Contenido</p>
+    </AppShell>,
+  );
+}
+
+beforeEach(() => {
+  document.documentElement.removeAttribute('data-theme');
+  document.cookie = 'theme=; max-age=0; path=/';
+  document.cookie = 'sidebar=; max-age=0; path=/';
+});
+afterEach(cleanup);
+
+describe('Secciones', () => {
+  it('son las seis de la navegación, en orden', () => {
+    expect(areas.map((s) => s.label)).toEqual([
+      'Inicio',
+      'CVs base',
+      'Ofertas',
+      'Postulaciones',
+      'Versiones',
+      'Cuenta',
+    ]);
+  });
+
+  it('cada ruta encuentra su sección, también las rutas internas', () => {
+    expect(areaForPath('/').label).toBe('Inicio');
+    expect(areaForPath('/postulaciones').label).toBe('Postulaciones');
+    expect(areaForPath('/cvs-base/123').label).toBe('CVs base');
+  });
+});
+
+describe('Sidebar', () => {
+  it('lleva a las seis secciones y marca la actual', () => {
+    renderShell({ path: '/ofertas' });
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(areas.map((s) => s.href));
+    expect(within(nav).getByRole('link', { name: 'Ofertas' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('se colapsa a rail y se expande con el botón de la topbar, y recuerda la elección', async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const toggle = screen.getByRole('button', { name: 'Colapsar navegación' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggle);
+
+    expect(screen.getByRole('button', { name: 'Expandir navegación' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toHaveAttribute('data-layout', 'rail');
+    expect(document.cookie).toContain('sidebar=rail');
+
+    await user.click(screen.getByRole('button', { name: 'Expandir navegación' }));
+
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toHaveAttribute('data-layout', 'expanded');
+    expect(document.cookie).toContain('sidebar=expanded');
+  });
+
+  it('en rail, cada ícono conserva su nombre y muestra un tooltip', () => {
+    renderShell({ collapsed: true });
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+
+    const link = within(nav).getByRole('link', { name: 'Postulaciones' });
+    expect(within(link).getByRole('tooltip')).toHaveTextContent('Postulaciones');
+  });
+});
+
+describe('Topbar', () => {
+  it('muestra la acción primaria de la sección', () => {
+    renderShell({ path: '/postulaciones' });
+
+    expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
+  });
+});
+
+describe('Botón de modo', () => {
+  it('cambia de modo al instante desde la topbar y lo recuerda', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.cookie).toContain('theme=light');
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeInTheDocument();
+  });
+
+  it('revela el modo nuevo con la onda que sale del botón, si el navegador puede', async () => {
+    const user = userEvent.setup();
+    const animate = vi.fn();
+    const startViewTransition = vi.fn((update: () => void) => {
+      update();
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    });
+    Object.assign(document, { startViewTransition });
+    document.documentElement.animate = animate;
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+    await Promise.resolve();
+
+    expect(startViewTransition).toHaveBeenCalledOnce();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    const [keyframes, options] = animate.mock.calls[0]!;
+    expect(options).toMatchObject({ pseudoElement: '::view-transition-new(root)' });
+    expect(keyframes.clipPath.length).toBeGreaterThan(10);
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  it('con movimiento reducido cambia sin animación', async () => {
+    const user = userEvent.setup();
+    const startViewTransition = vi.fn();
+    Object.assign(document, { startViewTransition });
+    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    vi.stubGlobal('matchMedia', matchMedia);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    Reflect.deleteProperty(document, 'startViewTransition');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('Menú de cuenta', () => {
+  it('se abre desde el avatar y se cierra con Escape', async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const avatar = screen.getByRole('button', { name: 'Menú de cuenta' });
+
+    await user.click(avatar);
+    expect(avatar).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu')).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(avatar).toHaveFocus();
+  });
+
+  it('cambia a modo claro al instante y lo recuerda', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Menú de cuenta' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Modo claro' }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.cookie).toContain('theme=light');
+
+    await user.click(screen.getByRole('button', { name: 'Menú de cuenta' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Modo claro' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('menuitemradio', { name: 'Modo oscuro' }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(document.cookie).toContain('theme=dark');
+  });
+});

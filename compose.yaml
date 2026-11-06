@@ -74,6 +74,8 @@ services:
           action: sync
         - path: front/package.json
           action: rebuild
+        - path: front/next.config.ts
+          action: rebuild
 
 volumes:
   db-data:

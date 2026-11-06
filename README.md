@@ -37,7 +37,7 @@ Abrir <http://localhost:3000>: la página de inicio muestra la fecha de creació
 | Carpeta | Qué es |
 |---|---|
 | `back/` | Nest 12: todo el dominio. Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
-| `front/` | Next 16: solo interfaz. Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
+| `front/` | Next 16 con Tailwind v4: solo interfaz. Los estilos usan solo los tokens de `front/src/styles/tokens.css`, copia de `docs/design/mocks/tokens.css` (`npm run tokens:sync`; la CI falla si difieren). Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
 
 ### Cómo se conectan
 
