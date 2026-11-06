@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Section } from '@/shell/sections';
+import type { Area } from '@/shell/areas';
 import { Button } from './button';
 import { EmptyState } from './empty-state';
 import { PageHeader } from './page-header';
@@ -9,23 +9,23 @@ import { PageHeader } from './page-header';
  * con la acción siguiente. Las acciones quedan deshabilitadas hasta que el
  * ticket de la sección las implemente.
  */
-export function SectionPage({
-  section,
+export function AreaPage({
+  area,
   actions,
   children,
 }: {
-  section: Section;
+  area: Area;
   actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <>
-      <PageHeader title={section.label} description={section.description} />
+      <PageHeader title={area.label} description={area.description} />
       <EmptyState
-        icon={section.icon}
-        title={section.empty.title}
-        text={section.empty.text}
-        actions={actions ?? <Button disabled>{section.primaryAction}</Button>}
+        icon={area.icon}
+        title={area.empty.title}
+        text={area.empty.text}
+        actions={actions ?? <Button disabled>{area.primaryAction}</Button>}
       />
       {children}
     </>

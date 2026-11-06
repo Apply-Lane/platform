@@ -1,8 +1,8 @@
-import { sectionForPath } from '@/shell/sections';
-import { SectionPage } from '@/ui/section-page';
+import { areaForPath } from '@/shell/areas';
+import { AreaPage } from '@/ui/area-page';
 
 export const metadata = { title: 'Ofertas · Apply Lane' };
 
 export default function JobPostingsPage() {
-  return <SectionPage section={sectionForPath('/ofertas')} />;
+  return <AreaPage area={areaForPath('/ofertas')} />;
 }

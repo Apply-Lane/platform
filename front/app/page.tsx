@@ -1,11 +1,11 @@
-import { sectionForPath } from '@/shell/sections';
-import { SectionPage } from '@/ui/section-page';
+import { areaForPath } from '@/shell/areas';
+import { AreaPage } from '@/ui/area-page';
 import { FirstUseSteps } from '@/ui/steps';
 
 export default function HomePage() {
   return (
-    <SectionPage section={sectionForPath('/')}>
+    <AreaPage area={areaForPath('/')}>
       <FirstUseSteps />
-    </SectionPage>
+    </AreaPage>
   );
 }

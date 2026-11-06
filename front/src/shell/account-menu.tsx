@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon, type IconName } from './icons';
+import { LocalAccountName } from './local-account';
 import { applyTheme, parseTheme, type Theme } from './preferences';
 
 const modes: { theme: Theme; label: string; icon: IconName }[] = [
@@ -11,7 +12,8 @@ const modes: { theme: Theme; label: string; icon: IconName }[] = [
 ];
 
 const itemClass =
-  'flex w-full items-center gap-100 rounded-r12 px-100 py-75 title-4 text-text-secondary focus-ring outline-none ' +
+  'flex w-full items-center gap-100 rounded-r8 px-100 py-75 title-4 text-text-secondary focus-ring outline-none ' +
+  'transition-[background-color,color,scale] duration-[var(--dur-color)] ease-brand active:scale-[.98] ' +
   'hover:bg-surface-secondary hover:text-text-primary focus-visible:bg-surface-secondary focus-visible:text-text-primary';
 
 /** Avatar de la topbar y su menú de cuenta (§12): modo oscuro o claro y acceso a Cuenta. */
@@ -80,7 +82,7 @@ export function AccountMenu() {
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={toggle}
-        className="flex size-[36px] items-center justify-center rounded-full bg-surface-tertiary text-text-primary focus-ring transition-transform duration-[var(--dur-color)] ease-brand active:scale-[.98]"
+        className="flex size-[36px] items-center justify-center rounded-full bg-surface-tertiary text-text-primary focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand hover:bg-surface-secondary-hover active:scale-[.98]"
       >
         <Icon name="user" size={16} />
       </button>
@@ -94,11 +96,9 @@ export function AccountMenu() {
           onKeyDown={onKeyDown}
           className="glass absolute top-full right-0 z-30 mt-75 flex w-[240px] flex-col gap-25 rounded-r16 p-75"
         >
-          <div className="flex flex-col px-100 py-75" role="none">
-            <span className="title-4 text-text-primary">Cuenta local</span>
-            <span className="caption-5 text-text-tertiary">LLM sin configurar</span>
-          </div>
-          <div role="group" aria-label="Modo" className="flex flex-col gap-25 border border-x-0 border-border-primary py-50">
+          <LocalAccountName className="flex flex-col px-100 py-75" />
+          <hr className="my-25 border-0 h-px bg-border-primary" />
+          <div role="group" aria-label="Modo" className="flex flex-col gap-25">
             {modes.map((mode) => (
               <button
                 key={mode.theme}
@@ -115,6 +115,7 @@ export function AccountMenu() {
               </button>
             ))}
           </div>
+          <hr className="my-25 border-0 h-px bg-border-primary" />
           <Link href="/cuenta" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
             <Icon name="gear" />
             Ir a Cuenta

@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="es" data-theme={theme} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
-        <AppShell initialCollapsed={sidebar === 'rail'}>{children}</AppShell>
+        <AppShell initialLayout={sidebar}>{children}</AppShell>
       </body>
     </html>
   );

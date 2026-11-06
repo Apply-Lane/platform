@@ -11,8 +11,8 @@ interface ShellState {
 const ShellContext = createContext<ShellState | null>(null);
 
 /** Estado compartido entre la sidebar y la topbar: si la navegación está colapsada. */
-export function ShellProvider({ initialCollapsed, children }: { initialCollapsed: boolean; children: ReactNode }) {
-  const [layout, setLayout] = useState<SidebarLayout>(initialCollapsed ? 'rail' : 'expanded');
+export function ShellProvider({ initialLayout, children }: { initialLayout: SidebarLayout; children: ReactNode }) {
+  const [layout, setLayout] = useState<SidebarLayout>(initialLayout);
 
   const toggleSidebar = useCallback(() => {
     setLayout((current) => {

@@ -4,7 +4,7 @@ import type { IconName } from './icons';
  * Las seis secciones de la app. Es la única lista: de acá salen la navegación,
  * la acción primaria de la topbar y el encabezado y estado vacío de cada página.
  */
-export interface Section {
+export interface Area {
   href: string;
   label: string;
   icon: IconName;
@@ -14,7 +14,7 @@ export interface Section {
   empty: { title: string; text: string };
 }
 
-export const sections = [
+export const areas = [
   {
     href: '/',
     label: 'Inicio',
@@ -81,10 +81,10 @@ export const sections = [
       text: 'Elegí Claude, OpenAI u Ollama y cargá tu clave. Sin LLM igual podés editar y exportar tus CVs.',
     },
   },
-] as const satisfies readonly Section[];
+] as const satisfies readonly Area[];
 
 /** La sección de una ruta: la de su primer segmento (`/cvs-base/123` → CVs base). */
-export function sectionForPath(pathname: string): Section {
+export function areaForPath(pathname: string): Area {
   const segment = pathname.split('/')[1] ?? '';
-  return sections.find((s) => s.href === `/${segment}`) ?? sections[0];
+  return areas.find((s) => s.href === `/${segment}`) ?? areas[0];
 }

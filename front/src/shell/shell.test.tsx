@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from './app-shell';
-import { sectionForPath, sections } from './sections';
+import { areaForPath, areas } from './areas';
 
 let pathname = '/';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 function renderShell(options: { path?: string; collapsed?: boolean } = {}) {
   pathname = options.path ?? '/';
   return render(
-    <AppShell initialCollapsed={options.collapsed ?? false}>
+    <AppShell initialLayout={options.collapsed ? 'rail' : 'expanded'}>
       <p>Contenido</p>
     </AppShell>,
   );
@@ -25,7 +25,7 @@ afterEach(cleanup);
 
 describe('Secciones', () => {
   it('son las seis de la navegación, en orden', () => {
-    expect(sections.map((s) => s.label)).toEqual([
+    expect(areas.map((s) => s.label)).toEqual([
       'Inicio',
       'CVs base',
       'Ofertas',
@@ -36,9 +36,9 @@ describe('Secciones', () => {
   });
 
   it('cada ruta encuentra su sección, también las rutas internas', () => {
-    expect(sectionForPath('/').label).toBe('Inicio');
-    expect(sectionForPath('/postulaciones').label).toBe('Postulaciones');
-    expect(sectionForPath('/cvs-base/123').label).toBe('CVs base');
+    expect(areaForPath('/').label).toBe('Inicio');
+    expect(areaForPath('/postulaciones').label).toBe('Postulaciones');
+    expect(areaForPath('/cvs-base/123').label).toBe('CVs base');
   });
 });
 
@@ -48,7 +48,7 @@ describe('Sidebar', () => {
     const nav = screen.getByRole('navigation', { name: 'Principal' });
 
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(sections.map((s) => s.href));
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(areas.map((s) => s.href));
     expect(within(nav).getByRole('link', { name: 'Ofertas' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
   });
