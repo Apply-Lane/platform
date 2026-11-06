@@ -129,3 +129,18 @@
     background-color: var(--surface-base);
   }
 }
+
+/* Cambio de modo con onda (theme-reveal.ts): la vista nueva se recorta con
+   clip-path desde el botón, sin el fundido por defecto del navegador. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 1;
+}
+html[data-theme-switching],
+html[data-theme-switching] * {
+  transition: none !important;
+}

@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon, type IconName } from './icons';
 import { LocalAccountName } from './local-account';
-import { applyTheme, parseTheme, type Theme } from './preferences';
+import type { Theme } from './preferences';
+import { useShell } from './shell-context';
+import { centerOf } from './theme-toggle';
 
 const modes: { theme: Theme; label: string; icon: IconName }[] = [
   { theme: 'dark', label: 'Modo oscuro', icon: 'moon' },
@@ -19,7 +21,7 @@ const itemClass =
 /** Avatar de la topbar y su menú de cuenta (§12): modo oscuro o claro y acceso a Cuenta. */
 export function AccountMenu() {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>('dark');
+  const { theme, changeTheme } = useShell();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -61,15 +63,10 @@ export function AccountMenu() {
     }
   }
 
-  function toggle() {
-    if (!open) setTheme(parseTheme(document.documentElement.dataset.theme));
-    setOpen(!open);
-  }
-
-  function choose(next: Theme) {
-    applyTheme(next);
-    setTheme(next);
+  function choose(next: Theme, event: MouseEvent<HTMLElement>) {
+    const origin = centerOf(event.currentTarget);
     close();
+    if (next !== theme) changeTheme(next, origin);
   }
 
   return (
@@ -81,7 +78,7 @@ export function AccountMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={toggle}
+        onClick={() => setOpen(!open)}
         className="flex size-[36px] items-center justify-center rounded-full bg-surface-tertiary text-text-primary focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand hover:bg-surface-secondary-hover active:scale-[.98]"
       >
         <Icon name="user" size={16} />
@@ -106,7 +103,7 @@ export function AccountMenu() {
                 role="menuitemradio"
                 aria-checked={theme === mode.theme}
                 tabIndex={-1}
-                onClick={() => choose(mode.theme)}
+                onClick={(event) => choose(mode.theme, event)}
                 className={`${itemClass} ${theme === mode.theme ? 'text-text-primary' : ''}`}
               >
                 <Icon name={mode.icon} />

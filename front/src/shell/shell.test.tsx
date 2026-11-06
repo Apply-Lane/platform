@@ -9,8 +9,9 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 
 function renderShell(options: { path?: string; collapsed?: boolean } = {}) {
   pathname = options.path ?? '/';
+  document.documentElement.setAttribute('data-theme', 'dark');
   return render(
-    <AppShell initialLayout={options.collapsed ? 'rail' : 'expanded'}>
+    <AppShell initialLayout={options.collapsed ? 'rail' : 'expanded'} initialTheme="dark">
       <p>Contenido</p>
     </AppShell>,
   );
@@ -85,6 +86,57 @@ describe('Topbar', () => {
     renderShell({ path: '/postulaciones' });
 
     expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
+  });
+});
+
+describe('Botón de modo', () => {
+  it('cambia de modo al instante desde la topbar y lo recuerda', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(document.cookie).toContain('theme=light');
+    expect(screen.getByRole('button', { name: 'Cambiar a modo oscuro' })).toBeInTheDocument();
+  });
+
+  it('revela el modo nuevo con la onda que sale del botón, si el navegador puede', async () => {
+    const user = userEvent.setup();
+    const animate = vi.fn();
+    const startViewTransition = vi.fn((update: () => void) => {
+      update();
+      return { ready: Promise.resolve(), finished: Promise.resolve() };
+    });
+    Object.assign(document, { startViewTransition });
+    document.documentElement.animate = animate;
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+    await Promise.resolve();
+
+    expect(startViewTransition).toHaveBeenCalledOnce();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    const [keyframes, options] = animate.mock.calls[0]!;
+    expect(options).toMatchObject({ pseudoElement: '::view-transition-new(root)' });
+    expect(keyframes.clipPath.length).toBeGreaterThan(10);
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
+  it('con movimiento reducido cambia sin animación', async () => {
+    const user = userEvent.setup();
+    const startViewTransition = vi.fn();
+    Object.assign(document, { startViewTransition });
+    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    vi.stubGlobal('matchMedia', matchMedia);
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Cambiar a modo claro' }));
+
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    Reflect.deleteProperty(document, 'startViewTransition');
+    vi.unstubAllGlobals();
   });
 });
 
