@@ -1,52 +1,41 @@
 # syntax=docker/dockerfile:1
-# Contexto de build: la raíz del monorepo (ver compose.yaml).
+# Contexto de build: back/ (ver compose.yaml).
 
 FROM node:24-slim AS base
 # openssl: lo necesita el motor de migraciones de Prisma.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
-ENV PNPM_HOME=/pnpm \
-    PATH=/pnpm:$PATH \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
-    CHECKPOINT_DISABLE=1
-RUN corepack enable
-WORKDIR /repo
+ENV CHECKPOINT_DISABLE=1
+WORKDIR /app
 
-# Dependencias de la API y del paquete compartido, cacheadas aparte del código.
+# Dependencias, cacheadas aparte del código.
 FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/contracts/package.json packages/contracts/
-COPY back/package.json back/
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter @apply-lane/back...
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
 
-# Desarrollo: Compose sincroniza back/src y Nest recompila (hot reload).
+# Desarrollo: Compose sincroniza src/ y Nest recompila (hot reload).
 FROM deps AS dev
-COPY tsconfig.base.json ./
-COPY packages/contracts packages/contracts
-COPY back back
-RUN pnpm --filter @apply-lane/contracts build
-WORKDIR /repo/back
+# procps (`ps`): `nest start --watch` lo usa para cortar el proceso anterior
+# al reiniciar; sin él, el viejo queda vivo y el nuevo choca con el puerto.
+RUN apt-get update && apt-get install -y --no-install-recommends procps \
+  && rm -rf /var/lib/apt/lists/*
+COPY . .
 EXPOSE 3001
-CMD ["pnpm", "dev"]
+CMD ["npm", "run", "dev"]
 
 FROM dev AS build
-RUN pnpm build
-# Copia la API con solo sus dependencias de producción (contracts incluido).
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    pnpm --filter @apply-lane/back deploy --prod --legacy /out
+RUN npm run build && npm prune --omit=dev
 
-# Producción: sin dependencias de desarrollo ni código fuente (solo dist,
-# migraciones y la CLI de Prisma, que corre `migrate deploy` al arrancar).
-FROM node:24-slim AS prod
-RUN apt-get update && apt-get install -y --no-install-recommends openssl \
-  && rm -rf /var/lib/apt/lists/*
+# Producción: solo dist, migraciones y dependencias de producción. La CLI de
+# Prisma es dependencia de producción porque corre `migrate deploy` al arrancar.
+FROM base AS prod
 ENV NODE_ENV=production \
-    CHECKPOINT_DISABLE=1 \
     PATH=/app/node_modules/.bin:$PATH
-WORKDIR /app
-COPY --from=build --chown=node:node /out ./
-COPY --from=build --chown=node:node /repo/back/dist ./dist
+COPY --from=build --chown=node:node /app/package.json ./
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --from=build --chown=node:node /app/prisma ./prisma
+COPY --from=build --chown=node:node /app/prisma.config.ts ./
 USER node
 EXPOSE 3001
 CMD ["sh", "-c", "prisma migrate deploy && exec node dist/main.js"]

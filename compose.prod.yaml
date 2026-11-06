@@ -1,10 +1,10 @@
-# Imágenes de producción: `pnpm prod`
-# (equivale a `docker compose -f compose.yaml -f compose.prod.yaml up --build`).
+# Imágenes de producción:
+# `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 services:
-  api:
+  backend:
     build:
       target: prod
 
-  web:
+  frontend:
     build:
       target: prod

@@ -214,6 +214,8 @@ S4 todavía no decidió si el CV admite foto. Cualquiera sea la respuesta, el bi
 
 **Opción A**: el contenido del CV como documento `jsonb` validado por un esquema Zod en un paquete compartido. El resto del dominio, relacional: cuenta, oferta, postulación, estados, sugerencias, eventos.
 
+> **Nota posterior (2026-11-05).** La [actualización del ADR-0004](../adr/0004-stack.md) sacó los paquetes compartidos: front y back no comparten código y el front recibe los tipos por `back/openapi.json`. La recomendación sigue en pie, con el esquema Zod viviendo en `back/` en lugar de en un paquete; el front lo ve a través de los DTOs y Swagger.
+
 - Cada ítem y cada bullet con `id` UUID generado en el cliente. Las sugerencias apuntan con `(cvId, itemId, field?)`.
 - `schemaVersion` en el documento, con migración perezosa al leer y escritura migrada al guardar. Script en lote solo cuando una consulta lo necesite.
 - `SubmittedCv` en su propia tabla, sin ruta de actualización, con hash y un trigger que rechace `UPDATE`. Se migra solo en memoria.

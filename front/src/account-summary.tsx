@@ -1,6 +1,4 @@
-import type { Account } from '@apply-lane/contracts';
-
-export type AccountResult = { ok: true; account: Account } | { ok: false };
+import type { AccountResult } from './api/client';
 
 const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
 

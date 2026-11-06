@@ -1,6 +1,6 @@
-import type { Account } from '@apply-lane/contracts';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { AccountDto } from './account.dto.js';
 
 /**
  * Id fijo de la cuenta del usuario local. Mientras no haya login (MVP) es la
@@ -22,7 +22,7 @@ export class AccountService implements OnApplicationBootstrap {
   }
 
   /** La cuenta local. Existe siempre después del arranque. */
-  async localAccount(): Promise<Account> {
+  async localAccount(): Promise<AccountDto> {
     const row = await this.prisma.account.findUniqueOrThrow({ where: { id: LOCAL_ACCOUNT_ID } });
     return { id: row.id, createdAt: row.createdAt.toISOString() };
   }

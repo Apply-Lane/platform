@@ -2,11 +2,11 @@
 
 Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con inteligencia artificial: adaptar el CV a cada oferta con control total del usuario, centralizar versiones y postulaciones en un solo lugar, y aprender de los resultados.
 
-**Estado:** esqueleto del monorepo ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)). Las pantallas del MVP se construyen desde T02.
+**Estado:** esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)). Las pantallas del MVP se construyen desde T02.
 
 ## Levantar la app
 
-Requisitos: Docker (Docker Desktop en macOS) con Compose 2.22 o más nuevo. Para correr chequeos y tests fuera de Docker, además Node 24 (`.nvmrc`) con Corepack.
+Requisitos: Docker (Docker Desktop en macOS) con Compose 2.22 o más nuevo. Para correr chequeos y tests fuera de Docker, además Node 24 (`.nvmrc`).
 
 ```bash
 git clone https://github.com/Apply-Lane/platform.git && cd platform
@@ -16,39 +16,60 @@ git clone https://github.com/Apply-Lane/platform.git && cd platform
 docker compose up --build --watch
 ```
 
-Abrir <http://localhost:3000>: la página de inicio muestra la fecha de creación de la cuenta local, leída de PostgreSQL a través de la API. La cuenta se crea sola en el primer arranque.
+Abrir <http://localhost:3000>: la página de inicio muestra la fecha de creación de la cuenta local, leída de PostgreSQL a través del back. La cuenta se crea sola en el primer arranque. La documentación de la API (Swagger) queda en <http://localhost:3001/api/docs>.
 
-- `--watch` sincroniza el código de `front` y `back` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias, el esquema de Prisma o `packages/contracts` reconstruye la imagen afectada sola.
+| Contenedor | Qué corre | Puerto |
+|---|---|---|
+| `frontend` | Next (`front/`) | 3000 |
+| `backend` | Nest (`back/`), rutas bajo `/api` | 3001 |
+| `db` | PostgreSQL 17 | 5432 |
+
+- `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`.
-- Puertos (solo en `127.0.0.1`): web 3000, API 3001, PostgreSQL 5432. Se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
-- Sin telemetría: Next y Prisma la tienen apagada, y la web no carga nada de dominios externos.
+- Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
+- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
 
-### Chequeos y tests
+## Estructura
 
-```bash
-corepack enable && pnpm install
-```
-
-```bash
-docker compose up -d --wait db && pnpm check
-```
-
-`pnpm check` corre chequeo de tipos, lint y tests de todo el monorepo; también por separado con `pnpm typecheck`, `pnpm lint` y `pnpm test`. Los tests de la API usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR y además construye las imágenes de producción.
-
-### Estructura
+`front/` y `back/` son dos proyectos independientes: cada uno tiene su `package.json`, su `package-lock.json`, su configuración de TypeScript y ESLint, y su Dockerfile. No comparten código.
 
 | Carpeta | Qué es |
 |---|---|
-| `front` | Next: solo interfaz. Habla con la API desde el servidor (componentes de servidor), por la red interna de Compose. |
-| `back` | Nest: todo el dominio. Prisma 7 con PostgreSQL; esquema y migraciones en `back/prisma`. |
-| `packages/contracts` | Contrato HTTP entre web y API, y los esquemas Zod de lo que viaja por él. |
+| `back/` | Nest 12: todo el dominio. Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
+| `front/` | Next 16: solo interfaz. Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
 
-### Contrato tipado entre Next y Nest
+### Cómo se conectan
 
-El contrato se define una vez en `packages/contracts` con [oRPC](https://orpc.dev) (`@orpc/contract`) y esquemas Zod. La API lo implementa con `@orpc/nest` (`@Implement(contract.…)`), y la web lo consume con `createApiClient(baseUrl)`, que devuelve un cliente tipado. No hay tipos duplicados: si cambia un esquema del contrato, el chequeo de tipos falla en las dos apps.
+El back define cada respuesta como un DTO de Nest con `@ApiProperty` (y valida las entradas con `class-validator`). Swagger arma con eso el documento OpenAPI, que se commitea como `back/openapi.json`. El front genera sus tipos desde ese archivo con `openapi-typescript` (`front/src/api/schema.d.ts`, también commiteado) y llama al back con `openapi-fetch`, que queda tipado por ruta: `api.GET('/api/account')`.
 
-Se eligió oRPC porque implementa contratos dentro de controladores de Nest, habla HTTP con rutas REST comunes (`GET /account`) y acepta Zod 4. Se descartaron ts-rest (sin soporte para Nest 12 ni Zod 4), tRPC (no tiene integración con Nest) y generar el cliente desde OpenAPI (suma un paso de generación y un archivo intermedio).
+Cuando cambia algo de la API en el back:
+
+```bash
+npm run api:sync
+```
+
+Regenera `back/openapi.json` y `front/src/api/schema.d.ts`; si el cambio rompe al front, su chequeo de tipos lo marca. La CI falla si alguno de los dos archivos quedó desactualizado.
+
+Se eligió así para que front y back no compartan código, como en otros proyectos del equipo, y el front igual tenga tipos de la API sin escribirlos a mano. Se descartaron oRPC con un paquete compartido (acopla front y back a un contrato en común), tRPC (no tiene integración con Nest) y axios con tipos a mano (los cambios del back rompen al front recién en ejecución).
+
+## Chequeos y tests
+
+Cada proyecto se instala y se chequea por separado:
+
+```bash
+cd back && npm install && cd ../front && npm install
+```
+
+```bash
+docker compose up -d --wait db
+```
+
+```bash
+npm run check
+```
+
+En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: chequeo de tipos, lint y tests (también se corren por separado con `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR, verifica que `openapi.json` y `schema.d.ts` estén al día y construye las imágenes de producción.
 
 ## Documentación
 

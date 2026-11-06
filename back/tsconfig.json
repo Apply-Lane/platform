@@ -1,6 +1,14 @@
 {
-  "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "target": "ES2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
     "declaration": true,
     "removeComments": true,
     "emitDecoratorMetadata": true,
@@ -10,7 +18,6 @@
     "rootDir": ".",
     "incremental": true,
     "strictPropertyInitialization": false,
-    "noUncheckedIndexedAccess": false,
     "types": ["vitest/globals", "node"]
   },
   "include": ["src", "test", "prisma.config.ts", "vitest.config.ts"]

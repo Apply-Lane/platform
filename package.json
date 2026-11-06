@@ -1,26 +1,12 @@
 {
   "name": "apply-lane",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.34.9",
-  "engines": {
-    "node": ">=20.19"
-  },
+  "description": "Atajos para correr lo mismo en back/ y front/. Cada carpeta tiene sus propias dependencias.",
   "scripts": {
     "dev": "docker compose up --build --watch",
     "prod": "docker compose -f compose.yaml -f compose.prod.yaml up --build",
-    "build:contracts": "pnpm --filter @apply-lane/contracts build",
-    "typecheck": "pnpm build:contracts && pnpm -r --parallel --no-bail typecheck",
-    "lint": "eslint .",
-    "test": "pnpm build:contracts && pnpm -r --no-bail test",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.39.0",
-    "eslint": "^9.39.0",
-    "eslint-config-next": "^16.4.5",
-    "globals": "^16.0.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "install:all": "npm --prefix back install && npm --prefix front install",
+    "api:sync": "npm --prefix back run openapi && npm --prefix front run api:types",
+    "check": "npm --prefix back run check && npm --prefix front run check"
   }
 }
