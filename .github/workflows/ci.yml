@@ -67,6 +67,10 @@ jobs:
         run: |
           npm run api:types
           git diff --exit-code src/api/schema.d.ts || (echo "::error::schema.d.ts no coincide con back/openapi.json: correr 'npm run api:types' en front/ y commitear" && exit 1)
+      - name: tokens.css igual al de docs/design/mocks
+        run: |
+          npm run tokens:sync
+          git diff --exit-code src/styles/tokens.css || (echo "::error::front/src/styles/tokens.css no coincide con docs/design/mocks/tokens.css: correr 'npm run tokens:sync' en front/ y commitear" && exit 1)
       - run: npm run check
 
   docker:

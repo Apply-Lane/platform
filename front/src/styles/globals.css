@@ -1,0 +1,131 @@
+/* Estilos globales. Los valores salen de tokens.css (copia de
+   docs/design/mocks/tokens.css: `npm run tokens:sync`). Acá solo se exponen a
+   Tailwind; ningún color, tamaño de texto o radio se escribe a mano. */
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* El modo lo fija `data-theme` en <html>, no el sistema operativo. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Tema de Tailwind ligado a los tokens. `inline`: las utilidades usan
+   `var(--token)` directo, así cambian con el modo. Se vacían los valores por
+   defecto de Tailwind para que solo existan los de los tokens. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-surface-base: var(--surface-base);
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-primary-hover: var(--surface-primary-hover);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-secondary-hover: var(--surface-secondary-hover);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-inverted: var(--surface-inverted);
+  --color-surface-glass: var(--surface-glass);
+  --color-surface-accent-subtle: var(--surface-accent-subtle);
+  --color-surface-paper: var(--surface-paper);
+  --color-border-primary: var(--border-primary);
+  --color-border-secondary: var(--border-secondary);
+  --color-border-tertiary: var(--border-tertiary);
+  --color-border-glass: var(--border-glass);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-disabled: var(--text-disabled);
+  --color-text-inverted: var(--text-inverted);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-text-error: var(--text-error);
+  --color-icon-default: var(--icon-default);
+  --color-icon-subtle: var(--icon-subtle);
+  --color-action-primary: var(--action-primary);
+  --color-action-primary-hover: var(--action-primary-hover);
+  --color-action-primary-click: var(--action-primary-click);
+  --color-focus-ring: var(--focus-ring);
+
+  --spacing: initial;
+  --spacing-*: initial;
+  --spacing-0: var(--space-0);
+  --spacing-25: var(--space-25);
+  --spacing-50: var(--space-50);
+  --spacing-75: var(--space-75);
+  --spacing-100: var(--space-100);
+  --spacing-200: var(--space-200);
+  --spacing-300: var(--space-300);
+  --spacing-400: var(--space-400);
+  --spacing-500: var(--space-500);
+  --spacing-600: var(--space-600);
+  --spacing-700: var(--space-700);
+  --spacing-800: var(--space-800);
+  --spacing-900: var(--space-900);
+
+  --radius-*: initial;
+  --radius-r0: var(--radius-0);
+  --radius-r2: var(--radius-2);
+  --radius-r4: var(--radius-4);
+  --radius-r6: var(--radius-6);
+  --radius-r8: var(--radius-8);
+  --radius-r12: var(--radius-12);
+  --radius-r16: var(--radius-16);
+  --radius-r24: var(--radius-24);
+  --radius-full: var(--radius-full);
+
+  --text-*: initial;
+  --font-*: initial;
+  --font-sans: var(--font);
+  --font-mono: var(--font-mono);
+
+  --ease-brand: var(--ease);
+  --shadow-float: var(--shadow-float);
+}
+
+/* Geist llega por next/font (local, sin pedidos externos); el token `--font`
+   apunta a esa familia. */
+:root {
+  --font: var(--font-geist-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Estilos de texto con nombre (dirección de diseño §5 y text styles de Figma). */
+@utility heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; text-wrap: balance; }
+@utility heading-5 { font-size: 24px; line-height: 32px; font-weight: 600; text-wrap: balance; }
+@utility heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; text-wrap: balance; }
+@utility title-1 { font-size: 20px; line-height: 28px; font-weight: 500; }
+@utility title-2 { font-size: 18px; line-height: 28px; font-weight: 500; }
+@utility title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
+@utility title-4 { font-size: 14px; line-height: 20px; font-weight: 500; }
+@utility body-3 { font-size: 16px; line-height: 24px; font-weight: 400; text-wrap: pretty; }
+@utility body-4 { font-size: 14px; line-height: 20px; font-weight: 600; }
+@utility body-6 { font-size: 14px; line-height: 20px; font-weight: 400; text-wrap: pretty; }
+@utility button-md { font-size: 16px; line-height: 24px; font-weight: 600; }
+@utility button-sm { font-size: 14px; line-height: 20px; font-weight: 600; }
+@utility caption-3 { font-size: 12px; line-height: 16px; font-weight: 600; }
+@utility caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
+@utility caption-5 { font-size: 12px; line-height: 16px; font-weight: 400; }
+
+/* Vidrio (§7): solo en lo que flota. */
+@utility glass {
+  background-color: var(--surface-glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--border-glass);
+  box-shadow: var(--shadow-float);
+}
+
+/* Foco (§4): anillo de 2 px con offset de 2 px, siempre visible con teclado. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+    font-family: var(--font);
+    transition: background-color var(--dur-color) var(--ease), color var(--dur-color) var(--ease);
+  }
+  body {
+    background-color: var(--surface-base);
+  }
+}

@@ -1,0 +1,157 @@
+/* Apply Lane · tokens de diseño. Fuente única de valores: docs/design/direccion-de-diseno.md los explica,
+   DESIGN.md y el archivo de Figma los espejan. Variante elegida el 2026-11-02: «Niebla y coral».
+   Modo oscuro por defecto (:root); claro con <html data-theme="light">. */
+
+
+:root {
+  /* Tipografía */
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Espaciado */
+  --space-0: 0; --space-25: 2px; --space-50: 4px; --space-75: 8px; --space-100: 12px;
+  --space-200: 16px; --space-300: 24px; --space-400: 32px; --space-500: 40px;
+  --space-600: 48px; --space-700: 64px; --space-800: 80px; --space-900: 96px;
+
+  /* Radio */
+  --radius-0: 0; --radius-2: 2px; --radius-4: 4px; --radius-6: 6px; --radius-8: 8px;
+  --radius-12: 12px; --radius-16: 16px; --radius-24: 24px; --radius-full: 9999px;
+
+  /* Motion: solo transform y opacity; color y opacidad 300 ms, layout 500 ms */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --dur-layout: 500ms;
+  --dur-color: 300ms;
+
+  /* Vidrio: blur + relleno translúcido + borde completo de 1 px. Nunca gradientes. */
+  --glass-blur: 24px;
+  --glass-alpha: .55;
+  --glass-saturate: 1.2;
+
+  /* Core Colors · Grayscale */
+  --gray-00: #FFFFFF; --gray-50: #F4F4F4; --gray-100: #E8E8E8; --gray-200: #CCCCCC;
+  --gray-300: #B3B3B3; --gray-400: #9B9B9B; --gray-500: #7D7D7D; --gray-600: #4D4D4D;
+  --gray-700: #3A3A3A; --gray-750: #313131; --gray-800: #272727; --gray-850: #1F1F1F;
+  --gray-870: #181818; --gray-900: #111111; --gray-1000: #000000;
+
+  /* Core Colors · Accent (coral) */
+  --accent-100: #FBE8E2; --accent-200: #F5CFC4; --accent-400: #E8927B; --accent-500: #E07A5F;
+  --accent-600: #C4654C; --accent-700: #9E4E3A;
+
+  /* Core Colors · Primary (info, «Aplicado») y Secondary («Entrevista») */
+  --primary-100: #DCE7F7; --primary-400: #6E9BD8; --primary-500: #4F80C4; --primary-700: #2F538A;
+  --secondary-100: #E6E1F8; --secondary-400: #9B8AE0; --secondary-500: #7F6BD0; --secondary-700: #51428F;
+
+  /* Core Colors · semánticas */
+  --red-100: #F8D7D5; --red-400: #E5655C; --red-500: #D9534F; --red-700: #8F2F2C;
+  --green-100: #D6F0E0; --green-400: #5FBF86; --green-500: #3FA86B; --green-700: #256B45;
+  --yellow-100: #F8ECC8; --yellow-300: #F0C75E; --yellow-500: #D9A93D; --yellow-700: #8A6A22;
+}
+
+/* Color System · oscuro (por defecto) */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --surface-base: var(--gray-870);
+  --surface-primary: var(--gray-850);
+  --surface-primary-hover: var(--gray-800);
+  --surface-secondary: var(--gray-800);
+  --surface-secondary-hover: var(--gray-750);
+  --surface-tertiary: var(--gray-750);
+  --surface-inverted: var(--gray-00);
+  --surface-glass: rgba(31, 31, 31, var(--glass-alpha));
+  --surface-accent-subtle: color-mix(in srgb, var(--accent-500) 18%, transparent);
+  --surface-paper: var(--gray-00);            /* la vista previa del CV siempre es papel */
+  --border-primary: var(--gray-750);
+  --border-secondary: var(--gray-700);
+  --border-tertiary: var(--gray-600);
+  --border-glass: rgba(255, 255, 255, .08);
+  --text-primary: var(--gray-50);
+  --text-secondary: var(--gray-200);
+  --text-tertiary: var(--gray-400);
+  --text-disabled: var(--gray-600);
+  --text-inverted: var(--gray-870);
+  --text-on-accent: var(--gray-1000);
+  --text-on-paper: var(--gray-900);
+  --icon-default: var(--gray-200);
+  --icon-subtle: var(--gray-500);
+  --action-primary: var(--accent-500);
+  --action-primary-hover: var(--accent-400);
+  --action-primary-click: var(--accent-600);
+  --focus-ring: var(--accent-400);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
+  --status-applied: var(--primary-400);
+  --status-review: var(--yellow-500);
+  --status-interview: var(--secondary-400);
+  --status-offer: var(--green-400);
+  --status-rejected: var(--red-400);
+  --status-silent: var(--gray-500);
+  --status-withdrawn: var(--gray-500);
+  --sug-pending: var(--accent-500);
+  --sug-accepted: var(--green-400);
+  --sug-modified: var(--yellow-500);
+  --sug-rejected: var(--gray-500);
+  --skeleton: var(--gray-800);
+  --skeleton-shine: var(--gray-750);
+}
+
+/* Color System · claro */
+[data-theme="light"] {
+  color-scheme: light;
+  --surface-base: var(--gray-50);
+  --surface-primary: var(--gray-00);
+  --surface-primary-hover: var(--gray-50);
+  --surface-secondary: var(--gray-100);
+  --surface-secondary-hover: var(--gray-200);
+  --surface-tertiary: var(--gray-200);
+  --surface-inverted: var(--gray-870);
+  --surface-glass: rgba(255, 255, 255, var(--glass-alpha));
+  --surface-accent-subtle: color-mix(in srgb, var(--accent-500) 16%, transparent);
+  --surface-paper: var(--gray-00);
+  --border-primary: var(--gray-200);
+  --border-secondary: var(--gray-300);
+  --border-tertiary: var(--gray-400);
+  --border-glass: rgba(0, 0, 0, .06);
+  --text-primary: var(--gray-900);
+  --text-secondary: var(--gray-700);
+  --text-tertiary: var(--gray-600);
+  --text-disabled: var(--gray-400);
+  --text-inverted: var(--gray-00);
+  --text-on-accent: var(--gray-1000);
+  --text-on-paper: var(--gray-900);
+  --icon-default: var(--gray-700);
+  --icon-subtle: var(--gray-500);
+  --action-primary: var(--accent-500);
+  --action-primary-hover: var(--accent-400);
+  --action-primary-click: var(--accent-600);
+  --focus-ring: var(--accent-600);
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06);
+  --status-applied: var(--primary-500);
+  --status-review: var(--yellow-700);
+  --status-interview: var(--secondary-500);
+  --status-offer: var(--green-700);
+  --status-rejected: var(--red-500);
+  --status-silent: var(--gray-600);
+  --status-withdrawn: var(--gray-600);
+  --sug-pending: var(--accent-600);
+  --sug-accepted: var(--green-700);
+  --sug-modified: var(--yellow-700);
+  --sug-rejected: var(--gray-600);
+  --skeleton: var(--gray-100);
+  --skeleton-shine: var(--gray-50);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-layout: 1ms; --dur-color: 1ms; }
+}
+
+/* nuevo: tokens agregados al construir los mocks (2026-11-02). Anotarlos en direccion-de-diseno.md. */
+:root { --red-300: #EE8A83; }                                   /* nuevo: rojo claro para texto de error sobre fondos oscuros (6,7:1 sobre gris 850) */
+:root, [data-theme="dark"] {
+  --text-error: var(--red-300);                                 /* nuevo: texto de error y ayuda de campo inválido; --status-rejected no llega a 4,5:1 */
+  --text-on-paper-muted: var(--gray-600);                       /* nuevo: texto secundario sobre papel (contacto, fechas); el papel es blanco en ambos modos */
+  --chart-accent: var(--accent-500);                            /* nuevo: relleno de barras y líneas en métricas */
+}
+[data-theme="light"] {
+  --text-error: var(--red-700);                                 /* nuevo: 8:1 sobre blanco */
+  --text-on-paper-muted: var(--gray-600);
+  --chart-accent: var(--accent-600);                            /* nuevo: el coral 500 no llega a 3:1 sobre blanco; el 600 sí */
+}
