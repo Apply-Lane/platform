@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApiClient, loadLocalAccount } from './client';
+import { ApiError } from './problem';
 
 const account = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -14,23 +15,32 @@ describe('loadLocalAccount', () => {
       return Response.json(account);
     });
 
-    expect(await loadLocalAccount(client)).toEqual({ ok: true, account });
+    expect(await loadLocalAccount(client)).toEqual(account);
     expect(requests.map((r) => `${r.method} ${new URL(r.url).pathname}`)).toEqual(['GET /api/account']);
   });
 
-  it('avisa que no pudo leerla si el back responde con error', async () => {
+  it('falla con el error del back si responde con error', async () => {
+    const problem = {
+      status: 500,
+      code: 'internal_error',
+      title: 'Error inesperado',
+      detail: 'Ocurrió un error inesperado.',
+    };
     const client = createApiClient('http://backend.test', async () =>
-      Response.json({ message: 'boom' }, { status: 500 }),
+      Response.json(problem, { status: 500, headers: { 'content-type': 'application/problem+json' } }),
     );
 
-    expect(await loadLocalAccount(client)).toEqual({ ok: false });
+    const failure = await loadLocalAccount(client).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({ status: 500, body: problem });
   });
 
-  it('avisa que no pudo leerla si el back no responde', async () => {
+  it('falla si el back no responde', async () => {
     const client = createApiClient('http://backend.test', async () => {
       throw new TypeError('fetch failed');
     });
 
-    expect(await loadLocalAccount(client)).toEqual({ ok: false });
+    await expect(loadLocalAccount(client)).rejects.toThrow('fetch failed');
   });
 });

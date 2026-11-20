@@ -15,7 +15,7 @@ export default async function AccountPage() {
       <section className="flex flex-col gap-75 rounded-r16 border border-border-primary bg-surface-primary p-300">
         <h2 className="title-2 text-text-primary">Cuenta local</h2>
         <div className="body-6 text-text-tertiary">
-          <AccountSummary result={await loadLocalAccount(api)} />
+          <AccountSummary account={await loadLocalAccount(api)} />
         </div>
       </section>
     </AreaPage>

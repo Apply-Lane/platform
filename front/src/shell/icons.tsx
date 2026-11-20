@@ -2,7 +2,7 @@
  * Íconos del shell. Los trazos son los del archivo de Figma «Apply Lane»
  * (componentes Icon/*, Phosphor regular; trazo de 1,3125 px tal como sale de Figma). El color sale de
  * `currentColor`, para que lo fijen los tokens de texto e ícono del contexto.
- * sun, moon y user no están en Figma: siguen la misma grilla y el mismo trazo.
+ * sun, moon, user, warning y compass no están en Figma: siguen la misma grilla y el mismo trazo.
  */
 import type { SVGProps } from 'react';
 
@@ -17,6 +17,8 @@ const glyphs = {
   sun: 'M9 2.25V3.75M9 14.25V15.75M3.75 9H2.25M15.75 9H14.25M4.23 4.23L5.29 5.29M12.71 12.71L13.77 13.77M4.23 13.77L5.29 12.71M12.71 5.29L13.77 4.23M12 9C12 10.6569 10.6569 12 9 12C7.34315 12 6 10.6569 6 9C6 7.34315 7.34315 6 9 6C10.6569 6 12 7.34315 12 9Z',
   moon: 'M15 10.2C14.17 10.58 13.26 10.79 12.3 10.79C8.65 10.79 5.7 7.84 5.7 4.19C5.7 3.23 5.91 2.32 6.29 1.5C3.92 2.43 2.25 4.73 2.25 7.43C2.25 10.97 5.12 13.84 8.66 13.84C11.36 13.84 13.66 12.17 14.59 9.8L15 10.2Z',
   user: 'M9 10.5C11.0711 10.5 12.75 8.82107 12.75 6.75C12.75 4.67893 11.0711 3 9 3C6.92893 3 5.25 4.67893 5.25 6.75C5.25 8.82107 6.92893 10.5 9 10.5ZM9 10.5C6.36 10.5 4.08 12.06 3 14.31M9 10.5C11.64 10.5 13.92 12.06 15 14.31',
+  warning: 'M9 6.75V9.75M9 12.375V12.3825M7.71 2.99L1.87 13.13C1.3 14.13 2.02 15.375 3.17 15.375H14.83C15.98 15.375 16.7 14.13 16.13 13.13L10.29 2.99C9.72 2 8.28 2 7.71 2.99Z',
+  compass: 'M11.625 6.375L10.125 10.125L6.375 11.625L7.875 7.875L11.625 6.375ZM9 2.25C5.27208 2.25 2.25 5.27208 2.25 9C2.25 12.7279 5.27208 15.75 9 15.75C12.7279 15.75 15.75 12.7279 15.75 9C15.75 5.27208 12.7279 2.25 9 2.25Z',
 } as const;
 
 export type IconName = keyof typeof glyphs;

@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch';
+import { ApiError } from './problem';
 import type { components, paths } from './schema';
 
 /**
@@ -9,19 +10,17 @@ import type { components, paths } from './schema';
 export type Account = components['schemas']['AccountDto'];
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-export type AccountResult = { ok: true; account: Account } | { ok: false };
-
 export function createApiClient(baseUrl: string, fetch?: (request: Request) => Promise<Response>) {
   return createClient<paths>({ baseUrl, ...(fetch && { fetch }) });
 }
 
-/** La cuenta local, o `{ ok: false }` si el back respondió con error o no respondió. */
-export async function loadLocalAccount(client: ApiClient): Promise<AccountResult> {
-  try {
-    const { data } = await client.GET('/api/account');
-    return data ? { ok: true, account: data } : { ok: false };
-  } catch (error) {
-    console.error('No se pudo leer la cuenta local', error);
-    return { ok: false };
-  }
+/**
+ * La cuenta local. Si el back responde con error, falla con un `ApiError`; si
+ * no responde, con lo que tire `fetch`. En una página, eso termina en la
+ * página de error de la app (`app/error.tsx`).
+ */
+export async function loadLocalAccount(client: ApiClient): Promise<Account> {
+  const { data, error, response } = await client.GET('/api/account');
+  if (!data) throw new ApiError(response.status, error);
+  return data;
 }
