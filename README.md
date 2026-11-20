@@ -75,6 +75,19 @@ npm run api:sync
 
 Regenera `back/openapi.json` y `front/src/api/schema.d.ts`; si el cambio rompe al front, su chequeo de tipos lo marca. La CI falla si alguno de los dos archivos quedó desactualizado.
 
+### Errores
+
+Todo error de la API sale con la misma forma, «problem details» ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) servido como `application/problem+json`:
+
+```json
+{ "status": 404, "code": "not_found", "title": "No encontrado", "detail": "El recurso pedido no existe." }
+```
+
+- El `code` es el contrato: estable y legible por máquina. La lista completa vive en `back/src/problem/problem-codes.ts` y cada ticket suma ahí los suyos. En el back se tira con `throw new ProblemException('not_found', 'El CV base no existe.')`; los errores de validación, los de Prisma y los inesperados los convierte un filtro global, sin detalles internos en la respuesta.
+- Un error de validación (`validation_failed`) trae además `errors`, con un problema por campo. Un campo que el DTO no declara se rechaza con 400. El cuerpo de un pedido JSON tiene un tope de 1 MB.
+- El front convierte el error en texto con una sola función, `describeError` (`front/src/api/problem.ts`), que elige el mensaje según el `code`. Después de sumar un `code` en el back y correr `npm run api:sync`, el chequeo de tipos del front falla hasta que se le escribe su texto.
+- Una lectura que falla en una página termina en la página de error de la app (`front/app/error.tsx`), con la acción de reintentar; un error al guardar se muestra inline, junto a lo que falló (`InlineError`).
+
 Se eligió así para que front y back no compartan código, como en otros proyectos del equipo, y el front igual tenga tipos de la API sin escribirlos a mano. Se descartaron oRPC con un paquete compartido (acopla front y back a un contrato en común), tRPC (no tiene integración con Nest) y axios con tipos a mano (los cambios del back rompen al front recién en ejecución).
 
 ## Chequeos y tests

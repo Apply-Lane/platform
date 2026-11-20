@@ -15,6 +15,16 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
           }
         },
         "summary": "Cuenta del usuario local",
@@ -50,6 +60,92 @@
         "required": [
           "id",
           "createdAt"
+        ]
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "bad_request",
+          "validation_failed",
+          "not_found",
+          "conflict",
+          "payload_too_large",
+          "internal_error"
+        ],
+        "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
+      },
+      "FieldProblemCode": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "required",
+          "invalid",
+          "too_short",
+          "too_long"
+        ]
+      },
+      "FieldProblemDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`."
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldProblemCode"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación para quien lee la respuesta cruda."
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "detail"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "number",
+            "description": "Estado HTTP de la respuesta.",
+            "example": 404
+          },
+          "code": {
+            "description": "Identificador estable del error. El front elige el texto a mostrar según este valor.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemCode"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Resumen corto, igual para todos los errores con el mismo `code`."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Qué pasó en este pedido. Nunca incluye detalles internos."
+          },
+          "errors": {
+            "description": "Solo en `validation_failed`: los campos con problemas.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "title",
+          "detail"
         ]
       }
     }

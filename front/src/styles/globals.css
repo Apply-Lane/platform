@@ -118,6 +118,36 @@
   }
 }
 
+/* Skeleton (§11): bloque con la forma del contenido que carga. El brillo late
+   solo con opacidad; con movimiento reducido queda quieto. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--skeleton-shine);
+    opacity: 0;
+    animation: skeleton-pulse 1.4s var(--ease) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @layer base {
   html {
     background-color: var(--surface-base);
