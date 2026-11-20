@@ -34,6 +34,35 @@ export interface components {
              */
             createdAt: string;
         };
+        /**
+         * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
+         * @enum {string}
+         */
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error";
+        /** @enum {string} */
+        FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
+        FieldProblemDto: {
+            /** @description Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`. */
+            field: string;
+            code: components["schemas"]["FieldProblemCode"];
+            /** @description Explicación para quien lee la respuesta cruda. */
+            detail: string;
+        };
+        ProblemDto: {
+            /**
+             * @description Estado HTTP de la respuesta.
+             * @example 404
+             */
+            status: number;
+            /** @description Identificador estable del error. El front elige el texto a mostrar según este valor. */
+            code: components["schemas"]["ProblemCode"];
+            /** @description Resumen corto, igual para todos los errores con el mismo `code`. */
+            title: string;
+            /** @description Qué pasó en este pedido. Nunca incluye detalles internos. */
+            detail: string;
+            /** @description Solo en `validation_failed`: los campos con problemas. */
+            errors?: components["schemas"]["FieldProblemDto"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -58,6 +87,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
                 };
             };
         };

@@ -1,0 +1,176 @@
+import { Body, Controller, Get, Module, Post, type INestApplication } from '@nestjs/common';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { createApp } from '../src/app.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+
+const MISSING_ID = '00000000-0000-4000-8000-00000000dead';
+const TAKEN_ID = '00000000-0000-4000-8000-00000000beef';
+
+class ProbeBody {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(10)
+  name: string;
+}
+
+/**
+ * Endpoints que solo existen en este test: cada uno provoca un tipo de error
+ * por el mismo camino que lo haría un endpoint de producto.
+ */
+@Controller('probe')
+class ProbeController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  @Get('missing')
+  missing() {
+    return this.prisma.account.findUniqueOrThrow({ where: { id: MISSING_ID } });
+  }
+
+  @Post('duplicate')
+  async duplicate() {
+    await this.prisma.account.create({ data: { id: TAKEN_ID } });
+    return this.prisma.account.create({ data: { id: TAKEN_ID } });
+  }
+
+  @Get('crash')
+  crash() {
+    throw new Error('SELECT * FROM accounts WHERE secret = 1 falló en la tabla accounts');
+  }
+
+  @Post('echo')
+  echo(@Body() body: ProbeBody) {
+    return body;
+  }
+}
+
+@Module({ imports: [AppModule], controllers: [ProbeController] })
+class ProbeModule {}
+
+describe('Errores de la API', () => {
+  let app: INestApplication;
+  const api = () => request(app.getHttpServer());
+
+  beforeAll(async () => {
+    app = await createApp(ProbeModule);
+    await app.init();
+  });
+
+  beforeEach(async () => {
+    await app.get(PrismaService).account.deleteMany({ where: { id: TAKEN_ID } });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('pedir un recurso que no existe devuelve 404 con su code, no 500', async () => {
+    const response = await api().get('/api/probe/missing').expect(404);
+
+    expect(response.body).toMatchObject({ status: 404, code: 'not_found' });
+  });
+
+  it('mandar un campo desconocido devuelve 400 y nombra el campo', async () => {
+    const response = await api().post('/api/probe/echo').send({ name: 'Ana', nickname: 'x' }).expect(400);
+
+    expect(response.body).toMatchObject({
+      status: 400,
+      code: 'validation_failed',
+      errors: [{ field: 'nickname', code: 'unknown' }],
+    });
+  });
+
+  it.each([
+    ['falta', {}, 'required'],
+    ['está vacío', { name: '' }, 'required'],
+    ['es de otro tipo', { name: 5 }, 'invalid'],
+    ['es demasiado largo', { name: 'Ana María Fernández' }, 'too_long'],
+  ])('un campo que %s se informa con su problema', async (_, body, code) => {
+    const response = await api().post('/api/probe/echo').send(body).expect(400);
+
+    expect(response.body.code).toBe('validation_failed');
+    expect(response.body.errors).toEqual([{ field: 'name', code, detail: expect.any(String) }]);
+  });
+
+  it('un valor duplicado devuelve 409', async () => {
+    const response = await api().post('/api/probe/duplicate').expect(409);
+
+    expect(response.body).toMatchObject({ status: 409, code: 'conflict' });
+  });
+
+  it('un error inesperado devuelve 500 con un mensaje genérico, sin detalles internos', async () => {
+    const response = await api().get('/api/probe/crash').expect(500);
+
+    expect(response.body).toEqual({
+      status: 500,
+      code: 'internal_error',
+      title: 'Error inesperado',
+      detail: 'Ocurrió un error inesperado.',
+    });
+    expect(response.text).not.toMatch(/SELECT|accounts|secret|stack|\.ts|\.js/);
+  });
+
+  it('acepta cuerpos de hasta 1 MB y rechaza los más grandes con 413', async () => {
+    const kb = (size: number) => ({ name: 'x'.repeat(size * 1024) });
+
+    const accepted = await api().post('/api/probe/echo').send(kb(500));
+    const rejected = await api().post('/api/probe/echo').send(kb(1500));
+
+    expect(accepted.body.code).toBe('validation_failed');
+    expect(rejected.status).toBe(413);
+    expect(rejected.body.code).toBe('payload_too_large');
+  });
+
+  it('todas las respuestas de error tienen la misma forma', async () => {
+    const responses = await Promise.all([
+      api().get('/api/probe/missing'),
+      api().post('/api/probe/duplicate'),
+      api().get('/api/probe/crash'),
+      api().post('/api/probe/echo').send({ nickname: 'x' }),
+      api().post('/api/probe/echo').type('json').send('{ esto no es JSON'),
+      api().post('/api/probe/echo').send({ name: 'x'.repeat(1500 * 1024) }),
+      api().get('/api/ruta-que-no-existe'),
+      api().delete('/api/account'),
+    ]);
+
+    expect(responses.map((r) => [r.status, r.body.code])).toEqual([
+      [404, 'not_found'],
+      [409, 'conflict'],
+      [500, 'internal_error'],
+      [400, 'validation_failed'],
+      [400, 'bad_request'],
+      [413, 'payload_too_large'],
+      [404, 'not_found'],
+      [404, 'not_found'],
+    ]);
+    for (const response of responses) {
+      expect(response.headers['content-type']).toMatch(/^application\/problem\+json/);
+      const { errors, ...problem } = response.body;
+      expect(problem).toEqual({
+        status: response.status,
+        code: expect.any(String),
+        title: expect.any(String),
+        detail: expect.any(String),
+      });
+      expect(errors === undefined || response.body.code === 'validation_failed').toBe(true);
+    }
+  });
+
+  it('el contrato describe el error de todos los endpoints', async () => {
+    const { body: document } = await api().get('/api/docs-json').expect(200);
+
+    const operations = Object.values<Record<string, { responses: Record<string, unknown> }>>(document.paths).flatMap(
+      (path) => Object.values(path),
+    );
+    expect(operations.length).toBeGreaterThan(1);
+    for (const operation of operations) {
+      expect(operation.responses.default).toEqual({
+        description: expect.any(String),
+        content: { 'application/problem+json': { schema: { $ref: '#/components/schemas/ProblemDto' } } },
+      });
+    }
+    expect(document.components.schemas.ProblemDto.required).toEqual(['status', 'code', 'title', 'detail']);
+    expect(document.components.schemas.ProblemCode.enum).toContain('not_found');
+  });
+});
