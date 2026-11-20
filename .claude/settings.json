@@ -1,6 +1,16 @@
 {
+  "extraKnownMarketplaces": {
+    "impeccable": {
+      "source": { "source": "github", "repo": "pbakaus/impeccable" }
+    },
+    "taste-skill": {
+      "source": { "source": "github", "repo": "Leonxlnx/taste-skill" }
+    }
+  },
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": false,
-    "superpowers@claude-plugins-official": false
+    "superpowers@claude-plugins-official": false,
+    "impeccable@impeccable": true,
+    "taste-skill@taste-skill": true
   }
 }
