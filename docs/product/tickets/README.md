@@ -95,6 +95,20 @@ Vale para todos los tickets. Un ticket está terminado cuando:
 5. Usa solo los tokens de [`tokens.css`](../../design/mocks/tokens.css) y los estilos de texto de la dirección de diseño; nada de colores o tamaños sueltos.
 6. Todo texto visible usa el vocabulario del [glosario](../../../GLOSSARY.md).
 7. Se mergea por PR a `main` que referencia el ticket.
+8. Si el PR cambia el front o agrega o modifica una vista, trae capturas o video del flujo agregado o cambiado, como dice [evidencia visual en los PRs](#evidencia-visual-en-los-prs).
+
+## Evidencia visual en los PRs
+
+Todo PR que cambie el front (`front/`) o que agregue o modifique una vista incluye en su descripción capturas, video o las dos cosas del flujo agregado o cambiado. Quien revisa tiene que poder ver el cambio sin levantar la app.
+
+- **Captura** para un cambio estático: una pantalla, un estado (vacío, cargando, error, deshabilitado), un componente.
+- **Video o GIF** cuando hay interacción: un flujo de varios pasos, una animación, el recorrido con teclado.
+- **Antes y después** cuando se modifica una vista que ya existía.
+- En 1280 × 800 y en modo oscuro, que es el principal. Se suma el modo claro si el cambio toca colores, y 1440 × 900 si el layout cambia entre los dos tamaños.
+- Los archivos se arrastran a la descripción del PR; no se commitean al repo.
+- Si el PR lo abre un agente que no puede capturar la pantalla, lo dice en la descripción y la persona que lo acompaña suma la evidencia antes de pedir la revisión.
+
+Un PR que toca `front/` sin efecto visible (un refactor, un test, una dependencia) lo aclara en la sección de evidencia en lugar de adjuntar imágenes.
 
 ## Cómo probar en Chrome
 
