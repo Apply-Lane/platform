@@ -9,6 +9,9 @@ docs/design/mocks/shots/
 !.impeccable/design.json
 !.impeccable/config.json
 
+# Estado local de taste-skill
+.taste-skill/
+
 # Dependencias y builds
 node_modules/
 dist/

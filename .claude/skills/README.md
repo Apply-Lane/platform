@@ -54,6 +54,8 @@ Están acá, y no instaladas como plugin, para que todo el equipo use exactament
 | `ui-collage` | Construir o ampliar la galería de mocks clickeables en `docs/design/mocks/` con los tokens y la dirección de `docs/design/`. No viene del plugin de Matt Pocock: está escrita para este repo. | Fase 3: pantallas nuevas o estados nuevos antes de codear. |
 | `figma-designer` | Editar el archivo de Figma «Apply Lane» desde Claude con variables, text styles, auto layout y componentes, espejando `tokens.css`. Adaptada de la skill de elayadesign (MIT): sin la parte de landing y con los tokens del repo. Necesita el plugin oficial de Figma (`figma@claude-plugins-official`, con `/plugin`). | Pantallas, estados o variantes nuevas en Figma. Para editar Figma a mano no hace falta. |
 
+Además de estas dos, para diseñar o revisar pantallas se usan juntos los plugins `impeccable` y `taste-skill`. No están copiados acá: `.claude/settings.json` los activa y declara sus marketplaces. Cómo se reparten: `docs/design/direccion-de-diseno.md`, sección 14.
+
 ## Qué se dejó afuera y por qué
 
 Del plugin original se excluyeron `ask-matt` (un índice de skills; esta tabla lo reemplaza), `grill-me` (duplica a `grill-with-docs`), `retro`, `teach`, `wait-what` y `wizard` (para aprovisionar infraestructura y credenciales; vuelve si hace falta al desplegar). Ninguna de las que quedan depende de ellas.

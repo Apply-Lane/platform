@@ -26,9 +26,10 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - Para documentación, glosario, ADRs y tickets se usan las skills de Matt Pocock (`grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `triage`), copiadas en `.claude/skills/` para que todo el equipo use las mismas versiones sin instalar nada. Procedencia y cómo actualizarlas: `.claude/skills/README.md`.
 - Para la galería de mocks se usa `ui-collage`, también en `.claude/skills/`, escrita para este repo.
 - Para editar el archivo de Figma desde Claude se usa `figma-designer`, en `.claude/skills/`, adaptada al repo. Necesita el plugin oficial de Figma (`figma@claude-plugins-official`), que cada uno instala con `/plugin`.
-- Las skills de diseño `impeccable`, `ui-ux-pro-max` y `landing-page-design` son plugins o skills personales de quien las instaló, no del repo. Lo que aportaron está escrito en `docs/design/direccion-de-diseno.md`; no hace falta tenerlas para trabajar sobre los mocks.
+- Para diseñar, rediseñar, revisar o pulir una pantalla o un componente (mocks, Figma o `front/`) se cargan las dos skills de diseño: `impeccable` y `taste-skill:design-taste-frontend`. `taste-skill` aporta ideas al arrancar y hace la segunda pasada, `impeccable` conduce el trabajo; si chocan, mandan `docs/design/direccion-de-diseno.md` y `tokens.css`. El reparto está en ese doc, sección 14, «Cómo se usan juntas `impeccable` y `taste-skill`»: leerlo antes de la primera edición.
+- `ui-ux-pro-max` y `landing-page-design` son skills personales de quien las instaló, no del repo. Lo que aportaron está escrito en `docs/design/direccion-de-diseno.md`.
 - No invocar `superpowers` en este repo. Si el equipo lo quiere para la fase de construcción, lo decide al empezar a codear y lo anota acá.
-- `.claude/settings.json` (scope proyecto, commiteado) deja desactivados los plugins `mattpocock-skills` y `superpowers` para que no se dupliquen ni se mezclen con las skills del repo. Para cambiarlo, editar ese archivo por PR.
+- `.claude/settings.json` (scope proyecto, commiteado) deja desactivados los plugins `mattpocock-skills` y `superpowers` para que no se dupliquen ni se mezclen con las skills del repo, y activados `impeccable` y `taste-skill` con sus marketplaces declarados, para que Claude Code ofrezca instalarlos al abrir el repo. Para cambiarlo, editar ese archivo por PR.
 
 ## Agent skills
 
