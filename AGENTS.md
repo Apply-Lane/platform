@@ -17,6 +17,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Documentación en español. Nombres de entidades, código e identificadores en inglés; el glosario los lista entre paréntesis.
 - El trabajo se trackea en GitHub Issues de `Apply-Lane/platform`. Cambios por PR a `main`.
+- Todo PR que cambie el front o agregue o modifique una vista trae capturas o video del flujo agregado o cambiado en su descripción. Detalle en `docs/product/tickets/README.md`, «Evidencia visual en los PRs».
+- En la descripción de un PR, `Closes #n` cierra el issue al mergear y `Refs #n` solo lo enlaza. Usar `Refs` cuando el PR no completa el issue (por ejemplo, la nota de un spike que todavía espera la decisión del equipo).
 - Las hipótesis en los docs están marcadas como tales. No convertirlas en decisiones sin confirmación del equipo.
 
 ## Skills
