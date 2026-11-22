@@ -18,7 +18,12 @@ const ENGINES = {
   "chromium-sin-hinting": { type: chromium, args: ["--font-render-hinting=none"] },
   firefox: { type: firefox, args: [] },
   webkit: { type: webkit, args: [] },
+  // Google Chrome instalado en la máquina (fuera de Docker): la vista previa real de quien use macOS o Windows.
+  "chrome-del-sistema": { type: chromium, args: [], channel: "chrome" },
 };
+// LAB_ENGINES=chrome-del-sistema,webkit elige motores; por defecto, los de Playwright (sin el Chrome del sistema).
+const SELECTED = (process.env.LAB_ENGINES ?? "chromium,chromium-sin-hinting,firefox,webkit").split(",").map((x) => x.trim());
+for (const e of SELECTED) if (!ENGINES[e]) throw new Error(`motor desconocido: ${e}`);
 const inPage = readFileSync(new URL("./in-page.js", import.meta.url), "utf8");
 const PX_PER_PT = 96 / 72;
 const CONTENT_H = { A4: ((297 - 32) / 25.4) * 96, Letter: ((279.4 - 32) / 25.4) * 96 };
@@ -28,8 +33,9 @@ const out = [];
 const log = (o) => { out.push(o); console.log(JSON.stringify(o)); };
 
 async function withBrowsers(fn) {
-  for (const [name, { type, args }] of Object.entries(ENGINES)) {
-    const browser = await type.launch({ args });
+  for (const name of SELECTED) {
+    const { type, args, channel } = ENGINES[name];
+    const browser = await type.launch({ args, ...(channel ? { channel } : {}) });
     try { await fn(name, browser); } finally { await browser.close(); }
   }
 }

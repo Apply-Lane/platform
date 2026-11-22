@@ -182,6 +182,7 @@ Primera página de los 6 CVs con v2, en A4, en Carta y en A4 con `text-wrap: pre
 | Motor | Documentos con todas las líneas iguales | Diferencia vertical | Con `text-wrap: pretty` |
 |---|---|---|---|
 | Chromium con `--font-render-hinting=none` (como el contenedor) | **18 de 18** | mediana −0,5 pt; máximo 1,0 pt | sin cambios |
+| Google Chrome 157 instalado en macOS (Mac Intel, fuera de Docker) | **18 de 18** | mediana −0,5 pt; máximo 1,0 pt | sin cambios |
 | WebKit | 12 de 12 | máximo 1,6 pt | **cambia los cortes**: entre 25 y 33 de 43 líneas iguales |
 | Firefox | 2 de 12; en los demás, 1 línea distinta | mediana −1,5 a −3 pt; hasta 6,9 pt acumulados en un CV de 2 páginas | cambia más cortes |
 | Chromium con el hinting por defecto de Linux | 1 de 18 | ≤1 pt en las líneas que coinciden | sin cambios |
@@ -189,7 +190,7 @@ Primera página de los 6 CVs con v2, en A4, en Carta y en A4 con `text-wrap: pre
 Lecturas:
 
 - **«Mismo motor» no alcanza: también importa cómo se dibujan las fuentes.** En Linux el hinting cambia el ancho de los glifos. Con el hinting por defecto, Chromium parte la línea de contacto en otro lugar que el contenedor, y todo lo que sigue se corre una línea. El contenedor usa `--font-render-hinting=none`, el ajuste habitual con Puppeteer para PDFs estables.
-- Chrome en macOS no aplica hinting, así que debería comportarse como la fila «sin hinting». **No se pudo medir**: el laboratorio corre en Linux. Es lo primero que hay que confirmar en T04 con el Chrome de una Mac.
+- **Chrome en macOS se comporta como la fila «sin hinting»**: medido con el Google Chrome del sistema en una Mac Intel (`LAB_ENGINES=chrome-del-sistema`, fuera de Docker). Falta repetirlo en una Mac con Apple Silicon y en Windows; los pasos están en el [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
 - **`text-wrap: pretty` no conviene en el papel.** Cada motor lo implementa distinto, y el PDF lo imprime Chromium. El mock lo usa en los bullets.
 - La comparación de la nota anterior (Chromium contra Chromium, en el mismo contenedor) era casi una tautología: medía el caso favorable.
 
@@ -208,6 +209,7 @@ Se probó con 28 documentos de 2 páginas: el CV largo en A4 y Carta, `real-c` y
 | Motor | Aciertos |
 |---|---|
 | Chromium sin hinting | **28 de 28** |
+| Google Chrome en macOS (Mac Intel) | **28 de 28** |
 | WebKit | **28 de 28** |
 | Firefox | 27 de 28 |
 | Chromium con hinting de Linux | 21 de 28 |
@@ -389,7 +391,7 @@ Lo que se resigna:
 
 - El template depende de reglas de CSS que hay que testear.
 - La coincidencia con la vista previa depende del navegador del usuario: Firefox se corre una línea en la mayoría de los CVs probados.
-- La imagen arm64 falta probarla en hardware real.
+- La imagen arm64 y la vista previa en Apple Silicon faltan probarlas en hardware real (pasos en el README del banco de pruebas).
 
 ## 12. Preguntas abiertas para el equipo
 
@@ -406,7 +408,7 @@ Sincronizadas con «Lo que falta decidir» del issue #8.
 9. **Etiquetado del PDF.** ¿Se valida con un chequeo de PDF/UA, o alcanza con los extractores?
 10. **Foto (S4, #10).** En los originales del equipo, la foto lleva el PDF de 61 KB a 838 KB. Si el CV la admite, hay que reescalarla antes de embeberla.
 11. **`ghcr.io` en Docker Desktop.** Sigue fallando en esta máquina. Si a otros también les falla, T08 debería usar imágenes de Docker Hub o documentar `docker logout ghcr.io`.
-12. **Probar en una Mac con Apple Silicon:** la imagen arm64 y la vista previa en el Chrome de macOS (§5.1, §8.4).
+12. **Probar en una Mac con Apple Silicon:** la imagen arm64 de punta a punta y la vista previa en su Chrome (§5.1, §8.4). En una Mac Intel, el Chrome del sistema ya coincide con el PDF. Pasos en el [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
 
 ## 13. Cómo reproducirlo
 
