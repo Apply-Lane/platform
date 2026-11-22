@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, getSchemaPath, type OpenAPIObject } from '@nestjs/swagger';
-import { ProblemDto } from './problem/problem.dto.js';
+import { ProblemDto } from './problem/index.js';
 
 /** Documento OpenAPI de la API. Lo sirve Swagger y lo exporta `npm run openapi`. */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {

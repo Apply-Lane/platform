@@ -1,0 +1,28 @@
+// Esquema de prueba para las reglas de arquitectura (test/architecture.spec.ts).
+
+/// Cuenta.
+/// @module account
+model Account {
+  id String @id
+}
+
+/// @module cv
+model Cv {
+  id String @id
+}
+
+/// Una tabla sin módulo dueño: tocarla siempre es un error.
+model Orphan {
+  id String @id
+}
+
+/// @module ghost
+model Haunted {
+  id String @id
+}
+
+/// Las vistas también tienen dueño.
+/// @module account
+view AccountSummary {
+  id String @unique
+}

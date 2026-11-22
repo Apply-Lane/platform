@@ -5,8 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { buildOpenApiDocument } from './openapi-document.js';
-import { ProblemFilter } from './problem/problem.filter.js';
-import { strictValidationPipe } from './problem/validation.js';
+import { ProblemFilter, strictValidationPipe } from './problem/index.js';
 
 /** Tamaño máximo del cuerpo de un pedido JSON. Lo que lo supera sale con 413. */
 const MAX_BODY_SIZE = '1mb';
