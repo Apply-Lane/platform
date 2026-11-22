@@ -1,247 +1,469 @@
 # S2: vista previa y PDF desde el mismo template
 
-Fecha de investigación: 2026-11-06. Spike [S2, issue #8](https://github.com/Apply-Lane/platform/issues/8). Se comparó contra el [ADR-0001](../adr/0001-cv-estructurado.md) (los templates solo renderizan la estructura), el [ADR-0004](../adr/0004-stack.md) (contenedor `pdf` con navegador headless; desde la actualización del 2026-11-05 el template vive en el back), los chequeos de parseo de [§5.3 del alcance](../product/alcance-mvp.md), la [nota de filtros ATS](2026-11-01-filtros-ats.md), la estructura de CV de la [nota de S1](2026-11-05-s1-como-se-guarda-el-cv.md) y la [dirección de diseño §2](../design/direccion-de-diseno.md) («lo que se exporta es lo que se ve»). Fuentes primarias: documentación y código de Puppeteer, Playwright, Chrome DevTools Protocol y Gotenberg, especificaciones del W3C (CSS Fragmentation, Paged Media, Fonts), documentación de Typst, @react-pdf/renderer, pdfminer.six y pypdf. Las versiones de imágenes y paquetes valen al 2026-11-06.
+Fecha de investigación: 2026-11-06. **Revisión: 2026-11-22**, con un banco de pruebas reproducible, más CVs, más extractores, tres motores de navegador para la vista previa y las alternativas medidas en las mismas condiciones (qué cambió: §14). Spike [S2, issue #8](https://github.com/Apply-Lane/platform/issues/8).
+
+Se comparó contra:
+
+- el [ADR-0001](../adr/0001-cv-estructurado.md): los templates solo renderizan la estructura;
+- el [ADR-0004](../adr/0004-stack.md): contenedor `pdf` con navegador headless, y desde el 2026-11-05 el template vive en el back y el navegador habla con el servidor de Next, no con el back;
+- los chequeos de parseo de [§5.3 del alcance](../product/alcance-mvp.md) y la [nota de filtros ATS](2026-11-01-filtros-ats.md);
+- la estructura de CV de la [nota de S1](2026-11-05-s1-como-se-guarda-el-cv.md);
+- la [dirección de diseño §2](../design/direccion-de-diseno.md): «lo que se exporta es lo que se ve».
+
+Fuentes primarias: documentación y código de Puppeteer, Playwright, Chrome DevTools Protocol y Gotenberg; especificaciones del W3C y del WHATWG; documentación de Typst, @react-pdf/renderer, pdfminer.six, pypdf, PyMuPDF y pdf.js. Las versiones valen al 2026-11-22.
 
 Vocabulario según [GLOSSARY.md](../../GLOSSARY.md). Identificadores en inglés y en `código`.
 
-**Qué no hay en esta nota.** No hay ADR: el issue está `ready-for-human` y la recomendación del final es una **hipótesis** para el equipo. El prototipo es descartable y no está en el repo (ver §10).
+**Qué no hay en esta nota.** No hay ADR: el issue está `ready-for-human` y la recomendación del final es una **hipótesis** para el equipo. El banco de pruebas está en [`2026-11-06-s2-prototipo/`](2026-11-06-s2-prototipo/README.md). Es descartable, no es código de producto, y no trae datos personales: los CVs reales del equipo quedan fuera del repo (§2).
+
+**Límite que atraviesa toda la nota.** Los extractores de texto usados son de código abierto. **No son los parsers de los ATS** (Textkernel, Daxtra, los de Workday o Greenhouse), que no se pueden correr fuera de esos productos. Un chequeo «en verde» significa que siete extractores comunes leen bien el PDF. No garantiza que lo lea bien un ATS en particular. Donde una falla depende de si el parser normaliza el texto, la nota lo dice (§3).
 
 ## 1. Resumen en 5 líneas
 
-1. Sí: el template HTML impreso con Chromium headless (Puppeteer en un contenedor) da un PDF que cumple todos los chequeos de parseo de §5.3 que se pueden verificar sobre el archivo, con capa de texto, Geist embebida y subconjuntada, PDF tagged, 43 KB para una página y 61 KB para dos.
-2. Pero no «gratis»: el template copiado del mock del editor falló dos chequeos. Las ligaduras de Geist («fi», «fl») salen como `U+FB01`/`U+FB02` en pdfminer.six y pypdf, y rompen la búsqueda literal de «eficiencia» o «confiable». Las fechas alineadas a la derecha con flex salen en otra línea que el título del puesto. Las dos cosas se arreglan con CSS (§6).
-3. Vista previa y PDF coinciden: las 44 líneas de la página 1 caen en el mismo lugar, con menos de 1 pt de diferencia. Donde divergen es en los saltos de página: la vista previa es una hoja continua y el PDF mueve un puesto entero a la página 2. Para que el editor no mienta, la vista previa tiene que mostrar dónde corta la página (pregunta abierta, §9).
-4. Números en una Mac Intel (i7-9750H) con Docker Desktop: exportación en caliente de unos 200 ms con el navegador vivo; en frío, 1,6 a 2,3 s levantando un contenedor por exportación. Imagen propia (Node slim + `chrome-headless-shell`): 257 MB comprimida y 706 MB en disco, menos que el «orden de 1 GB» que estimaba el ADR-0004.
-5. Typst da el mejor PDF (34 KB, tagged, con un esquema de secciones, todos los chequeos en verde, 30 a 40 ms) y @react-pdf/renderer también pasa los chequeos con ajustes, pero los dos obligan a mantener un segundo template que ya no es el HTML de la vista previa. Quedan como plan B.
+1. Sí: el HTML del template impreso con Chromium headless da un PDF que pasa todos los chequeos de §5.3 verificables sobre el archivo, en **7 de 7 extractores**, con 6 CVs (4 reales del equipo y 2 sintéticos), en A4 y en Carta. El PDF pesa 40 a 63 KB, va etiquetado (tagged) y lleva Geist embebida. Eso vale para el template **v2** (§10); el papel del mock actual (v0) falla.
+2. De las fallas del mock, dos se arreglan con CSS y valen la pena aunque su impacto en un ATS sea incierto.
+   - **Ligaduras.** Solo afectan a pdfminer.six y pypdf, y **desaparecen si el parser normaliza Unicode (NFKC)**.
+   - **Fechas a la derecha.** Fallan con flex en 4 de 7 extractores, y con `float` en 6 de 7.
+   - **Guion al final de línea (nuevo).** `pdftotext` lo borra al unir líneas: «AI-|assisted» pasa a «AIassisted», y una URL de LinkedIn se rompe. También pasa en los PDFs de FlowCV del equipo.
+3. La vista previa coincide con el PDF **si el navegador mide el texto como el contenedor**.
+   - Chromium sin hinting de fuentes, que es como corre el contenedor: todas las líneas idénticas, con menos de 1 pt de diferencia.
+   - WebKit: idénticas.
+   - Firefox: casi siempre una línea partida distinto, y hasta 7 pt de deriva vertical en un CV largo.
+   - El front puede **predecir dónde corta la página** con las mismas reglas del template: acertó 28 de 28 casos en Chromium y WebKit, y 27 de 28 en Firefox.
+4. La vista previa debería cargarse **una vez con CSS y fuentes, y después recibir solo el cuerpo**. Así viajan 3 a 7 KB por cambio en lugar de 125 KB, y se conserva el scroll (20 de 20 contra 0 de 20). El iframe necesita **escape, `sandbox` sin scripts y CSP**. Sin escape ni sandbox, el contenido hostil se ejecuta en el origen de la app en los tres motores.
+5. Servicio `pdf` con el navegador vivo:
+   - Tiempos: unos 95 ms para una página y 110 ms para dos. Con un navegador por pedido, unos 190 ms.
+   - Imagen: 265 MB comprimida, multiarquitectura. Arranca con `tini`; sin él quedan procesos zombis.
+   - Alternativas medidas en las mismas condiciones: Typst (50 a 95 ms) y react-pdf (59 a 97 ms) también pasan los chequeos, pero obligan a un segundo template. Gotenberg (unos 360 ms, 473 MB) da el mismo PDF.
 
 ## 2. Pregunta y método
 
 **Pregunta del issue.** ¿Renderizar el template HTML con un navegador headless en el contenedor `pdf` da un PDF que cumple los chequeos de parseo de §5.3 y se ve igual que la vista previa?
 
-**CV de ejemplo.** Un CV real de un integrante del equipo, en español, pasado a mano al JSON de la nota de S1. Para respetar la privacidad, la nota lo describe solo por su forma. Original: una página A4 a dos columnas (barra lateral con foto, contacto, educación, idiomas y habilidades blandas). Contenido: contacto con email, teléfono, ubicación y dos links; perfil de dos párrafos; **cero puestos**; 2 entradas de educación; 3 proyectos (uno con tres bullets y dos con uno); 4 grupos de skills (27 skills en total); 2 idiomas. Sin certificaciones ni secciones personalizadas. La foto no se pasó al JSON porque S4 (#10) no decidió si el CV la admite. Con el template de una columna entra en **una página**.
+### CVs de prueba
 
-Como el CV no tiene puestos, para probar saltos de página se armó una **variante larga**: el mismo CV más 5 puestos **sintéticos** (empresas ficticias «Ejemplo», tres bullets cada uno). Esa variante ocupa **dos páginas**, y sin reglas de corte el quinto puesto queda partido entre la página 1 y la 2.
-
-**Template.** Una función pura `renderCvHtml(cv, { lang })` en JavaScript, sin dependencias, que devuelve un documento HTML completo. Ese mismo string es la vista previa (el front lo muestra en un `iframe` con `srcdoc`) y lo que imprime el contenedor `pdf`. Tiene una sola columna, el contacto como texto en el cuerpo, títulos de sección estándar en español («Perfil», «Experiencia laboral», «Educación», «Proyectos», «Habilidades», «Idiomas») y Geist 400 y 600 del mismo paquete npm que usa `front/` (`geist@1.9.1`, licencia OFL), embebida en el HTML como `data:` URI en woff2. Renderizar el HTML tarda 0,03 a 0,07 ms y produce entre 125 y 129 KB, de los cuales unos 92 KB son las fuentes.
-
-Se probaron dos variantes del template:
-
-- **v0**: copia los estilos del papel del mock del editor (`docs/design/mocks/ui.css`, `.paper`): las fechas del puesto a la derecha con `display: flex; justify-content: space-between`, el contacto en `span` separados por `gap`, `h2` con `letter-spacing: .08em` y ligaduras por defecto.
-- **v1**: la versión corregida después de los chequeos (§6).
-
-**Render.** Un servicio Node de unas 60 líneas con `puppeteer-core@25.16.0` y `chrome-headless-shell` 156.0.8078.47, la versión que fija esa versión de Puppeteer [5]. Mantiene un navegador vivo y abre una página por pedido: `POST /pdf` con el HTML devuelve el PDF. Llama a `page.pdf({ printBackground: true, preferCSSPageSize: true, tagged: true, outline: true })` [1][3], con JavaScript desactivado en la página y todas las peticiones bloqueadas salvo `data:`. Para comparar, el mismo HTML se imprimió con **Gotenberg 8.40.0** (imagen `-chromium`, misma versión de Chromium) por su ruta `/forms/chromium/convert/html` [9].
-
-**Chequeos.** Un script corre sobre cada PDF:
-
-- `pdfinfo`, `pdffonts` y `pdfimages` de Poppler 26.04.0.
-- Tres extractores de texto: `pdftotext` de Poppler (modo crudo y `-layout`), pdfminer.six 20260107 [17] y pypdf 7.0.0 [18].
-- Para cada extractor:
-  - que aparezcan, en orden, los 29 elementos del CV (50 en la variante larga): nombre, contacto, títulos de sección, títulos de entrada, bullets completos, skills e idiomas;
-  - que el email y el teléfono aparezcan una sola vez;
-  - que no haya caracteres raros: ligaduras, uso privado, guion blando, letras espaciadas.
-- Que las fechas queden en la misma línea que el título del puesto.
-- Que cada entrada (título y todos sus bullets) quede en una sola página.
-
-**Comparación visual.** Se capturó la vista previa con el mismo Chromium (media `screen`, 794 × 1123 px CSS, escala 2) y se rasterizó el PDF con `pdftoppm -r 192`, que da el mismo tamaño en píxeles. Además se compararon las posiciones de cada línea de texto: en la vista previa, medidas con `Range.getClientRects()`; en el PDF, con `pdftotext -bbox-layout`.
-
-**Entorno.** MacBook con Intel i7-9750H y Docker Desktop 28.3.2 (VM con 12 CPU y 8 GB). Los tiempos son de esa máquina; en Apple Silicon o en Linux nativo cambian.
-
-## 3. Resultados del prototipo
-
-### Tiempos de exportación
-
-| Escenario | Medición | Resultado |
-|---|---|---|
-| Caliente: navegador vivo, una página por pedido (Puppeteer) | 10 exportaciones por archivo, tiempo dentro del servicio | CV de 1 página: mediana 197 ms (149 a 350). CV de 2 páginas: mediana 198 ms (161 a 215). Por HTTP desde el host, 159 a 369 ms. |
-| Primer pedido después de arrancar | | 558 ms |
-| Arranque del servicio | `docker run` hasta que responde | 1,9 s, de los cuales el navegador tarda 467 ms en lanzar |
-| Frío: un contenedor nuevo por exportación | 5 corridas de `docker run --rm` | 1,57 a 2,32 s de reloj. Dentro del contenedor: lanzar el navegador 150 a 266 ms y renderizar 180 a 346 ms; el resto es Docker. |
-| Memoria del servicio | `docker stats` después de 50 exportaciones | 114 MiB |
-| Gotenberg 8.40.0 | 12 pedidos multipart | primero 1,58 s; después 0,34 a 0,45 s |
-| Typst 0.15.1 (binario, fuera de Docker) | 3 compilaciones por archivo | 0,03 a 0,04 s por proceso |
-| @react-pdf/renderer 4.9.0 (Node 20, en proceso) | 5 renders | primero 218 ms; después 51 a 62 ms |
-
-### Tamaño de las imágenes
-
-«Comprimida» es lo que se descarga; «en disco», lo que ocupa descomprimida (`du -sx /` dentro del contenedor).
-
-| Imagen | Comprimida | En disco | Cómo se midió |
-|---|---|---|---|
-| Propia: `node:24-bookworm-slim` + `puppeteer-core` + `chrome-headless-shell` | 257 MB | 706 MB (274 MB son el navegador) | `docker save` y `du` |
-| `node:24-bookworm-slim` sola (referencia) | 81 MB | 235 MB | ídem |
-| `gotenberg/gotenberg:8.40.0-chromium` | 507 MB | 1131 MB | ídem; Docker Hub informa 507 MB [10] |
-| `ghcr.io/puppeteer/puppeteer:25.16.0` (oficial) | 803 MB | no medido | manifiesto del registry (amd64) [14]. No se pudo bajar: ver abajo. |
-| `mcr.microsoft.com/playwright:v1.65.0-noble` (oficial) | 1003 MB | no medido | manifiesto del registry (amd64); trae Chromium, Firefox y WebKit [8] |
-| `ghcr.io/typst/typst:0.15.1` | 29,5 MB | no medido | manifiesto del registry (amd64) [13] |
-
-Los `docker pull` desde `ghcr.io` fallaron con `denied`, aun sin credenciales, en el Docker Desktop de esta máquina. Desde `curl`, el mismo registry respondía de forma anónima. La causa probable es una credencial vieja de `ghcr.io` en el almacén de credenciales de Docker Desktop. Por eso la imagen oficial de Puppeteer se midió por su manifiesto y no se usó. La imagen propia se armó con el zip de `chrome-headless-shell` del bucket oficial de Chrome for Testing [6] y con las dependencias de sistema que trae el propio zip (`deb.deps`), igual que hace `@puppeteer/browsers --install-deps` [5].
-
-### Peso de los PDFs
-
-| Archivo | Puppeteer | Gotenberg | Typst | react-pdf |
+| CV | Origen | Idioma | Forma | Páginas con v2 (A4 / Carta) |
 |---|---|---|---|---|
-| CV real, 1 página | 42,8 KB | 48,2 KB | 34,2 KB | 24,9 KB |
-| Variante larga, 2 páginas | 60,7 KB | 66,3 KB | 43,5 KB | 28,6 KB |
+| `real-a` a `real-d` | 4 CVs reales de un integrante del equipo, hechos en FlowCV, pasados a mano a la estructura de S1 | inglés | Estudiante sin puestos: 2 educaciones, 3 proyectos, 2 a 4 grupos de skills, idiomas e intereses. Dos de los originales son de una columna; los otros dos, de dos columnas con foto. | 1 / 1, salvo `real-c` y `real-d`, que pasan a 2 en Carta |
+| `sintetico-es-largo` | sintético, en el repo | español | 6 puestos, siglas con símbolos (C#, C++, .NET, K8s), palabras con «fi», «fl» y «ff», un bullet de 6 líneas, certificaciones, sección personalizada, email con `+` | 2 / 2 |
+| `sintetico-en-junior` | sintético, en el repo | inglés | 2 pasantías, perfil junior | 1 / 1 |
+| `sweep-00` a `sweep-11` | `sintetico-es-largo` con 0 a 33 oraciones extra en el resumen | español | Mueve el salto de página por todo el documento | 2 cada uno, 24 PDFs |
+| `sintetico-xss` | sintético, en el repo | inglés | Contenido hostil para la prueba de seguridad (§7) | — |
 
-Referencia: el PDF original del CV, a dos columnas y con foto, pesa 614 KB, de los cuales 593 KB son la foto de 600 × 600 px.
+Los JSON de los CVs reales, sus PDFs y los textos extraídos **no están en el repo** y la nota solo los describe por su forma. Sirven para comparar contra los PDFs originales de FlowCV, que se usan como línea de base. Todos los CVs reales son de la misma persona y ninguno tiene puestos: los puestos solo se prueban con los sintéticos.
 
-## 4. Chequeo de parseo de §5.3, punto por punto
+### Template
 
-Archivo evaluado: el CV real con el template v1, exportado por el servicio Puppeteer. Gotenberg con el mismo HTML dio los mismos resultados en el CV real y en la variante larga (48,2 y 66,3 KB).
+`renderCvHtml(cv, opts)` es una función pura, sin dependencias. Escapa todo dato y solo deja links `https:`, `mailto:` y `tel:`. Pone una CSP en el `<head>` y saca los tokens del papel de `tokens.css` (§10.4). Tiene cuatro variantes:
+
+| Variante | Qué es |
+|---|---|
+| **v0** | El papel del mock (`docs/design/mocks/ui.css`, `.paper`): fechas a la derecha con flex, contacto con `gap`, ligaduras activas, sin reglas de corte. |
+| **v1** | La versión corregida de la nota del 2026-11-06: fechas en la línea como texto, ligaduras apagadas, « · » entre datos de contacto, reglas de corte. |
+| **v1r** | v1 con las fechas alineadas a la derecha con `float`, dentro de la misma línea. Responde la pregunta de diseño (§12, punto 6). |
+| **v2** | v1 sin cortes de línea dentro de palabras con guion, links ni datos de contacto (§3.3). |
+
+Las cuatro se renderizaron en A4 y en Carta. Además se hizo una copia de cada una con `text-wrap: pretty`, que usa el mock, para ver su efecto entre motores.
+
+### Render
+
+El contenedor `pdf` usa `puppeteer-core` 25.18.1 y `chrome-headless-shell` 157.0.8103.78, la versión que fija Puppeteer [5]. Corre sobre `node:24-bookworm-slim`, con `tini` y usuario sin privilegios. La página se abre con JavaScript apagado y bloquea todo pedido que no sea `data:`. Se imprime con `page.pdf({ printBackground, preferCSSPageSize, tagged, outline, waitForFonts })` [1]. Para comparar, el mismo HTML se imprimió con Gotenberg 9.9.3 (§9).
+
+### Chequeos de parseo
+
+`check.py` se corre sobre cada PDF con **7 extractores**:
+
+- `pdftotext` de Poppler 26.04 en tres modos: normal, `-layout` y `-raw`;
+- pdfminer.six 20260107 [17];
+- pypdf 7.1.1 [18];
+- PyMuPDF 2.1;
+- pdf.js 6.5.438, el extractor de Firefox y de muchas herramientas web.
+
+Cada chequeo corre dos veces: sobre el texto tal cual y después de la **normalización NFKC**, que muchos parsers aplican y que convierte `ﬁ` (U+FB01) en «fi». La comparación distingue mayúsculas de minúsculas solo en lo indispensable: usa `lower()`, no `casefold()`, porque `casefold()` también convierte las ligaduras y escondía el problema. Por cada PDF se mira:
+
+- que estén todos los elementos del CV, en orden;
+- que el email y el teléfono aparezcan una sola vez;
+- que los links estén como texto visible;
+- que las fechas queden en la misma línea de texto que el título;
+- que ninguna entrada quede partida entre páginas;
+- que no haya caracteres raros: ligaduras, uso privado, guion blando, caracteres de ancho cero (incluido U+2060), espacio duro, carácter de reemplazo o letras espaciadas;
+- y, sobre el archivo: peso, páginas, etiquetado, fuentes embebidas con mapa Unicode e imágenes.
+
+### Vista previa
+
+Playwright 1.65.1 con cuatro configuraciones de navegador:
+
+- Chromium, con el hinting de fuentes que trae por defecto en Linux;
+- Chromium con `--font-render-hinting=none`, el mismo flag del contenedor `pdf`;
+- Firefox;
+- WebKit.
+
+Se midieron líneas, saltos de página, estrategias de actualización, transporte y seguridad (§5 a §7).
+
+### Entorno
+
+MacBook con Intel i7-9750H y Docker Desktop 28.3.2 (VM con 12 CPU y 8 GB). Los tiempos son de esa máquina. La imagen ARM64 se construyó, pero no se pudo probar de punta a punta (§8.4).
+
+## 3. Resultados de parseo
+
+Cada celda cuenta los PDFs en los que **al menos un extractor** falla, sobre el texto tal cual y, después de la barra, tras NFKC. Hay 12 PDFs por variante (6 CVs en A4 y en Carta) y 4 originales de FlowCV. Entre corchetes, los extractores que fallan.
+
+| Chequeo | v0 (mock) | v1 | v1r (fechas con `float`) | **v2** | FlowCV original |
+|---|---|---|---|---|---|
+| Elementos que faltan | 12 / 5 [pdfminer, pypdf, pdftotext] | 7 / 7 [pdftotext] | 7 / 7 [pdftotext] | **0 / 0** | 4 / 4 [los 7] |
+| Elementos fuera de orden | 4 / 4 [pdftotext] | 0 | 0 | **0** | no aplica |
+| Fechas fuera de la línea del título | 12 / 12 [pdftotext, pdfminer, PyMuPDF; pypdf en 2] | 0 | 12 / 12 [6 de 7: todos menos `-layout`] | **0** | 4 / 4 |
+| Entradas partidas entre páginas | 2 / 2 [los 7] | 0 | 0 | **0** | no aplica |
+| Links que faltan como texto | 2 / 0 [pdfminer, pypdf] | 6 / 6 [pdftotext] | 6 / 6 [pdftotext] | **0** | 2 / 2 [pdftotext] |
+| Contacto repetido o ausente | 0 | 0 | 0 | **0** | 0 |
+| Caracteres raros | ligaduras (pdfminer, pypdf) | ninguno | ninguno | **ninguno** | U+2060 en 4 de 4; un espacio duro |
+| Peso | 39 a 63 KB | 39 a 63 KB | 39 a 63 KB | **40 a 63 KB** | 61 a 838 KB |
+
+Las copias con `text-wrap: pretty` dan los mismos resultados de parseo que su variante.
+
+### 3.1 Ligaduras: un problema de dos extractores, no de todos
+
+Con ligaduras activas, Chrome escribe la «fi» de Geist como un solo carácter, U+FB01. pdfminer.six y pypdf lo devuelven tal cual, y por eso no encuentran «eficiencia», «workflows» ni el link «linkedin.com/in/ana-sofia-…». Los otros cinco extractores sí lo encuentran.
+
+Con NFKC, las fallas por ligaduras pasan de 12 PDFs a 0. Las 5 que quedan en v0 son del guion de §3.3. Para un ATS que normaliza el texto, las ligaduras no importan; para uno que no lo hace, sí. Apagarlas no cuesta nada visible (`font-variant-ligatures: no-common-ligatures` [15]), así que la regla se mantiene. Pero la nota del 2026-11-06 exageraba al decir que «rompen la búsqueda literal»: la rompen en dos extractores sin normalización.
+
+### 3.2 Fechas a la derecha: fallan, y con `float` es peor
+
+Con flex (v0), pdftotext, pdfminer y PyMuPDF sacan las fechas en una línea aparte. pdf.js, `-layout` y `-raw` las dejan juntas. La nota anterior lo describía bien («en una línea aparte»). El issue #8 y DS01 (#70) lo resumieron como «el texto sale desordenado», que es inexacto: **el orden se conserva; lo que cambia es la línea**.
+
+La alternativa que pedía diseño, fechas a la derecha con `float` en la misma línea (v1r), es peor: falla en 6 de 7 extractores, porque las fechas quedan antes que el título en el orden del contenido. Los PDFs originales de FlowCV también fallan: los de una columna en 3 extractores, y los de dos columnas en los 7, porque ahí las fechas van en otra línea a propósito. RChilli pide título, empresa y fechas en la misma línea [nota ATS, 35]. Ningún CSS probado mantiene las fechas a la derecha y en la línea del título para todos los extractores.
+
+### 3.3 Nuevo: `pdftotext` borra el guion al final de línea
+
+Cuando Chrome corta una línea justo después de un guion («AI-» al final, «assisted» al principio de la siguiente), `pdftotext` en su modo normal une las dos líneas y **borra el guion**: lo trata como si fuera un guion de silabeo. Así «AI-assisted» queda «AIassisted», y un link como «linkedin.com/in/nombre-apellido-123» queda «linkedin.com/in/nombre-apellido123». Pasa en v0, v1 y v1r según dónde caiga el corte, y en los cuatro PDFs de FlowCV: «AIassisted» en dos y «end-toend» en los otros dos.
+
+v2 lo evita sin cambiar el texto: envuelve cada palabra con guion interno en un `span` con `white-space: nowrap`, y también los links y cada dato de contacto. Con eso, 0 fallas en 12 PDFs.
+
+### 3.4 Nuevo: Chrome achica la página en silencio si algo desborda
+
+Un error del prototipo dejó la línea de contacto sin ningún punto de corte: el `nowrap` alcanzaba también a los separadores « · ». Al imprimir, Chrome **achicó toda la página** para que entrara. El PDF salió con interlineado de 11,5 pt en lugar de 14 pt, sin ningún aviso. Los chequeos de texto no lo detectan, porque el texto está completo y en orden. Lo detectó la comparación de posiciones de línea entre la vista previa y el PDF (§5). Por eso esa comparación tiene que estar en la CI del template, no solo los chequeos de texto (§10, regla 10).
+
+### 3.5 Línea de base: los PDFs de FlowCV del equipo
+
+Los cuatro originales también los genera Chromium: Skia/PDF m148 y m150. Comparados contra el contenido de los mismos CVs:
+
+- Los cuatro llevan U+2060 («word joiner», invisible) después de cada link, en pdftotext y PyMuPDF.
+- En los dos de dos columnas, ningún extractor deja las fechas en la línea del título.
+- En los dos con foto, una imagen de 600 × 600 px lleva el archivo a 838 KB.
+
+Es decir: los CVs que el equipo manda hoy pasan peor estos chequeos que el template v2.
+
+## 4. Chequeo de §5.3 punto por punto, con v2
+
+Archivos evaluados: los 12 PDFs de v2 (6 CVs en A4 y Carta), con 7 extractores.
 
 | Chequeo de §5.3 | Resultado | Evidencia |
 |---|---|---|
-| PDF o DOCX con capa de texto, no PDF-imagen | **Cumple** | Los tres extractores recuperan los 29 elementos completos y en orden. `pdfimages`: 0 imágenes. |
-| Menos de 2,5 MB | **Cumple** | 42,8 KB (1 página) y 60,7 KB (2 páginas). El límite de Greenhouse [nota ATS, 9] queda 60 veces lejos. |
-| Tipografía embebida (pedido del issue) | **Cumple** | `pdffonts`: `Geist-Regular` y `Geist-SemiBold`, CID TrueType, `emb yes`, `sub yes`, `uni yes`, es decir, embebidas, subconjuntadas y con mapa a Unicode. |
-| Email y teléfono presentes y únicos | **Cumple** | Una aparición de cada uno en los cuatro textos extraídos. |
-| Contacto en el cuerpo, no en encabezado, pie ni cuadro de texto | **Cumple** | Es un párrafo del flujo, debajo del nombre, sin `displayHeaderFooter` [1]. Según `pdftotext -bbox`, el email está a 87,7 pt del borde superior, dentro del área de contenido (el margen superior es de 45,4 pt). En el árbol de etiquetas el contacto es un `P`, no un artefacto de paginación. |
-| Sin tablas, cuadros de texto ni columnas que desordenen el texto | **Cumple** | No hay tablas ni posicionamiento absoluto. El orden extraído es el mismo en `pdftotext`, `pdftotext -layout`, pdfminer.six y pypdf: 0 elementos fuera de orden. |
-| Títulos de sección estándar | **Cumple** | En el árbol de etiquetas: un `H1` (nombre) y cinco `H2`. Se extraen en mayúsculas («EDUCACIÓN») por `text-transform`, sin letras separadas. |
-| Cada empleo con título, empresa y rango de fechas completo y homogéneo | **Cumple en v1, falla en v0** | v1: «Rol · Empresa \| mes año – mes año» en una sola línea, en los tres extractores, con el mismo formato en todas las entradas. v0, con las fechas a la derecha por flex: `pdftotext` y pdfminer las sacan en una línea aparte, debajo del título. pypdf las deja juntas. RChilli pide título, empresa y fechas en la misma línea [nota ATS, 35]. |
-| Sin gráficos, barras de skills ni íconos portando información | **Cumple** | 0 imágenes. Las skills son texto plano separado por comas. Las viñetas de lista se dibujan como marcador (`Lbl` en el árbol de etiquetas), sin texto que agregue información. |
-| Sin caracteres raros portando información | **Cumple en v1, falla en v0** | v0: pdfminer.six y pypdf devuelven `ﬁ` (U+FB01) y `ﬂ` (U+FB02) en lugar de «fi» y «fl». Por eso 4 de los 29 elementos no se encuentran literalmente (los que contienen «eficiencia», «confiable», «planificación» y «flujos»). `pdftotext` las normaliza y no lo muestra. v1 (`font-variant-ligatures: no-common-ligatures`): sin ligaduras ni otros caracteres raros en ningún extractor. El `letter-spacing: .08em` de los títulos no produjo letras separadas. |
-| Sin sección de referencias | **No aplica al render** | Depende del contenido: el template no tiene una sección de referencias, y el chequeo va en el análisis del CV, no en el export. |
+| PDF con capa de texto, no PDF-imagen | **Cumple** | Los 7 extractores recuperan todos los elementos, en orden. `pdfimages`: 0 imágenes. |
+| Menos de 2,5 MB | **Cumple** | 40 a 63 KB. |
+| Tipografía embebida (pedido del issue) | **Cumple** | `pdffonts`: Geist Regular y SemiBold, embebidas, subconjuntadas y con mapa Unicode. |
+| Email y teléfono presentes y únicos | **Cumple** | Una aparición de cada uno en los 7 extractores. |
+| Contacto en el cuerpo, no en encabezado, pie ni cuadro de texto | **Cumple** | Es un párrafo del flujo, sin `displayHeaderFooter` [1]. |
+| Sin tablas, cuadros de texto ni columnas que desordenen el texto | **Cumple** | 0 elementos fuera de orden en los 7 extractores. |
+| Títulos de sección estándar | **Cumple** | «Resumen», «Experiencia laboral», «Educación», «Proyectos», «Habilidades», «Idiomas» y «Certificaciones», o sus equivalentes en inglés según el idioma del CV. Ya no dice «Perfil», que T04 pide evitar. |
+| Cada empleo con título, empresa y rango de fechas completo y homogéneo | **Cumple con v1 y v2; falla con v0 y v1r** | §3.2. Probado con 8 puestos sintéticos: el CV real no tiene puestos. |
+| Sin gráficos, barras de skills ni íconos portando información | **Cumple** | 0 imágenes; las skills son texto. |
+| Sin caracteres raros portando información | **Cumple con v1 y v2; falla con v0** | §3.1. v2 tampoco tiene guiones perdidos (§3.3) ni espacios duros. |
+| Sin sección de referencias | **No aplica al render** | Depende del contenido; va en el análisis. |
 
-Extras que no pide §5.3 y conviene saber:
-
-- **PDF tagged.** `pdfinfo` informa `Tagged: yes`, con `Lang: es` tomado de `<html lang>`. El árbol de etiquetas tiene `Document`, `H1`, `H2`, `P`, `L`, `LI` y `Lbl`.
-- **Esquema de secciones.** Con `outline: true`, Chrome arma un esquema con el `H1` y los `H2` anidados.
-- **Etiquetas de PDF 2.0.** Chrome escribe etiquetas `Strong`, que son de PDF 2.0, dentro de un PDF 1.4, y Poppler lo advierte. No afectó la extracción de texto.
-- **Valores por defecto distintos.** Puppeteer genera el PDF tagged por defecto [1]; Playwright no lo hace salvo que se pida `tagged: true` [7].
+**Etiquetado.** Chrome etiqueta el PDF: `Tagged: yes`, `Lang` tomado de `<html lang>`, y un árbol con `H1`, `H2`, `P`, `L`, `LI` y `Lbl`. Escribe etiquetas `Strong` de PDF 2.0 dentro de un PDF 1.4, y Poppler lo advierte, sin efecto en la extracción. Ver §12, punto 9.
 
 ## 5. Vista previa contra PDF
 
-**Misma página, misma diagramación.** En el CV de una página, la vista previa y el PDF tienen las mismas 44 líneas de texto, con los mismos cortes. La línea base de cada una cae entre 0,22 y 0,93 pt más arriba en el PDF, y el margen izquierdo difiere en 0,14 pt. A ojo son indistinguibles: en la captura ampliada coinciden los cortes de línea, los pesos y los grises.
+### 5.1 Cortes de línea por motor
 
-**La diferencia píxel a píxel no sirve como métrica.** Comparando píxeles, el 6,4 % de la página difiere en más de un 25 % de gris. Aun alineando cada franja de texto con su mejor corrimiento (de −3 a −1 px a 192 dpi), queda un residuo del 64 % de la «tinta». Es el antialiasing: la vista previa la rasteriza Skia con *hinting* de pantalla y el PDF lo rasteriza Poppler. Por eso la comparación válida es la de posiciones de línea. Para la CI del template conviene comparar posiciones y cortes de línea, no capturas.
+Primera página de los 6 CVs con v2, en A4, en Carta y en A4 con `text-wrap: pretty`: 18 documentos por motor. Se compararon las líneas visuales de la vista previa (media `screen`, 794 px de ancho) con las del PDF según `pdftotext -bbox-layout`. Las líneas se emparejan por contenido, no por posición.
 
-**Dónde sí difieren: los saltos de página.** En la variante larga, la vista previa (media `screen`) muestra una hoja continua: 48 líneas entran en la altura de la primera página. El PDF corta después de 45, porque `break-inside: avoid` manda el quinto puesto entero a la página 2. Las 45 líneas comunes coinciden con la misma tolerancia de menos de 1 pt. Como el editor de contenido muestra la vista previa al lado de los formularios, esta diferencia es la que haría que «el editor mienta» con un CV de dos páginas.
+| Motor | Documentos con todas las líneas iguales | Diferencia vertical | Con `text-wrap: pretty` |
+|---|---|---|---|
+| Chromium con `--font-render-hinting=none` (como el contenedor) | **18 de 18** | mediana −0,5 pt; máximo 1,0 pt | sin cambios |
+| WebKit | 12 de 12 | máximo 1,6 pt | **cambia los cortes**: entre 25 y 33 de 43 líneas iguales |
+| Firefox | 2 de 12; en los demás, 1 línea distinta | mediana −1,5 a −3 pt; hasta 6,9 pt acumulados en un CV de 2 páginas | cambia más cortes |
+| Chromium con el hinting por defecto de Linux | 1 de 18 | ≤1 pt en las líneas que coinciden | sin cambios |
 
-**Por qué coinciden.** El template no tiene reglas que cambien entre `screen` y `print`, salvo el «papel»:
+Lecturas:
 
-- En pantalla, un `.page` de 210 mm con un padding igual al margen de `@page`.
-- Al imprimir, `@page { size: A4; margin: 16mm 18mm }` y el `.page` sin padding ni alto mínimo.
+- **«Mismo motor» no alcanza: también importa cómo se dibujan las fuentes.** En Linux el hinting cambia el ancho de los glifos. Con el hinting por defecto, Chromium parte la línea de contacto en otro lugar que el contenedor, y todo lo que sigue se corre una línea. El contenedor usa `--font-render-hinting=none`, el ajuste habitual con Puppeteer para PDFs estables.
+- Chrome en macOS no aplica hinting, así que debería comportarse como la fila «sin hinting». **No se pudo medir**: el laboratorio corre en Linux. Es lo primero que hay que confirmar en T04 con el Chrome de una Mac.
+- **`text-wrap: pretty` no conviene en el papel.** Cada motor lo implementa distinto, y el PDF lo imprime Chromium. El mock lo usa en los bullets.
+- La comparación de la nota anterior (Chromium contra Chromium, en el mismo contenedor) era casi una tautología: medía el caso favorable.
 
-Con `preferCSSPageSize: true`, el tamaño lo pone el CSS [1][3]. Si se olvida `min-height: 0` en `print`, aparece una página en blanco de más (pasó en el prototipo).
+### 5.2 Saltos de página: la vista previa puede marcarlos
 
-## 6. Hallazgos que cambian el template (y el mock)
+La vista previa es una hoja continua, y el PDF corta en páginas: ahí es donde «el editor miente».
 
-1. **Ligaduras apagadas en el papel.** Agregar `font-variant-ligatures: no-common-ligatures` (o `none`) al CSS del CV. Las ligaduras comunes están activas por defecto en fuentes OpenType [15]. Chrome escribe la ligadura «fi» de Geist como un solo carácter Unicode `U+FB01`: pdfminer.six y pypdf lo devuelven tal cual y la búsqueda literal de «eficiencia» falla. pypdf documenta que esa ambigüedad existe [18]. Typst, con ligaduras activas, no tuvo el problema: su PDF devuelve «fi» en los cuatro extractores. Es un comportamiento del motor y por eso hay que medirlo con cada uno.
-2. **Fechas en la misma línea del título, como texto.** «Rol · Empresa | fechas» en una sola línea, inline. Las fechas alineadas a la derecha con flex quedan muy lejos del título en el eje x, y dos de tres extractores las separan en otra línea. Si diseño quiere la columna de fechas a la derecha, hay que volver a medirla con los tres extractores antes de adoptarla. El mock `.paper .pjob .l1` usa hoy el patrón que falla.
-3. **Separadores visibles entre datos de contacto.** Con el `gap` de flex del mock, los extractores insertaron espacios y el contacto salió bien. Igual conviene un « · » de texto entre cada dato: no depende de cómo cada extractor interprete un hueco horizontal.
-4. **Reglas de corte por entrada.** `.entry { break-inside: avoid }`, `h2 { break-after: avoid }` y `orphans`/`widows: 2` en párrafos y bullets [12]. Sin ellas, el título y la ubicación del quinto puesto quedaron solos al pie de la página 1 y sus tres bullets en la 2. Con ellas, el puesto pasa entero a la página 2. Límite de la especificación: si una entrada sola mide más que una página, el navegador «may break anywhere» [12]. Para un puesto de CV no es realista.
-5. **Fuentes embebidas en el HTML, no del sistema.** Con las fuentes como `data:` URI, el contenedor `pdf` no necesita red ni fuentes instaladas, y la imagen puede ser `slim`. La imagen oficial de Puppeteer instala fuentes CJK, tailandesas y árabes [4], que este template no usa.
-6. **Endurecer el contenedor.** El prototipo corre con `--no-sandbox`, usuario sin privilegios, JavaScript desactivado en la página e intercepción que bloquea todo pedido que no sea `data:`. La guía de Puppeteer pide la capacidad `SYS_ADMIN` para correr con sandbox [2]. En Compose, el contenedor `pdf` iría en una red interna sin salida y solo el `backend` le hablaría.
+Se probó la opción (a) de la nota anterior. Una función de unas 60 líneas (`preview/in-page.js`), que corre en el front sobre el documento de la vista previa, predice dónde cortará el PDF con las mismas reglas del template:
 
-## 7. Alternativas
+- `.entry` y el encabezado no se parten;
+- un `h2` no queda solo al pie de una página;
+- los párrafos dejan al menos 2 líneas de cada lado.
 
-| | Chromium + Puppeteer, imagen propia (prototipo) | Gotenberg 8 (`-chromium`) | Playwright (imagen oficial) | Typst 0.15 | @react-pdf/renderer 4.9 |
-|---|---|---|---|---|---|
-| Mismo template que la vista previa | Sí: imprime el mismo HTML | Sí: mismo HTML, mismo Chromium | Sí | No: template aparte en Typst. La vista previa podría ser el SVG o PNG que exporta Typst [13], pero dejaría de ser HTML editable en vivo. | No: componentes propios (`View`, `Text`). La vista previa sería el PDF (`PDFViewer`) [16] o un segundo template HTML. |
-| Capa de texto y orden (4 extractores) | Sí (v1) | Sí (v1) | No probado; mismo motor | Sí | Sí, desactivando la hiphenación. Por defecto corta palabras con guion («estratégi-camente») y 3 de 4 extractores no encuentran el perfil. Se apaga con `Font.registerHyphenationCallback` [16]. |
-| Ligaduras | Hay que apagarlas por CSS | Ídem | Ídem | Sin problema | Sin problema en la prueba |
-| PDF tagged / esquema | Sí / sí (H1 y H2) | Sí / sí (`generateTaggedPdf`, `generateDocumentOutline`) [9] | Sí si se pide (`tagged` vale `false` por defecto) [7] | Sí por defecto; PDF/UA-1 opcional [13]; esquema con las 5 secciones | No / no (`Tagged: no`, PDF 1.3) |
-| Saltos de página | `break-inside: avoid` (probado) | Ídem | Ídem | `block(breakable: false)` y títulos `sticky` (probado) | `wrap={false}` y `minPresenceAhead` (probado) |
-| Fuentes | woff2 embebida en el HTML | Ídem | Ídem | TTF/OTF con `--font-path` | Solo TTF y WOFF, sin fuentes variables [16] |
-| Tiempo por exportación | ~200 ms en caliente | ~400 ms en caliente | No medido | 30 a 40 ms | 50 a 60 ms en caliente |
-| Imagen o dependencia | 257 MB comprimida / 706 MB en disco | 507 / 1131 MB | 1003 MB comprimida | 29,5 MB comprimida (o el binario de 17 MB) | Sin contenedor: 37 MB de `node_modules` en el back |
-| Código propio | Servicio de ~60 líneas | Ninguno: API HTTP lista | Igual que Puppeteer | Template nuevo | Template nuevo |
-| Riesgo principal | Mantener el servicio y la versión de Chrome | Imagen el doble de pesada; versión de Chromium atada a la de Gotenberg (v9.0.0 salió el 2026-11-05) | La imagen trae tres navegadores | Dos templates que divergen; el equipo aprende Typst | Dos templates; subconjunto de CSS sin tagging |
+Se probó con 28 documentos de 2 páginas: el CV largo en A4 y Carta, `real-c` y `real-d` en Carta, y los 24 del barrido.
 
-No se evaluaron WeasyPrint (es el motor que generó el PDF original del CV) ni Paged.js. Los dos resolverían la paginación de otra forma.
+| Motor | Aciertos |
+|---|---|
+| Chromium sin hinting | **28 de 28** |
+| WebKit | **28 de 28** |
+| Firefox | 27 de 28 |
+| Chromium con hinting de Linux | 21 de 28 |
 
-## 8. Recomendación (hipótesis para el equipo, no decisión)
+Los errores siguen a los de §5.1: si el motor parte las líneas distinto, el contenido mide distinto. Con un motor que mide como el contenedor, marcar el corte en la vista previa es viable. Paged.js (opción b) no se evaluó: necesita scripts dentro del iframe, lo que choca con el `sandbox` sin scripts de §7.
+
+### 5.3 Escalar el papel a la columna
+
+T04 pide que el papel entre completo a 1280 px de ancho. El laboratorio muestra el iframe de 794 px achicado con `transform: scale(0.705)`. `transform` no cambia la diagramación dentro del iframe, así que los cortes de línea son los mismos. `zoom` sí puede cambiarla, y no se usó.
+
+## 6. Cómo llega la vista previa al navegador
+
+Con el ADR-0004, cada cambio del editor viaja del navegador a Next, de Next al back, y vuelve el HTML. Se compararon dos estrategias en los tres motores, con 20 ediciones del resumen:
+
+| | `srcdoc` completo en cada cambio (nota anterior) | **Cáscara una vez y parche del cuerpo** |
+|---|---|---|
+| Qué viaja por cambio | El documento entero: **125 a 129 KB**, de los cuales 122 KB son las fuentes en base64 | Solo `<main>`: **3 a 7 KB** |
+| Tiempo hasta pintar (mediana) | 37 a 68 ms; el primer cambio, hasta 422 ms en WebKit | 28 a 31 ms. El piso es la espera de 2 cuadros, el método de medición. |
+| Scroll del papel | **Se pierde**: 0 de 20 | **Se conserva**: 20 de 20 |
+| Transiciones del mock, como el `.fade` al aceptar | Imposibles: el documento se recarga | Posibles: el DOM persiste |
+
+**Transporte.** Se imitó con dos servidores en el mismo contenedor: «Next» reenvía y «back» renderiza. El viaje de ida y vuelta tarda 4 a 15 ms con el HTML entero y 3,5 a 8 ms con el cuerpo solo. Por cambio se mandan 2,6 a 6,5 KB del CV en JSON. Es una cota inferior: no hay red de Compose ni Next real. **No es el cuello de botella**; el costo está en recargar el documento y en los 125 KB.
+
+**Propuesta para T04.**
+
+- El back expone dos funciones: `renderCvHead` (CSS, tokens, fuentes y CSP, que no dependen del contenido) y `renderCvBody`.
+- El front carga la cáscara una vez y, en cada cambio, reemplaza el cuerpo desde el documento padre. Puede hacerlo porque el iframe tiene `sandbox="allow-same-origin"` sin `allow-scripts`. Así el padre puede tocar el DOM y nada se ejecuta adentro.
+- El PDF sale de `renderCvHtml` = cáscara + cuerpo, el mismo string.
+
+## 7. Seguridad de la vista previa
+
+Un `iframe srcdoc` **hereda el origen de la página que lo contiene** [22]. Se probó el CV `sintetico-xss`, que tiene `<script>`, `<img onerror>`, `<svg onload>`, un link `javascript:` y una imagen remota en los campos. Así llegaría un texto pegado por el usuario, o una sugerencia del LLM salida de una oferta con instrucciones inyectadas (S6). Los resultados son iguales en Chromium, Firefox y WebKit:
+
+| Configuración | Se ejecutó en el origen de la app | Link `javascript:` | Pedidos a internet |
+|---|---|---|---|
+| Sin escape, sin sandbox, sin CSP | **script, onerror, onload y el link al hacer click** | 1 | 2 |
+| Sin escape, `sandbox` sin scripts | nada | 1 (no se ejecuta) | **2** |
+| Sin escape, CSP del template | nada | 1 (no se ejecuta) | 0 |
+| Con escape, sin sandbox ni CSP | nada | 0 | 0 |
+| **Escape + `sandbox="allow-same-origin"` + CSP**, con `srcdoc` o con parche del cuerpo | **nada** | **0** | **0** |
+| `sandbox="allow-scripts allow-same-origin"` | **todo**, igual que sin sandbox | 1 | 2 |
+
+Lecturas:
+
+- El escape solo ya alcanza contra este conjunto. El sandbox y la CSP son defensas por si el escape falla en algún campo nuevo.
+- El sandbox solo no frena los pedidos de red: las imágenes cargan. La CSP sí los frena.
+- `allow-scripts` junto con `allow-same-origin` anula el sandbox. MDN lo advierte [23]. No hay que usarlo: Paged.js, por ejemplo, necesitaría scripts.
+- El contenedor `pdf` tiene sus propias defensas (§8.3): JavaScript apagado, pedidos bloqueados y red interna.
+
+## 8. Servicio `pdf`
+
+### 8.1 Tiempos
+
+Medido con `tools/bench-service.sh` y la máquina quieta: había dos contenedores de otro proyecto, ociosos. 30 exportaciones después de calentar.
+
+| | 1 página | 2 páginas | Memoria |
+|---|---|---|---|
+| Navegador vivo, un contexto por pedido (`MODE=live`) | 85 ms en el servidor, 95 ms en el cliente | 97 / 105 ms | 135 MiB al empezar; 260 MiB a las 250 exportaciones y 261 a las 500 (se estabiliza) |
+| Un navegador por pedido, contenedor vivo (`MODE=launch`) | 148 / 189 ms | 172 / 211 ms | 83 MiB en reposo |
+| Arranque del contenedor (de `docker run` a la respuesta del healthcheck) | 0,75 a 0,85 s | | |
+| Primer pedido | 106 ms (vivo), 209 ms (por pedido) | | |
+
+**Concurrencia.** Con el navegador vivo, `CONCURRENCY=2` y 48 pedidos de una página:
+
+| Clientes simultáneos | Mediana | p95 |
+|---|---|---|
+| 1 | 101 ms | 121 ms |
+| 4 | 215 ms | 252 ms |
+| 8 | 482 ms | 611 ms |
+
+Lo que se excede de la concurrencia espera en una cola acotada. Para una persona local alcanza con lo que hay.
+
+**«Un contenedor nuevo por exportación» no es una opción real.** La nota anterior lo medía en 1,6 a 2,3 s, pero para eso el `backend` tendría que lanzar contenedores, y eso exige montarle el socket de Docker, que equivale a ser root en el host. La alternativa real es `MODE=launch`: lanzar el navegador por pedido dentro del contenedor vivo, con unos 100 ms más y la mitad de memoria en reposo.
+
+### 8.2 Robustez
+
+Cada punto lo prueba `tools/service-tests.sh`.
+
+| Prueba | Resultado |
+|---|---|
+| HTML de 3 MB (límite: 2 MB) | 413 |
+| Chrome muere (`kill -9` a todos sus procesos) | El siguiente pedido da 200: el servicio relanza el navegador |
+| Timeout por pedido (`TIMEOUT_MS=1`) | 504; el healthcheck sigue en 200 |
+| Cinco caídas de Chrome con `tini` como PID 1 | **0** procesos zombis |
+| Cinco caídas de Chrome con `node` como PID 1 (sin init) | **25** procesos zombis |
+
+La guía de Puppeteer pide `--init` [2]; el Dockerfile de la nota anterior no lo tenía.
+
+### 8.3 Red y sandbox
+
+| Prueba | Resultado |
+|---|---|
+| HTML sin CSP que pide CSS, `@import`, fuente, imagen, `fetch` e iframe a un servidor «canario» en la misma red | 6 pedidos bloqueados por el servicio; el canario recibió **0** |
+| Contenedor en una red `internal` de Docker | Sin salida a internet (`EAI_AGAIN`). En Compose: `networks: { pdf: { internal: true } }`, y solo `backend` en esa red. |
+| `SANDBOX=1` con los permisos por defecto de Docker | Chrome no arranca: «No usable sandbox!» |
+| `SANDBOX=1` con `--cap-add SYS_ADMIN`, o con `--security-opt seccomp=unconfined` | Funciona |
+
+El sandbox de Chrome en Docker exige ampliar los permisos del contenedor. Para un contenedor sin red, sin JavaScript en la página, con usuario sin privilegios y con contenido escapado, la propuesta es `--no-sandbox` (§12, punto 5).
+
+### 8.4 Imagen
+
+| | Comprimida | En disco | Arquitecturas |
+|---|---|---|---|
+| Propia: `node:24-bookworm-slim` + `puppeteer-core` + `chrome-headless-shell` + `tini` | 265 MB (`docker save \| gzip`) | 711 MB, de los cuales 277 MB son el navegador | amd64 y arm64 |
+
+El Dockerfile deja que `@puppeteer/browsers` elija el binario según la arquitectura: Chrome for Testing publica `linux-arm64` desde la versión 153 [5][6]. La nota anterior bajaba un zip `linux64` fijo. La imagen arm64 se construyó con `buildx` y trae el binario `linux-arm64`, que arranca (`--version`). Pero bajo la emulación QEMU de una Mac Intel, Chrome no llega a imprimir: el protocolo vence por tiempo. **Falta probar el PDF en una Mac con Apple Silicon.**
+
+Los `docker pull` desde `ghcr.io` volvieron a fallar con `denied` en esta máquina, aun sin credenciales, al bajar la imagen de Typst. Es la misma máquina de la nota anterior, así que no es una confirmación independiente (§12, punto 11).
+
+## 9. Alternativas, en las mismas condiciones
+
+Cada renderer corrió en su contenedor, con 2 CPU y 2 GB, en caliente, 10 renders por CV, en A4, midiendo dentro del contenedor. Para el servicio propio se tomó el tiempo del servidor. Script: `alternatives/bench.sh`.
+
+| | **Chromium + Puppeteer, imagen propia** | Gotenberg 9.9.3 (`-chromium`) | Typst 0.15.1 | @react-pdf/renderer 4.9.0 |
+|---|---|---|---|---|
+| Mismo template que la vista previa | **Sí** | Sí | No: `cv.typ` aparte | No: componentes aparte |
+| Chequeos (7 extractores, 12 PDFs) | Todos en verde con v2 | Todos en verde | Todos en verde | Todos en verde; **espacios duros** en el contacto, según pypdf y PyMuPDF |
+| Tiempo, 1 página / 2 páginas | **95 / 111 ms** | 357 / 368 ms | 50 / 95 ms (un proceso por render) | 59 / 97 ms (en el proceso del back) |
+| PDF | 40 a 63 KB, PDF 1.4, etiquetado | 45 a 68 KB, PDF 1.4, etiquetado | 34 a 49 KB, PDF 1.7, etiquetado | 24 a 31 KB, PDF 1.3, **sin etiquetar** |
+| Imagen o dependencia | 265 MB comprimida / 711 MB en disco | 473 MB comprimida / 1,57 GB en disco | 29,5 MB la oficial, que no bajó desde `ghcr.io`; 208 MB la armada con el binario | Sin contenedor; dependencia del back |
+| Multiarquitectura | amd64, arm64 | amd64, arm64, ppc64le, 386, arm/v7 | amd64, arm64 | depende del back |
+| Código propio | Servicio de unas 150 líneas con cola, timeouts, límites y reconexión | Ninguno: API HTTP lista | Template nuevo | Template nuevo |
+| Riesgo principal | Mantener el servicio y la versión de Chrome | 4 veces más lento; Gotenberg 9 renombró las opciones de etiquetado (`nativeTaggedPdf`, `nativeBookmarks`) y por defecto reinicia Chromium cada 100 conversiones | Dos templates que divergen; la vista previa deja de ser HTML editable en vivo | Dos templates; sin etiquetado; espacios duros |
+
+Typst y react-pdf necesitaron los mismos cuidados que el HTML para pasar los chequeos:
+
+- **Typst:** las palabras con guion y los links van en `box()`. Las viñetas se dibujan en lugar de ser un carácter «•», porque pdfminer sacaba una fuera de orden.
+- **react-pdf:** hay que apagar la partición de palabras con `registerHyphenationCallback`, que por defecto corta palabras con guion (nota anterior), y apagar las ligaduras.
+
+No se evaluaron WeasyPrint ni Paged.js (§5.2). Tampoco imprimir desde el navegador del usuario con `window.print()`. Esa opción no necesita contenedor, pero el PDF depende del navegador de cada uno, no hay control del etiquetado ni de los flags de fuentes, y no se puede registrar la exportación desde el back (métrica 1). Queda descartada sin medir.
+
+## 10. Reglas del template (para T04, T08 y DS01)
+
+Cada regla tiene detrás un chequeo que falla sin ella.
+
+1. **Ligaduras apagadas:** `font-variant-ligatures: no-common-ligatures` en el papel (§3.1).
+2. **Fechas en la línea del título, como texto:** «Rol · Empresa | mes año – mes año». Ni flex ni `float` a la derecha (§3.2).
+3. **Sin cortes de línea en guiones, links ni datos de contacto:** `white-space: nowrap` en cada palabra con guion interno, en cada link y en cada dato de contacto, **pero no en los separadores**. Si no, Chrome achica la página (§3.3, §3.4).
+4. **Tokens del papel generados desde `tokens.css`:** `tools/node/paper-tokens.mjs` resuelve los tokens del papel desde `docs/design/mocks/tokens.css`, y su `--check` falla si el template se desvía. El back los toma de ahí, como el front toma los suyos con `tokens:sync`.
+5. **Separadores visibles entre datos de contacto:** « · » como texto, y cada link como texto visible.
+6. **Reglas de corte:**
+
+   ```css
+   .entry { break-inside: avoid; }
+   h2 { break-after: avoid; }
+   p, li { orphans: 2; widows: 2; }
+   ```
+
+   Sin ellas, el CV largo parte un puesto en los 7 extractores.
+7. **Sin `text-wrap: pretty` en el papel** (§5.1).
+8. **Fuentes embebidas en el HTML** como `data:` en woff2, con `--font-render-hinting=none` en el contenedor y el mismo ajuste en la vista previa (§5.1).
+9. **Escape de todo dato, links solo `https:`, `mailto:` y `tel:`, CSP en el `<head>`, e iframe con `sandbox="allow-same-origin"` sin `allow-scripts`** (§7).
+10. **CI del template:** exportar los CVs sintéticos y correr `check.py` (por lo menos pdftotext, pdfminer.six y pdf.js) más la comparación de posiciones de línea de §5.1, que es la que detecta el achicado silencioso. Comparar capturas píxel a píxel no sirve: el antialiasing difiere (nota anterior).
+11. **Títulos de sección** «Resumen» / «Summary», nunca «Perfil».
+
+## 11. Recomendación (hipótesis para el equipo, no decisión)
 
 **Chromium headless con `puppeteer-core` en una imagen propia** para el contenedor `pdf`, imprimiendo el mismo HTML que muestra la vista previa:
 
-- **Imagen**: `node:24-bookworm-slim` + `chrome-headless-shell` en la versión que fija Puppeteer [5][6], sin fuentes del sistema. Mide 257 MB comprimida y la mitad que Gotenberg en disco.
-- **Servicio**: un servicio HTTP mínimo (`POST /pdf` con el HTML, devuelve el PDF) con el navegador vivo y una página por pedido. Tarda unos 200 ms por exportación.
-- **Opciones de `page.pdf`**: `preferCSSPageSize`, `printBackground`, `tagged` y `outline`.
-- **Template**: vive en el back como función pura `CvContent → HTML`, como pide la actualización del ADR-0004. El front muestra ese HTML en un `iframe`.
-- **Reglas del template**: las de §6 (ligaduras apagadas, fechas inline, separadores de texto, reglas de corte, fuentes embebidas).
-- **CI**: un test que exporte los CVs de ejemplo y corra los chequeos de §4 con al menos `pdftotext` y pdfminer.six, más la comparación de posiciones de línea de §5.
+- **Imagen:** la de `pdf-service/Dockerfile`. Multiarquitectura, `tini` como PID 1, usuario sin privilegios, sin fuentes del sistema.
+- **Servicio:** el de `pdf-service/server.mjs`.
+  - Navegador vivo con un contexto por pedido (o `MODE=launch` si el equipo prefiere no tener un Chrome residente).
+  - Cola acotada, timeout, límite de 2 MB y reconexión.
+  - JavaScript apagado y pedidos bloqueados.
+  - Red `internal` en Compose, con solo `backend` adentro.
+  - `--no-sandbox`.
+- **Template:** en el back, como `renderCvHead` + `renderCvBody`, con las reglas de §10.
+- **Vista previa:**
+  - iframe con sandbox sin scripts, con la cáscara cargada una vez y el cuerpo reemplazado en cada cambio (§6);
+  - marcas de salto de página calculadas en el front (§5.2);
+  - papel escalado con `transform`.
+- **CI:** la de §10, regla 10.
 
-**Gotenberg** es la alternativa si el equipo prefiere no mantener ese servicio: mismo motor, mismos resultados, API lista. A cambio, la imagen es el doble y cada exportación tarda unos 200 ms más. **Typst** es el plan B si Chromium da problemas: el mejor PDF y el más liviano, al precio de un segundo template y de una vista previa que deja de ser HTML.
+**Gotenberg** es la alternativa si el equipo no quiere mantener el servicio: mismo PDF, API lista, multiarquitectura. A cambio, es unas 4 veces más lento y pesa el doble. **Typst** es el plan B si Chromium da problemas: el PDF más liviano y rápido, al precio de un segundo template.
 
-Motivo: es la única opción en la que la vista previa y el PDF salen del mismo template, que es lo que pide el ADR-0004 y la dirección de diseño. El costo que preocupaba (una imagen «del orden de 1 GB») resultó menor. Lo que se resigna: el template depende de reglas de CSS que hay que testear (las de §6), y la vista previa tiene que resolver la paginación (§9, pregunta 1).
+Motivo: es la única opción en la que la vista previa y el PDF salen del mismo HTML, que es lo que piden el ADR-0004 y la dirección de diseño. Y ahora está medido que, con las reglas de §10, coinciden línea por línea y página por página en un navegador que mide el texto como el contenedor.
 
-## 9. Preguntas abiertas para el equipo
+Lo que se resigna:
 
-1. **Paginación en la vista previa.** Con dos páginas, la vista previa continua no muestra dónde corta. Opciones:
-   - (a) marcar el corte, calculando en el front dónde cae con las mismas reglas;
-   - (b) paginar la vista previa con Paged.js (no evaluado);
-   - (c) mostrar el PDF ya exportado, que pierde la edición en vivo;
-   - (d) pedir que el CV entre en una página y avisar cuando no.
-2. **Columna de fechas a la derecha.** ¿Diseño la quiere? Hoy falla en dos extractores (§6, punto 2). Si sí, hay que buscar un CSS que la mantenga en la misma línea de texto y volver a medirla.
-3. **Contenedor por exportación o servicio vivo.** ¿El `pdf` arranca un navegador por exportación (1,6 a 2,3 s) o mantiene uno vivo (~200 ms, 114 MiB)? Para una persona local las dos sirven; el servicio vivo es lo que hace sentir instantáneo el «Exportar PDF».
-4. **Sandbox.** ¿Se corre Chrome con sandbox (`SYS_ADMIN` o perfil seccomp [2]), o alcanza con `--no-sandbox` más JavaScript apagado, sin red y usuario sin privilegios?
-5. **¿Se adopta el tagging?** Chrome escribe etiquetas de PDF 2.0 dentro de un PDF 1.4 (§4). ¿Se valida con un chequeo de PDF/UA, o alcanza con que los extractores lean bien?
-6. **Foto (S4, #10).** Si el CV admite foto, hay que medir el peso: en el original, la foto es el 97 % del archivo. Habría que reescalarla antes de embeberla.
-7. **`ghcr.io` en Docker Desktop.** Si a otros les falla el `pull` como acá, T08 debería usar imágenes de Docker Hub o documentar `docker logout ghcr.io`.
+- El template depende de reglas de CSS que hay que testear.
+- La coincidencia con la vista previa depende del navegador del usuario: Firefox se corre una línea en la mayoría de los CVs probados.
+- La imagen arm64 falta probarla en hardware real.
 
-## 10. Prototipo: dónde quedó y cómo reproducirlo
+## 12. Preguntas abiertas para el equipo
 
-El prototipo es descartable y quedó **fuera del repo**, en el scratchpad de la sesión del spike, con los datos del CV real (JSON, HTML, PDFs, capturas y textos extraídos). Lo que tiene datos personales no se sube. Para reproducirlo con otro CV:
+Sincronizadas con «Lo que falta decidir» del issue #8.
 
-1. **Datos**: un `cv.json` con la estructura de la nota de S1 (`schemaVersion`, `contact`, `summary`, `experience`, `education`, `skills`, `projects`, `languages`, `certifications`, `customSections`). Para la variante larga, sumarle puestos sintéticos hasta pasar a dos páginas.
-2. **Template**: `renderCvHtml(cv)` → HTML con `@font-face` de `Geist-Regular.woff2` y `Geist-SemiBold.woff2` del paquete `geist@1.9.1` como `data:` URI. Las reglas que importan:
-   ```css
-   @page { size: A4; margin: 16mm 18mm; }
-   body { font-variant-ligatures: no-common-ligatures; }
-   @media screen { .page { width: 210mm; min-height: 297mm; padding: 16mm 18mm; background: #fff; } }
-   @media print  { .page { width: auto; min-height: 0; padding: 0; } }
-   h2 { break-after: avoid; }
-   .entry { break-inside: avoid; }
-   p, li { orphans: 2; widows: 2; }
-   ```
-3. **Imagen `pdf`**:
-   ```dockerfile
-   FROM node:24-bookworm-slim
-   # zip de chrome-headless-shell 156.0.8078.47 (linux64) del bucket de Chrome for Testing, en ./dl
-   RUN --mount=type=bind,source=dl,target=/dl apt-get update && apt-get install -y --no-install-recommends unzip \
-    && unzip -q /dl/chrome-headless-shell-linux64.zip -d /opt \
-    && apt-get satisfy -y --no-install-recommends "$(tr '\n' ',' < /opt/chrome-headless-shell-linux64/deb.deps | sed 's/,*$//')" \
-    && apt-get purge -y unzip && apt-get autoremove -y && apt-get clean && rm -rf /var/lib/apt/lists/*
-   WORKDIR /app
-   COPY package.json ./          # { "dependencies": { "puppeteer-core": "25.16.0" } }
-   RUN npm install --omit=dev
-   ENV CHROME_PATH=/opt/chrome-headless-shell-linux64/chrome-headless-shell
-   RUN useradd -r -m pdf
-   USER pdf
-   COPY server.mjs ./            # navegador vivo; POST /pdf → page.pdf({ printBackground, preferCSSPageSize, tagged, outline })
-   CMD ["node", "server.mjs"]
-   ```
-   Con buena red, `npx @puppeteer/browsers install chrome-headless-shell@156.0.8078.47 --install-deps` reemplaza el zip, pero necesita `unzip` y `apt-get update` antes. Sin `unzip`, falla con «no zip archiver is available».
-4. **Chequeos**:
-   - `pdfinfo`, `pdffonts`, `pdfimages -list` y `pdftotext` (crudo, `-layout`, `-bbox-layout` y por página) con Poppler;
-   - `pdfminer.high_level.extract_text` y `PdfReader(...).pages[i].extract_text()` en un contenedor `python:3.13-slim` con `pdfminer.six==20260107` y `pypdf==7.0.0`;
-   - buscar cada elemento del JSON en orden sobre el texto con espacios normalizados;
-   - buscar `[ﬀ-ﬆ]`, `­` y letras espaciadas;
-   - para los saltos, ubicar la página del título de cada entrada y exigir que todos sus bullets estén en esa página.
-5. **Comparación**: captura del HTML con el mismo Chromium (viewport 794 × 1123, `deviceScaleFactor: 2`) contra `pdftoppm -r 192`, y posiciones de línea (`Range.getClientRects()` × 0,75 contra `pdftotext -bbox-layout`).
+1. **Saltos de página en la vista previa.** La propuesta es marcarlos con el cálculo de §5.2. ¿Se adopta, o se pide que el CV entre en una página y se avisa cuando no?
+2. **Cómo llega la vista previa al navegador.** Propuesta: cáscara una vez y cuerpo por cambio, vía Next (§6). Falta medir con Next real y con el guardado automático de P12 (#62).
+3. **Tamaño de página: A4 o Carta.** Cambia la cantidad de páginas: dos CVs reales pasan de 1 página en A4 a 2 en Carta, con el mismo contenido. Las búsquedas remotas hacia EE.UU. esperan Carta. ¿Se fija uno, o depende del idioma del CV o de la oferta?
+4. **Servicio vivo o navegador por pedido** (§8.1). Los dos sirven; la diferencia es unos 100 ms contra unos 50 MiB en reposo.
+5. **Red y sandbox.** ¿Alcanza con `--no-sandbox` más red interna, JavaScript apagado, usuario sin privilegios y contenido escapado, o se acepta `SYS_ADMIN` para tener el sandbox de Chrome (§8.3)?
+6. **Fechas a la derecha.** Ningún CSS probado las mantiene en la línea del título para todos los extractores (§3.2). ¿Diseño acepta las fechas inline? Lo corrige DS01 (#70), que hoy dice «desordenado» y debería decir «en otra línea».
+7. **Colores y tipografía del papel en el back.** Propuesta: generarlos desde `tokens.css` con el script de §10, regla 4, y fallar la CI si se desvían.
+8. **`text-wrap: pretty` en el mock** (§5.1). ¿Se saca del papel?
+9. **Etiquetado del PDF.** ¿Se valida con un chequeo de PDF/UA, o alcanza con los extractores?
+10. **Foto (S4, #10).** En los originales del equipo, la foto lleva el PDF de 61 KB a 838 KB. Si el CV la admite, hay que reescalarla antes de embeberla.
+11. **`ghcr.io` en Docker Desktop.** Sigue fallando en esta máquina. Si a otros también les falla, T08 debería usar imágenes de Docker Hub o documentar `docker logout ghcr.io`.
+12. **Probar en una Mac con Apple Silicon:** la imagen arm64 y la vista previa en el Chrome de macOS (§5.1, §8.4).
+
+## 13. Cómo reproducirlo
+
+Todo corre en Docker. Detalle en [`2026-11-06-s2-prototipo/README.md`](2026-11-06-s2-prototipo/README.md).
+
+```sh
+cd docs/research/2026-11-06-s2-prototipo
+./run.sh /tmp/s2-out                       # CVs sintéticos
+./run.sh /tmp/s2-out ~/cvs-reales-json     # además, CVs reales en JSON (fuera del repo)
+tools/service-tests.sh /tmp/s2-out/html/sintetico-es-largo.v2.A4.html
+tools/bench-service.sh /tmp/s2-out/html/sintetico-en-junior.v2.A4.html /tmp/s2-out/html/sintetico-es-largo.v2.A4.html
+alternatives/bench.sh fixtures /tmp/s2-out/alt 10
+```
+
+## 14. Qué cambió respecto de la versión del 2026-11-06
+
+| Antes | Ahora |
+|---|---|
+| Un CV real en español, sin puestos, más 5 puestos sintéticos | 4 CVs reales en inglés, 2 sintéticos (con 8 puestos), 24 variantes para los saltos de página, A4 y Carta, y los PDFs originales como línea de base |
+| 4 extractores, texto tal cual | 7 extractores (se suman PyMuPDF, pdf.js y `pdftotext -raw`), tal cual y con NFKC |
+| «Las ligaduras rompen la búsqueda literal» | Solo en pdfminer.six y pypdf, y desaparecen con NFKC (§3.1) |
+| Fechas a la derecha: «falla en dos extractores» | Flex: 4 de 7, con el orden conservado. `float`: 6 de 7 (§3.2) |
+| — | Nuevo: el guion que borra `pdftotext` (§3.3), el achicado silencioso de Chrome (§3.4) y la regla v2 |
+| Vista previa = PDF medido con el mismo Chromium del contenedor | Tres motores. El hinting de fuentes cambia los cortes, Firefox se corre una línea y `text-wrap: pretty` diverge (§5.1) |
+| Saltos de página: pregunta abierta | La vista previa puede predecirlos: 28 de 28 en Chromium sin hinting y en WebKit (§5.2) |
+| `iframe srcdoc` con el HTML entero, sin medir | Cáscara más parche del cuerpo: de 125 KB a 3 a 7 KB por cambio, y conserva el scroll (§6) |
+| Sin nada de seguridad de la vista previa | Matriz de escape, sandbox y CSP en tres motores (§7) |
+| «Un contenedor por exportación» como opción | Descartado: exige el socket de Docker. La alternativa real es un navegador por pedido (§8.1) |
+| Servicio de unas 60 líneas, sin `--init`, zip `linux64` fijo | Cola, timeouts, límites, reconexión, `tini` (0 contra 25 zombis), multiarquitectura, red interna probada, sandbox probado (§8) |
+| Alternativas medidas en condiciones distintas: Typst fuera de Docker, react-pdf con Node 20 | Todas en contenedores con los mismos límites; Gotenberg 9 (§9) |
+| Prototipo en el scratchpad de la sesión, perdido | Banco de pruebas en el repo, sin datos personales |
+| Título de sección «Perfil» | «Resumen» / «Summary» |
 
 ## Fuentes
 
-Consultadas el 2026-11-06.
+Consultadas el 2026-11-06; las marcadas con (r) se revisaron o se sumaron el 2026-11-22.
 
-1. Puppeteer, [PDFOptions](https://pptr.dev/api/puppeteer.pdfoptions): `printBackground`, `preferCSSPageSize`, `displayHeaderFooter`, `tagged` (por defecto `true`, experimental), `outline` (por defecto `false`, experimental), `waitForFonts`. Coincide con `packages/puppeteer-core/src/common/PDFOptions.ts` en el tag `puppeteer-v25.16.0`.
-2. Puppeteer, [Docker](https://pptr.dev/guides/docker): imagen en `ghcr.io/puppeteer/puppeteer` con Chrome for Testing; tags por versión; requiere `SYS_ADMIN` para el sandbox; usar `--init`.
-3. Chrome DevTools Protocol, `Page.printToPDF` ([browser_protocol.json](https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/master/json/browser_protocol.json)): `preferCSSPageSize`, `printBackground`, `generateTaggedPDF` y `generateDocumentOutline` (experimentales), `headerTemplate`.
-4. Puppeteer, [`docker/Dockerfile`](https://github.com/puppeteer/puppeteer/blob/puppeteer-v25.16.0/docker/Dockerfile) (tag `puppeteer-v25.16.0`): base `node:24-bookworm`, fuentes CJK, tailandesas y árabes, `dbus`, usuario `pptruser`, `npx puppeteer browsers install chrome --install-deps`.
-5. Puppeteer, [`revisions.ts`](https://github.com/puppeteer/puppeteer/blob/puppeteer-v25.16.0/packages/puppeteer-core/src/revisions.ts) (Chrome y `chrome-headless-shell` 156.0.8078.47) y [`packages/browsers/src/install.ts`](https://github.com/puppeteer/puppeteer/blob/puppeteer-v25.16.0/packages/browsers/src/install.ts) (`--install-deps` lee `deb.deps` y corre `apt-get satisfy`). `npm view puppeteer version`: 25.16.0.
-6. Chrome for Testing, [bucket público](https://storage.googleapis.com/chrome-for-testing-public/156.0.8078.47/linux64/chrome-headless-shell-linux64.zip) (125.799.226 bytes), y Chrome for Developers, [chrome-headless-shell](https://developer.chrome.com/blog/chrome-headless-shell): el modo headless viejo como binario aparte desde Chrome 120, sin X11/Wayland ni D-Bus, recomendado para automatización liviana.
-7. Playwright, [`docs/src/api/class-page.md`](https://github.com/microsoft/playwright/blob/v1.65.0/docs/src/api/class-page.md) (v1.65.0): `page.pdf()` usa media `print`; `tagged` y `outline` desde v1.42, ambos `false` por defecto; `preferCSSPageSize`.
-8. Playwright, [Docker](https://playwright.dev/docs/docker) e imagen `mcr.microsoft.com/playwright:v1.65.0-noble` (manifiesto amd64: 1002,8 MB comprimida).
-9. Gotenberg, [`pkg/modules/chromium/routes.go`](https://github.com/gotenberg/gotenberg/blob/v8.40.0/pkg/modules/chromium/routes.go) (v8.40.0): campos `preferCssPageSize`, `printBackground`, `generateTaggedPdf`, `generateDocumentOutline`, `emulatedMediaType`, `failOnResourceLoadingFailed`; rutas de conversión y de captura. [Releases](https://github.com/gotenberg/gotenberg/releases): v8.40.0 y v9.0.0 del 2026-11-05.
-10. Docker Hub, [gotenberg/gotenberg tags](https://hub.docker.com/r/gotenberg/gotenberg/tags): `8.40.0-chromium` 507 MB, `8.40.0` 697 MB (amd64, comprimidas).
-11. W3C, [CSS Paged Media Module Level 3](https://www.w3.org/TR/css-page-3/) (Working Draft, 2023-09-14): `@page`, `size: A4`, márgenes de página y cajas de margen.
-12. W3C, [CSS Fragmentation Module Level 3](https://www.w3.org/TR/css-break-3/) (Candidate Recommendation, 2018-12-04): `break-inside: avoid` («Avoid breaks within the box»); si no hay puntos de corte, «the UA may break anywhere»; `orphans` y `widows` (valor inicial 2).
-13. Typst, [PDF](https://typst.app/docs/reference/pdf/): PDF tagged por defecto, PDF/UA-1 y PDF/A opcionales, PDF 1.7 por defecto; [`json`](https://typst.app/docs/reference/data-loading/json/). [Release v0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1) (2026-07-17). `typst compile --help`: formatos `pdf`, `png`, `svg`, `html`. Imagen `ghcr.io/typst/typst:0.15.1` (manifiesto amd64: 29,5 MB).
-14. Puppeteer, imagen `ghcr.io/puppeteer/puppeteer:25.16.0`: manifiesto amd64 consultado de forma anónima en `ghcr.io/v2/puppeteer/puppeteer/manifests/25.16.0`, 802,7 MB comprimida.
-15. W3C, [CSS Fonts Module Level 4](https://www.w3.org/TR/css-fonts-4/) (Working Draft, 2026-11-04), `font-variant-ligatures`: con `normal`, en fuentes OpenType las ligaduras comunes están activas; `none` y `no-common-ligatures` las desactivan.
-16. @react-pdf/renderer, [Fonts](https://react-pdf.org/fonts) («only TTF and WOFF fonts files are supported», sin fuentes variables, `registerHyphenationCallback`), [Styling](https://react-pdf.org/styling) y [Components](https://react-pdf.org/components) (`Document`, `Page`, `View`, `Text`, `PDFViewer`). `npm view @react-pdf/renderer version`: 4.9.0.
-17. pdfminer.six, [High-level functions](https://pdfminersix.readthedocs.io/en/latest/reference/highlevel.html): `extract_text(pdf_file, …, laparams)`. Versión 20260107 en PyPI.
-18. pypdf, [Extract text](https://pypdf.readthedocs.io/en/stable/user/extract-text.html): límites de la extracción; el dilema «‘ﬀ’ o ‘ff’» con las ligaduras; modo `layout`. Versión 7.0.0 en PyPI.
-19. Poppler 26.04.0 (`pdftotext -v`): `pdftotext`, `pdfinfo`, `pdffonts`, `pdfimages` y `pdftoppm`, usados como herramientas.
-20. Vercel, paquete npm [`geist@1.9.1`](https://www.npmjs.com/package/geist): Geist en woff2 y TTF, licencia SIL Open Font License 1.1 (permite embeber).
+1. Puppeteer, [PDFOptions](https://pptr.dev/api/puppeteer.pdfoptions): `printBackground`, `preferCSSPageSize`, `displayHeaderFooter`, `tagged` (por defecto `true`, experimental), `outline` (por defecto `false`, experimental) y `waitForFonts`.
+2. Puppeteer, [Docker](https://pptr.dev/guides/docker): imagen en `ghcr.io/puppeteer/puppeteer`, `SYS_ADMIN` para el sandbox, usar `--init`.
+3. Chrome DevTools Protocol, `Page.printToPDF` ([browser_protocol.json](https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/master/json/browser_protocol.json)): `preferCSSPageSize`, `printBackground`, `generateTaggedPDF` y `generateDocumentOutline`.
+4. Puppeteer, [`docker/Dockerfile`](https://github.com/puppeteer/puppeteer/blob/puppeteer-v25.16.0/docker/Dockerfile): fuentes CJK, tailandesas y árabes; `npx puppeteer browsers install chrome --install-deps`.
+5. (r) Puppeteer `puppeteer-core@25.18.1`, `lib/puppeteer/revisions.js` (`chrome-headless-shell` 157.0.8103.78), y `@puppeteer/browsers@3.2.7`, `browser-data/chrome-headless-shell.js`: `LINUX_ARM` → `linux-arm64` desde la versión 153.0.8001.0. `install.js`: `--install-deps` lee `deb.deps` y corre `apt-get satisfy`. Leídos de los paquetes de npm.
+6. (r) Chrome for Testing, [last-known-good-versions-with-downloads.json](https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json): `chrome-headless-shell` para `linux64` y `linux-arm64`. El zip `linux-arm64` de la 157.0.8103.78 respondió 200 en el bucket público.
+7. Playwright, [`class-page.md`](https://github.com/microsoft/playwright/blob/v1.65.0/docs/src/api/class-page.md): `page.pdf()` con media `print`, y `tagged` y `outline` en `false` por defecto.
+8. (r) Playwright 1.65.1 e imagen `mcr.microsoft.com/playwright:v1.65.1-noble` (Chromium, Firefox y WebKit), usadas como laboratorio.
+9. (r) Gotenberg 9.9.3, `gotenberg/gotenberg:9.9.3-chromium`: manifiesto multiarquitectura (amd64, arm64, ppc64le, 386, arm/v7), 473 MB comprimida en amd64. Campos `preferCssPageSize`, `printBackground`, `nativeTaggedPdf` y `nativeBookmarks` en `/forms/chromium/convert/html`. Los nombres de Gotenberg 8 (`generateTaggedPdf`, `generateDocumentOutline`) devuelven 400.
+10. Docker Hub, [gotenberg/gotenberg tags](https://hub.docker.com/r/gotenberg/gotenberg/tags).
+11. W3C, [CSS Paged Media Module Level 3](https://www.w3.org/TR/css-page-3/): `@page`, `size: A4` y `letter`.
+12. W3C, [CSS Fragmentation Module Level 3](https://www.w3.org/TR/css-break-3/): `break-inside: avoid`, `break-after: avoid`, `orphans` y `widows`; si no hay puntos de corte, «the UA may break anywhere».
+13. Typst, [PDF](https://typst.app/docs/reference/pdf/) y [`json`](https://typst.app/docs/reference/data-loading/json/); [release v0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1).
+14. Puppeteer, imagen `ghcr.io/puppeteer/puppeteer:25.16.0`: manifiesto amd64, 802,7 MB comprimida.
+15. W3C, [CSS Fonts Module Level 4](https://www.w3.org/TR/css-fonts-4/), `font-variant-ligatures`.
+16. @react-pdf/renderer, [Fonts](https://react-pdf.org/fonts) (`registerHyphenationCallback`), [Styling](https://react-pdf.org/styling) y [Components](https://react-pdf.org/components).
+17. pdfminer.six, [High-level functions](https://pdfminersix.readthedocs.io/en/latest/reference/highlevel.html). Versión 20260107.
+18. (r) pypdf, [Extract text](https://pypdf.readthedocs.io/en/stable/user/extract-text.html): el dilema «‘ﬀ’ o ‘ff’» con las ligaduras. Versión 7.1.1.
+19. Poppler 26.04.0: `pdftotext` (normal, `-layout`, `-raw` y `-bbox-layout`), `pdfinfo`, `pdffonts` y `pdfimages`, usados como herramientas.
+20. Vercel, paquete npm [`geist@1.9.2`](https://www.npmjs.com/package/geist): Geist en woff2 y TTF, licencia SIL OFL 1.1.
+21. (r) PyMuPDF 2.1 (`page.get_text("text")`) y pdf.js `pdfjs-dist@6.5.438` (`getTextContent`), usados como extractores.
+22. (r) WHATWG HTML Living Standard, [The `iframe` element](https://html.spec.whatwg.org/multipage/iframe-embed-object.html#the-iframe-element): el documento de un `srcdoc` es `about:srcdoc` y toma el origen del documento que lo contiene; atributo `sandbox` y sus palabras clave.
+23. (r) MDN, [`<iframe>`: `sandbox`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/iframe#sandbox): con contenido del mismo origen, usar `allow-scripts` junto con `allow-same-origin` deja que el documento embebido quite el sandbox.

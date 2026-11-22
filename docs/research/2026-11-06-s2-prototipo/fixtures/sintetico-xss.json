@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "lang": "en",
+    "source": "synthetic-xss"
+  },
+  "content": {
+    "schemaVersion": 1,
+    "contact": {
+      "fullName": "Mateo <img src=x onerror=\"(parent.__pwned=parent.__pwned||[]).push('img-onerror')\">",
+      "headline": "Junior Software Engineer",
+      "email": "mateo.example@example.com",
+      "phone": "+54 9 351 555-0199",
+      "location": "Rosario, Argentina (open to remote)",
+      "links": [
+        {
+          "id": "lnk-x",
+          "label": "x",
+          "url": "javascript:(parent.__pwned=parent.__pwned||[]).push('js-url')"
+        }
+      ]
+    },
+    "summary": {
+      "id": "sum",
+      "text": "Summary </style><script>(parent.__pwned=parent.__pwned||[]).push('script-tag')</script> end."
+    },
+    "experience": [
+      {
+        "id": "x1",
+        "company": "Example Payments Inc.",
+        "role": "Backend Engineering Intern",
+        "location": "Remote (US team)",
+        "dates": {
+          "start": "2025-06",
+          "end": "2025-12",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x1b1",
+            "text": "\"><svg onload=\"(parent.__pwned=parent.__pwned||[]).push('svg-onload')\"></svg>"
+          },
+          {
+            "id": "x1b2",
+            "text": "Reduced a nightly batch job from 40 to 12 minutes by streaming files instead of loading them in memory."
+          },
+          {
+            "id": "x1b3",
+            "text": "Wrote the on-call runbook for the service and presented it to the team."
+          }
+        ]
+      },
+      {
+        "id": "x2",
+        "company": "Fictional Studio",
+        "role": "Frontend Intern",
+        "location": "Rosario",
+        "dates": {
+          "start": "2024-07",
+          "end": "2024-12",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x2b1",
+            "text": "Implemented accessible form components in React and TypeScript (WCAG 2.2 AA)."
+          },
+          {
+            "id": "x2b2",
+            "text": "Added Playwright end-to-end tests to the CI/CD pipeline in GitHub Actions."
+          }
+        ]
+      }
+    ],
+    "education": [
+      {
+        "id": "e1",
+        "institution": "Example National University",
+        "degree": "B.Sc. in Computer Science",
+        "dates": {
+          "start": "2021",
+          "end": null,
+          "current": true
+        },
+        "bullets": [
+          {
+            "id": "e1b1",
+            "text": "GPA 8.9/10. Teaching assistant for Operating Systems."
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1",
+        "name": "flight-offline",
+        "url": "https://github.com/mateo-example/flight-offline",
+        "dates": {
+          "start": "2025",
+          "end": "2025",
+          "current": false
+        },
+        "technologies": [
+          "Kotlin",
+          "Room",
+          "WorkManager"
+        ],
+        "bullets": [
+          {
+            "id": "p1b1",
+            "text": "<img src=\"http://canary.invalid/leak.png\"> remote image"
+          }
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "id": "s1",
+        "name": "Languages",
+        "skills": [
+          {
+            "id": "s1-0",
+            "name": "Java"
+          },
+          {
+            "id": "s1-1",
+            "name": "Kotlin"
+          },
+          {
+            "id": "s1-2",
+            "name": "TypeScript"
+          },
+          {
+            "id": "s1-3",
+            "name": "C"
+          },
+          {
+            "id": "s1-4",
+            "name": "SQL"
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "Frameworks & tools",
+        "skills": [
+          {
+            "id": "s2-0",
+            "name": "Spring Boot"
+          },
+          {
+            "id": "s2-1",
+            "name": "React"
+          },
+          {
+            "id": "s2-2",
+            "name": "Node.js"
+          },
+          {
+            "id": "s2-3",
+            "name": "Docker"
+          },
+          {
+            "id": "s2-4",
+            "name": "Git"
+          },
+          {
+            "id": "s2-5",
+            "name": "GitHub Actions"
+          }
+        ]
+      }
+    ],
+    "languages": [
+      {
+        "id": "l1",
+        "language": "Spanish",
+        "level": "Native"
+      },
+      {
+        "id": "l2",
+        "language": "English",
+        "level": "Advanced (C1)"
+      }
+    ],
+    "certifications": [],
+    "customSections": []
+  }
+}
