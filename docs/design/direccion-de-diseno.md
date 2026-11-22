@@ -54,6 +54,7 @@ Tokens que aparecieron al construir los mocks (están al final de `tokens.css`):
 | `--text-error` | rojo 300 `#EE8A83` | rojo 700 | `--status-rejected` no llega a 4,5:1 como texto; este sí (6,7:1 y 8:1). Para ayuda de campo inválido y botón de error. |
 | `--text-on-paper-muted` | gris 600 | gris 600 | Contacto y fechas sobre el papel, que es blanco en ambos modos. |
 | `--chart-accent` | coral 500 | coral 600 | Barras y líneas de métricas; el coral 500 da 2,95:1 sobre blanco y el 600 pasa 3:1. |
+| `--chart-sug-accepted`, `--chart-sug-modified`, `--chart-sug-rejected` | verde 400, amarillo 500, gris 500 | verde 700, amarillo 500, gris 400 | Aceptadas, modificadas y rechazadas en los gráficos de métricas (propuesta del 2026-11-05). En modo claro, los `--sug-*` (verde 700, amarillo 700) quedan muy parecidos entre sí; con estos pasa el chequeo de visión normal y de daltonismo de la skill `dataviz`. Siempre van con el número escrito en el segmento y una leyenda. |
 
 Los grises vienen de la referencia 10 (`#FFFFFF`, `#CCCCCC`, `#7D7D7D`, `#4D4D4D`, `#262626`, `#1A1A1A`) ajustados a los fondos oscuros que permite la skill de elayadesign (`#181818`, `#1F1F1F`, `#272727`, `#313131`).
 
