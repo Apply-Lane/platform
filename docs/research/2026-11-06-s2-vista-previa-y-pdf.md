@@ -339,7 +339,21 @@ Typst y react-pdf necesitaron los mismos cuidados que el HTML para pasar los che
 - **Typst:** las palabras con guion y los links van en `box()`. Las viñetas se dibujan en lugar de ser un carácter «•», porque pdfminer sacaba una fuera de orden.
 - **react-pdf:** hay que apagar la partición de palabras con `registerHyphenationCallback`, que por defecto corta palabras con guion (nota anterior), y apagar las ligaduras.
 
-No se evaluaron WeasyPrint ni Paged.js (§5.2). Tampoco imprimir desde el navegador del usuario con `window.print()`. Esa opción no necesita contenedor, pero el PDF depende del navegador de cada uno, no hay control del etiquetado ni de los flags de fuentes, y no se puede registrar la exportación desde el back (métrica 1). Queda descartada sin medir.
+No se evaluaron WeasyPrint ni Paged.js (§5.2).
+
+**Usar el navegador del usuario en lugar del contenedor.** Hay dos formas, y ninguna reemplaza al contenedor:
+
+- **`window.print()` desde la vista previa**, con «Guardar como PDF» en el diálogo de impresión.
+  - **A favor:** sacaría el contenedor `pdf`. Además, el Chrome de macOS diagrama igual que el contenedor (§5.1).
+  - **En contra:**
+    - **El diálogo lo controla el usuario.** La opción «Encabezados y pies de página» de Chrome agrega fecha, título y URL al PDF, y su estado depende de lo que eligió antes cada uno (no se verificó).
+    - **Firefox y Safari imprimen con otro motor**, y no se midió qué capa de texto producen.
+    - **No hay control** del etiquetado, de los flags de fuentes ni del nombre del archivo.
+    - **El back no sabe si el PDF se guardó**, y eso afecta a la métrica 1.
+  - Queda, a lo sumo, como alternativa secundaria («Imprimir desde el navegador») junto al botón de exportar. Esa alternativa habría que medirla antes de ofrecerla.
+- **Que el back maneje el Chrome del usuario con Puppeteer.** No es viable: el back corre en Docker y no puede lanzar el navegador del host. Conectarse a uno abierto exige que el usuario arranque Chrome con un puerto de depuración, lo que es incómodo y abre un agujero de seguridad.
+
+El PDF que se envía tiene que salir igual para todos. Por eso el camino principal sigue siendo el contenedor, como dice el ADR-0004. Reemplazarlo pediría un ADR nuevo.
 
 ## 10. Reglas del template (para T04, T08 y DS01)
 
@@ -409,6 +423,7 @@ Sincronizadas con «Lo que falta decidir» del issue #8.
 10. **Foto (S4, #10).** En los originales del equipo, la foto lleva el PDF de 61 KB a 838 KB. Si el CV la admite, hay que reescalarla antes de embeberla.
 11. **`ghcr.io` en Docker Desktop.** Sigue fallando en esta máquina. Si a otros también les falla, T08 debería usar imágenes de Docker Hub o documentar `docker logout ghcr.io`.
 12. **Probar en una Mac con Apple Silicon:** la imagen arm64 de punta a punta y la vista previa en su Chrome (§5.1, §8.4). En una Mac Intel, el Chrome del sistema ya coincide con el PDF. Pasos en el [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
+13. **«Imprimir desde el navegador» como alternativa secundaria** (§9). ¿Se ofrece? Si se ofrece, antes hay que medir los PDFs de Chrome, Safari y Firefox con los 7 extractores y ver qué agregan los encabezados por defecto del diálogo.
 
 ## 13. Cómo reproducirlo
 
