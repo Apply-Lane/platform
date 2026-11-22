@@ -1,7 +1,10 @@
 import type { Account } from './api/client';
-
-const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
+import { LocalDate } from './ui/local-date';
 
 export function AccountSummary({ account }: { account: Account }) {
-  return <p>Cuenta local creada el {dateFormat.format(new Date(account.createdAt))}.</p>;
+  return (
+    <p>
+      Cuenta local creada el <LocalDate value={account.createdAt} />.
+    </p>
+  );
 }
