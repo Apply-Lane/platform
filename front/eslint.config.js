@@ -7,4 +7,22 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...nextVitals,
+  {
+    // Una fecha formateada en el servidor sale en UTC (B01, #66): toda fecha visible pasa por <LocalDate>.
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['src/ui/local-date.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
+          message: 'Las fechas visibles se muestran con <LocalDate> (src/ui/local-date.tsx).',
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+          message: 'Las fechas visibles se muestran con <LocalDate> (src/ui/local-date.tsx).',
+        },
+      ],
+    },
+  },
 );
