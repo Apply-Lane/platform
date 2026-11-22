@@ -1,0 +1,397 @@
+{
+  "meta": {
+    "lang": "es",
+    "source": "sintético"
+  },
+  "content": {
+    "schemaVersion": 1,
+    "contact": {
+      "fullName": "Ana Sofía Ejemplo Núñez",
+      "headline": "Desarrolladora backend semi-senior",
+      "email": "ana.ejemplo+cv@example.com",
+      "phone": "+54 9 11 5555-0100",
+      "location": "Córdoba, Argentina",
+      "links": [
+        {
+          "id": "lnk-1",
+          "label": "LinkedIn",
+          "url": "https://www.linkedin.com/in/ana-sofia-ejemplo-nunez-0000000000"
+        },
+        {
+          "id": "lnk-2",
+          "label": "GitHub",
+          "url": "https://github.com/ana-ejemplo"
+        }
+      ]
+    },
+    "summary": {
+      "id": "sum",
+      "text": "Desarrolladora backend con cinco años de experiencia en C#, .NET y Node.js. Me interesa la eficiencia de los flujos de datos, la planificación de capacidad y construir servicios confiables. Trabajé con equipos de staff reducido, oficinas distribuidas y procesos offline."
+    },
+    "experience": [
+      {
+        "id": "x1",
+        "company": "Fintech Ejemplo S.A.",
+        "role": "Desarrolladora backend semi-senior",
+        "location": "Córdoba (híbrido)",
+        "dates": {
+          "start": "2024-03",
+          "end": null,
+          "current": true
+        },
+        "bullets": [
+          {
+            "id": "x1b1",
+            "text": "Migré la conciliación de pagos de un monolito en .NET Framework 4.8 a servicios en .NET 8 y C# 12, con eficiencia de costos del 30 %."
+          },
+          {
+            "id": "x1b2",
+            "text": "Diseñé flujos de eventos con Kafka y outbox transaccional; la planificación de particiones bajó la latencia p95 de 900 ms a 180 ms."
+          },
+          {
+            "id": "x1b3",
+            "text": "Escribí la guía de revisión de código del equipo y acompañé a dos personas en su primer año."
+          },
+          {
+            "id": "x1b4",
+            "text": "Configuré K8s (Kubernetes) con Helm y Argo CD para cuatro servicios; despliegues confiables sin ventana de mantenimiento."
+          }
+        ]
+      },
+      {
+        "id": "x2",
+        "company": "Logística Ficticia SRL",
+        "role": "Desarrolladora backend",
+        "location": "Remoto",
+        "dates": {
+          "start": "2022-01",
+          "end": "2024-02",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x2b1",
+            "text": "Construí una API REST en Node.js y TypeScript para seguimiento de envíos, con 40 millones de pedidos por mes."
+          },
+          {
+            "id": "x2b2",
+            "text": "Reemplacé consultas N+1 por cargas por lote y bajé el uso de CPU de PostgreSQL a la mitad."
+          },
+          {
+            "id": "x2b3",
+            "text": "Implementé autenticación con OAuth 2.0 y OpenID Connect para clientes B2B."
+          }
+        ]
+      },
+      {
+        "id": "x3",
+        "company": "Startup de salud Ejemplo",
+        "role": "Desarrolladora full stack",
+        "location": "Buenos Aires",
+        "dates": {
+          "start": "2021-02",
+          "end": "2021-12",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x3b1",
+            "text": "Desarrollé el portal de turnos en React y la API en Express, con pruebas de punta a punta en Playwright."
+          },
+          {
+            "id": "x3b2",
+            "text": "Agregué un modo offline con service workers para consultorios con conectividad inestable."
+          },
+          {
+            "id": "x3b3",
+            "text": "Documenté los flujos de alta de pacientes y su verificación con el equipo de staff médico."
+          }
+        ]
+      },
+      {
+        "id": "x4",
+        "company": "Consultora Ejemplo",
+        "role": "Desarrolladora C++ (pasantía)",
+        "location": "Córdoba",
+        "dates": {
+          "start": "2020-03",
+          "end": "2020-12",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x4b1",
+            "text": "Optimicé un módulo de C++17 de procesamiento de imágenes con SIMD; 3,2 veces más rápido en el caso típico."
+          },
+          {
+            "id": "x4b2",
+            "text": "Escribí pruebas con GoogleTest y las integré al pipeline de Jenkins."
+          },
+          {
+            "id": "x4b3",
+            "text": "Este bullet es deliberadamente largo para probar cómo se parte un párrafo extenso entre líneas y páginas: describe la refactorización de un sistema heredado de facturación electrónica con integración a los web services de AFIP, la definición de contratos con los equipos de producto y finanzas, la planificación de una migración en etapas sin tiempo fuera de servicio, la observabilidad con OpenTelemetry y la capacitación de las personas que iban a mantenerlo."
+          }
+        ]
+      },
+      {
+        "id": "x5",
+        "company": "Universidad Ejemplo",
+        "role": "Ayudante de cátedra, Algoritmos y Estructuras de Datos",
+        "dates": {
+          "start": "2019-03",
+          "end": "2021-12",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x5b1",
+            "text": "Preparé guías de ejercicios en Python y C, y corregí trabajos prácticos de 120 estudiantes por cuatrimestre."
+          },
+          {
+            "id": "x5b2",
+            "text": "Armé un juez automático con Docker para correr las entregas de forma aislada."
+          }
+        ]
+      },
+      {
+        "id": "x6",
+        "company": "Comercio Ficticio",
+        "role": "Soporte técnico",
+        "location": "Villa María",
+        "dates": {
+          "start": "2018-01",
+          "end": "2019-02",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "x6b1",
+            "text": "Atendí incidencias de hardware y software de 30 puestos de oficina."
+          },
+          {
+            "id": "x6b2",
+            "text": "Automaticé respaldos con scripts de PowerShell y documenté el procedimiento de recuperación."
+          },
+          {
+            "id": "x6b3",
+            "text": "Coordiné con proveedores la renovación de licencias de Microsoft Office."
+          }
+        ]
+      }
+    ],
+    "education": [
+      {
+        "id": "e1",
+        "institution": "Universidad Ejemplo",
+        "degree": "Ingeniería en Sistemas de Información",
+        "dates": {
+          "start": "2016",
+          "end": "2021",
+          "current": false
+        },
+        "bullets": [
+          {
+            "id": "e1b1",
+            "text": "Promedio 8,2. Proyecto final: planificador de turnos con programación por restricciones."
+          }
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1",
+        "name": "cv-ats-lint",
+        "url": "https://github.com/ana-ejemplo/cv-ats-lint",
+        "dates": {
+          "start": "2025",
+          "end": "2025",
+          "current": false
+        },
+        "technologies": [
+          "Go",
+          "pdfium",
+          "GitHub Actions"
+        ],
+        "bullets": [
+          {
+            "id": "p1b1",
+            "text": "Herramienta de línea de comandos que verifica la capa de texto y el orden de lectura de un PDF."
+          }
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "id": "s1",
+        "name": "Lenguajes",
+        "skills": [
+          {
+            "id": "s1-0",
+            "name": "C#"
+          },
+          {
+            "id": "s1-1",
+            "name": "C++"
+          },
+          {
+            "id": "s1-2",
+            "name": "TypeScript"
+          },
+          {
+            "id": "s1-3",
+            "name": "JavaScript"
+          },
+          {
+            "id": "s1-4",
+            "name": "Python"
+          },
+          {
+            "id": "s1-5",
+            "name": "Go"
+          },
+          {
+            "id": "s1-6",
+            "name": "SQL"
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "Plataformas",
+        "skills": [
+          {
+            "id": "s2-0",
+            "name": ".NET 8"
+          },
+          {
+            "id": "s2-1",
+            "name": "ASP.NET Core"
+          },
+          {
+            "id": "s2-2",
+            "name": "Node.js"
+          },
+          {
+            "id": "s2-3",
+            "name": "Express"
+          },
+          {
+            "id": "s2-4",
+            "name": "React"
+          },
+          {
+            "id": "s2-5",
+            "name": "Next.js"
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "name": "Infraestructura",
+        "skills": [
+          {
+            "id": "s3-0",
+            "name": "Docker"
+          },
+          {
+            "id": "s3-1",
+            "name": "K8s (Kubernetes)"
+          },
+          {
+            "id": "s3-2",
+            "name": "Helm"
+          },
+          {
+            "id": "s3-3",
+            "name": "Argo CD"
+          },
+          {
+            "id": "s3-4",
+            "name": "AWS"
+          },
+          {
+            "id": "s3-5",
+            "name": "Terraform"
+          },
+          {
+            "id": "s3-6",
+            "name": "CI/CD"
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "name": "Datos",
+        "skills": [
+          {
+            "id": "s4-0",
+            "name": "PostgreSQL"
+          },
+          {
+            "id": "s4-1",
+            "name": "SQL Server"
+          },
+          {
+            "id": "s4-2",
+            "name": "Kafka"
+          },
+          {
+            "id": "s4-3",
+            "name": "Redis"
+          }
+        ]
+      }
+    ],
+    "languages": [
+      {
+        "id": "l1",
+        "language": "Español",
+        "level": "nativo"
+      },
+      {
+        "id": "l2",
+        "language": "Inglés",
+        "level": "avanzado (C1)"
+      }
+    ],
+    "certifications": [
+      {
+        "id": "c1",
+        "name": "AWS Certified Developer – Associate",
+        "issuer": "Amazon Web Services",
+        "date": "2024-06",
+        "url": "https://www.credly.com/badges/00000000-0000-0000-0000-000000000000"
+      },
+      {
+        "id": "c2",
+        "name": "Certified Kubernetes Application Developer (CKAD)",
+        "issuer": "The Linux Foundation",
+        "date": "2023-11"
+      }
+    ],
+    "customSections": [
+      {
+        "id": "cs1",
+        "title": "Voluntariado",
+        "items": [
+          {
+            "id": "cs1i1",
+            "title": "Mentora",
+            "subtitle": "Programa de inclusión digital Ejemplo",
+            "dates": {
+              "start": "2022",
+              "end": null,
+              "current": true
+            },
+            "bullets": [
+              {
+                "id": "cs1i1b1",
+                "text": "Acompaño a estudiantes de secundaria en su primer proyecto web."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

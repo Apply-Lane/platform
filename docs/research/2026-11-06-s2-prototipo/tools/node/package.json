@@ -1,0 +1,11 @@
+{
+  "name": "s2-tools-node",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@react-pdf/renderer": "4.9.0",
+    "geist": "1.9.2",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1"
+  }
+}
