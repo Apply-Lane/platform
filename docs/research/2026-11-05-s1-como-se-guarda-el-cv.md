@@ -1,10 +1,15 @@
 # S1: cómo se guarda el CV (documento JSON o tablas por sección)
 
-Fecha de investigación: 2026-11-05. Spike [S1, issue #7](https://github.com/Apply-Lane/platform/issues/7). Se comparó contra el [ADR-0001](../adr/0001-cv-estructurado.md) (CV como estructura tipada), el [ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md) (CV enviado inmutable), el [ADR-0004](../adr/0004-stack.md) (Nest, Prisma, PostgreSQL; esquema del CV definido una vez y compartido), la [etapa 1](../product/features/etapa-1-cv-base-editor-pdf.md) y la [etapa 3](../product/features/etapa-3-versiones-postulaciones-metricas.md). Fuentes primarias: documentación de Prisma (v7 y v8 RC), PostgreSQL 18, Zod 4, el esquema de JSON Resume y el código de Reactive Resume. Los datos de versiones de paquetes cambian rápido: valen al 2026-11-05.
+Fecha de investigación: 2026-11-05. **Revisión: 2026-11-22**, con el prototipo medido de las dos opciones (§14), el esquema en `back/src/cv` y el [ADR-0005](../adr/0005-cv-como-documento.md) como propuesta. Spike [S1, issue #7](https://github.com/Apply-Lane/platform/issues/7). Se comparó contra el [ADR-0001](../adr/0001-cv-estructurado.md) (CV como estructura tipada), el [ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md) (CV enviado inmutable), el [ADR-0004](../adr/0004-stack.md) (Nest, Prisma, PostgreSQL; esquema del CV definido una vez y compartido), la [etapa 1](../product/features/etapa-1-cv-base-editor-pdf.md) y la [etapa 3](../product/features/etapa-3-versiones-postulaciones-metricas.md). Fuentes primarias: documentación de Prisma (v7 y v8 RC), PostgreSQL 18, Zod 4, el esquema de JSON Resume y el código de Reactive Resume. Los datos de versiones de paquetes cambian rápido: valen al 2026-11-05.
 
 Vocabulario según [GLOSSARY.md](../../GLOSSARY.md). Identificadores en inglés y en `código`.
 
-**Qué no hay en esta nota.** No hay prototipo ni paquete compartido: los criterios de aceptación del issue (esquema en un paquete con dos CVs de ejemplo, prototipo de las dos opciones, ADR-0005) quedan para el spike con el equipo. La recomendación del final es una **hipótesis** para discutir, no una decisión; el issue está `ready-for-human`.
+**Qué hay desde la revisión del 2026-11-22.** Los criterios de aceptación del issue:
+
+- **Esquema del CV:** en `back/src/cv/cv-content.dto.ts`, publicado en `back/openapi.json`. En lugar de un paquete compartido, como pide la actualización del ADR-0004.
+- **Dos CVs de ejemplo:** sintéticos, en español y en inglés, que validan (`back/test/fixtures/cv/`).
+- **Prototipo de las dos opciones:** con la comparación medida (§14).
+- **ADR-0005:** responde las nueve preguntas del issue. Queda como propuesta hasta que lo acepte el equipo, y la recomendación del §10 se mantiene como hipótesis hasta entonces.
 
 ## 1. Resumen en 5 líneas
 
@@ -319,6 +324,8 @@ Decisiones del boceto que conviene revisar:
 
 ## 12. Preguntas abiertas para el equipo
 
+El [ADR-0005](../adr/0005-cv-como-documento.md) propone una respuesta para cada una, junto con las del issue #7.
+
 1. ¿Documento (A) o tablas (B)? Es la pregunta del spike; queda para el ADR-0005, después del prototipo.
 2. El esqueleto (T01, #17) fijó Prisma `^7.10.1` estable, porque `npm` hoy instala 8 RC por defecto [11]. Queda abierto: ¿se usa `prisma-json-types-generator` o un cast después de validar con Zod? ¿Cuándo se reevalúa Prisma 8?
 3. ¿El CV enviado se migra solo en memoria (bytes intactos) o también se reescribe en lote? ¿Hasta cuándo se mantienen las migraciones viejas?
@@ -329,7 +336,7 @@ Decisiones del boceto que conviene revisar:
 8. ¿Las fechas se guardan como `YYYY-MM` estructurado o como texto libre («2023 – actualidad»)? Reactive Resume empezó con texto y tuvo que migrar a estructura [24].
 9. ¿Foto sí o no (S4, #10)? Con el diseño de esta nota no bloquea el esquema inicial.
 
-## 13. Siguiente paso
+## 13. Siguiente paso (2026-11-05; hecho el 2026-11-22, ver §14 y el ADR-0005)
 
 El spike con el equipo, según los criterios de aceptación del issue #7:
 
@@ -337,6 +344,54 @@ El spike con el equipo, según los criterios de aceptación del issue #7:
 - Prototipo descartable de las dos opciones: crear el CV base, editar un elemento, derivar una versión y congelar el CV enviado. Incluir una migración con transformación sobre un CV enviado.
 - ADR-0005 con la decisión (skill `domain-modeling`).
 - El prototipo no se mergea.
+
+## 14. Prototipo (2026-11-22)
+
+El [prototipo](2026-11-05-s1-prototipo/README.md) implementa las dos opciones con la misma interfaz:
+
+- `createBase`
+- `read`
+- `save` (el documento entero, con revisión)
+- `editElement`
+- `deriveVersion`
+- `freezeSubmitted`
+- `readSubmitted`
+
+Corre contra PostgreSQL 17 en Docker, con Prisma 7.10.1, sobre los dos CVs de ejemplo. Se reproduce con `npm ci && npm run bench`.
+
+Sentencias SQL (contadas en el driver, con `BEGIN` y `COMMIT`) y mediana en ms, 50 corridas después de calentar, con el CV de 6 puestos:
+
+| Operación | A: documento | B: tablas | B con `relationJoins` |
+|---|---|---|---|
+| Crear el CV base | 1 / 2,2 | 19 / 33,7 | 19 / 30,6 |
+| Leer el CV entero | 1 / 1,2 | 17 / 5,4 | 1 / 5,9 |
+| Guardar con un bullet cambiado | 1 / 2,2 | 21 / 18,4 | 5 / 10,2 |
+| Guardar reordenando puestos y bullets | 1 / 2,2 | 40 / 37,4 | 24 / 29,4 |
+| Editar un elemento | 2 / 3,4 | 5 / 4,5 | 5 / 4,5 |
+| Derivar una versión | 2 / 3,4 | 36 / 44,7 | 20 / 37,5 |
+| Congelar el CV enviado | 2 / 3,6 | 37 / 46,9 | 21 / 39,0 |
+| Leer el CV enviado | 1 / 1,2 | 17 / 4,3 | 1 / 5,9 |
+
+| | A | B |
+|---|---|---|
+| Modelos de Prisma / líneas del esquema | 2 / 35 | 17 / 226 |
+| Líneas del almacenamiento | 93 (+19 de la migración v1 → v2) | 243 |
+| Espacio de un CV de 6 puestos (crecimiento real) | 8,3 KB | 11,7 KB en 68 filas |
+| Ids al derivar y al congelar | Se conservan | Nuevos; resolver un id del base en la versión cuesta 7 sentencias (`sourceId`) |
+| Inmutabilidad del CV enviado | Un trigger en una tabla | Una columna `frozenAt`, un paso de sellado y triggers en 17 tablas |
+
+**Migración con transformación** (`contact.location` de texto a `{ city, country }`), con CVs enviados en la base:
+
+- **A:** la migración se aplica al leer. `readSubmitted` devuelve v2, y los bytes, el `sha256` y los 114 CVs enviados quedan intactos. Leer con la migración tarda lo mismo (1,09 contra 1,13 ms).
+- **B:** la migración directa choca con el trigger de inmutabilidad, y además deja la base a medio migrar: Prisma 7.10 no la envolvió en una transacción, y hubo que borrar columnas a mano y marcarla como revertida. La variante que apaga el trigger reescribe los 228 CVs enviados («Córdoba, Argentina» deja de existir), y el cliente anterior ya no puede leerlos.
+
+**Lo que corrige o agrega a esta nota:**
+
+- **B son 17 modelos, no unos 16.** Copiar con `createMany` por tabla exige guardar `cvId` en cada tabla.
+- **El guardado por diff de B pierde los tipos de Prisma.** Necesita un tipo escrito a mano, justo en el código más delicado.
+- **`relationJoins` deja la lectura de B en una sentencia, pero no la hace más rápida.** Sin esa opción, Prisma 7.10 manda 17 consultas a la vez por la misma conexión, y `pg` avisa que eso deja de funcionar en `pg@9`.
+- **La regla de partir por la última coma falla con un CV real** («Rosario, Argentina (open to remote)»). En A el error queda en lo que se muestra; en B queda escrito en los CVs enviados.
+- **No se probaron escrituras concurrentes.** El control de revisión de A es una sola sentencia (`UPDATE … WHERE revision = $n`).
 
 ## Fuentes
 

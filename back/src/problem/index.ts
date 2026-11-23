@@ -1,4 +1,4 @@
-export { ProblemDto } from './problem.dto.js';
+export { FieldProblemDto, ProblemDto } from './problem.dto.js';
 export { ProblemException } from './problem.exception.js';
 export { ProblemFilter } from './problem.filter.js';
-export { strictValidationPipe } from './validation.js';
+export { fieldProblems, strictValidationPipe } from './validation.js';

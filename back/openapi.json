@@ -147,6 +147,475 @@
           "title",
           "detail"
         ]
+      },
+      "CvLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "url"
+        ]
+      },
+      "CvContactDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Un formato inválido no bloquea el guardado."
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Un formato inválido no bloquea el guardado."
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvLinkDto"
+            }
+          }
+        },
+        "required": [
+          "fullName",
+          "links"
+        ]
+      },
+      "CvSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "CvDateRangeDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+            "description": "Inicio, `YYYY` o `YYYY-MM`."
+          },
+          "end": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+            "description": "Fin, `YYYY` o `YYYY-MM`. Vacío si `current`."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "Sigue en curso («actualidad»)."
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "current"
+        ]
+      },
+      "CvBulletDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "CvExperienceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "company": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dates": {
+            "$ref": "#/components/schemas/CvDateRangeDto"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvBulletDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "role",
+          "dates",
+          "bullets"
+        ]
+      },
+      "CvEducationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "institution": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "degree": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dates": {
+            "$ref": "#/components/schemas/CvDateRangeDto"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvBulletDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "institution",
+          "degree",
+          "dates",
+          "bullets"
+        ]
+      },
+      "CvProjectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "dates": {
+            "$ref": "#/components/schemas/CvDateRangeDto"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvBulletDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "technologies",
+          "bullets"
+        ]
+      },
+      "CvSkillDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CvSkillGroupDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvSkillDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "skills"
+        ]
+      },
+      "CvLanguageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "level": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "language",
+          "level"
+        ]
+      },
+      "CvCertificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "issuer": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}(-(0[1-9]|1[0-2]))?$",
+            "description": "`YYYY` o `YYYY-MM`."
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CvCustomSectionItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dates": {
+            "$ref": "#/components/schemas/CvDateRangeDto"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvBulletDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "bullets"
+        ]
+      },
+      "CvCustomSectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvCustomSectionItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "items"
+        ]
+      },
+      "CvContentDto": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ],
+            "description": "Versión del esquema. Sube cuando un cambio necesita migrar los CVs guardados."
+          },
+          "contact": {
+            "$ref": "#/components/schemas/CvContactDto"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CvSummaryDto"
+              }
+            ]
+          },
+          "experience": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvExperienceDto"
+            }
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvEducationDto"
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvProjectDto"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvSkillGroupDto"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvLanguageDto"
+            }
+          },
+          "certifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvCertificationDto"
+            }
+          },
+          "customSections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CvCustomSectionDto"
+            }
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "contact",
+          "summary",
+          "experience",
+          "education",
+          "projects",
+          "skills",
+          "languages",
+          "certifications",
+          "customSections"
+        ]
       }
     }
   }
