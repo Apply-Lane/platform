@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=24"
   },
   "scripts": {
     "build": "npm run db:generate && npm run compile",
@@ -15,6 +15,7 @@
     "typecheck": "npm run db:generate && tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run db:generate && vitest run",
+    "audit": "npm audit --omit=dev --audit-level=high",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
@@ -45,5 +46,8 @@
     "typescript-eslint": "^8.72.1",
     "vite": "^8.0.0",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }
