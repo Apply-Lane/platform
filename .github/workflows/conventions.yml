@@ -1,0 +1,86 @@
+# Valida las convenciones del PR: nombre de la rama, título y commits.
+# Las reglas están en AGENTS.md, «Convenciones». Corre también al editar el
+# título, así que corregirlo alcanza para que pase sin empujar commits.
+name: Convenciones
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: conventions-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  conventions:
+    name: Rama, título y commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar rama, título y commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$BRANCH" == dependabot/* || "$BRANCH" == main ]]; then
+            echo "La rama $BRANCH está exenta de las convenciones."
+            exit 0
+          fi
+
+          branch_re='^(feature|feat|bugfix|fix|hotfix|release|chore)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$'
+          message_re='^(feat|fix|docs|build|ci|chore|refactor|test|perf|style)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^ ].*$'
+          branch_format='<tipo>/<número de issue>-<slug>, con tipo feature, feat, bugfix, fix, hotfix, release o chore, en minúsculas y con guiones. Ejemplo: feat/19-cargar-cv-base'
+          message_format='tipo(ámbito): descripción, con tipo feat, fix, docs, build, ci, chore, refactor, test, perf o style; el ámbito es opcional y la descripción va en español. Ejemplo: fix(front): el tablero muestra la fecha local'
+
+          # Escapa lo que GitHub interpreta en una anotación (::error::).
+          escape() { local s=${1//'%'/'%25'}; s=${s//$'\r'/'%0D'}; printf '%s' "${s//$'\n'/'%0A'}"; }
+
+          failures=()
+          fail() {
+            echo "::error title=$(escape "$1")::$(escape "$2")"
+            failures+=("- **$1**: $2")
+          }
+
+          if [[ ! "$BRANCH" =~ $branch_re ]]; then
+            fail "Rama" "«$BRANCH» no cumple el formato $branch_format"
+          fi
+
+          if [[ ! "$TITLE" =~ $message_re ]]; then
+            fail "Título del PR" "«$TITLE» no cumple el formato $message_format"
+          fi
+
+          # Una línea por commit: sha, cantidad de padres, primera línea del mensaje.
+          commits=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" \
+            --jq '.[] | [.sha, (.parents | length), (.commit.message | split("\n")[0])] | @tsv')
+          checked=0
+          while IFS=$'\t' read -r sha parents subject; do
+            [[ -z "$sha" ]] && continue
+            # Los merge commits quedan exentos.
+            (( parents > 1 )) && continue
+            checked=$((checked + 1))
+            if [[ ! "$subject" =~ $message_re ]]; then
+              fail "Commit ${sha:0:7}" "«$subject» no cumple el formato $message_format"
+            fi
+          done <<< "$commits"
+
+          if (( ${#failures[@]} > 0 )); then
+            {
+              echo "### Convenciones del PR: ${#failures[@]} problema(s)"
+              echo
+              printf '%s\n' "${failures[@]}"
+              echo
+              echo "Las reglas están en AGENTS.md, «Convenciones». El título se corrige editándolo; un commit, reescribiéndolo (\`git commit --amend\` o \`git rebase -i\`) y empujando con \`--force-with-lease\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          echo "Rama, título y $checked commit(s) cumplen las convenciones."
