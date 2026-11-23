@@ -9,10 +9,49 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
-  back:
-    name: Back (tipos, lint, tests)
+  # Decide qué jobs corren. En un PR mira los archivos que cambia; en main corre todo.
+  changes:
+    name: Qué cambió
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      back: ${{ steps.filter.outputs.back }}
+      front: ${{ steps.filter.outputs.front }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          # El commit de merge del PR y su primer padre, la punta de la rama base.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Filtrar por carpeta
+        id: filter
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            printf 'back=true\nfront=true\ndocker=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          workflow='^\.github/workflows/ci\.yml$'
+          match() { grep -qE "$1" <<< "$files" && echo true || echo false; }
+          {
+            echo "back=$(match "^back/|^\.nvmrc$|$workflow")"
+            echo "front=$(match "^front/|^back/openapi\.json$|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
+            echo "docker=$(match "^back/|^front/|^compose(\.[a-z]+)?\.yaml$|$workflow")"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  back:
+    name: Back
+    needs: changes
+    if: needs.changes.outputs.back == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: back
@@ -34,48 +73,141 @@ jobs:
       CHECKPOINT_DISABLE: "1"
       TEST_DATABASE_URL: postgresql://applylane:applylane@localhost:5432/applylane_test
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: back/package-lock.json
-      - run: npm ci
-      - run: npm run check
+      - name: Instalar dependencias
+        id: install
+        run: npm ci
+      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
+      # Mismos scripts que `npm run check`.
+      - name: Tipos
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
       - name: openapi.json al día con el código
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm run openapi
           git diff --exit-code openapi.json || (echo "::error::openapi.json no coincide con el código: correr 'npm run openapi' en back/ y commitear" && exit 1)
+      - name: Dependencias de producción sin vulnerabilidades altas
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run audit
 
   front:
-    name: Front (tipos, lint, tests)
+    name: Front
+    needs: changes
+    if: needs.changes.outputs.front == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: front
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: front/package-lock.json
-      - run: npm ci
+      - name: Instalar dependencias
+        id: install
+        run: npm ci
       - name: Tipos de la API al día con back/openapi.json
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm run api:types
           git diff --exit-code src/api/schema.d.ts || (echo "::error::schema.d.ts no coincide con back/openapi.json: correr 'npm run api:types' en front/ y commitear" && exit 1)
       - name: tokens.css igual al de docs/design/mocks
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           npm run tokens:sync
           git diff --exit-code src/styles/tokens.css || (echo "::error::front/src/styles/tokens.css no coincide con docs/design/mocks/tokens.css: correr 'npm run tokens:sync' en front/ y commitear" && exit 1)
-      - run: npm run check
+      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
+      # Mismos scripts que `npm run check`.
+      - name: Tipos
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - name: Dependencias de producción sin vulnerabilidades altas
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run audit
 
   docker:
     name: Imágenes de producción
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: docker compose -f compose.yaml -f compose.prod.yaml build
+
+  # Busca secretos en los commits del PR, también en los que un commit posterior borra.
+  secrets:
+    name: Secretos en el diff
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
+          rm gitleaks.tar.gz
+      - name: Escanear los commits del PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --verbose \
+            --log-opts="${BASE_SHA}..${HEAD_SHA}" \
+            || (echo "::error::gitleaks encontró un secreto en los commits del PR: sacarlo de la historia de la rama (no alcanza con borrarlo en otro commit) y rotarlo" && exit 1)
+
+  # El único chequeo que hace falta mirar (y exigir para mergear, D01 #67).
+  result:
+    name: Resultado
+    needs: [changes, back, front, docker, secrets]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todos los jobs pasaron o se saltearon
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          failed=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
+          if [ -n "$failed" ]; then
+            echo "::error::Fallaron o se cancelaron: $failed"
+            exit 1
+          fi
