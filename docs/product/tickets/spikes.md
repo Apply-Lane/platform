@@ -17,7 +17,7 @@ El esqueleto del monorepo en Docker y deshacer y rehacer no llevan spike: el ADR
 | S1 | [#7](https://github.com/Apply-Lane/platform/issues/7) | Cómo se guarda el CV | Etapa 1 | — | 2 días |
 | S2 | [#8](https://github.com/Apply-Lane/platform/issues/8) | Vista previa y PDF desde el mismo template | Exportación a PDF (etapa 1) | S1 | 2 días |
 | S3 | [#9](https://github.com/Apply-Lane/platform/issues/9) | Cómo se muestran las sugerencias en el editor | Editor de contenido (etapa 1) y sugerencias (etapa 2) | S1 | 2 días |
-| S4 | [#10](https://github.com/Apply-Lane/platform/issues/10) | Fotos e imágenes en el CV | Nada: la foto se suma después de la etapa 1 (T29, [#84](https://github.com/Apply-Lane/platform/issues/84)) | — | 1 día |
+| S4 | [#10](https://github.com/Apply-Lane/platform/issues/10) | Fotos e imágenes en el CV | Template (etapa 1) | — | 1 día |
 | S5 | [#11](https://github.com/Apply-Lane/platform/issues/11) | Interfaz del LLM y primer proveedor | Etapa 2 | — | 2 días |
 | S6 | [#12](https://github.com/Apply-Lane/platform/issues/12) | Calidad del análisis y de las sugerencias | Análisis y sugerencias (etapa 2) | S1, S5 | 3 días |
 | S7 | [#13](https://github.com/Apply-Lane/platform/issues/13) | Modelos propios: LLM abierto, ajuste fino y análisis visual | Decidir si hay un modelo interno | S5 | 3 días |
