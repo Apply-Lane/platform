@@ -19,6 +19,14 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Documentación en español, con nombres de entidades y código en inglés.
 - El trabajo se trackea en GitHub Issues de este repo. Cambios por PR a `main`.
+- Ramas, commits, títulos de PR y comentarios de review siguen un formato; la CI valida los tres primeros en cada PR. Detalle en [AGENTS.md](AGENTS.md#convenciones).
+
+  | Qué | Formato | Ejemplo |
+  |---|---|---|
+  | Rama | [Conventional Branch](https://conventionalbranch.org/): `<tipo>/<número de issue>-<slug>` | `feat/19-cargar-cv-base` |
+  | Commit | [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): `tipo(ámbito): descripción`, en español | `fix(back): la fecha de postulación se guarda en UTC` |
+  | Título de PR | Igual que un commit | `feat(front): cargar el CV base desde un PDF` |
+  | Comentario de review | [Conventional Comments](https://conventionalcomments.org/), skill `conventional-comments` | `issue (blocking): el endpoint devuelve el CV de otra cuenta` |
 - Las decisiones difíciles de revertir se registran como ADR en `docs/adr/`.
 - Instrucciones para agentes en [AGENTS.md](AGENTS.md).
 
