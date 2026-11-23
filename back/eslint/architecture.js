@@ -139,8 +139,7 @@ const tableOwner = {
         'Un controlador no toca tablas (acá, «{{model}}»): recibe el DTO, llama al servicio de su módulo y devuelve el DTO.',
       noOwner:
         'La tabla «{{model}}» no tiene módulo dueño: agregá `/// @module <carpeta>` sobre ella en el esquema de Prisma.',
-      unknownOwner:
-        'La tabla «{{model}}» declara como dueño al módulo «{{owner}}», que no existe en {{root}}/.',
+      unknownOwner: 'La tabla «{{model}}» declara como dueño al módulo «{{owner}}», que no existe en {{root}}/.',
     }),
   },
   create(context) {
@@ -168,7 +167,13 @@ const tableOwner = {
     function check(objectNode, name, reportNode) {
       const table = tables.get(name);
       if (!table || !isPrismaClient(objectNode)) return;
-      const data = { model: table.model, owner: table.module, module: fileModule, root: path.basename(root), rule: 'table-owner' };
+      const data = {
+        model: table.model,
+        owner: table.module,
+        module: fileModule,
+        root: path.basename(root),
+        rule: 'table-owner',
+      };
       let messageId = null;
       if (!table.module) messageId = 'noOwner';
       else if (!exists(table.module)) messageId = 'unknownOwner';
@@ -179,7 +184,11 @@ const tableOwner = {
 
     return {
       MemberExpression(node) {
-        const name = node.computed ? staticSource(node.property) : node.property.type === 'Identifier' ? node.property.name : null;
+        const name = node.computed
+          ? staticSource(node.property)
+          : node.property.type === 'Identifier'
+            ? node.property.name
+            : null;
         if (name !== null) check(node.object, name, node.property);
       },
       VariableDeclarator(node) {

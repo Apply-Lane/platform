@@ -86,21 +86,86 @@
 }
 
 /* Estilos de texto con nombre (dirección de diseño §5 y text styles de Figma). */
-@utility heading-3 { font-size: 36px; line-height: 40px; font-weight: 600; text-wrap: balance; }
-@utility heading-5 { font-size: 24px; line-height: 32px; font-weight: 600; text-wrap: balance; }
-@utility heading-6 { font-size: 20px; line-height: 28px; font-weight: 600; text-wrap: balance; }
-@utility title-1 { font-size: 20px; line-height: 28px; font-weight: 500; }
-@utility title-2 { font-size: 18px; line-height: 28px; font-weight: 500; }
-@utility title-3 { font-size: 16px; line-height: 24px; font-weight: 500; }
-@utility title-4 { font-size: 14px; line-height: 20px; font-weight: 500; }
-@utility body-3 { font-size: 16px; line-height: 24px; font-weight: 400; text-wrap: pretty; }
-@utility body-4 { font-size: 14px; line-height: 20px; font-weight: 600; }
-@utility body-6 { font-size: 14px; line-height: 20px; font-weight: 400; text-wrap: pretty; }
-@utility button-md { font-size: 16px; line-height: 24px; font-weight: 600; }
-@utility button-sm { font-size: 14px; line-height: 20px; font-weight: 600; }
-@utility caption-3 { font-size: 12px; line-height: 16px; font-weight: 600; }
-@utility caption-4 { font-size: 12px; line-height: 16px; font-weight: 500; }
-@utility caption-5 { font-size: 12px; line-height: 16px; font-weight: 400; }
+@utility heading-3 {
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-5 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-6 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility title-1 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+@utility title-2 {
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+}
+@utility title-3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+@utility title-4 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+@utility body-3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility body-4 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility body-6 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility button-md {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+@utility button-sm {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility caption-3 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+@utility caption-4 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+@utility caption-5 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
 
 /* Vidrio (§7): solo en lo que flota. */
 @utility glass {
@@ -153,7 +218,9 @@
     background-color: var(--surface-base);
     color: var(--text-primary);
     font-family: var(--font);
-    transition: background-color var(--dur-color) var(--ease), color var(--dur-color) var(--ease);
+    transition:
+      background-color var(--dur-color) var(--ease),
+      color var(--dur-color) var(--ease);
   }
   body {
     background-color: var(--surface-base);

@@ -23,7 +23,11 @@ const LONG = 2000;
 const URL_LENGTH = 2048;
 
 const id = () => (target: object, key: string) => {
-  ApiProperty({ format: 'uuid', description: 'Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.' })(target, key);
+  ApiProperty({
+    format: 'uuid',
+    description:
+      'Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.',
+  })(target, key);
   IsDefined()(target, key);
   IsUUID('4')(target, key);
 };
@@ -48,7 +52,8 @@ const list = (type: () => new () => object) => (target: object, key: string) => 
   Type(type)(target, key);
 };
 
-const nested = (type: () => new () => object, options: { optional?: boolean; nullable?: boolean } = {}) =>
+const nested =
+  (type: () => new () => object, options: { optional?: boolean; nullable?: boolean } = {}) =>
   (target: object, key: string) => {
     (options.optional ? ApiPropertyOptional : ApiProperty)({ type: type(), nullable: options.nullable })(target, key);
     if (options.optional) IsOptional()(target, key);
@@ -176,7 +181,10 @@ export class CvCustomSectionDto {
 }
 
 export class CvContentDto {
-  @ApiProperty({ enum: [CV_SCHEMA_VERSION], description: 'Versión del esquema. Sube cuando un cambio necesita migrar los CVs guardados.' })
+  @ApiProperty({
+    enum: [CV_SCHEMA_VERSION],
+    description: 'Versión del esquema. Sube cuando un cambio necesita migrar los CVs guardados.',
+  })
   @Equals(CV_SCHEMA_VERSION)
   schemaVersion: number;
 

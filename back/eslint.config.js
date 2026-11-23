@@ -33,7 +33,10 @@ export default tseslint.config(
           ],
         },
       ],
-      'no-restricted-syntax': ['error', { selector: "MemberExpression[property.name='forwardRef']", message: noCycles }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "MemberExpression[property.name='forwardRef']", message: noCycles },
+      ],
     },
   },
 );

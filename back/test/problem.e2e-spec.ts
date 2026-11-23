@@ -129,7 +129,9 @@ describe('Errores de la API', () => {
       api().get('/api/probe/crash'),
       api().post('/api/probe/echo').send({ nickname: 'x' }),
       api().post('/api/probe/echo').type('json').send('{ esto no es JSON'),
-      api().post('/api/probe/echo').send({ name: 'x'.repeat(1500 * 1024) }),
+      api()
+        .post('/api/probe/echo')
+        .send({ name: 'x'.repeat(1500 * 1024) }),
       api().get('/api/ruta-que-no-existe'),
       api().delete('/api/account'),
     ]);

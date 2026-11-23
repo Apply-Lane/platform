@@ -202,11 +202,7 @@
         "end": "2025",
         "current": false
       },
-      "technologies": [
-        "Go",
-        "pdfium",
-        "GitHub Actions"
-      ],
+      "technologies": ["Go", "pdfium", "GitHub Actions"],
       "bullets": [
         {
           "id": "9321c64e-a5ad-422d-94d5-6fad4baa2b57",
