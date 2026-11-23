@@ -17,3 +17,5 @@ describe('AreaPage', () => {
     },
   );
 });
+
+// [PRUEBA #56] cambio solo en un test del front.
