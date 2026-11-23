@@ -86,3 +86,25 @@ La plataforma busca ofertas por el usuario, según su perfil de búsqueda, y se 
 
 - ¿Qué fuentes de ofertas lo permiten? Spike S11.
 - ¿Postular por el usuario se reabre como objetivo? Sigue abierta en la pregunta #32.
+
+## Spike S11: integraciones con LinkedIn, GitHub y fuentes de oportunidades
+
+Es la investigación que necesitan las tres funcionalidades de este documento. No está publicada como issue: se publica cuando el equipo retome las funcionalidades post-MVP. Se hace con la skill `research`, con fuente y fecha de consulta para cada dato, y deja una nota en `docs/research/`.
+
+**Pregunta.** ¿Qué datos se pueden obtener de forma legal y estable de LinkedIn, GitHub y otras fuentes para validar skills, descubrir ofertas, buscar ofertas de forma automática y proponer oportunidades (cursos, certificaciones, hackatones, actividades)?
+
+**Por qué importa.** El alcance y la [pregunta #7](../preguntas-abiertas.md) dicen que LinkedIn no tiene API pública de ofertas y que el scraping viola sus términos. El equipo entiende que podría haberla. Hay que verificarlo con la documentación vigente antes de diseñar la búsqueda automática o el panel de oportunidades.
+
+**Qué hay que averiguar.**
+
+- LinkedIn: qué APIs existen a la fecha, cuáles son públicas y cuáles exigen ser partner; si alguna permite buscar ofertas, leer el perfil del usuario o postular; qué dicen sus términos sobre automatizar búsquedas y postulaciones.
+- GitHub: qué datos del usuario sirven para validar skills (lenguajes, repos, contribuciones) y con qué permisos.
+- Otras fuentes de ofertas con API o feed (por ejemplo, portales de empleo de la región y páginas de ATS).
+- Fuentes de oportunidades con API o feed: cursos, certificaciones, hackatones, becas y programas de pasantías.
+- Qué cuesta cada una y qué límites de uso tiene.
+
+**Cuándo está terminado.**
+
+- Tabla por fuente: qué datos da, si es pública, qué permisos pide, límites, costo y qué permiten sus términos, con fuente y fecha de consulta.
+- Respuesta explícita: ¿hay una API pública de LinkedIn que permita buscar ofertas o postular?
+- Recomendación de qué fuentes usar para cada funcionalidad nueva.

@@ -28,7 +28,7 @@ Al armar el esqueleto (T01, #17) el equipo eligió que `front/` (Next) y `back/`
 
 ## Lo que este ADR no decide
 
-Queda para los [spikes](../product/tickets/spikes.md), que se hacen antes de implementar. El contrato tipado entre Next y Nest y la forma del monorepo se resuelven en el primer ticket de implementación (el esqueleto), sin spike.
+Queda para los [spikes](https://github.com/Apply-Lane/platform/issues?q=is%3Aissue+label%3Aspike), que se hacen antes de implementar. El contrato tipado entre Next y Nest y la forma del monorepo se resuelven en el primer ticket de implementación (el esqueleto), sin spike.
 
 - Cómo se guarda el CV en PostgreSQL: un documento JSON validado o tablas por sección.
 - Con qué se renderiza el PDF, y si cumple los chequeos de parseo de §5.3.

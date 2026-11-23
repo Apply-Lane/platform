@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-Decided in ADR-0004 (`docs/adr/0004-stack.md`): a TypeScript monorepo with Next (frontend only) and Tailwind, Nest (all domain logic, LLM interface, PDF export), Prisma on PostgreSQL, all in Docker containers with multi-stage builds. Runs locally for the MVP, designed to be deployed later; Supabase is a candidate to evaluate. Built from scratch, not a Reactive Resume fork (question #29). Open details are tracked as spikes in `docs/product/tickets/spikes.md`.
+Decided in ADR-0004 (`docs/adr/0004-stack.md`): a TypeScript monorepo with Next (frontend only) and Tailwind, Nest (all domain logic, LLM interface, PDF export), Prisma on PostgreSQL, all in Docker containers with multi-stage builds. Runs locally for the MVP, designed to be deployed later; Supabase is a candidate to evaluate. Built from scratch, not a Reactive Resume fork (question #29). Open details are tracked as spikes: the GitHub issues labelled `spike`.
 
 ## Users
 

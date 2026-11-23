@@ -158,6 +158,6 @@ Propuestas por el equipo el 2026-11-04, sin orden todavía ([funcionalidades nue
 ## 9. Pendientes que no bloquean el alcance
 
 - **Chequeos ATS**: incorporar a 5.3 los que la investigación confirme con fuentes.
-- **Stack**: decidido en el [ADR-0004](../adr/0004-stack.md). Lo que queda por validar antes de implementar está en los [spikes](tickets/spikes.md).
+- **Stack**: decidido en el [ADR-0004](../adr/0004-stack.md). Lo que queda por validar antes de implementar está en los [spikes](https://github.com/Apply-Lane/platform/issues?q=is%3Aissue+label%3Aspike).
 - **Dirección de diseño**: el equipo quiere fijar estilo y patrones de UI antes de los mocks.
 - **Mocks clickeables** de las pantallas del MVP (lista de CVs, editor con sugerencias, oferta y análisis, tablero) antes de escribir código.
