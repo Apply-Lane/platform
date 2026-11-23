@@ -52,6 +52,8 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`.
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
+- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
+- Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
 - Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
 
 ## Estructura
