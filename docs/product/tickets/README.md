@@ -1,66 +1,21 @@
-# Tickets del MVP
+# Cómo se trabajan los tickets
 
 | | |
 |---|---|
-| **Estado** | Publicados como issues de GitHub el 2026-11-05 (#17 a #44; spikes, #7 a #16), ordenados por milestone y con dependencias nativas. **Los issues son la fuente de verdad**: lo que cambie se cambia en el issue. Estos archivos quedan como registro del desglose original y no se actualizan. |
-| **Fecha** | 2026-11-04 |
-| **Fuentes** | [Funcionalidades por etapa](../features/README.md), [ADR-0004](../../adr/0004-stack.md), [dirección de diseño](../../design/direccion-de-diseno.md). |
+| **Dónde están los tickets** | En los [issues de GitHub](https://github.com/Apply-Lane/platform/issues) y en el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1). El [plan maestro (#76)](https://github.com/Apply-Lane/platform/issues/76) tiene el mapa, el orden y qué se puede empezar. **Los issues son la fuente de verdad**: lo que cambie se cambia en el issue. |
+| **Qué hay acá** | Las reglas que valen para todos los tickets: qué skill usar en cada momento, la definición de terminado, la evidencia visual en los PRs y cómo probar en Chrome. |
+| **El desglose original** | Se escribió acá el 2026-11-04, se publicó como issues el 2026-11-05 y se borró del repo el 2026-11-22 para no mantener dos copias. Está en el historial de git. |
 
 Cada ticket es un corte vertical: atraviesa base de datos, backend, frontend y tests, y al terminarlo hay algo que se puede probar en el navegador. Un ticket entra en una sesión de trabajo; si crece, se parte.
 
-Los [spikes](spikes.md) van antes: un ticket bloqueado por un spike no arranca hasta que el spike tenga su respuesta escrita.
+## Spikes
 
-## Mapa
+Un spike responde una pregunta con evidencia antes de construir. No entrega funcionalidad: entrega una respuesta escrita y, cuando corresponde, un prototipo descartable. Los spikes son los [issues con la label `spike`](https://github.com/Apply-Lane/platform/issues?q=is%3Aissue+label%3Aspike).
 
-```text
-Base     T01 esqueleto ── T02 shell
-                              │
-Etapa 1  S1 ──────────── T03 CVs base ── T04 contacto y resumen ─┬─ T05 experiencia ── T07 deshacer
-         S3 ─────────────────────────────┘                       ├─ T06 otras secciones
-         S2 ────────────────────────────────────── T08 PDF ──────┘
-                                         T09 duplicar y borrar (tras T03)
-Etapa 2  S5 ── T10 LLM ── T11 ofertas ── T12 chequeos sin LLM ── T13 requisitos ── T14 eliminatorias
-         S6 ─────────────────────────────────────────────────────┘        │
-                                         T15 versión y sugerencias ── T16 modificar
-Etapa 3  T17 versiones ── T18 registrar postulación ── T19 tablero ── T20 novedades ── T22 métricas de resultados
-                                                        T21 métricas de preparación (tras T08, T16)
-Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cuenta · T27 exportar datos · T28 segundo proveedor
-```
-
-## Índice
-
-| # | Issue | Ticket | Etapa | Bloqueado por |
-|---|---|---|---|---|
-| [T01](base/T01-esqueleto-monorepo.md) | [#17](https://github.com/Apply-Lane/platform/issues/17) | Esqueleto del monorepo en Docker | Base | — |
-| [T02](base/T02-shell-y-tokens.md) | [#18](https://github.com/Apply-Lane/platform/issues/18) | Shell de la app con tokens y navegación | Base | T01 |
-| [T03](etapa-1/T03-crear-y-listar-cvs-base.md) | [#19](https://github.com/Apply-Lane/platform/issues/19) | Crear y listar CVs base | 1 | T02, S1 |
-| [T04](etapa-1/T04-editor-contacto-y-resumen.md) | [#20](https://github.com/Apply-Lane/platform/issues/20) | Editor: contacto y resumen con vista previa y guardado automático | 1 | T03, S3 |
-| [T05](etapa-1/T05-editor-experiencia.md) | [#21](https://github.com/Apply-Lane/platform/issues/21) | Editor: experiencia con puestos y bullets | 1 | T04 |
-| [T06](etapa-1/T06-editor-otras-secciones.md) | [#22](https://github.com/Apply-Lane/platform/issues/22) | Editor: educación, skills, proyectos, idiomas, certificaciones y sección genérica | 1 | T04 |
-| [T07](etapa-1/T07-deshacer-y-rehacer.md) | [#23](https://github.com/Apply-Lane/platform/issues/23) | Deshacer y rehacer en el editor | 1 | T05 |
-| [T08](etapa-1/T08-exportar-pdf.md) | [#24](https://github.com/Apply-Lane/platform/issues/24) | Exportar a PDF con el template fijo | 1 | T04, S2 |
-| [T09](etapa-1/T09-duplicar-renombrar-borrar-cv-base.md) | [#25](https://github.com/Apply-Lane/platform/issues/25) | Duplicar, renombrar y borrar CVs base | 1 | T03 |
-| [T10](etapa-2/T10-configurar-llm.md) | [#26](https://github.com/Apply-Lane/platform/issues/26) | Configurar el LLM y probar la conexión | 2 | T02, S5 |
-| [T11](etapa-2/T11-cargar-oferta.md) | [#27](https://github.com/Apply-Lane/platform/issues/27) | Cargar una oferta pegando el texto | 2 | T10 |
-| [T12](etapa-2/T12-analisis-chequeos-sin-llm.md) | [#28](https://github.com/Apply-Lane/platform/issues/28) | Análisis: chequeos de parseo y estructura sin LLM | 2 | T06, T11 |
-| [T13](etapa-2/T13-analisis-requisitos-y-palabras-clave.md) | [#29](https://github.com/Apply-Lane/platform/issues/29) | Análisis: requisitos y palabras clave con evidencia | 2 | T12, S6 |
-| [T14](etapa-2/T14-analisis-eliminatorias-y-heuristicas.md) | [#30](https://github.com/Apply-Lane/platform/issues/30) | Análisis: preguntas eliminatorias y heurísticas | 2 | T13 |
-| [T15](etapa-2/T15-version-y-sugerencias.md) | [#31](https://github.com/Apply-Lane/platform/issues/31) | Versión de CV derivada y sugerencias: aceptar y rechazar | 2 | T07, T13 |
-| [T16](etapa-2/T16-modificar-sugerencia.md) | [#32](https://github.com/Apply-Lane/platform/issues/32) | Modificar una sugerencia con la opinión del usuario | 2 | T15 |
-| [T17](etapa-3/T17-versiones-de-cv.md) | [#33](https://github.com/Apply-Lane/platform/issues/33) | Versiones de CV: lista, etiquetas, edición e historial | 3 | T15 |
-| [T18](etapa-3/T18-registrar-postulacion.md) | [#34](https://github.com/Apply-Lane/platform/issues/34) | Registrar una postulación con CV enviado inmutable | 3 | T08, T17 |
-| [T19](etapa-3/T19-tablero-de-postulaciones.md) | [#35](https://github.com/Apply-Lane/platform/issues/35) | Tablero y lista de postulaciones con cambio de estado | 3 | T18 |
-| [T20](etapa-3/T20-detalle-y-novedades.md) | [#36](https://github.com/Apply-Lane/platform/issues/36) | Detalle de postulación y novedades | 3 | T19 |
-| [T21](etapa-3/T21-metricas-de-preparacion.md) | [#37](https://github.com/Apply-Lane/platform/issues/37) | Métricas de preparación (1 y 2) | 3 | T08, T16 |
-| [T22](etapa-3/T22-metricas-de-resultados.md) | [#38](https://github.com/Apply-Lane/platform/issues/38) | Métricas de resultados (3, 4 y 5) | 3 | T20, T21 |
-| [T23](etapa-4/T23-pregunta-de-la-ia.md) | [#39](https://github.com/Apply-Lane/platform/issues/39) | Pregunta de la IA | 4 | T16 |
-| [T24](etapa-4/T24-importar-cv.md) | [#40](https://github.com/Apply-Lane/platform/issues/40) | Importar un CV desde PDF o DOCX | 4 | T06, S8 |
-| [T25](etapa-4/T25-oferta-desde-url.md) | [#41](https://github.com/Apply-Lane/platform/issues/41) | Cargar una oferta desde su URL | 4 | T11, S9 |
-| [T26](etapa-4/T26-vista-de-cuenta.md) | [#42](https://github.com/Apply-Lane/platform/issues/42) | Vista de cuenta | 4 | T22 |
-| [T27](etapa-4/T27-exportar-datos.md) | [#43](https://github.com/Apply-Lane/platform/issues/43) | Exportar los datos de la cuenta | 4 | T20 |
-| [T28](etapa-4/T28-segundo-proveedor-llm.md) | [#44](https://github.com/Apply-Lane/platform/issues/44) | Segundo proveedor de LLM | 4 | T16, S5 |
-
-**Sin ticket todavía**: la foto en el CV espera la [pregunta #30](../preguntas-abiertas.md) (spike S4). Las [funcionalidades nuevas](../features/nuevas-funcionalidades.md) son post-MVP.
+- Un ticket bloqueado por un spike no arranca hasta que el spike tenga su respuesta escrita.
+- Cada spike tiene un tiempo máximo; si se agota sin respuesta, se escribe lo que se aprendió y el equipo decide si sigue.
+- El resultado queda en `docs/research/`, como una nota con fuentes. Si la respuesta es una decisión difícil de revertir, además se escribe un ADR. El prototipo, si hay, no se mergea como código de producto.
+- **Fuentes con fecha.** En los spikes sobre modelos, APIs y servicios externos, que cambian rápido, cada dato lleva su fuente y la fecha en que se consultó, y se revisa la información más reciente disponible al hacer el spike. No vale lo que «se sabe» sin fuente.
 
 ## Skills del repo
 
@@ -68,7 +23,7 @@ Las skills están en `.claude/skills/` ([procedencia](../../../.claude/skills/RE
 
 | Momento | Skill | Para qué |
 |---|---|---|
-| Publicar tickets nuevos como issues | `to-tickets` | Crea un issue por ticket en orden de dependencias, con las dependencias nativas de GitHub y la label de triage. Estos borradores ya se publicaron (#7 a #44). |
+| Publicar tickets nuevos como issues | `to-tickets` | Crea un issue por ticket en orden de dependencias, con las dependencias nativas de GitHub y la label de triage. |
 | Revisar o completar un issue antes de tomarlo | `triage` | Mueve el issue por las labels de triage y, si le falta algo, lo deja listo para un agente. |
 | Hacer un spike de investigación | `research` | Busca en fuentes primarias y deja la nota con fuentes en `docs/research/`. |
 | Hacer un spike con prototipo | `prototype` | Prototipo descartable para responder una pregunta de diseño o de lógica. |
