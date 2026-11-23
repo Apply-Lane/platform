@@ -115,13 +115,13 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada 
 | Job | Cuándo corre en un PR | Qué hace |
 |---|---|---|
 | Qué cambió | Siempre | Mira los archivos del PR y decide qué jobs corren. |
-| Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
-| Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Tests y `npm audit`. |
+| Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
+| Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
 | Imágenes de producción | Cambió `back/`, `front/`, un `compose*.yaml` o el workflow | Construye las dos imágenes de producción. |
 | Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |
 | Resultado | Siempre | Falla si algún job falló o se canceló; pasa si los demás pasaron o se saltearon. Es el chequeo a mirar. |
 
-En `main` corren todos menos el de secretos. Los pasos Tipos, Lint y Tests son los mismos scripts que `npm run check` y corren aunque falle uno anterior, así el resumen del job muestra todos los rojos de una vez. Las acciones están fijadas por SHA, con el tag en un comentario.
+En `main` corren todos menos el de secretos. Tipos, Lint y Tests son los scripts de `npm run check`, y Formato corre `format:check` cuando el proyecto lo tenga (P06, #56). Corren aunque falle uno anterior, así el resumen del job muestra todos los rojos de una vez. Las acciones están fijadas por SHA, con el tag en un comentario.
 
 Si gitleaks marca un secreto, no alcanza con borrarlo en otro commit: hay que sacarlo de la historia de la rama y rotarlo. Un falso positivo se ignora sumando su huella (*fingerprint*, sale en el log) a un `.gitleaksignore` en la raíz.
 

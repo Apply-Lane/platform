@@ -92,6 +92,10 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
+      # format:check llega con P06 (#56); hasta entonces el paso no hace nada.
+      - name: Formato
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run --if-present format:check
       - name: Tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
@@ -151,6 +155,10 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
+      # format:check llega con P06 (#56); hasta entonces el paso no hace nada.
+      - name: Formato
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run --if-present format:check
       - name: Tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
