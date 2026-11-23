@@ -37,3 +37,5 @@ const linkVariants: Record<Variant, string> = {
 export function ButtonLink({ variant = 'primary', ...props }: ComponentProps<typeof Link> & { variant?: Variant }) {
   return <Link className={`${linkBase} ${linkVariants[variant]}`} {...props} />;
 }
+
+// [PRUEBA #56] cambio en front/src sin efecto, para el chequeo de evidencia.
