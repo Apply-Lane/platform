@@ -16,6 +16,8 @@ Decisiones pendientes para pasar de la [visión](vision.md) a un alcance de MVP.
 
 **Estado al 2026-11-04:** #30 abierta. #31 y #32, funcionalidades nuevas propuestas por el equipo, decididas como post-MVP (la postulación automática de #32 sigue abierta).
 
+**Estado al 2026-11-22:** #30 decidida: foto opcional, después de la etapa 1, y ninguna otra imagen.
+
 ## Bloque 1: Para quién y por qué ahora
 
 ### 1. ¿Quién es el usuario del MVP?
@@ -91,8 +93,8 @@ Objetivos, no objetivos y anti-objetivos.
 ### 30. ¿El CV admite foto u otras imágenes?
 
 - **Por qué importa:** en Argentina y LATAM la foto es habitual; para empleadores de EE.UU. se recomienda omitirla (heurística de §5.3), y el chequeo de parseo excluye gráficos e íconos que porten información. Condiciona el esquema del CV, el template y el análisis.
-- **Hipótesis:** foto opcional en el CV base; el análisis avisa cuando conviene sacarla según la oferta (por ejemplo, empleador de EE.UU.). Ninguna otra imagen (logos, íconos de contacto, barras de skills). A validar con el spike S4 ([spikes](tickets/spikes.md)).
-- **Estado:** abierta.
+- **Hipótesis:** foto opcional en el CV base; el análisis avisa cuando conviene sacarla según la oferta (por ejemplo, empleador de EE.UU.). Ninguna otra imagen (logos, íconos de contacto, barras de skills). A validar con el spike S4 ([#10](https://github.com/Apply-Lane/platform/issues/10)).
+- **Estado:** decidida (2026-11-22), con la [nota del spike S4](../research/2026-11-22-s4-fotos-e-imagenes-en-el-cv.md): el CV admite una foto opcional y ninguna otra imagen. La foto está apagada por defecto y el producto nunca la sugiere; vive en el CV base y cada versión de CV puede quitarla; no entra en la etapa 1. El análisis avisa que conviene quitarla solo cuando la oferta es de EE.UU., Canadá, Reino Unido o Irlanda, y lo dice por la convención del mercado, no por el ATS: en la prueba de la nota la foto no cambió lo que leyeron los parsers. Toda foto pasa por un reescalado en el servidor que le saca los metadatos. Quedó registrada en [alcance-mvp.md](alcance-mvp.md), §5.1 y §5.3; el ticket es el [T29](https://github.com/Apply-Lane/platform/issues/84).
 
 ### 32. ¿La plataforma busca ofertas y postula por el usuario?
 
