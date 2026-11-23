@@ -1,0 +1,39 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/a"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CvKind {
+  BASE
+  VERSION
+}
+
+model Cv {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  kind          CvKind
+  baseCvId      String?       @db.Uuid
+  base          Cv?           @relation("Derived", fields: [baseCvId], references: [id])
+  versions      Cv[]          @relation("Derived")
+  revision      Int           @default(0)
+  schemaVersion Int
+  content       Json
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  submitted     SubmittedCv[]
+}
+
+model SubmittedCv {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  sourceCvId    String   @db.Uuid
+  source        Cv       @relation(fields: [sourceCvId], references: [id])
+  schemaVersion Int
+  content       Json
+  contentSha256 String
+  createdAt     DateTime @default(now())
+}

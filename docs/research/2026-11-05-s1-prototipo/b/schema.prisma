@@ -1,0 +1,259 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/b"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CvKind {
+  BASE
+  VERSION
+  SUBMITTED
+}
+
+model Cv {
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  kind                 CvKind
+  sourceCvId           String?               @db.Uuid
+  source               Cv?                   @relation("Derived", fields: [sourceCvId], references: [id])
+  derived              Cv[]                  @relation("Derived")
+  revision             Int                   @default(0)
+  schemaVersion        Int
+  frozenAt             DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  contact              CvContact?
+  links                ContactLink[]
+  summary              CvSummary?
+  experiences          Experience[]
+  experienceBullets    ExperienceBullet[]
+  educations           Education[]
+  educationBullets     EducationBullet[]
+  skillGroups          SkillGroup[]
+  skills               Skill[]
+  projects             Project[]
+  projectBullets       ProjectBullet[]
+  languages            LanguageItem[]
+  certifications       Certification[]
+  customSections       CustomSection[]
+  customSectionItems   CustomSectionItem[]
+  customSectionBullets CustomSectionBullet[]
+}
+
+model CvContact {
+  cvId     String  @id @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  fullName String
+  headline String?
+  email    String?
+  phone    String?
+  location String?
+}
+
+model ContactLink {
+  id       String  @id @db.Uuid
+  cvId     String  @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position Int
+  label    String
+  url      String
+  sourceId String? @db.Uuid
+
+  @@index([cvId])
+}
+
+model CvSummary {
+  id       String  @id @db.Uuid
+  cvId     String  @unique @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  text     String
+  sourceId String? @db.Uuid
+}
+
+model Experience {
+  id        String             @id @db.Uuid
+  cvId      String             @db.Uuid
+  cv        Cv                 @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position  Int
+  company   String
+  role      String
+  location  String?
+  startDate String?
+  endDate   String?
+  current   Boolean
+  sourceId  String?            @db.Uuid
+  bullets   ExperienceBullet[]
+
+  @@index([cvId])
+}
+
+model ExperienceBullet {
+  id           String     @id @db.Uuid
+  cvId         String     @db.Uuid
+  cv           Cv         @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  experienceId String     @db.Uuid
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  position     Int
+  text         String
+  sourceId     String?    @db.Uuid
+
+  @@index([cvId])
+}
+
+model Education {
+  id          String            @id @db.Uuid
+  cvId        String            @db.Uuid
+  cv          Cv                @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position    Int
+  institution String
+  degree      String
+  area        String?
+  startDate   String?
+  endDate     String?
+  current     Boolean
+  sourceId    String?           @db.Uuid
+  bullets     EducationBullet[]
+
+  @@index([cvId])
+}
+
+model EducationBullet {
+  id          String    @id @db.Uuid
+  cvId        String    @db.Uuid
+  cv          Cv        @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  educationId String    @db.Uuid
+  education   Education @relation(fields: [educationId], references: [id], onDelete: Cascade)
+  position    Int
+  text        String
+  sourceId    String?   @db.Uuid
+
+  @@index([cvId])
+}
+
+model SkillGroup {
+  id       String  @id @db.Uuid
+  cvId     String  @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  sourceId String? @db.Uuid
+  skills   Skill[]
+
+  @@index([cvId])
+}
+
+model Skill {
+  id           String     @id @db.Uuid
+  cvId         String     @db.Uuid
+  cv           Cv         @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  skillGroupId String     @db.Uuid
+  skillGroup   SkillGroup @relation(fields: [skillGroupId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  sourceId     String?    @db.Uuid
+
+  @@index([cvId])
+}
+
+model Project {
+  id           String          @id @db.Uuid
+  cvId         String          @db.Uuid
+  cv           Cv              @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  url          String?
+  startDate    String?
+  endDate      String?
+  current      Boolean?
+  technologies String[]
+  sourceId     String?         @db.Uuid
+  bullets      ProjectBullet[]
+
+  @@index([cvId])
+}
+
+model ProjectBullet {
+  id        String  @id @db.Uuid
+  cvId      String  @db.Uuid
+  cv        Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  projectId String  @db.Uuid
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  position  Int
+  text      String
+  sourceId  String? @db.Uuid
+
+  @@index([cvId])
+}
+
+model LanguageItem {
+  id       String  @id @db.Uuid
+  cvId     String  @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position Int
+  language String
+  level    String
+  sourceId String? @db.Uuid
+
+  @@index([cvId])
+}
+
+model Certification {
+  id       String  @id @db.Uuid
+  cvId     String  @db.Uuid
+  cv       Cv      @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position Int
+  name     String
+  issuer   String?
+  date     String?
+  url      String?
+  sourceId String? @db.Uuid
+
+  @@index([cvId])
+}
+
+model CustomSection {
+  id       String              @id @db.Uuid
+  cvId     String              @db.Uuid
+  cv       Cv                  @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  position Int
+  title    String
+  sourceId String?             @db.Uuid
+  items    CustomSectionItem[]
+
+  @@index([cvId])
+}
+
+model CustomSectionItem {
+  id              String                @id @db.Uuid
+  cvId            String                @db.Uuid
+  cv              Cv                    @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  customSectionId String                @db.Uuid
+  customSection   CustomSection         @relation(fields: [customSectionId], references: [id], onDelete: Cascade)
+  position        Int
+  title           String
+  subtitle        String?
+  startDate       String?
+  endDate         String?
+  current         Boolean?
+  sourceId        String?               @db.Uuid
+  bullets         CustomSectionBullet[]
+
+  @@index([cvId])
+}
+
+model CustomSectionBullet {
+  id                  String            @id @db.Uuid
+  cvId                String            @db.Uuid
+  cv                  Cv                @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  customSectionItemId String            @db.Uuid
+  customSectionItem   CustomSectionItem @relation(fields: [customSectionItemId], references: [id], onDelete: Cascade)
+  position            Int
+  text                String
+  sourceId            String?           @db.Uuid
+
+  @@index([cvId])
+}

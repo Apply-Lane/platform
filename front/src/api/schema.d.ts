@@ -63,6 +63,159 @@ export interface components {
             /** @description Solo en `validation_failed`: los campos con problemas. */
             errors?: components["schemas"]["FieldProblemDto"][];
         };
+        CvLinkDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            label: string;
+            url: string;
+        };
+        CvContactDto: {
+            fullName: string;
+            headline?: string;
+            /** @description Un formato inválido no bloquea el guardado. */
+            email?: string;
+            /** @description Un formato inválido no bloquea el guardado. */
+            phone?: string;
+            location?: string;
+            links: components["schemas"]["CvLinkDto"][];
+        };
+        CvSummaryDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            text: string;
+        };
+        CvDateRangeDto: {
+            /** @description Inicio, `YYYY` o `YYYY-MM`. */
+            start: string | null;
+            /** @description Fin, `YYYY` o `YYYY-MM`. Vacío si `current`. */
+            end: string | null;
+            /** @description Sigue en curso («actualidad»). */
+            current: boolean;
+        };
+        CvBulletDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            text: string;
+        };
+        CvExperienceDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            company: string;
+            role: string;
+            location?: string;
+            dates: components["schemas"]["CvDateRangeDto"];
+            bullets: components["schemas"]["CvBulletDto"][];
+        };
+        CvEducationDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            institution: string;
+            degree: string;
+            area?: string;
+            dates: components["schemas"]["CvDateRangeDto"];
+            bullets: components["schemas"]["CvBulletDto"][];
+        };
+        CvProjectDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            name: string;
+            url?: string;
+            dates?: components["schemas"]["CvDateRangeDto"];
+            technologies: string[];
+            bullets: components["schemas"]["CvBulletDto"][];
+        };
+        CvSkillDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            name: string;
+        };
+        CvSkillGroupDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            name: string;
+            skills: components["schemas"]["CvSkillDto"][];
+        };
+        CvLanguageDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            language: string;
+            level: string;
+        };
+        CvCertificationDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            name: string;
+            issuer?: string;
+            /** @description `YYYY` o `YYYY-MM`. */
+            date?: string;
+            url?: string;
+        };
+        CvCustomSectionItemDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            title: string;
+            subtitle?: string;
+            dates?: components["schemas"]["CvDateRangeDto"];
+            bullets: components["schemas"]["CvBulletDto"][];
+        };
+        CvCustomSectionDto: {
+            /**
+             * Format: uuid
+             * @description Identidad del elemento: la generan el editor o el back y no cambia al reordenar, al derivar una versión ni al congelar el CV enviado.
+             */
+            id: string;
+            title: string;
+            items: components["schemas"]["CvCustomSectionItemDto"][];
+        };
+        CvContentDto: {
+            /**
+             * @description Versión del esquema. Sube cuando un cambio necesita migrar los CVs guardados.
+             * @enum {number}
+             */
+            schemaVersion: 1;
+            contact: components["schemas"]["CvContactDto"];
+            summary: components["schemas"]["CvSummaryDto"] | null;
+            experience: components["schemas"]["CvExperienceDto"][];
+            education: components["schemas"]["CvEducationDto"][];
+            projects: components["schemas"]["CvProjectDto"][];
+            skills: components["schemas"]["CvSkillGroupDto"][];
+            languages: components["schemas"]["CvLanguageDto"][];
+            certifications: components["schemas"]["CvCertificationDto"][];
+            customSections: components["schemas"]["CvCustomSectionDto"][];
+        };
     };
     responses: never;
     parameters: never;

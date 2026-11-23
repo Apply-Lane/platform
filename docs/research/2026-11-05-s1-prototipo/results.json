@@ -1,0 +1,811 @@
+{
+  "runs": 50,
+  "warmup": 5,
+  "sizeSample": 100,
+  "postgres": {
+    "server_version": "17.11"
+  },
+  "correctness": {
+    "A": {
+      "es": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": true,
+        "submittedKeepsIds": true,
+        "resolveStatements": {
+          "afterDerive": 1,
+          "afterReorderSave": 1
+        },
+        "immutability": {
+          "UPDATE SubmittedCv.content": "rechazado: SubmittedCv 01a205d8-35f3-757a-af21-709324af9fe7 is immutable",
+          "DELETE SubmittedCv": "rechazado: SubmittedCv 01a205d8-35f3-757a-af21-709324af9fe7 is immutable"
+        },
+        "ids": {
+          "baseId": "01a205d8-359d-747f-bbd1-e7567f490ea4",
+          "versionId": "01a205d8-35bf-7397-9f43-50ccaf312743",
+          "submittedId": "01a205d8-35f3-757a-af21-709324af9fe7"
+        }
+      },
+      "en": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": true,
+        "submittedKeepsIds": true,
+        "resolveStatements": {
+          "afterDerive": 1,
+          "afterReorderSave": 1
+        },
+        "immutability": {
+          "UPDATE SubmittedCv.content": "rechazado: SubmittedCv 01a205d8-3d83-744c-bd67-05d70867547f is immutable",
+          "DELETE SubmittedCv": "rechazado: SubmittedCv 01a205d8-3d83-744c-bd67-05d70867547f is immutable"
+        },
+        "ids": {
+          "baseId": "01a205d8-3d58-7307-b0b8-d53ff0e17fea",
+          "versionId": "01a205d8-3d5f-77f1-b0ca-cdfe73792171",
+          "submittedId": "01a205d8-3d83-744c-bd67-05d70867547f"
+        }
+      }
+    },
+    "B": {
+      "es": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": false,
+        "submittedKeepsIds": false,
+        "resolveStatements": {
+          "afterDerive": 7,
+          "afterReorderSave": 7
+        },
+        "immutability": {
+          "UPDATE ExperienceBullet.text": "rechazado: ExperienceBullet of submitted Cv 01a205d8-4527-7239-856e-3d98c21e9899 is immutable",
+          "UPDATE CvContact.location": "rechazado: CvContact of submitted Cv 01a205d8-4527-7239-856e-3d98c21e9899 is immutable",
+          "INSERT ExperienceBullet": "rechazado: ExperienceBullet of submitted Cv 01a205d8-4527-7239-856e-3d98c21e9899 is immutable",
+          "DELETE Skill": "rechazado: Skill of submitted Cv 01a205d8-4527-7239-856e-3d98c21e9899 is immutable",
+          "UPDATE Cv.frozenAt = NULL": "rechazado: Cv 01a205d8-4527-7239-856e-3d98c21e9899 is submitted and immutable",
+          "store.save() sobre el enviado": "rechazado: Database error. Code: `P0001`. Message: `Cv 01a205d8-4527-7239-856e-3d98c21e9899 is submitted and immutable`"
+        },
+        "ids": {
+          "baseId": "01a205d8-4324-757a-94c2-e3ef65b4585c",
+          "versionId": "01a205d8-43a7-750f-bf31-7b8cf3f64467",
+          "submittedId": "01a205d8-4527-7239-856e-3d98c21e9899"
+        }
+      },
+      "en": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": false,
+        "submittedKeepsIds": false,
+        "resolveStatements": {
+          "afterDerive": 7,
+          "afterReorderSave": 7
+        },
+        "immutability": {
+          "UPDATE ExperienceBullet.text": "rechazado: ExperienceBullet of submitted Cv 01a205d8-945b-735c-8842-944e0c35e070 is immutable",
+          "UPDATE CvContact.location": "rechazado: CvContact of submitted Cv 01a205d8-945b-735c-8842-944e0c35e070 is immutable",
+          "INSERT ExperienceBullet": "rechazado: ExperienceBullet of submitted Cv 01a205d8-945b-735c-8842-944e0c35e070 is immutable",
+          "DELETE Skill": "rechazado: Skill of submitted Cv 01a205d8-945b-735c-8842-944e0c35e070 is immutable",
+          "UPDATE Cv.frozenAt = NULL": "rechazado: Cv 01a205d8-945b-735c-8842-944e0c35e070 is submitted and immutable",
+          "store.save() sobre el enviado": "rechazado: Database error. Code: `P0001`. Message: `Cv 01a205d8-945b-735c-8842-944e0c35e070 is submitted and immutable`"
+        },
+        "ids": {
+          "baseId": "01a205d8-9319-767a-b558-ef33d4a792fa",
+          "versionId": "01a205d8-936e-7378-8865-4344f6f60ef0",
+          "submittedId": "01a205d8-945b-735c-8842-944e0c35e070"
+        }
+      }
+    },
+    "B+joins": {
+      "es": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": false,
+        "submittedKeepsIds": false,
+        "resolveStatements": {
+          "afterDerive": 7,
+          "afterReorderSave": 7
+        },
+        "immutability": {
+          "UPDATE ExperienceBullet.text": "rechazado: ExperienceBullet of submitted Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is immutable",
+          "UPDATE CvContact.location": "rechazado: CvContact of submitted Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is immutable",
+          "INSERT ExperienceBullet": "rechazado: ExperienceBullet of submitted Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is immutable",
+          "DELETE Skill": "rechazado: Skill of submitted Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is immutable",
+          "UPDATE Cv.frozenAt = NULL": "rechazado: Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is submitted and immutable",
+          "store.save() sobre el enviado": "rechazado: Database error. Code: `P0001`. Message: `Cv 01a205d8-cc42-7455-b9c3-0c615fe01b90 is submitted and immutable`"
+        },
+        "ids": {
+          "baseId": "01a205d8-cafd-77d9-bf3d-325e4397001b",
+          "versionId": "01a205d8-cb6e-77f1-8cfa-23380f60f366",
+          "submittedId": "01a205d8-cc42-7455-b9c3-0c615fe01b90"
+        }
+      },
+      "en": {
+        "roundTrip": true,
+        "diffSave": true,
+        "versionKeepsIds": false,
+        "submittedKeepsIds": false,
+        "resolveStatements": {
+          "afterDerive": 7,
+          "afterReorderSave": 7
+        },
+        "immutability": {
+          "UPDATE ExperienceBullet.text": "rechazado: ExperienceBullet of submitted Cv 01a205d9-0422-74c4-8caa-270212108fc0 is immutable",
+          "UPDATE CvContact.location": "rechazado: CvContact of submitted Cv 01a205d9-0422-74c4-8caa-270212108fc0 is immutable",
+          "INSERT ExperienceBullet": "rechazado: ExperienceBullet of submitted Cv 01a205d9-0422-74c4-8caa-270212108fc0 is immutable",
+          "DELETE Skill": "rechazado: Skill of submitted Cv 01a205d9-0422-74c4-8caa-270212108fc0 is immutable",
+          "UPDATE Cv.frozenAt = NULL": "rechazado: Cv 01a205d9-0422-74c4-8caa-270212108fc0 is submitted and immutable",
+          "store.save() sobre el enviado": "rechazado: Database error. Code: `P0001`. Message: `Cv 01a205d9-0422-74c4-8caa-270212108fc0 is submitted and immutable`"
+        },
+        "ids": {
+          "baseId": "01a205d9-03a3-753f-bc98-f09b1a3c09d6",
+          "versionId": "01a205d9-03c1-761a-9ca4-484042162336",
+          "submittedId": "01a205d9-0422-74c4-8caa-270212108fc0"
+        }
+      }
+    }
+  },
+  "performance": {
+    "A": {
+      "es": {
+        "createBase": {
+          "statements": [
+            1
+          ],
+          "median": 3.3753839999990305,
+          "p95": 4.7878879999989294
+        },
+        "read": {
+          "statements": [
+            1
+          ],
+          "median": 1.9605389999996987,
+          "p95": 3.367889000001014
+        },
+        "save (1 bullet)": {
+          "statements": [
+            1
+          ],
+          "median": 3.195491000002221,
+          "p95": 3.5835710000028485
+        },
+        "save (reordena)": {
+          "statements": [
+            1
+          ],
+          "median": 3.61173300000155,
+          "p95": 4.068334999999934
+        },
+        "editElement": {
+          "statements": [
+            2
+          ],
+          "median": 5.962883000000147,
+          "p95": 7.143969000000652
+        },
+        "deriveVersion": {
+          "statements": [
+            2
+          ],
+          "median": 5.587266999998974,
+          "p95": 6.672844999997324
+        },
+        "freezeSubmitted": {
+          "statements": [
+            2
+          ],
+          "median": 5.992503999998007,
+          "p95": 8.851318000000902
+        },
+        "readSubmitted": {
+          "statements": [
+            1
+          ],
+          "median": 2.162946999997075,
+          "p95": 2.7434830000020156
+        }
+      },
+      "en": {
+        "createBase": {
+          "statements": [
+            1
+          ],
+          "median": 2.955949999999575,
+          "p95": 3.935377999998309
+        },
+        "read": {
+          "statements": [
+            1
+          ],
+          "median": 1.7558280000012019,
+          "p95": 2.3950460000014573
+        },
+        "save (1 bullet)": {
+          "statements": [
+            1
+          ],
+          "median": 2.7003769999973883,
+          "p95": 3.404701000003115
+        },
+        "save (reordena)": {
+          "statements": [
+            1
+          ],
+          "median": 2.765984000001481,
+          "p95": 4.744079000000056
+        },
+        "editElement": {
+          "statements": [
+            2
+          ],
+          "median": 3.5934479999996256,
+          "p95": 5.625646000000415
+        },
+        "deriveVersion": {
+          "statements": [
+            2
+          ],
+          "median": 3.3876750000017637,
+          "p95": 5.689062000001286
+        },
+        "freezeSubmitted": {
+          "statements": [
+            2
+          ],
+          "median": 3.643594999997731,
+          "p95": 4.944015000000945
+        },
+        "readSubmitted": {
+          "statements": [
+            1
+          ],
+          "median": 1.6167880000029982,
+          "p95": 3.891027000001486
+        }
+      }
+    },
+    "B": {
+      "es": {
+        "createBase": {
+          "statements": [
+            19
+          ],
+          "median": 51.32697000000189,
+          "p95": 61.91677599999821
+        },
+        "read": {
+          "statements": [
+            17
+          ],
+          "median": 7.9760389999973995,
+          "p95": 10.128549999997631
+        },
+        "save (1 bullet)": {
+          "statements": [
+            21
+          ],
+          "median": 31.708308999997826,
+          "p95": 40.61295700000119
+        },
+        "save (reordena)": {
+          "statements": [
+            40
+          ],
+          "median": 65.13835299999482,
+          "p95": 84.4667249999984
+        },
+        "editElement": {
+          "statements": [
+            5
+          ],
+          "median": 8.074540999994497,
+          "p95": 13.322680000004766
+        },
+        "deriveVersion": {
+          "statements": [
+            36
+          ],
+          "median": 88.74021699999867,
+          "p95": 121.12411400000565
+        },
+        "freezeSubmitted": {
+          "statements": [
+            37
+          ],
+          "median": 83.53920199999993,
+          "p95": 107.66352000000188
+        },
+        "readSubmitted": {
+          "statements": [
+            17
+          ],
+          "median": 11.053296999998565,
+          "p95": 22.270281000004616
+        }
+      },
+      "en": {
+        "createBase": {
+          "statements": [
+            15
+          ],
+          "median": 32.500255999999354,
+          "p95": 39.66454300000623
+        },
+        "read": {
+          "statements": [
+            17
+          ],
+          "median": 6.400963000000047,
+          "p95": 7.73579599999357
+        },
+        "save (1 bullet)": {
+          "statements": [
+            21
+          ],
+          "median": 24.776526000001468,
+          "p95": 28.84531799999968
+        },
+        "save (reordena)": {
+          "statements": [
+            26
+          ],
+          "median": 36.17357500000071,
+          "p95": 39.93675300000177
+        },
+        "editElement": {
+          "statements": [
+            5
+          ],
+          "median": 7.985655999997107,
+          "p95": 12.818902999999409
+        },
+        "deriveVersion": {
+          "statements": [
+            32
+          ],
+          "median": 56.00089400000434,
+          "p95": 78.99797000000399
+        },
+        "freezeSubmitted": {
+          "statements": [
+            33
+          ],
+          "median": 62.23788600000262,
+          "p95": 79.62498300000152
+        },
+        "readSubmitted": {
+          "statements": [
+            17
+          ],
+          "median": 7.762939000000188,
+          "p95": 13.434182000004512
+        }
+      }
+    },
+    "B+joins": {
+      "es": {
+        "createBase": {
+          "statements": [
+            19
+          ],
+          "median": 51.45612699999765,
+          "p95": 62.42976999999519
+        },
+        "read": {
+          "statements": [
+            1
+          ],
+          "median": 8.661035999997694,
+          "p95": 10.09228499999881
+        },
+        "save (1 bullet)": {
+          "statements": [
+            5
+          ],
+          "median": 15.041998000000603,
+          "p95": 24.015550000003714
+        },
+        "save (reordena)": {
+          "statements": [
+            24
+          ],
+          "median": 34.18920199999411,
+          "p95": 60.86062800000218
+        },
+        "editElement": {
+          "statements": [
+            5
+          ],
+          "median": 5.664992999998503,
+          "p95": 13.352083999998285
+        },
+        "deriveVersion": {
+          "statements": [
+            20
+          ],
+          "median": 64.78296400001273,
+          "p95": 96.24023599999782
+        },
+        "freezeSubmitted": {
+          "statements": [
+            21
+          ],
+          "median": 45.338633000006666,
+          "p95": 80.37145499998587
+        },
+        "readSubmitted": {
+          "statements": [
+            1
+          ],
+          "median": 6.010710000002291,
+          "p95": 6.673198000004049
+        }
+      },
+      "en": {
+        "createBase": {
+          "statements": [
+            15
+          ],
+          "median": 20.20578299999761,
+          "p95": 26.37486299999
+        },
+        "read": {
+          "statements": [
+            1
+          ],
+          "median": 5.391884999989998,
+          "p95": 7.173322999995435
+        },
+        "save (1 bullet)": {
+          "statements": [
+            5
+          ],
+          "median": 10.164940000002389,
+          "p95": 36.131351999996696
+        },
+        "save (reordena)": {
+          "statements": [
+            10
+          ],
+          "median": 15.470139999990351,
+          "p95": 19.408963000008953
+        },
+        "editElement": {
+          "statements": [
+            5
+          ],
+          "median": 4.715088999990257,
+          "p95": 6.846663999996963
+        },
+        "deriveVersion": {
+          "statements": [
+            16
+          ],
+          "median": 26.15494400000898,
+          "p95": 30.246431999999913
+        },
+        "freezeSubmitted": {
+          "statements": [
+            17
+          ],
+          "median": 27.382331999993767,
+          "p95": 30.424643999998807
+        },
+        "readSubmitted": {
+          "statements": [
+            1
+          ],
+          "median": 5.412509999994654,
+          "p95": 6.0447170000115875
+        }
+      }
+    }
+  },
+  "storage": {
+    "A": {
+      "es": {
+        "rowBytes": {
+          "content (pg_column_size)": 6830,
+          "content como texto": 9205,
+          "fila Cv completa": 6904,
+          "filas": 1
+        },
+        "relationGrowthPerCv": 8274
+      },
+      "en": {
+        "rowBytes": {
+          "content (pg_column_size)": 4004,
+          "content como texto": 3668,
+          "fila Cv completa": 4080,
+          "filas": 1
+        },
+        "relationGrowthPerCv": 5571
+      }
+    },
+    "B": {
+      "es": {
+        "rowBytes": {
+          "filas": 68,
+          "bytes": 9009
+        },
+        "relationGrowthPerCv": 11551
+      },
+      "en": {
+        "rowBytes": {
+          "filas": 30,
+          "bytes": 3463
+        },
+        "relationGrowthPerCv": 5898
+      }
+    }
+  },
+  "code": {
+    "A": {
+      "totalLines": 93,
+      "perOperation": {
+        "createBase": {
+          "own": 7,
+          "withHelpers": 8
+        },
+        "read": {
+          "own": 4,
+          "withHelpers": 22
+        },
+        "save": {
+          "own": 8,
+          "withHelpers": 9
+        },
+        "editElement": {
+          "own": 7,
+          "withHelpers": 47
+        },
+        "deriveVersion": {
+          "own": 8,
+          "withHelpers": 8
+        },
+        "freezeSubmitted": {
+          "own": 13,
+          "withHelpers": 13
+        },
+        "readSubmitted": {
+          "own": 4,
+          "withHelpers": 22
+        },
+        "resolve": {
+          "own": 4,
+          "withHelpers": 35
+        }
+      },
+      "upgradeLines": 19,
+      "schema": {
+        "models": 2,
+        "schemaLines": 35,
+        "migrationLines": 35,
+        "triggerLines": 7
+      }
+    },
+    "B": {
+      "totalLines": 243,
+      "perOperation": {
+        "createBase": {
+          "own": 7,
+          "withHelpers": 90
+        },
+        "read": {
+          "own": 4,
+          "withHelpers": 86
+        },
+        "save": {
+          "own": 9,
+          "withHelpers": 114
+        },
+        "editElement": {
+          "own": 14,
+          "withHelpers": 63
+        },
+        "deriveVersion": {
+          "own": 3,
+          "withHelpers": 159
+        },
+        "freezeSubmitted": {
+          "own": 3,
+          "withHelpers": 159
+        },
+        "readSubmitted": {
+          "own": 4,
+          "withHelpers": 86
+        },
+        "resolve": {
+          "own": 11,
+          "withHelpers": 59
+        }
+      },
+      "schema": {
+        "models": 17,
+        "schemaLines": 226,
+        "migrationLines": 301,
+        "triggerLines": 37
+      }
+    }
+  },
+  "migrationA": {
+    "readSubmittedV2": {
+      "es": {
+        "schemaVersion": 2,
+        "location": {
+          "city": "Córdoba",
+          "country": "Argentina"
+        }
+      },
+      "en": {
+        "schemaVersion": 2,
+        "location": {
+          "city": "Rosario",
+          "country": "Argentina (open to remote)"
+        }
+      }
+    },
+    "storedBefore": {
+      "es": {
+        "schemaVersion": 1,
+        "bytes": 6808,
+        "dbSha256": "d7b2a789f2741c19861e8b8f86fa3dccb3b4bc8c405444dc1fe8a5c720d1b4f6",
+        "contentSha256": "4bf78ac0289ad2bbff9137ae9e8d3c4da926dfa91d1a9ad6109de068db8c5313"
+      },
+      "en": {
+        "schemaVersion": 1,
+        "bytes": 3944,
+        "dbSha256": "f9ed327dda57a691746c7af66a9dad9d9eaae35b79541a6b5818e0dca6c9b24b",
+        "contentSha256": "929f3448f249efab0364c5fc3f33d6506313ba94dabeb298f7f41778828bb387"
+      }
+    },
+    "storedAfter": {
+      "es": {
+        "schemaVersion": 1,
+        "bytes": 6808,
+        "dbSha256": "d7b2a789f2741c19861e8b8f86fa3dccb3b4bc8c405444dc1fe8a5c720d1b4f6",
+        "contentSha256": "4bf78ac0289ad2bbff9137ae9e8d3c4da926dfa91d1a9ad6109de068db8c5313"
+      },
+      "en": {
+        "schemaVersion": 1,
+        "bytes": 3944,
+        "dbSha256": "f9ed327dda57a691746c7af66a9dad9d9eaae35b79541a6b5818e0dca6c9b24b",
+        "contentSha256": "929f3448f249efab0364c5fc3f33d6506313ba94dabeb298f7f41778828bb387"
+      }
+    },
+    "storedUnchanged": true,
+    "allSubmittedUnchanged": true,
+    "submittedRows": 114,
+    "contentSha256StillMatches": true,
+    "lazyWriteOfBase": {
+      "schemaVersion": 2,
+      "location": {
+        "city": "Córdoba",
+        "country": "Argentina"
+      }
+    },
+    "readSubmittedMs": {
+      "v1": {
+        "statements": [
+          1
+        ],
+        "median": 1.0857390000019222,
+        "p95": 1.3234250000095926
+      },
+      "v2": {
+        "statements": [
+          1
+        ],
+        "median": 1.129294000013033,
+        "p95": 1.3126179999962915
+      }
+    }
+  },
+  "migrationB": {
+    "before": {
+      "submittedCvs": 228,
+      "contact": {
+        "cvId": "01a205d8-4527-7239-856e-3d98c21e9899",
+        "fullName": "Ana Sofía Ejemplo Núñez",
+        "headline": "Desarrolladora backend semi-senior",
+        "email": "ana.ejemplo+cv@example.com",
+        "phone": "+54 9 11 5555-0100",
+        "location": "Córdoba, Argentina"
+      },
+      "columns": [
+        "cvId",
+        "fullName",
+        "headline",
+        "email",
+        "phone",
+        "location"
+      ]
+    },
+    "attempt1": {
+      "migration": "20261122000002_contact_location_v2",
+      "exitCode": 1,
+      "errors": [
+        "Error: P3018",
+        "ERROR: CvContact of submitted Cv 01a205d8-4527-7239-856e-3d98c21e9899 is immutable"
+      ],
+      "columnsAfter": [
+        "cvId",
+        "fullName",
+        "headline",
+        "email",
+        "phone",
+        "location",
+        "city",
+        "country"
+      ],
+      "migrations": [
+        {
+          "migration_name": "20261122000001_init",
+          "finished": true,
+          "rolled_back": false,
+          "applied_steps_count": 1
+        },
+        {
+          "migration_name": "20261122000002_contact_location_v2",
+          "finished": false,
+          "rolled_back": false,
+          "applied_steps_count": 0
+        }
+      ]
+    },
+    "redeployWithoutResolve": {
+      "exitCode": 1,
+      "errors": [
+        "Error: P3009"
+      ]
+    },
+    "manualRevert": "ALTER TABLE \"CvContact\" DROP COLUMN \"city\", DROP COLUMN \"country\"",
+    "resolveRolledBack": {
+      "exitCode": 0
+    },
+    "attempt2": {
+      "migration": "20261122000003_contact_location_v2_disable_trigger",
+      "exitCode": 0,
+      "errors": [],
+      "columnsAfter": [
+        "cvId",
+        "fullName",
+        "headline",
+        "email",
+        "phone",
+        "city",
+        "country"
+      ],
+      "contactAfter": {
+        "cvId": "01a205d8-4527-7239-856e-3d98c21e9899",
+        "fullName": "Ana Sofía Ejemplo Núñez",
+        "headline": "Desarrolladora backend semi-senior",
+        "email": "ana.ejemplo+cv@example.com",
+        "phone": "+54 9 11 5555-0100",
+        "city": "Córdoba",
+        "country": "Argentina"
+      },
+      "submittedContactRowsRewritten": 228,
+      "triggerEnabledAfter": "O",
+      "migrations": [
+        {
+          "migration_name": "20261122000001_init",
+          "finished": true,
+          "rolled_back": false,
+          "applied_steps_count": 1
+        },
+        {
+          "migration_name": "20261122000002_contact_location_v2",
+          "finished": false,
+          "rolled_back": true,
+          "applied_steps_count": 0
+        },
+        {
+          "migration_name": "20261122000003_contact_location_v2_disable_trigger",
+          "finished": true,
+          "rolled_back": false,
+          "applied_steps_count": 1
+        }
+      ]
+    },
+    "readSubmittedWithV1Client": "The column `CvContact.location` does not exist in the current database."
+  }
+}

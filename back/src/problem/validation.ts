@@ -20,7 +20,7 @@ const CONSTRAINT_CODES: Record<string, FieldProblemCode> = {
 /** Un campo puede romper varias reglas a la vez; se informa la primera de esta lista. */
 const PRIORITY: FieldProblemCode[] = ['unknown', 'required', 'invalid', 'too_short', 'too_long'];
 
-function fieldProblems(errors: ValidationError[], path = ''): FieldProblemDto[] {
+export function fieldProblems(errors: ValidationError[], path = ''): FieldProblemDto[] {
   return errors.flatMap((error) => {
     const field = path ? `${path}.${error.property}` : error.property;
     const broken = Object.keys(error.constraints ?? {}).map((rule) => CONSTRAINT_CODES[rule] ?? 'invalid');
