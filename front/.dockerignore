@@ -1,4 +1,24 @@
+# Se instalan o generan dentro de la imagen.
 node_modules
 .next
+next-env.d.ts
 *.tsbuildinfo
+
+# La imagen no los usa: los tests corren desde el host (README, «Chequeos y tests»).
+**/*.test.ts
+**/*.test.tsx
+src/test-setup.ts
+vitest.config.ts
+coverage
+
+# Docs, archivos de Docker y del editor: cambiarlos no tiene que invalidar el build.
+**/*.md
+Dockerfile
+.dockerignore
+.vscode
+.idea
+**/.DS_Store
+**/*.swp
+
 .env
+.env.*

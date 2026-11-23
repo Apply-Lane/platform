@@ -1,11 +1,13 @@
 # syntax=docker/dockerfile:1
 # Contexto de build: front/ (ver compose.yaml).
 
-FROM node:24-slim AS base
+# Versión menor fija para que dos builds den la misma imagen; Dependabot la sube.
+FROM node:24.22-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
-# Dependencias, cacheadas aparte del código.
+# Dependencias, cacheadas aparte del código. Solo se reinstalan si cambia
+# package-lock.json.
 FROM base AS deps
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
@@ -16,8 +18,13 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "dev"]
 
-FROM dev AS build
-RUN npm run build
+# Compilación: solo lo que usa `next build`. .next/cache queda entre builds
+# como caché de BuildKit, así Next reusa lo que no cambió.
+FROM deps AS build
+COPY next.config.ts tsconfig.json postcss.config.mjs ./
+COPY app ./app
+COPY src ./src
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # Producción: el servidor standalone de Next, con solo lo que usa.
 FROM base AS prod

@@ -4,7 +4,10 @@ services:
   backend:
     build:
       target: prod
+    # Un init como proceso 1 le reenvía las señales a Node y recoge los zombies.
+    init: true
 
   frontend:
     build:
       target: prod
+    init: true
