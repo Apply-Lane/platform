@@ -1,0 +1,23 @@
+/// @module account
+model Account {
+  id String @id
+}
+
+/// @module cv
+model Cv {
+  id String @id
+}
+
+model Orphan {
+  id String @id
+}
+
+/// @module ghost
+model Haunted {
+  id String @id
+}
+
+/// @module account
+view AccountSummary {
+  id String @unique
+}

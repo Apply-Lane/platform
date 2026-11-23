@@ -60,7 +60,7 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 
 | Carpeta | Qué es |
 |---|---|
-| `back/` | Nest 12: todo el dominio. Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
+| `back/` | Nest 12: todo el dominio, un módulo por área con reglas que verifica el lint ([ADR-0006](docs/adr/0006-modulos-del-back.md), [`back/AGENTS.md`](back/AGENTS.md)). Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
 | `front/` | Next 16 con Tailwind v4: solo interfaz. Los estilos usan solo los tokens de `front/src/styles/tokens.css`, copia de `docs/design/mocks/tokens.css` (`npm run tokens:sync`; la CI falla si difieren). Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
 
 ### Cómo se conectan

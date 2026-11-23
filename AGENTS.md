@@ -10,6 +10,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - `docs/product/preguntas-abiertas.md`: las preguntas con las que se definió el MVP y su decisión. Una pregunta marcada «abierta» no es una decisión tomada.
 - `docs/adr/`: decisiones difíciles de revertir y por qué. Leer las que toquen el área antes de proponer cambios.
 - `docs/research/`: notas de investigación con fuentes.
+- `back/AGENTS.md`: módulos del back, sus reglas (ADR-0006) y cómo agregar un endpoint. Leerlo antes de tocar `back/`.
 - `docs/design/direccion-de-diseno.md`: dirección de diseño. Los valores están en `docs/design/mocks/tokens.css` (fuente única de tokens). Las pantallas se iteran en el archivo de Figma «Apply Lane» (link en el doc); `docs/design/mocks/` es la galería HTML, útil para explorar variantes de una pantalla puntual; `docs/design/referencias/` las imágenes de referencia del equipo.
 - `PRODUCT.md` y `DESIGN.md` (raíz, en inglés): archivos que lee el plugin `impeccable`. Se derivan de los docs en español y del `tokens.css`; si difieren, mandan los docs en español.
 

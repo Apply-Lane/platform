@@ -1,6 +1,6 @@
 import { Catch, HttpException, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../prisma/index.js';
 import type { ProblemCode } from './problem-codes.js';
 import { ProblemException } from './problem.exception.js';
 
