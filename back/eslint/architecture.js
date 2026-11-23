@@ -1,19 +1,3 @@
-// Reglas de arquitectura del back (ADR-0006), como plugin local de ESLint.
-//
-//   apply-lane/module-boundaries  Desde afuera de un módulo solo se importa su `index.ts`, y un
-//                                 módulo no importa la raíz de composición.
-//   apply-lane/table-owner        Solo el módulo dueño de una tabla (o vista) la toca, y nunca desde
-//                                 un controlador. El dueño se declara en prisma/schema.prisma con
-//                                 `/// @module <carpeta>`. Necesita linting con tipos: reconoce el
-//                                 cliente de Prisma por su tipo, no por el nombre de la variable.
-//
-// Un «módulo» es una carpeta de primer nivel bajo `root`. Los archivos sueltos en `root` (app.ts,
-// main.ts…) son la raíz de composición: entran a los módulos por su `index.ts`. `internal` asigna
-// carpetas sin interfaz propia a un módulo dueño (`generated`, el cliente de Prisma, es de `prisma`).
-//
-// Lo que no ven: imports por alias de `paths` (hoy no hay), `import()` con una expresión que no es
-// texto fijo, y un delegado de Prisma que llega ya tipado (por ejemplo, un parámetro
-// `Prisma.AccountDelegate`). Eso queda para la revisión (ADR-0006, «Consecuencias»).
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -30,7 +14,6 @@ function moduleOf(root, file) {
   if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) return null;
   const segments = rel.split(path.sep);
   if (segments.length > 1) return segments[0];
-  // `import '../account'`: la carpeta sola, sin archivo. Es el módulo, no la raíz.
   return path.extname(segments[0]) === '' ? segments[0] : '';
 }
 
@@ -112,7 +95,6 @@ const moduleBoundaries = {
       ExportNamedDeclaration: (node) => check(node.source),
       ExportAllDeclaration: (node) => check(node.source),
       ImportExpression: (node) => check(node.source),
-      // `import('../x.js').Tipo` en una posición de tipo.
       TSImportType: (node) => check(node.argument?.type === 'TSLiteralType' ? node.argument.literal : node.argument),
     };
   },

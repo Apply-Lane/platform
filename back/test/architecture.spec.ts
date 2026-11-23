@@ -4,11 +4,6 @@ import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import architecture from '../eslint/architecture.js';
 
-/**
- * Las reglas de arquitectura del ADR-0006, contra un back de juguete con
- * violaciones a propósito (`test/architecture/fixture`). Cada violación tiene
- * que aparecer con el nombre de su regla, y nada más.
- */
 const fixture = fileURLToPath(new URL('./architecture/fixture/', import.meta.url));
 
 async function lintFixture() {
@@ -61,9 +56,9 @@ describe('Reglas de arquitectura del back (ADR-0006)', () => {
         'src/cv/cv.service.ts:42 apply-lane/table-owner',
         'src/cv/cv.service.ts:46 apply-lane/module-boundaries',
         'src/cv/cv.service.ts:47 apply-lane/module-boundaries',
-        'src/cv/uses-root.ts:2 apply-lane/module-boundaries',
+        'src/cv/uses-root.ts:1 apply-lane/module-boundaries',
         'src/cv/cv.controller.ts:8 apply-lane/table-owner',
-        'src/main.ts:3 apply-lane/module-boundaries',
+        'src/main.ts:2 apply-lane/module-boundaries',
       ].sort(),
     );
   });
@@ -82,6 +77,6 @@ describe('Reglas de arquitectura del back (ADR-0006)', () => {
     expect(byLine('src/cv/cv.service.ts:37').join(' ')).toMatch(/«Haunted».*«ghost», que no existe/);
     expect(byLine('src/cv/cv.controller.ts:8')[0]).toMatch(/controlador no toca tablas.*servicio/);
     expect(byLine('src/cv/cv.service.ts:42').join(' ')).toMatch(/«AccountSummary» es del módulo «account»/);
-    expect(byLine('src/cv/uses-root.ts:2')[0]).toMatch(/raíz de composición.*apply-lane\/module-boundaries/);
+    expect(byLine('src/cv/uses-root.ts:1')[0]).toMatch(/raíz de composición.*apply-lane\/module-boundaries/);
   });
 });

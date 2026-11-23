@@ -1,4 +1,3 @@
-// Imita el cliente que genera Prisma: es interno del módulo `prisma`.
 type Delegate = { findMany(): Promise<unknown[]> };
 
 export class GeneratedClient {

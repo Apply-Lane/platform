@@ -4,7 +4,6 @@ import path from 'node:path';
 import tseslint from 'typescript-eslint';
 import architecture from './eslint/architecture.js';
 
-// Rutas absolutas: las reglas funcionan igual si ESLint corre desde la raíz del repo o desde un editor.
 const src = path.join(import.meta.dirname, 'src');
 const schema = path.join(import.meta.dirname, 'prisma/schema.prisma');
 const noCycles =
@@ -16,7 +15,6 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },
   {
-    // Arquitectura del back (ADR-0006). table-owner necesita los tipos de TypeScript.
     files: ['src/**/*.ts'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     plugins: { 'apply-lane': architecture },
@@ -35,7 +33,6 @@ export default tseslint.config(
           ],
         },
       ],
-      // El mismo `forwardRef`, usado a través de `import * as common from '@nestjs/common'`.
       'no-restricted-syntax': ['error', { selector: "MemberExpression[property.name='forwardRef']", message: noCycles }],
     },
   },
