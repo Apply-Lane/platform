@@ -1,13 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-22
 ---
 
 # El back se organiza en un módulo por área del dominio, cada uno con una interfaz y dueño de sus tablas
 
 El back va a crecer de un módulo (`account`) a nueve en los próximos tickets, y T03 (#19) iba a fijar el patrón por imitación. Decidimos las reglas antes, para que cada ticket sume código en el lugar correcto sin decidirlo de nuevo, y para que cambiar un área no obligue a tocar las demás. Dos de las reglas las verifica el lint (`apply-lane/module-boundaries` y `apply-lane/table-owner`, en `back/eslint/architecture.js`). Cómo seguirlas al escribir código: [`back/AGENTS.md`](../../back/AGENTS.md).
-
-**Estado: propuesta.** La escribió un agente en P08 (#58). Si el equipo la acepta, pasa a `accepted` al mergear.
 
 ## Decisiones
 
