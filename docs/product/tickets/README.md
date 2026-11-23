@@ -60,7 +60,7 @@ Etapa 4  T23 pregunta de la IA · T24 importar CV · T25 URL de oferta · T26 cu
 | [T27](etapa-4/T27-exportar-datos.md) | [#43](https://github.com/Apply-Lane/platform/issues/43) | Exportar los datos de la cuenta | 4 | T20 |
 | [T28](etapa-4/T28-segundo-proveedor-llm.md) | [#44](https://github.com/Apply-Lane/platform/issues/44) | Segundo proveedor de LLM | 4 | T16, S5 |
 
-**Sin ticket todavía**: la foto en el CV espera la [pregunta #30](../preguntas-abiertas.md) (spike S4). Las [funcionalidades nuevas](../features/nuevas-funcionalidades.md) son post-MVP.
+**Fuera de este desglose**: la foto en el CV se decidió después, con la [pregunta #30](../preguntas-abiertas.md) (spike S4); su ticket es el T29 ([#84](https://github.com/Apply-Lane/platform/issues/84)) y vive solo como issue. Las [funcionalidades nuevas](../features/nuevas-funcionalidades.md) son post-MVP.
 
 ## Skills del repo
 
