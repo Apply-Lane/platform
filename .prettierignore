@@ -1,0 +1,15 @@
+# Lo que Prettier no formatea. Los scripts `format` de back/ y front/ leen este
+# archivo y el .gitignore de la raíz (--ignore-path), con rutas desde la raíz.
+
+# Los genera una herramienta (npm run api:sync): la CI los regenera y los compara.
+back/openapi.json
+front/src/api/schema.d.ts
+
+# Copia exacta de docs/design/mocks/tokens.css (npm run tokens:sync en front/).
+front/src/styles/tokens.css
+
+# Los escribe npm.
+package-lock.json
+
+# Documentación: fuera del formato del código. front/AGENTS.md lo reescribe Next.
+*.md

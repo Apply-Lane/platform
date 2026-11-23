@@ -106,4 +106,14 @@ docker compose up -d --wait db
 npm run check
 ```
 
-En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: chequeo de tipos, lint y tests (también se corren por separado con `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR, verifica que `openapi.json` y `schema.d.ts` estén al día y construye las imágenes de producción.
+En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR, verifica que `openapi.json` y `schema.d.ts` estén al día y construye las imágenes de producción.
+
+### Formato
+
+El código de `back/` y `front/` lo formatea Prettier, con una sola configuración para los dos (`.prettierrc.yaml` en la raíz). Lo que no se formatea está en `.prettierignore`: los archivos generados (`openapi.json`, `schema.d.ts`, el cliente de Prisma), la copia de `tokens.css`, los lockfiles y el Markdown. `.editorconfig` fija lo básico (UTF-8, LF, dos espacios) para cualquier editor.
+
+```bash
+npm run format
+```
+
+Formatea los dos proyectos; dentro de cada carpeta formatea solo esa. Si `npm run check` falla por formato, esto lo arregla. Conviene además el plugin de Prettier del editor con «format on save».
