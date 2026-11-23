@@ -54,6 +54,7 @@ Fracasos aunque el producto funcione:
 
 - Varios CVs base por usuario, sin límite. No hay un CV base principal: para cada oferta, el usuario elige con cuál de sus CVs trabajar o importa uno (ajuste del equipo, 2026-11-04). Caso típico: uno en español y otro en inglés, o uno backend y otro data.
 - Se guardan como estructura tipada con todo lo que un CV puede tener; los templates solo renderizan ([ADR-0001](../adr/0001-cv-estructurado.md)).
+- Foto opcional, apagada por defecto y nunca sugerida por el producto; cada versión de CV puede quitarla. Se agrega después de la etapa 1. Ninguna otra imagen: ni logos, ni íconos, ni barras de skills, ni QR ([pregunta #30](preguntas-abiertas.md), decidida el 2026-11-22 con la [nota del spike S4](../research/2026-11-22-s4-fotos-e-imagenes-en-el-cv.md)).
 - Carga: completar en el editor de contenido o importar desde PDF o DOCX con extracción asistida por IA y revisión del usuario antes de guardar. La importación es decisión de Claude para que el primer uso no sea tipear todo; el equipo puede bajarla de prioridad.
 
 ### 5.2 Ofertas
@@ -70,7 +71,7 @@ Fracasos aunque el producto funcione:
 - **Palabras clave** (verificable): cobertura literal de los términos de la oferta, los requeridos como obligatorios y los preferidos como deseables, con ortografía exacta y skills como texto plano. Heurística: sigla y forma expandida juntas («K8s (Kubernetes)»).
 - **Requisitos** (verificable): cada requisito básico o preferido de la oferta mapeado a líneas concretas del CV, mostrando cuáles no aparecen; años de experiencia computables desde las fechas; brechas mayores a seis meses señaladas; idioma del CV acorde a la búsqueda (inglés para remoto).
 - **Preguntas eliminatorias** (verificable): la única vía documentada de rechazo automático. Separadas del CV, el análisis detecta en la oferta autorización de trabajo, ubicación o huso horario, salario y años exigidos, y avisa para responder con consistencia.
-- **Heurísticas**, marcadas como tales en el producto: omitir foto, DNI, fecha de nacimiento y estado civil para empleadores de EE.UU.; una sola columna, o barra lateral después del contenido principal; empresas locales con contexto («startup fintech», «S.A.»).
+- **Heurísticas**, marcadas como tales en el producto: omitir DNI, fecha de nacimiento y estado civil para empleadores de EE.UU.; quitar la foto para empleadores de EE.UU., Canadá, Reino Unido e Irlanda, por la convención de esos mercados y no por el ATS ([pregunta #30](preguntas-abiertas.md)); una sola columna, o barra lateral después del contenido principal; empresas locales con contexto («startup fintech», «S.A.»).
 - Nada de «el 75% de los CVs no los ve un humano» en el producto ni en la comunicación: la cifra no tiene fuente verificable.
 
 ### 5.4 Sugerencias
