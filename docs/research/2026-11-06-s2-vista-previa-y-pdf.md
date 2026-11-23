@@ -14,7 +14,7 @@ Fuentes primarias: documentación y código de Puppeteer, Playwright, Chrome Dev
 
 Vocabulario según [GLOSSARY.md](../../GLOSSARY.md). Identificadores en inglés y en `código`.
 
-**Qué no hay en esta nota.** No hay ADR: el issue está `ready-for-human` y la recomendación del final es una **hipótesis** para el equipo. El banco de pruebas está en [`2026-11-06-s2-prototipo/`](2026-11-06-s2-prototipo/README.md). Es descartable, no es código de producto, y no trae datos personales: los CVs reales del equipo quedan fuera del repo (§2).
+**Decisión (2026-11-22).** El equipo aceptó la recomendación de §11 y eligió A4 para el tamaño de página. Queda registrada en el [ADR-0007](../adr/0007-pdf-y-vista-previa.md), y §12 trae la respuesta a cada pregunta. El banco de pruebas está en [`2026-11-06-s2-prototipo/`](2026-11-06-s2-prototipo/README.md). Es descartable, no es código de producto, y no trae datos personales: los CVs reales del equipo quedan fuera del repo (§2).
 
 **Límite que atraviesa toda la nota.** Los extractores de texto usados son de código abierto. **No son los parsers de los ATS** (Textkernel, Daxtra, los de Workday o Greenhouse), que no se pueden correr fuera de esos productos. Un chequeo «en verde» significa que siete extractores comunes leen bien el PDF. No garantiza que lo lea bien un ATS en particular. Donde una falla depende de si el parser normaliza el texto, la nota lo dice (§3).
 
@@ -379,7 +379,7 @@ Cada regla tiene detrás un chequeo que falla sin ella.
 10. **CI del template:** exportar los CVs sintéticos y correr `check.py` (por lo menos pdftotext, pdfminer.six y pdf.js) más la comparación de posiciones de línea de §5.1, que es la que detecta el achicado silencioso. Comparar capturas píxel a píxel no sirve: el antialiasing difiere (nota anterior).
 11. **Títulos de sección** «Resumen» / «Summary», nunca «Perfil».
 
-## 11. Recomendación (hipótesis para el equipo, no decisión)
+## 11. Recomendación (aceptada el 2026-11-22, ADR-0007)
 
 **Chromium headless con `puppeteer-core` en una imagen propia** para el contenedor `pdf`, imprimiendo el mismo HTML que muestra la vista previa:
 
@@ -407,23 +407,23 @@ Lo que se resigna:
 - La coincidencia con la vista previa depende del navegador del usuario: Firefox se corre una línea en la mayoría de los CVs probados.
 - La imagen arm64 y la vista previa en Apple Silicon faltan probarlas en hardware real (pasos en el README del banco de pruebas).
 
-## 12. Preguntas abiertas para el equipo
+## 12. Decisiones del equipo (2026-11-22)
 
-Sincronizadas con «Lo que falta decidir» del issue #8.
+Las preguntas de «Lo que falta decidir» del issue #8, con su respuesta. Detalle en el [ADR-0007](../adr/0007-pdf-y-vista-previa.md).
 
-1. **Saltos de página en la vista previa.** La propuesta es marcarlos con el cálculo de §5.2. ¿Se adopta, o se pide que el CV entre en una página y se avisa cuando no?
-2. **Cómo llega la vista previa al navegador.** Propuesta: cáscara una vez y cuerpo por cambio, vía Next (§6). Falta medir con Next real y con el guardado automático de P12 (#62).
-3. **Tamaño de página: A4 o Carta.** Cambia la cantidad de páginas: dos CVs reales pasan de 1 página en A4 a 2 en Carta, con el mismo contenido. Las búsquedas remotas hacia EE.UU. esperan Carta. ¿Se fija uno, o depende del idioma del CV o de la oferta?
-4. **Servicio vivo o navegador por pedido** (§8.1). Los dos sirven; la diferencia es unos 100 ms contra unos 50 MiB en reposo.
-5. **Red y sandbox.** ¿Alcanza con `--no-sandbox` más red interna, JavaScript apagado, usuario sin privilegios y contenido escapado, o se acepta `SYS_ADMIN` para tener el sandbox de Chrome (§8.3)?
-6. **Fechas a la derecha.** Ningún CSS probado las mantiene en la línea del título para todos los extractores (§3.2). ¿Diseño acepta las fechas inline? Lo corrige DS01 (#70), que hoy dice «desordenado» y debería decir «en otra línea».
-7. **Colores y tipografía del papel en el back.** Propuesta: generarlos desde `tokens.css` con el script de §10, regla 4, y fallar la CI si se desvían.
-8. **`text-wrap: pretty` en el mock** (§5.1). ¿Se saca del papel?
-9. **Etiquetado del PDF.** ¿Se valida con un chequeo de PDF/UA, o alcanza con los extractores?
-10. **Foto (S4, #10).** En los originales del equipo, la foto lleva el PDF de 61 KB a 838 KB. Si el CV la admite, hay que reescalarla antes de embeberla.
-11. **`ghcr.io` en Docker Desktop.** Sigue fallando en esta máquina. Si a otros también les falla, T08 debería usar imágenes de Docker Hub o documentar `docker logout ghcr.io`.
-12. **Probar en una Mac con Apple Silicon:** la imagen arm64 de punta a punta y la vista previa en su Chrome (§5.1, §8.4). En una Mac Intel, el Chrome del sistema ya coincide con el PDF. Pasos en el [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
-13. **«Imprimir desde el navegador» como alternativa secundaria** (§9). ¿Se ofrece? Si se ofrece, antes hay que medir los PDFs de Chrome, Safari y Firefox con los 7 extractores y ver qué agregan los encabezados por defecto del diálogo.
+1. **Saltos de página en la vista previa:** se marcan con el cálculo de §5.2.
+2. **Cómo llega la vista previa al navegador:** la cáscara se carga una vez y el cuerpo viaja en cada cambio, vía Next (§6). La medición con Next real y el guardado automático de P12 (#62) queda para T04 (#20).
+3. **Tamaño de página:** A4 siempre. La nota no lo recomendaba; lo eligió el equipo.
+4. **Servicio vivo o navegador por pedido:** navegador vivo, con un contexto por pedido.
+5. **Red y sandbox:** red interna, JavaScript apagado, usuario sin privilegios, contenido escapado y `--no-sandbox`.
+6. **Fechas a la derecha:** no. Van en la línea del título como texto; lo ajusta DS01 (#70).
+7. **Colores y tipografía del papel en el back:** generados desde `tokens.css`, con la CI fallando si se desvían.
+8. **`text-wrap: pretty`:** se saca del papel.
+9. **Etiquetado del PDF:** va etiquetado y lo validan los extractores, sin chequeo de PDF/UA.
+10. **Foto:** sigue en S4 (#10). Si se admite, se reescala antes de embeberla.
+11. **`ghcr.io`:** el contenedor `pdf` no lo usa (Docker Hub y Chrome for Testing).
+12. **Apple Silicon:** se prueba en T08 (#24), con los pasos del [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
+13. **«Imprimir desde el navegador»:** no entra en el MVP.
 
 ## 13. Cómo reproducirlo
 
