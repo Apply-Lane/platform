@@ -70,3 +70,9 @@ export function describeError(error: unknown): ErrorText {
   }
   return { message: messages[problem.code] ?? messages.internal_error, fields };
 }
+
+// Prueba descartable de P03: error de lint a propósito.
+export function lintProbe() {
+  const unused = 1;
+  return 2;
+}
