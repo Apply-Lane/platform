@@ -104,3 +104,10 @@ Repositorios genéricos, bus de eventos, CQRS y capas hexagonales por módulo: e
   - un delegado de Prisma que llega ya tipado (`Prisma.AccountDelegate`) en lugar del cliente.
 - Si algún día se agregan alias de `paths` en el tsconfig (`@/cv/…`), `apply-lane/module-boundaries` tiene que aprender a resolverlos: hoy solo mira imports relativos.
 - Las reglas se prueban solas: `back/test/architecture.spec.ts` corre el lint sobre un back de juguete con violaciones a propósito.
+
+## Actualización (2026-11-23): el template, las exportaciones y la CI del template
+
+Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)). Donde este ADR dice otra cosa, manda esta actualización.
+
+- **`cv` es dueño del template y de las exportaciones** (`cv_export`, ADR-0005). **`pdf` solo convierte HTML en PDF:** no conoce el CV, sus tipos ni sus tablas. Así `cv` usa a `pdf` y `pdf` no usa a `cv` (decisión 6).
+- **La CI del template es la única excepción a la decisión 7.** Exporta con el contenedor `pdf` real, en un job propio que no es parte de `npm run check`. Los tests del back siguen usando la implementación falsa.

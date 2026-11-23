@@ -36,7 +36,7 @@ Terminado cuando `npm run check` en `back/` pasa (tipos, lint y tests) y `openap
 
 ## Servicios externos
 
-El LLM y el contenedor `pdf` se usan a través de una clase abstracta del back que sirve de token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa, y nunca llaman a la red ni al contenedor. Decisión 5 del ADR.
+El LLM y el contenedor `pdf` se usan a través de una clase abstracta del back que sirve de token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa, y nunca llaman a la red ni al contenedor. Decisión 5 del ADR. La única excepción es la CI del template, que exporta con el contenedor `pdf` real en un job propio, fuera de `npm run check` (ADR-0007, decisión 10).
 
 ## Tests
 

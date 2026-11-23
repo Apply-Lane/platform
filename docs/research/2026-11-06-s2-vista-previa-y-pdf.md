@@ -214,7 +214,7 @@ Se probó con 28 documentos de 2 páginas: el CV largo en A4 y Carta, `real-c` y
 | Firefox | 27 de 28 |
 | Chromium con hinting de Linux | 21 de 28 |
 
-Los errores siguen a los de §5.1: si el motor parte las líneas distinto, el contenido mide distinto. Con un motor que mide como el contenedor, marcar el corte en la vista previa es viable. Paged.js (opción b) no se evaluó: necesita scripts dentro del iframe, lo que choca con el `sandbox` sin scripts de §7.
+Los errores siguen a los de §5.1: si el motor parte las líneas distinto, el contenido mide distinto. Con un motor que mide como el contenedor, marcar el corte en la vista previa es viable. En el prototipo, las reglas están escritas a mano (selectores como `section .entry` y el alto de página como parámetro). En el producto, el cálculo lee los valores computados del CSS del template y la altura útil que publica el template (ADR-0007, decisión 8). Paged.js (opción b) no se evaluó: necesita scripts dentro del iframe, lo que choca con el `sandbox` sin scripts de §7.
 
 ### 5.3 Escalar el papel a la columna
 
@@ -424,6 +424,8 @@ Las preguntas de «Lo que falta decidir» del issue #8, con su respuesta. Detall
 11. **`ghcr.io`:** el contenedor `pdf` no lo usa (Docker Hub y Chrome for Testing).
 12. **Apple Silicon:** se prueba en T08 (#24), con los pasos del [README del banco de pruebas](2026-11-06-s2-prototipo/README.md#probar-en-una-mac-con-apple-silicon).
 13. **«Imprimir desde el navegador»:** no entra en el MVP.
+
+El 2026-11-23 se ajustaron algunas decisiones pensando en el despliegue multiusuario y en los templates personalizables: el template vive en `cv`, el cálculo de saltos lee el CSS, la CI del template es un job propio y la condición para todo template, y se sumó «Revisar al desplegar». Detalle en el ADR-0007 y en las actualizaciones del ADR-0005 y el ADR-0006.
 
 ## 13. Cómo reproducirlo
 
