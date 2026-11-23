@@ -7,7 +7,8 @@
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "npm run db:generate && nest build -p tsconfig.build.json",
+    "build": "npm run db:generate && npm run compile",
+    "compile": "nest build -p tsconfig.build.json",
     "dev": "npm run db:generate && prisma migrate deploy && nest start --watch --preserveWatchOutput",
     "db:generate": "CHECKPOINT_DISABLE=1 prisma generate",
     "openapi": "npm run build && node dist/openapi.js",
