@@ -102,7 +102,13 @@ jobs:
           git diff --exit-code openapi.json || (echo "::error::openapi.json no coincide con el código: correr 'npm run openapi' en back/ y commitear" && exit 1)
       - name: Dependencias de producción sin vulnerabilidades altas
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run audit
+        run: |
+          npm run audit || {
+            npm audit --omit=dev --audit-level=high --json \
+              | jq -r '.vulnerabilities[] | select(.severity == "high" or .severity == "critical")
+                  | "::error::Dependencia vulnerable: \(.name) \(.range) (\(.severity)) \([.via[] | objects | .url] | unique | join(" "))"' || true
+            exit 1
+          }
 
   front:
     name: Front
@@ -150,7 +156,13 @@ jobs:
         run: npm test
       - name: Dependencias de producción sin vulnerabilidades altas
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run audit
+        run: |
+          npm run audit || {
+            npm audit --omit=dev --audit-level=high --json \
+              | jq -r '.vulnerabilities[] | select(.severity == "high" or .severity == "critical")
+                  | "::error::Dependencia vulnerable: \(.name) \(.range) (\(.severity)) \([.via[] | objects | .url] | unique | join(" "))"' || true
+            exit 1
+          }
 
   docker:
     name: Imágenes de producción
