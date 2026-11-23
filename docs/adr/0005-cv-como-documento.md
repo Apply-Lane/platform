@@ -1,13 +1,11 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-22
 ---
 
 # El contenido del CV se guarda como un documento JSON validado por el esquema del back; el resto del dominio, en tablas
 
 El ADR-0001 hace del esquema del CV la pieza más estable del sistema, y el ADR-0002 pide que el CV enviado no cambie nunca. Decidimos guardar el contenido de cada CV (base, versión y enviado) como un documento `jsonb`, validado por un único esquema en `back/src/cv` que también define el contrato con el front. La cuenta, las ofertas, las postulaciones, las sugerencias y los eventos van en tablas relacionales. La evidencia está en la [nota de S1](../research/2026-11-05-s1-como-se-guarda-el-cv.md) (§14, prototipo medido) y en su [prototipo](../research/2026-11-05-s1-prototipo/README.md).
-
-**Estado: propuesta.** La escribió un agente para cerrar S1 (#7). Responde las nueve preguntas del issue, cada una con una recomendación. Si el equipo la acepta, pasa a `accepted` al mergear; si cambia alguna respuesta, se corrige acá antes.
 
 ## 1. Documento JSON, no tablas por sección
 

@@ -1,6 +1,6 @@
 # S1: cómo se guarda el CV (documento JSON o tablas por sección)
 
-Fecha de investigación: 2026-11-05. **Revisión: 2026-11-22**, con el prototipo medido de las dos opciones (§14), el esquema en `back/src/cv` y el [ADR-0005](../adr/0005-cv-como-documento.md) como propuesta. Spike [S1, issue #7](https://github.com/Apply-Lane/platform/issues/7). Se comparó contra el [ADR-0001](../adr/0001-cv-estructurado.md) (CV como estructura tipada), el [ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md) (CV enviado inmutable), el [ADR-0004](../adr/0004-stack.md) (Nest, Prisma, PostgreSQL; esquema del CV definido una vez y compartido), la [etapa 1](../product/features/etapa-1-cv-base-editor-pdf.md) y la [etapa 3](../product/features/etapa-3-versiones-postulaciones-metricas.md). Fuentes primarias: documentación de Prisma (v7 y v8 RC), PostgreSQL 18, Zod 4, el esquema de JSON Resume y el código de Reactive Resume. Los datos de versiones de paquetes cambian rápido: valen al 2026-11-05.
+Fecha de investigación: 2026-11-05. **Revisión: 2026-11-22**, con el prototipo medido de las dos opciones (§14), el esquema en `back/src/cv` y el [ADR-0005](../adr/0005-cv-como-documento.md), aceptado por el equipo. Spike [S1, issue #7](https://github.com/Apply-Lane/platform/issues/7). Se comparó contra el [ADR-0001](../adr/0001-cv-estructurado.md) (CV como estructura tipada), el [ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md) (CV enviado inmutable), el [ADR-0004](../adr/0004-stack.md) (Nest, Prisma, PostgreSQL; esquema del CV definido una vez y compartido), la [etapa 1](../product/features/etapa-1-cv-base-editor-pdf.md) y la [etapa 3](../product/features/etapa-3-versiones-postulaciones-metricas.md). Fuentes primarias: documentación de Prisma (v7 y v8 RC), PostgreSQL 18, Zod 4, el esquema de JSON Resume y el código de Reactive Resume. Los datos de versiones de paquetes cambian rápido: valen al 2026-11-05.
 
 Vocabulario según [GLOSSARY.md](../../GLOSSARY.md). Identificadores en inglés y en `código`.
 
@@ -9,7 +9,7 @@ Vocabulario según [GLOSSARY.md](../../GLOSSARY.md). Identificadores en inglés 
 - **Esquema del CV:** en `back/src/cv/cv-content.dto.ts`, publicado en `back/openapi.json`. En lugar de un paquete compartido, como pide la actualización del ADR-0004.
 - **Dos CVs de ejemplo:** sintéticos, en español y en inglés, que validan (`back/test/fixtures/cv/`).
 - **Prototipo de las dos opciones:** con la comparación medida (§14).
-- **ADR-0005:** responde las nueve preguntas del issue. Queda como propuesta hasta que lo acepte el equipo, y la recomendación del §10 se mantiene como hipótesis hasta entonces.
+- **ADR-0005:** responde las nueve preguntas del issue. El equipo lo aceptó el 2026-11-22, y desde entonces la recomendación del §10 es la decisión.
 
 ## 1. Resumen en 5 líneas
 
@@ -324,7 +324,7 @@ Decisiones del boceto que conviene revisar:
 
 ## 12. Preguntas abiertas para el equipo
 
-El [ADR-0005](../adr/0005-cv-como-documento.md) propone una respuesta para cada una, junto con las del issue #7.
+El [ADR-0005](../adr/0005-cv-como-documento.md) responde cada una, junto con las del issue #7.
 
 1. ¿Documento (A) o tablas (B)? Es la pregunta del spike; queda para el ADR-0005, después del prototipo.
 2. El esqueleto (T01, #17) fijó Prisma `^7.10.1` estable, porque `npm` hoy instala 8 RC por defecto [11]. Queda abierto: ¿se usa `prisma-json-types-generator` o un cast después de validar con Zod? ¿Cuándo se reevalúa Prisma 8?
