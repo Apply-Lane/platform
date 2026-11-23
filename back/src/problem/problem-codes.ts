@@ -35,6 +35,11 @@ export const PROBLEMS = {
     title: 'Error inesperado',
     detail: 'Ocurrió un error inesperado.',
   },
+  service_unavailable: {
+    status: 503,
+    title: 'Servicio no disponible',
+    detail: 'El back no puede atender el pedido ahora.',
+  },
 } as const satisfies Record<string, { status: number; title: string; detail: string }>;
 
 export type ProblemCode = keyof typeof PROBLEMS;

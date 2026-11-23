@@ -9,7 +9,8 @@ export default defineConfig({
     globals: true,
     include: ['test/**/*.e2e-spec.ts', 'test/**/*.spec.ts', 'src/**/*.spec.ts'],
     globalSetup: ['test/global-setup.ts'],
-    env: { DATABASE_URL },
+    // Solo advertencias y errores, para que la salida de los tests se lea.
+    env: { DATABASE_URL, LOG_LEVEL: 'warn' },
     // Los tests comparten la base: corren de a un archivo.
     fileParallelism: false,
   },

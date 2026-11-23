@@ -48,7 +48,8 @@ export class ProblemFilter implements ExceptionFilter {
       return new ProblemException(HTTP_CODES[exception.getStatus()] ?? 'bad_request');
     }
 
-    this.logger.error(exception instanceof Error ? (exception.stack ?? exception.message) : exception);
+    // Con un Error, el registro JSON lleva `error` con nombre, mensaje y traza.
+    this.logger.error(exception instanceof Error ? exception : new Error(String(exception)));
     return new ProblemException('internal_error');
   }
 }

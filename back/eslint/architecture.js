@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const RULE_SUFFIX = 'Regla apply-lane/{{rule}} (ADR-0006).';
+/** Al final de cada mensaje: la regla y dónde se explica. */
+const ruleSuffix = (reference) => `Regla apply-lane/{{rule}} (${reference}).`;
 
 /** `root` y `schema` pueden venir absolutos (recomendado) o relativos a donde corre ESLint. */
 function resolveOption(context, value, fallback) {
@@ -30,8 +31,8 @@ function setup(context, { schemaFallback } = {}) {
   };
 }
 
-function withSuffix(messages) {
-  return Object.fromEntries(Object.entries(messages).map(([id, text]) => [id, `${text} ${RULE_SUFFIX}`]));
+function withSuffix(messages, reference = 'ADR-0006') {
+  return Object.fromEntries(Object.entries(messages).map(([id, text]) => [id, `${text} ${ruleSuffix(reference)}`]));
 }
 
 const optionsSchema = (properties) => [{ type: 'object', properties, additionalProperties: false }];
@@ -194,7 +195,62 @@ const tableOwner = {
   },
 };
 
+/** `process.env`, `process['env']` y `globalThis.process.env`. */
+function isProcessEnv(node) {
+  const property = node.computed ? staticSource(node.property) : node.property.type === 'Identifier' ? node.property.name : null;
+  if (property !== 'env') return false;
+  const object = node.object;
+  if (object.type === 'Identifier') return object.name === 'process';
+  return (
+    object.type === 'MemberExpression' &&
+    !object.computed &&
+    object.object.type === 'Identifier' &&
+    object.object.name === 'globalThis' &&
+    object.property.type === 'Identifier' &&
+    object.property.name === 'process'
+  );
+}
+
+const configAccess = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Solo el módulo de configuración lee el entorno (process.env).' },
+    schema: optionsSchema({ root: { type: 'string' }, module: { type: 'string' } }),
+    messages: withSuffix(
+      {
+        env: 'Leés el entorno fuera del módulo «{{module}}». La configuración llega ya validada como `AppConfig` (se inyecta en el constructor); si falta una variable, sumala al esquema de «{{module}}/config.ts».',
+      },
+      'back/AGENTS.md',
+    ),
+  },
+  create(context) {
+    const { options, fileModule } = setup(context);
+    const allowed = options.module ?? 'config';
+    if (fileModule === null || fileModule === allowed) return {};
+    const report = (node) => context.report({ node, messageId: 'env', data: { module: allowed, rule: 'config-access' } });
+
+    return {
+      MemberExpression(node) {
+        if (isProcessEnv(node)) report(node);
+      },
+      VariableDeclarator(node) {
+        if (node.id.type !== 'ObjectPattern' || node.init?.type !== 'Identifier' || node.init.name !== 'process') return;
+        const env = node.id.properties.find(
+          (p) => p.type === 'Property' && !p.computed && p.key.type === 'Identifier' && p.key.name === 'env',
+        );
+        if (env) report(env);
+      },
+      ImportDeclaration(node) {
+        if (node.source.value !== 'process' && node.source.value !== 'node:process') return;
+        for (const specifier of node.specifiers) {
+          if (specifier.type === 'ImportSpecifier' && (specifier.imported.name ?? specifier.imported.value) === 'env') report(specifier);
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'apply-lane-architecture' },
-  rules: { 'module-boundaries': moduleBoundaries, 'table-owner': tableOwner },
+  rules: { 'module-boundaries': moduleBoundaries, 'table-owner': tableOwner, 'config-access': configAccess },
 };

@@ -51,4 +51,8 @@ COPY --chown=node:node prisma ./prisma
 COPY --from=build --chown=node:node /app/dist ./dist
 USER node
 EXPOSE 3001
+# Sano = atiende pedidos y llega a la base (GET /api/health/ready). Node trae
+# fetch; la imagen slim no trae curl.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --start-interval=2s --retries=3 \
+  CMD ["node", "-e", "fetch('http://localhost:'+(process.env.PORT||3001)+'/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["sh", "-c", "prisma migrate deploy && exec node dist/main.js"]
