@@ -45,8 +45,9 @@ jobs:
           escape() { local s=${1//'%'/'%25'}; s=${s//$'\r'/'%0D'}; printf '%s' "${s//$'\n'/'%0A'}"; }
 
           failures=()
+          # El log muestra solo el mensaje, sin el título: el mensaje repite qué falló.
           fail() {
-            echo "::error title=$(escape "$1")::$(escape "$2")"
+            echo "::error title=$(escape "$1")::$(escape "$1: $2")"
             failures+=("- **$1**: $2")
           }
 
