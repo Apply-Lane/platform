@@ -186,3 +186,4 @@ El diferencial estaría en combinar tres capacidades:
 - **Mejora continua:** aprovechar el historial de postulaciones para generar recomendaciones cada vez más relevantes.
 
 Preguntas abiertas de esta sección: [#2, #9, #10](preguntas-abiertas.md).
+
