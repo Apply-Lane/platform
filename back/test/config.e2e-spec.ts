@@ -25,7 +25,9 @@ describe('Configuración del back', () => {
 
     expect(failure).toBeInstanceOf(ConfigError);
     expect((failure as ConfigError).variables).toEqual(['DATABASE_URL', 'PORT', 'LOG_LEVEL']);
-    expect((failure as ConfigError).message).toMatch(/LOG_LEVEL no es válida: tiene que ser uno de verbose, debug, log, warn, error, fatal/);
+    expect((failure as ConfigError).message).toMatch(
+      /LOG_LEVEL no es válida: tiene que ser uno de verbose, debug, log, warn, error, fatal/,
+    );
   });
 
   it('con la configuración completa arranca', async () => {
