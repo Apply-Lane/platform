@@ -18,6 +18,10 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Documentación en español. Nombres de entidades, código e identificadores en inglés; el glosario los lista entre paréntesis.
 - El trabajo se trackea en GitHub Issues de `Apply-Lane/platform`. Cambios por PR a `main`.
+- Ramas, commits y títulos de PR siguen un formato que la CI valida en cada PR (`.github/workflows/conventions.yml`). Los PRs se mergean con merge commit, así que cada commit de la rama llega tal cual a `main`.
+  - **Rama** ([Conventional Branch](https://conventionalbranch.org/)): `<tipo>/<número de issue>-<slug>`, con tipo `feature` o `feat`, `bugfix` o `fix`, `hotfix`, `release` o `chore`, en minúsculas y con guiones. Ejemplo: `feat/19-cargar-cv-base`. Docs y CI van en `chore/`. Quedan exentas `main` y `dependabot/…`.
+  - **Commit y título de PR** ([Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/)): `tipo(ámbito): descripción`, con tipo `feat`, `fix`, `docs`, `build`, `ci`, `chore`, `refactor`, `test`, `perf` o `style`, ámbito opcional y descripción en español. Commit: `fix(back): la fecha de postulación se guarda en UTC`. Título: `feat(front): cargar el CV base desde un PDF`. Los merge commits quedan exentos.
+  - **Comentario de review** ([Conventional Comments](https://conventionalcomments.org/)): `etiqueta (decoración): asunto`, con la skill `conventional-comments`. Ejemplo: `issue (blocking): el endpoint devuelve el CV de otra cuenta`.
 - Todo PR que cambie el front o agregue o modifique una vista trae capturas o video del flujo agregado o cambiado en su descripción. Detalle en `docs/product/tickets/README.md`, «Evidencia visual en los PRs».
 - En la descripción de un PR, `Closes #n` cierra el issue al mergear y `Refs #n` solo lo enlaza. Usar `Refs` cuando el PR no completa el issue (por ejemplo, la nota de un spike que todavía espera la decisión del equipo).
 - Las hipótesis en los docs están marcadas como tales. No convertirlas en decisiones sin confirmación del equipo.

@@ -1,4 +1,5 @@
 <!--
+Título: «tipo(ámbito): descripción» en español (Conventional Commits). Ejemplo: «feat(front): cargar el CV base desde un PDF». Formato y tipos: AGENTS.md, «Convenciones».
 Enlazar el ticket: «Closes #n» cierra el issue al mergear; «Refs #n» solo lo enlaza.
 Usar «Refs» cuando el PR no completa el issue (por ejemplo, la nota de un spike que espera la decisión del equipo).
 Estructura y ejemplos de cada sección: skill `pr` (.claude/skills/pr/SKILL.md).
