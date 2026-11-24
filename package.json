@@ -8,6 +8,7 @@
     "install:all": "npm --prefix back install && npm --prefix front install",
     "api:sync": "npm --prefix back run openapi && npm --prefix front run api:types",
     "format": "npm --prefix back run format && npm --prefix front run format",
-    "check": "npm --prefix back run check && npm --prefix front run check"
+    "check": "npm --prefix back run check && npm --prefix front run check",
+    "audit": "npm --prefix back run audit && npm --prefix front run audit"
   }
 }

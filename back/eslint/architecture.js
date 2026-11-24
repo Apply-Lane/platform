@@ -206,7 +206,11 @@ const tableOwner = {
 
 /** `process.env`, `process['env']` y `globalThis.process.env`. */
 function isProcessEnv(node) {
-  const property = node.computed ? staticSource(node.property) : node.property.type === 'Identifier' ? node.property.name : null;
+  const property = node.computed
+    ? staticSource(node.property)
+    : node.property.type === 'Identifier'
+      ? node.property.name
+      : null;
   if (property !== 'env') return false;
   const object = node.object;
   if (object.type === 'Identifier') return object.name === 'process';
@@ -236,14 +240,16 @@ const configAccess = {
     const { options, fileModule } = setup(context);
     const allowed = options.module ?? 'config';
     if (fileModule === null || fileModule === allowed) return {};
-    const report = (node) => context.report({ node, messageId: 'env', data: { module: allowed, rule: 'config-access' } });
+    const report = (node) =>
+      context.report({ node, messageId: 'env', data: { module: allowed, rule: 'config-access' } });
 
     return {
       MemberExpression(node) {
         if (isProcessEnv(node)) report(node);
       },
       VariableDeclarator(node) {
-        if (node.id.type !== 'ObjectPattern' || node.init?.type !== 'Identifier' || node.init.name !== 'process') return;
+        if (node.id.type !== 'ObjectPattern' || node.init?.type !== 'Identifier' || node.init.name !== 'process')
+          return;
         const env = node.id.properties.find(
           (p) => p.type === 'Property' && !p.computed && p.key.type === 'Identifier' && p.key.name === 'env',
         );
@@ -252,7 +258,8 @@ const configAccess = {
       ImportDeclaration(node) {
         if (node.source.value !== 'process' && node.source.value !== 'node:process') return;
         for (const specifier of node.specifiers) {
-          if (specifier.type === 'ImportSpecifier' && (specifier.imported.name ?? specifier.imported.value) === 'env') report(specifier);
+          if (specifier.type === 'ImportSpecifier' && (specifier.imported.name ?? specifier.imported.value) === 'env')
+            report(specifier);
         }
       },
     };

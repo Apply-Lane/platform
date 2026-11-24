@@ -105,7 +105,9 @@ describe('Logs del back', () => {
       .expect(201);
     await api().post('/api/probe/analyze').send({ text: CV_TEXT, apiKey: FAKE_KEY, extra: CV_TEXT }).expect(400);
     await api().post('/api/ruta-que-no-existe').send({ text: CV_TEXT, apiKey: FAKE_KEY }).expect(404);
-    await api().get(`/api/probe/crash?q=${encodeURIComponent(CV_TEXT)}`).expect(500);
+    await api()
+      .get(`/api/probe/crash?q=${encodeURIComponent(CV_TEXT)}`)
+      .expect(500);
 
     await accessRecords(4);
     expect(output.all()).not.toContain(CV_TEXT);
@@ -147,7 +149,10 @@ describe('Logs del back', () => {
     const error = output.records().find((r) => r.level === 'error');
     expect(error).toMatchObject({
       requestId: expect.any(String),
-      error: { message: 'Se rompió algo adentro del servicio', stack: expect.stringContaining('ProbeController.crash') },
+      error: {
+        message: 'Se rompió algo adentro del servicio',
+        stack: expect.stringContaining('ProbeController.crash'),
+      },
     });
   });
 

@@ -13,7 +13,8 @@ export default defineConfig({
   datasource: {
     get url() {
       const url = process.env.DATABASE_URL?.trim();
-      if (!url) throw new Error('Configuración inválida del back: DATABASE_URL falta: tiene que ser la URL de PostgreSQL.');
+      if (!url)
+        throw new Error('Configuración inválida del back: DATABASE_URL falta: tiene que ser la URL de PostgreSQL.');
       return url;
     },
   },

@@ -116,7 +116,7 @@ docker compose up -d --wait db
 npm run check
 ```
 
-En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). La CI de GitHub Actions corre lo mismo en cada PR, verifica que `openapi.json` y `schema.d.ts` estén al día y construye las imágenes de producción.
+En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). `npm run audit` (en la raíz o en cada carpeta) busca vulnerabilidades altas o críticas en las dependencias de producción; queda fuera de `check` porque necesita red y puede fallar por un aviso nuevo sin que cambie el código.
 
 ### Formato
 
@@ -127,3 +127,25 @@ npm run format
 ```
 
 Formatea los dos proyectos; dentro de cada carpeta formatea solo esa. Si `npm run check` falla por formato, esto lo arregla. Conviene además el plugin de Prettier del editor con «format on save».
+
+### CI
+
+La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada push a `main`:
+
+| Job | Cuándo corre en un PR | Qué hace |
+|---|---|---|
+| Qué cambió | Siempre | Mira los archivos del PR y decide qué jobs corren. |
+| Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
+| Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
+| Imágenes de producción | Cambió `back/`, `front/`, un `compose*.yaml` o el workflow | Construye las dos imágenes de producción. |
+| Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |
+| Resultado | Siempre | Falla si algún job falló o se canceló; pasa si los demás pasaron o se saltearon. Es el chequeo a mirar. |
+
+En `main` corren todos menos el de secretos. Formato, Tipos, Lint y Tests son los scripts de `npm run check`. Corren aunque falle uno anterior, así el resumen del job muestra todos los rojos de una vez. Las acciones están fijadas por SHA, con el tag en un comentario.
+
+Si gitleaks marca un secreto, no alcanza con borrarlo en otro commit: hay que sacarlo de la historia de la rama y rotarlo. Un falso positivo se ignora sumando su huella (*fingerprint*, sale en el log) a un `.gitleaksignore` en la raíz.
+
+### Versiones fijadas a mano
+
+- **`effect` en `back/`** (`overrides`): Prisma 7.10 fija `effect@3.20.0`, que tiene una vulnerabilidad alta ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)). El override lo sube a `^3.22.1`. Se saca cuando una versión de Prisma traiga la corregida.
+- **`typescript` en `front/`** (`overrides`): back y front usan TypeScript 6.0. Next 16 lo soporta, pero `openapi-typescript` 7.13 declara `typescript@^5.x` como *peer* y sin el override `npm ci` falla. El override le pasa la versión del proyecto; se saca cuando `openapi-typescript` acepte TypeScript 6.

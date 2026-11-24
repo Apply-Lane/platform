@@ -88,12 +88,14 @@ export function loadConfig(env: Env = process.env): AppConfig {
   for (const [key, [name, variable]] of Object.entries(SCHEMA) as [string, [string, Variable<unknown>]][]) {
     const raw = env[name]?.trim();
     if (!raw) {
-      if (variable.fallback === undefined) problems.push({ variable: name, detail: `falta: tiene que ser ${variable.description}.` });
+      if (variable.fallback === undefined)
+        problems.push({ variable: name, detail: `falta: tiene que ser ${variable.description}.` });
       config[key] = variable.fallback;
       continue;
     }
     const value = variable.parse(raw);
-    if (value === undefined) problems.push({ variable: name, detail: `no es válida: tiene que ser ${variable.description}.` });
+    if (value === undefined)
+      problems.push({ variable: name, detail: `no es válida: tiene que ser ${variable.description}.` });
     config[key] = value;
   }
   if (problems.length > 0) throw new ConfigError(problems);

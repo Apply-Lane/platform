@@ -15,7 +15,10 @@ export class HealthService {
   async checkDatabase(): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`La base no respondió en ${DATABASE_TIMEOUT_MS} ms`)), DATABASE_TIMEOUT_MS);
+      timer = setTimeout(
+        () => reject(new Error(`La base no respondió en ${DATABASE_TIMEOUT_MS} ms`)),
+        DATABASE_TIMEOUT_MS,
+      );
     });
     try {
       await Promise.race([this.prisma.$queryRaw`SELECT 1`, timeout]);
