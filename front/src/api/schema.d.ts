@@ -38,7 +38,7 @@ export interface components {
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {
