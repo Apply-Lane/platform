@@ -1,0 +1,71 @@
+# Hace cumplir la regla de evidencia visual: un PR que cambia la interfaz trae
+# capturas o video en la descripción. La regla está en
+# docs/product/tickets/README.md, «Evidencia visual en los PRs».
+#
+# Corre solo si el PR cambia archivos de front/app o front/src que no son tests
+# (filtro `paths`). Corre también al editar la descripción, así que sumar la
+# captura alcanza para que pase sin empujar commits.
+name: Evidencia visual
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    paths:
+      - front/app/**
+      - front/src/**
+      - "!front/**/*.test.ts"
+      - "!front/**/*.test.tsx"
+      - "!front/src/test-setup.ts"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: Capturas o video en la descripción
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Buscar capturas, video o «Sin cambio visual»
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          RULE_URL: https://github.com/${{ github.repository }}/blob/main/docs/product/tickets/README.md#evidencia-visual-en-los-prs
+        run: |
+          set -euo pipefail
+
+          # Sin los comentarios HTML: la plantilla de PR nombra la frase de
+          # escape dentro de uno, y eso no cuenta como evidencia.
+          body=$(printf '%s' "${BODY:-}" | perl -0pe 's/<!--.*?-->//gs')
+
+          # Imagen en Markdown, <img> o <video>, o un archivo subido a GitHub
+          # (un video arrastrado a la descripción queda como URL suelta).
+          media_re='!\[[^]]*\]\([^)]+\)|<img[[:space:]>]|<video[[:space:]>]|https://github\.com/user-attachments/assets/|https://(private-)?user-images\.githubusercontent\.com/'
+
+          if printf '%s' "$body" | grep -qiE "$media_re"; then
+            echo "La descripción trae capturas o video."
+            exit 0
+          fi
+
+          if printf '%s' "$body" | grep -qi 'sin cambio visual'; then
+            echo "La descripción dice «Sin cambio visual»."
+            exit 0
+          fi
+
+          message="Este PR cambia front/app o front/src y la descripción no trae capturas ni video. Arrastrá a la sección Evidence las capturas o el video del flujo agregado o cambiado. Si el cambio no tiene efecto visible (un refactor, una dependencia), escribí «Sin cambio visual» en esa sección. Al editar la descripción el chequeo vuelve a correr. Regla: $RULE_URL"
+          echo "::error title=Falta evidencia visual::$message"
+          {
+            echo "### Falta evidencia visual"
+            echo
+            echo "Este PR cambia \`front/app\` o \`front/src\` y la descripción no trae capturas ni video."
+            echo
+            echo "- Arrastrá a la sección **Evidence** las capturas o el video del flujo agregado o cambiado."
+            echo "- Si el cambio no tiene efecto visible (un refactor, una dependencia), escribí **Sin cambio visual** en esa sección."
+            echo
+            echo "Al editar la descripción el chequeo vuelve a correr, sin empujar commits. Regla: [Evidencia visual en los PRs]($RULE_URL)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

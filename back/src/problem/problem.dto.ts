@@ -1,10 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  FIELD_PROBLEM_CODES,
-  PROBLEM_CODES,
-  type FieldProblemCode,
-  type ProblemCode,
-} from './problem-codes.js';
+import { FIELD_PROBLEM_CODES, PROBLEM_CODES, type FieldProblemCode, type ProblemCode } from './problem-codes.js';
 
 export class FieldProblemDto {
   @ApiProperty({

@@ -1,0 +1,65 @@
+name: Bug
+description: Algo que ya está construido no funciona como debería.
+title: "[B] "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Título:** `[B<número>] Lo que pasa`, con el número que sigue al último bug. Ejemplo: `[B01] Las fechas se muestran en UTC`.
+  - type: textarea
+    id: context
+    attributes:
+      label: Área y pantallas
+      description: "Completá la segunda columna. **Área**: la etapa (1 a 4) o Plataforma. **Pantallas**: dónde se ve, o «—»."
+      value: |
+        | | |
+        |---|---|
+        | **Área** |  |
+        | **Pantallas** |  |
+    validations:
+      required: true
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: Qué pasa
+      description: Lo que se ve, con un ejemplo concreto.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué se espera
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      description: Desde la app recién levantada (`docker compose up --build --watch`). Si depende de datos, cuáles.
+      value: "1. "
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Capturas o video
+      description: Arrastrá acá las capturas o el video. Si hay errores en la consola de Chrome o en los logs del contenedor, pegalos también.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      description: Opcional al reportarlo; se completa en el triage.
+      value: |
+        - [ ] Un test reproduce el bug: falla antes del arreglo y pasa después.
+        - [ ] Cumple la [definición de terminado](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md#definición-de-terminado).
+  - type: textarea
+    id: skills
+    attributes:
+      label: Skills
+      value: |
+        - `diagnosing-bugs`.
+        - `tdd`: primero el test que falla.
+        - `pr` para la descripción del PR.
+    validations:
+      required: true

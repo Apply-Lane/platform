@@ -1,0 +1,10 @@
+# «New issue» ofrece los formularios de esta carpeta. El issue en blanco sigue
+# disponible para lo que no es ticket, spike ni bug (un plan, una decisión).
+blank_issues_enabled: true
+contact_links:
+  - name: Cómo se trabajan los tickets
+    url: https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md
+    about: Definición de terminado, evidencia visual en los PRs, spikes y skills de cada momento.
+  - name: Plan maestro del MVP (#76)
+    url: https://github.com/Apply-Lane/platform/issues/76
+    about: El mapa de tickets, el orden y qué se puede empezar.

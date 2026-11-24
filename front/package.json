@@ -14,7 +14,9 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.4",
@@ -39,6 +41,7 @@
     "eslint-config-next": "^16.4.5",
     "jsdom": "^26.1.0",
     "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.1",
     "vitest": "^4.1.12"

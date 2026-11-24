@@ -28,12 +28,7 @@ export class ProblemFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost) {
     const problem = this.toProblem(exception).getResponse();
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(problem.status)
-      .type('application/problem+json')
-      .json(problem);
+    host.switchToHttp().getResponse<Response>().status(problem.status).type('application/problem+json').json(problem);
   }
 
   private toProblem(exception: unknown): ProblemException {

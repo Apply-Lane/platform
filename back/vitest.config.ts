@@ -1,8 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-const DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  'postgresql://applylane:applylane@localhost:5432/applylane_test';
+const DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgresql://applylane:applylane@localhost:5432/applylane_test';
 
 export default defineConfig({
   test: {

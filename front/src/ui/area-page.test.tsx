@@ -6,11 +6,14 @@ import { AreaPage } from './area-page';
 afterEach(cleanup);
 
 describe('AreaPage', () => {
-  it.each(areas.map((s) => [s.label, s] as const))('%s muestra su título, su estado vacío y la acción siguiente', (_, area) => {
-    render(<AreaPage area={area} />);
+  it.each(areas.map((s) => [s.label, s] as const))(
+    '%s muestra su título, su estado vacío y la acción siguiente',
+    (_, area) => {
+      render(<AreaPage area={area} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: area.label })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: area.empty.title })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: area.primaryAction })).toBeDisabled();
-  });
+      expect(screen.getByRole('heading', { level: 1, name: area.label })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: area.empty.title })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: area.primaryAction })).toBeDisabled();
+    },
+  );
 });
