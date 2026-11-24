@@ -21,6 +21,7 @@ async function lintFixture() {
         rules: {
           'apply-lane/module-boundaries': ['error', { root: 'src', internal: { generated: 'prisma' } }],
           'apply-lane/table-owner': ['error', { root: 'src', schema: 'schema.prisma' }],
+          'apply-lane/config-access': ['error', { root: 'src', module: 'config' }],
         },
       },
     ],
@@ -35,7 +36,7 @@ async function lintFixture() {
   );
 }
 
-describe('Reglas de arquitectura del back (ADR-0006)', () => {
+describe('Reglas de arquitectura del back (ADR-0006 y config-access)', () => {
   let found: Awaited<ReturnType<typeof lintFixture>>;
 
   beforeAll(async () => {
@@ -57,6 +58,11 @@ describe('Reglas de arquitectura del back (ADR-0006)', () => {
         'src/cv/cv.service.ts:46 apply-lane/module-boundaries',
         'src/cv/cv.service.ts:47 apply-lane/module-boundaries',
         'src/cv/uses-root.ts:1 apply-lane/module-boundaries',
+        'src/cv/reads-env.ts:1 apply-lane/config-access',
+        'src/cv/reads-env.ts:4 apply-lane/config-access',
+        'src/cv/reads-env.ts:5 apply-lane/config-access',
+        'src/cv/reads-env.ts:6 apply-lane/config-access',
+        'src/cv/reads-env.ts:7 apply-lane/config-access',
         'src/cv/cv.controller.ts:8 apply-lane/table-owner',
         'src/main.ts:2 apply-lane/module-boundaries',
       ].sort(),
@@ -78,5 +84,8 @@ describe('Reglas de arquitectura del back (ADR-0006)', () => {
     expect(byLine('src/cv/cv.controller.ts:8')[0]).toMatch(/controlador no toca tablas.*servicio/);
     expect(byLine('src/cv/cv.service.ts:42').join(' ')).toMatch(/«AccountSummary» es del módulo «account»/);
     expect(byLine('src/cv/uses-root.ts:1')[0]).toMatch(/raíz de composición.*apply-lane\/module-boundaries/);
+    expect(byLine('src/cv/reads-env.ts:4')[0]).toMatch(
+      /Leés el entorno fuera del módulo «config».*AppConfig.*esquema de «config\/config\.ts».*apply-lane\/config-access/,
+    );
   });
 });

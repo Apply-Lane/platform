@@ -9,15 +9,7 @@ import { PageHeader } from './page-header';
  * con la acción siguiente. Las acciones quedan deshabilitadas hasta que el
  * ticket de la sección las implemente.
  */
-export function AreaPage({
-  area,
-  actions,
-  children,
-}: {
-  area: Area;
-  actions?: ReactNode;
-  children?: ReactNode;
-}) {
+export function AreaPage({ area, actions, children }: { area: Area; actions?: ReactNode; children?: ReactNode }) {
   return (
     <>
       <PageHeader title={area.label} description={area.description} />

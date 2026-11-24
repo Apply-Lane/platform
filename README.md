@@ -19,6 +19,14 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 - Documentación en español, con nombres de entidades y código en inglés.
 - El trabajo se trackea en GitHub Issues de este repo. Cambios por PR a `main`.
+- Ramas, commits, títulos de PR y comentarios de review siguen un formato; la CI valida los tres primeros en cada PR. Detalle en [AGENTS.md](AGENTS.md#convenciones).
+
+  | Qué | Formato | Ejemplo |
+  |---|---|---|
+  | Rama | [Conventional Branch](https://conventionalbranch.org/): `<tipo>/<número de issue>-<slug>` | `feat/19-cargar-cv-base` |
+  | Commit | [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): `tipo(ámbito): descripción`, en español | `fix(back): la fecha de postulación se guarda en UTC` |
+  | Título de PR | Igual que un commit | `feat(front): cargar el CV base desde un PDF` |
+  | Comentario de review | [Conventional Comments](https://conventionalcomments.org/), skill `conventional-comments` | `issue (blocking): el endpoint devuelve el CV de otra cuenta` |
 - Las decisiones difíciles de revertir se registran como ADR en `docs/adr/`.
 - Instrucciones para agentes en [AGENTS.md](AGENTS.md).
 
@@ -52,6 +60,8 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`.
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
+- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
+- Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
 - Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
 
 ## Estructura
@@ -106,7 +116,17 @@ docker compose up -d --wait db
 npm run check
 ```
 
-En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: chequeo de tipos, lint y tests (también se corren por separado con `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). `npm run audit` (en la raíz o en cada carpeta) busca vulnerabilidades altas o críticas en las dependencias de producción; queda fuera de `check` porque necesita red y puede fallar por un aviso nuevo sin que cambie el código.
+En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). `npm run audit` (en la raíz o en cada carpeta) busca vulnerabilidades altas o críticas en las dependencias de producción; queda fuera de `check` porque necesita red y puede fallar por un aviso nuevo sin que cambie el código.
+
+### Formato
+
+El código de `back/` y `front/` lo formatea Prettier, con una sola configuración para los dos (`.prettierrc.yaml` en la raíz). Lo que no se formatea está en `.prettierignore`: los archivos generados (`openapi.json`, `schema.d.ts`, el cliente de Prisma), la copia de `tokens.css`, los lockfiles y el Markdown. `.editorconfig` fija lo básico (UTF-8, LF, dos espacios) para cualquier editor.
+
+```bash
+npm run format
+```
+
+Formatea los dos proyectos; dentro de cada carpeta formatea solo esa. Si `npm run check` falla por formato, esto lo arregla. Conviene además el plugin de Prettier del editor con «format on save».
 
 ### CI
 
@@ -121,7 +141,7 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada 
 | Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |
 | Resultado | Siempre | Falla si algún job falló o se canceló; pasa si los demás pasaron o se saltearon. Es el chequeo a mirar. |
 
-En `main` corren todos menos el de secretos. Tipos, Lint y Tests son los scripts de `npm run check`, y Formato corre `format:check` cuando el proyecto lo tenga (P06, #56). Corren aunque falle uno anterior, así el resumen del job muestra todos los rojos de una vez. Las acciones están fijadas por SHA, con el tag en un comentario.
+En `main` corren todos menos el de secretos. Formato, Tipos, Lint y Tests son los scripts de `npm run check`. Corren aunque falle uno anterior, así el resumen del job muestra todos los rojos de una vez. Las acciones están fijadas por SHA, con el tag en un comentario.
 
 Si gitleaks marca un secreto, no alcanza con borrarlo en otro commit: hay que sacarlo de la historia de la rama y rotarlo. Un falso positivo se ignora sumando su huella (*fingerprint*, sale en el log) a un `.gitleaksignore` en la raíz.
 

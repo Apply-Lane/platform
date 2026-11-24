@@ -1,0 +1,9 @@
+# Formato de back/ y front/: una sola configuración para los dos proyectos.
+# Cada uno corre su Prettier (npm run format); los dos encuentran este archivo
+# subiendo desde el archivo que formatean. Lo que no se formatea está en
+# .prettierignore. Para el editor: plugin de Prettier con «format on save».
+
+# 120 y comillas simples porque así estaba escrito el código: con el ancho por
+# defecto (80) el primer formateo cambiaba cuatro veces más líneas.
+printWidth: 120
+singleQuote: true

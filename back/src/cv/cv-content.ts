@@ -4,8 +4,7 @@ import { fieldProblems, type FieldProblemDto } from '../problem/index.js';
 import { CvContentDto } from './cv-content.dto.js';
 
 export type CvContentValidation =
-  | { content: CvContentDto; problems: [] }
-  | { content?: undefined; problems: FieldProblemDto[] };
+  { content: CvContentDto; problems: [] } | { content?: undefined; problems: FieldProblemDto[] };
 
 /** Valida un contenido de CV con el mismo criterio que la API: campos desconocidos, formatos e ids únicos. */
 export function validateCvContent(raw: unknown): CvContentValidation {

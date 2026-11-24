@@ -1,0 +1,63 @@
+name: Spike
+description: Una pregunta que hay que responder con evidencia antes de construir. Entrega una nota con fuentes, no funcionalidad.
+title: "[S] Spike: "
+labels: [spike, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reglas comunes de los spikes (tiempo máximo, nota en `docs/research/`, fuentes con fecha): [cómo se trabajan los tickets, «Spikes»](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md#spikes).
+
+        **Título:** `[S<número>] Spike: el tema`, con el número que sigue al último spike. Ejemplo: `[S9] Spike: Traer una oferta desde su URL`.
+  - type: input
+    id: timebox
+    attributes:
+      label: Tiempo máximo
+      description: Si se agota sin respuesta, se escribe lo que se aprendió y el equipo decide si sigue.
+      placeholder: 1 día
+    validations:
+      required: true
+  - type: textarea
+    id: skills
+    attributes:
+      label: Skills
+      description: "`research` para buscar en fuentes primarias; `prototype` si hace falta un prototipo descartable."
+      value: "`research`. Al terminar, `pr` para el PR con la nota."
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Pregunta
+      description: Una sola pregunta, que se pueda responder con sí, no o una elección entre opciones.
+      placeholder: ¿…?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Por qué importa
+      description: Qué decisión o qué ticket depende de la respuesta.
+    validations:
+      required: true
+  - type: textarea
+    id: research
+    attributes:
+      label: Qué hay que averiguar
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      value: |
+        - [ ] Nota en `docs/research/` con fuentes y la fecha en que se consultó cada una.
+        - [ ] Recomendación:
+    validations:
+      required: true
+  - type: textarea
+    id: blocks
+    attributes:
+      label: Qué bloquea
+      description: Opcional. Los tickets que no arrancan hasta que este spike tenga su respuesta, con su número.

@@ -94,11 +94,7 @@
         "end": "2025",
         "current": false
       },
-      "technologies": [
-        "Kotlin",
-        "Room",
-        "WorkManager"
-      ],
+      "technologies": ["Kotlin", "Room", "WorkManager"],
       "bullets": [
         {
           "id": "e15be552-ae89-47bb-ab33-f7504a99d41d",

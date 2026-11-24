@@ -19,7 +19,7 @@ export default tseslint.config(
           message: 'Las fechas visibles se muestran con <LocalDate> (src/ui/local-date.tsx).',
         },
         {
-          selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+          selector: 'CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]',
           message: 'Las fechas visibles se muestran con <LocalDate> (src/ui/local-date.tsx).',
         },
       ],

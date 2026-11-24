@@ -1,0 +1,15 @@
+# Lo básico para cualquier editor. El formato del código de back/ y front/ lo
+# hace Prettier (.prettierrc.yaml), que también lee este archivo.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# En Markdown, dos espacios al final de una línea son un salto de línea.
+[*.md]
+trim_trailing_whitespace = false

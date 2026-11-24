@@ -63,7 +63,17 @@ Todo PR que cambie el front (`front/`) o que agregue o modifique una vista inclu
 - Los archivos se arrastran a la descripción del PR; no se commitean al repo.
 - Si el PR lo abre un agente que no puede capturar la pantalla, lo dice en la descripción y la persona que lo acompaña suma la evidencia antes de pedir la revisión.
 
-Un PR que toca `front/` sin efecto visible (un refactor, un test, una dependencia) lo aclara en la sección de evidencia en lugar de adjuntar imágenes.
+Un PR que toca `front/` sin efecto visible (un refactor, un test, una dependencia) lo aclara en la sección de evidencia en lugar de adjuntar imágenes, con la frase **Sin cambio visual**.
+
+### El chequeo de la CI
+
+El workflow «Evidencia visual» (`.github/workflows/evidence.yml`) hace cumplir la regla en cada PR:
+
+- Corre solo si el PR cambia archivos de `front/app` o `front/src` que no sean tests (`*.test.ts`, `*.test.tsx`, `src/test-setup.ts`). Un PR que solo cambia tests del front, `back/` o docs no lo dispara.
+- Pasa si la descripción trae una imagen (Markdown o `<img>`), un video (`<video>` o un archivo arrastrado, que GitHub deja como un link `github.com/user-attachments/assets/…`) o la frase «Sin cambio visual». Lo que está dentro de un comentario HTML (`<!-- -->`), como las instrucciones de la plantilla, no cuenta.
+- Si falla, el mensaje explica la regla y enlaza esta sección. Vuelve a correr al editar la descripción: sumar la captura o la frase alcanza para que pase, sin empujar commits.
+
+El chequeo mira que haya evidencia, no que sea la correcta: eso sigue siendo trabajo de quien revisa.
 
 ## Cómo probar en Chrome
 

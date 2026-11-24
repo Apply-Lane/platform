@@ -108,7 +108,9 @@ export function AccountMenu() {
               >
                 <Icon name={mode.icon} />
                 <span className="flex-1 text-left">{mode.label}</span>
-                {theme === mode.theme && <span className="size-[8px] rounded-full bg-action-primary" aria-hidden="true" />}
+                {theme === mode.theme && (
+                  <span className="size-[8px] rounded-full bg-action-primary" aria-hidden="true" />
+                )}
               </button>
             ))}
           </div>

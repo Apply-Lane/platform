@@ -1,0 +1,87 @@
+name: Ticket
+description: Un corte vertical que se puede probar en el navegador al terminarlo, o una tarea de plataforma, diseño o docs.
+title: "[T] "
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reglas comunes a todos los tickets (definición de terminado, evidencia visual, cómo probar en Chrome): [cómo se trabajan los tickets](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md). Leé el [glosario](https://github.com/Apply-Lane/platform/blob/main/GLOSSARY.md) antes de nombrar algo.
+
+        **Título:** `[<prefijo><número>] Qué se puede hacer al terminar`. Prefijo `T` para producto, `P` para plataforma, `DS` para diseño, `DOC` para docs; el número sigue al último issue con ese prefijo. Ejemplo: `[T03] Crear y listar CVs base`.
+  - type: textarea
+    id: context
+    attributes:
+      label: Etapa o área, docs y pantallas
+      description: "Completá la segunda columna. **Etapa** (Base, 1, 2, 3 o 4) para un ticket de producto; si no es de una etapa, cambiá la fila por **Área** (Plataforma, Diseño, Docs). **Pantallas**: el nombre y el id del mock, o «—»."
+      value: |
+        | | |
+        |---|---|
+        | **Etapa** |  |
+        | **Docs** |  |
+        | **Pantallas** |  |
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué construir
+      description: Qué tiene quien usa la app (o el equipo) cuando esto termina, en dos o tres oraciones.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: Cómo está hoy
+      description: Opcional. Lo que existe y lo que falta, sobre todo en tickets de plataforma.
+  - type: textarea
+    id: includes
+    attributes:
+      label: Incluye
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: excludes
+    attributes:
+      label: No incluye
+      description: Lo que queda afuera y, si lo hace otro ticket, cuál.
+      value: "- "
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      description: Comportamiento visible que se puede verificar. Los dos últimos valen para todo ticket que toque el front.
+      value: |
+        - [ ]
+        - [ ] El PR incluye capturas o video del flujo ([evidencia visual en los PRs](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md#evidencia-visual-en-los-prs)).
+        - [ ] Cumple la [definición de terminado](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md#definición-de-terminado).
+    validations:
+      required: true
+  - type: textarea
+    id: how-to-test
+    attributes:
+      label: Cómo probarlo
+      value: |
+        En Chrome con Responsive Viewer, como dice [cómo probar en Chrome](https://github.com/Apply-Lane/platform/blob/main/docs/product/tickets/README.md#cómo-probar-en-chrome), y además:
+
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: Antes de empezar
+      description: Opcional. Los tickets, spikes o decisiones que tienen que estar antes, con su número.
+  - type: textarea
+    id: skills
+    attributes:
+      label: Skills
+      description: Las skills del repo que se usan (tabla en «Skills del repo» de cómo se trabajan los tickets).
+      value: |
+        - `implement` con el número del ticket: implementa con `tdd` en los límites acordados y cierra con `code-review` contra este ticket.
+        - `pr` para la descripción del PR.
+    validations:
+      required: true
