@@ -15,6 +15,6 @@ export default defineConfig({
     env: { TZ: 'America/Argentina/Buenos_Aires' },
     environment: 'jsdom',
     setupFiles: ['src/test-setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'app/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'app/**/*.test.{ts,tsx}', 'eslint/**/*.test.ts'],
   },
 });
