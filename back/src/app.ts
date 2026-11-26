@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Module, type INestApplication, type Type } from '@nestjs/common';
+import { Module, type DynamicModule, type INestApplication, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SwaggerModule } from '@nestjs/swagger';
@@ -27,10 +27,22 @@ export async function createApp(
   rootModule: Type = AppModule,
   config: AppConfig = loadConfig(),
 ): Promise<INestApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(
-    { module: Root, imports: [ConfigModule.forRoot(config), rootModule] },
-    { logger: new JsonLogger(config.logLevel) },
-  );
+  const app = await NestFactory.create<NestExpressApplication>(composeRoot(rootModule, config), {
+    logger: new JsonLogger(config.logLevel),
+  });
+  return configureApp(app);
+}
+
+/**
+ * El módulo que arranca Nest: la configuración más el módulo raíz. Lo exporta
+ * para los tests que arman la app con `@nestjs/testing` (`test/accounts.ts`).
+ */
+export function composeRoot(rootModule: Type, config: AppConfig): DynamicModule {
+  return { module: Root, imports: [ConfigModule.forRoot(config), rootModule] };
+}
+
+/** Lo que toda app lleva además de sus módulos: logs, cuerpo, prefijo, validación, errores y Swagger. */
+export function configureApp<App extends NestExpressApplication>(app: App): App {
   // Antes que el parser del cuerpo, para que también un pedido rechazado ahí tenga su id y su registro.
   app.use(requestLogging());
   app.useBodyParser('json', { limit: MAX_BODY_SIZE });
