@@ -30,8 +30,17 @@ describe('apply-lane/client-boundary: el código de cliente no habla con el back
     expect(await problems('src/forms/example.tsx', client(line))).toHaveLength(1);
   });
 
-  it('marca leer una variable de entorno, como la dirección del back', async () => {
-    expect(await problems('src/forms/example.tsx', client('export const url = process.env.API_URL;'))).toHaveLength(1);
+  it.each([
+    ['process.env', 'export const url = process.env.API_URL;'],
+    ["process['env']", "export const url = process['env'].API_URL;"],
+    ['globalThis.process.env', 'export const url = globalThis.process.env.API_URL;'],
+    ['desarmando process', 'const { env } = process;\nexport const url = env.API_URL;'],
+  ])('marca leer una variable de entorno, como la dirección del back, con %s', async (_, code) => {
+    expect(await problems('src/forms/example.tsx', client(code))).toHaveLength(1);
+  });
+
+  it.each(['src/forms/example.js', 'src/forms/example.jsx'])('aplica también a %s', async (file) => {
+    expect(await problems(file, client("import { serverApi } from '@/api/server';"))).toHaveLength(1);
   });
 
   it('deja importar tipos, errores, resultados y acciones', async () => {

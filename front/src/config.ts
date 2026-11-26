@@ -1,8 +1,11 @@
+import 'server-only';
+
 /**
  * Configuración del servidor del front. Se valida una vez, al arrancar Next
  * (`instrumentation.ts`): si falta `API_URL` o es inválida, el front no
  * arranca y el error dice cuál. Solo la usa el servidor: el navegador nunca
- * llama al back.
+ * llama al back: `server-only` corta el build si un componente de cliente la
+ * importa, aunque sea a través de otro módulo.
  */
 export interface ServerConfig {
   /** `API_URL`: dónde escucha el back, visto desde el servidor del front. */

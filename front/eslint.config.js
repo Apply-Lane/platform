@@ -10,7 +10,7 @@ export default tseslint.config(
   ...nextVitals,
   {
     // El navegador nunca llama al back: el código de cliente no importa el cliente de la API ni lee el entorno.
-    files: ['**/*.{ts,tsx}'],
+    files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: { 'apply-lane': clientBoundary },
     rules: { 'apply-lane/client-boundary': 'error' },
   },

@@ -6,8 +6,9 @@ import path from 'node:path';
  * conocen su dirección, y no lee variables de entorno. Los tipos sí
  * (`import type`): no llevan código al navegador.
  *
- * Solo ve los imports directos. Para los indirectos, `src/api/client.ts` y
- * `src/api/server.ts` importan `server-only`, que corta el build.
+ * Solo ve los imports directos. Para los indirectos, `src/api/client.ts`,
+ * `src/api/server.ts` y `src/config.ts` importan `server-only`, que corta el
+ * build.
  */
 
 const front = path.resolve(import.meta.dirname, '..');
@@ -48,6 +49,19 @@ function onlyTypes(node) {
   );
 }
 
+/** `process` o `globalThis.process` (también `window.` o `global.`). */
+function isProcess(node) {
+  if (node?.type === 'Identifier') return node.name === 'process';
+  return node?.type === 'MemberExpression' && propertyName(node) === 'process';
+}
+
+/** El nombre de la propiedad de `a.b` o `a['b']`. */
+function propertyName(node) {
+  if (!node.computed && node.property.type === 'Identifier') return node.property.name;
+  if (node.computed && node.property.type === 'Literal') return node.property.value;
+  return undefined;
+}
+
 const clientBoundary = {
   meta: {
     type: 'problem',
@@ -83,8 +97,13 @@ const clientBoundary = {
       ImportExpression(node) {
         check(node.source);
       },
-      'MemberExpression[object.name="process"][property.name="env"]'(node) {
-        context.report({ node, messageId: 'env' });
+      // `process.env`, `process['env']` y `globalThis.process.env`.
+      MemberExpression(node) {
+        if (isProcess(node.object) && propertyName(node) === 'env') context.report({ node, messageId: 'env' });
+      },
+      // `const { env } = process`.
+      VariableDeclarator(node) {
+        if (node.id.type === 'ObjectPattern' && isProcess(node.init)) context.report({ node, messageId: 'env' });
       },
     };
   },

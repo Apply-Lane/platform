@@ -37,7 +37,7 @@ src/files/           useDownload y el tope de las subidas
 
 - Por defecto, **servidor**: páginas, lecturas y componentes que solo muestran.
 - **`'use client'`** va en el componente más chico que necesita estado, eventos o APIs del navegador: un formulario, un botón que baja un archivo. Recibe los datos por props (serializables) y las acciones importadas de `actions.ts`.
-- La regla `apply-lane/client-boundary` (`eslint/client-boundary.js`) marca un archivo `'use client'` que importa `@/api/client`, `@/api/server`, `@/config` u `openapi-fetch` (salvo `import type`) o que lee `process.env`. Lo indirecto lo corta el build: esos módulos importan `server-only`.
+- La regla `apply-lane/client-boundary` (`eslint/client-boundary.js`) marca un archivo `'use client'` que importa `@/api/client`, `@/api/server`, `@/config` u `openapi-fetch` (salvo `import type`) o que lee `process.env`. Lo indirecto lo corta el build: `@/api/client`, `@/api/server` y `@/config` importan `server-only`, y `openapi-fetch` solo se importa desde `@/api/client`.
 
 ## Leer
 
