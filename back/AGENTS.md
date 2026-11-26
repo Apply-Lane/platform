@@ -37,11 +37,11 @@ Terminado cuando `npm run check` en `back/` pasa (tipos, lint y tests) y `openap
 
 ## La cuenta de cada pedido
 
-Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo lugar, `AccountResolver` (`src/account/`). En el MVP lo implementa `LocalAccountResolver`: devuelve siempre la cuenta local, la crea en el primer arranque y es el único archivo que conoce su id. Con login (post-MVP) cambia esa clase y nada más.
+Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo lugar, `AccountResolver` (`src/account/`). En el MVP lo implementa `LocalAccountResolver`: devuelve siempre la cuenta local, la crea en el primer arranque y es el único archivo que conoce su id. Con login (post-MVP) cambia esa clase, y además hay que decidir qué rutas no piden cuenta: hoy el guard la resuelve en todo pedido, incluidos `/api/health/*`, que el healthcheck de Docker llama sin sesión.
 
 - **Controlador**: recibe la cuenta con `@CurrentAccount() accountId: string` (de `account/index.ts`) y se la pasa al servicio. Es la única fuente de la cuenta: ningún DTO, ruta, query ni cabecera lleva un `accountId`.
 - **Servicio**: `accountId` es el primer parámetro de todo método que lee o escribe datos de una cuenta, también en los servicios que se exportan a otros módulos.
-- **Tabla**: columna `accountId` obligatoria, con clave foránea a `Account` e índice. Prisma pide además el lado inverso en `Account` (`things Thing[]`), que el código de otros módulos no recorre (ADR-0006, decisión 3).
+- **Tabla**: columna `accountId` obligatoria, con clave foránea a `Account` e índice. Prisma pide además el lado inverso en `Account` (`things Thing[]`), que el código de otros módulos no recorre (ADR-0006, decisión 3). Qué pasa con las filas al borrar la cuenta (`onDelete`) está sin decidir: borrar la cuenta queda fuera del MVP, así que el ejemplo no lo fija y vale el de Prisma (`Restrict`).
 
   ```prisma
   /// @module <módulo>
