@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { MetricsService, type MetricEvent } from '../src/metrics/index.js';
 import type { Checked } from '../src/metrics/metric-event.js';
+import type { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
 // Cada test registra con una cuenta nueva, así su lista de eventos arranca vacía.
@@ -66,6 +67,15 @@ describe('Registro de eventos de las métricas', () => {
     expect(events.map((event) => event.data)).toEqual([{ count: 1 }, { count: 2 }, { count: 1 }]);
   });
 
+  it('un dato opcional en undefined es el mismo hecho que sin él', async () => {
+    const cvId = randomUUID();
+
+    await metrics.record(account.accountId, { type: 'example.recorded', cvId, data: { count: 1 } });
+    await metrics.record(account.accountId, { type: 'example.recorded', cvId, data: { count: 1, note: undefined } });
+
+    expect(await metrics.list(account.accountId)).toHaveLength(1);
+  });
+
   it('con otras referencias es otro hecho', async () => {
     const cvId = randomUUID();
     const jobPostingId = randomUUID();
@@ -108,6 +118,15 @@ describe('Eventos de otra cuenta', () => {
 
     expect(ofOther).toEqual([]);
     expect(await account.app.get(MetricsService).list(account.accountId)).toEqual([expect.objectContaining(event)]);
+  });
+
+  it('el mismo hecho en dos cuentas queda una vez en cada una', async () => {
+    const event: MetricEvent = { type: 'example.recorded', cvId: randomUUID(), data: { count: 1 } };
+
+    await account.app.get(MetricsService).record(account.accountId, event);
+    await other.app.get(MetricsService).record(other.accountId, event);
+
+    expect(await other.app.get(MetricsService).list(other.accountId)).toEqual([expect.objectContaining(event)]);
   });
 });
 
@@ -155,7 +174,12 @@ describe('Solo se agrega', () => {
   // uno que edite o borre un evento rompe la regla.
   it('MetricsService registra y lee, y no tiene métodos para editar ni borrar eventos', () => {
     const methods = Object.getOwnPropertyNames(MetricsService.prototype).filter((name) => name !== 'constructor');
+    // Un método declarado como campo de la clase no está en el prototipo, sino en cada instancia.
+    const fields = Object.entries(new MetricsService({} as PrismaService)).filter(
+      ([, value]) => typeof value === 'function',
+    );
 
     expect(methods.sort()).toEqual(['list', 'record']);
+    expect(fields).toEqual([]);
   });
 });

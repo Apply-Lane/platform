@@ -13,7 +13,7 @@ type Catalog =
    * (`test/metrics.e2e-spec.ts`). Ningún área lo registra, y queda aunque se
    * sumen tipos reales, así esos tests no dependen de un área.
    */
-  { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number } };
+  { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number; note?: string } };
 
 /**
  * Las referencias que puede llevar un evento. Cada una es el id de una fila de
