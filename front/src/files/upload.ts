@@ -22,16 +22,27 @@ export const MAX_UPLOAD_BYTES = 5 * MB;
 export const ACTION_BODY_LIMIT = MAX_UPLOAD_BYTES + 64 * 1024;
 
 /**
- * El error del primer archivo del formulario que supera el tope, o
- * `undefined`. `useActionForm` lo usa para no mandar un archivo que Next
- * rechazaría sin decir por qué.
+ * El error del archivo con el que el formulario supera el tope, o
+ * `undefined`. El tope vale para los archivos juntos, porque Next corta el
+ * cuerpo entero de la acción: con varios archivos, el error va en el campo del
+ * que lo hace pasar. `useActionForm` lo usa para no mandar un formulario que
+ * Next rechazaría sin decir por qué.
  */
 export function oversizedFile(form: FormData): ActionError | undefined {
+  let total = 0;
   for (const [name, value] of form) {
-    if (typeof value !== 'string' && value.size > MAX_UPLOAD_BYTES) {
+    if (typeof value === 'string') continue;
+    total += value.size;
+    if (total > MAX_UPLOAD_BYTES) {
+      const max = `${MAX_UPLOAD_BYTES / MB} MB`;
       return {
         message: describeError({ code: 'validation_failed' }).message,
-        fields: { [name]: `El archivo pesa más de ${MAX_UPLOAD_BYTES / MB} MB. Elegí uno más liviano.` },
+        fields: {
+          [name]:
+            value.size > MAX_UPLOAD_BYTES
+              ? `El archivo pesa más de ${max}. Elegí uno más liviano.`
+              : `Los archivos juntos pesan más de ${max}. Elegí archivos más livianos.`,
+        },
         code: 'payload_too_large',
       };
     }

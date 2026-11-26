@@ -103,7 +103,7 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/cvs-
 
 ## Archivos
 
-- **Subir**: el archivo va en el formulario, `<input type="file" {...form.field('file')} />`. La acción se lo reenvía al back como multipart, con el `FormData` como `body` de `serverApi().POST(...)`. `useActionForm` no manda un archivo de más de `MAX_UPLOAD_BYTES` (`src/files/upload.ts`), y su campo lo dice. `next.config.ts` fija con ese valor el tope del cuerpo de las acciones. El valor es una **hipótesis** hasta S8 (#14), y el back aplica después sus propios límites.
+- **Subir**: el archivo va en el formulario, `<input type="file" {...form.field('file')} />`. La acción se lo reenvía al back como multipart, con el `FormData` como `body` de `serverApi().POST(...)`. `useActionForm` no manda un formulario cuyos archivos juntos pesen más de `MAX_UPLOAD_BYTES` (`src/files/upload.ts`), y el campo del archivo que hace pasar el tope lo dice. `next.config.ts` fija con ese valor el tope del cuerpo de las acciones. El valor es una **hipótesis** hasta S8 (#14), y el back aplica después sus propios límites.
 - **Bajar**: un `route.ts` con `GET` que responde `relayDownload(serverApi().GET(..., { parseAs: 'stream' }))`. En el navegador, `useDownload()` con la URL de ese route handler: estado mientras baja, error inline y un solo pedido por doble clic.
 - Un route handler no tiene el chequeo de origen (CSRF) que Next hace en las acciones. Si uno tiene que cambiar algo además de bajar el archivo, ese ticket lo resuelve.
 
