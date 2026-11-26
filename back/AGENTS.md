@@ -22,18 +22,80 @@ Las reglas que fallan el lint (`npm run lint`):
 - **`apply-lane/config-access`**: solo `src/config/` lee el entorno (`process.env`). El resto recibe `AppConfig` ya validada en el constructor. Fuera de `src/` lo leen solo `prisma.config.ts` (la CLI de Prisma, otro proceso) y los tests, que arman el entorno de la app.
 - **`forwardRef`** de `@nestjs/common` está prohibido: dos módulos no se importan entre sí.
 
-Lo que el lint no ve y se cuida a mano: no recorrer relaciones de Prisma hacia tablas de otro módulo (`include`, `select` anidado, escrituras anidadas), SQL crudo solo sobre tablas propias, nada de lógica en los controladores, e imports con ruta relativa y fija (la regla no ve alias ni `import()` calculados).
+Lo que el lint no ve y se cuida a mano: toda consulta filtra por la cuenta del pedido (ver «La cuenta de cada pedido»), no recorrer relaciones de Prisma hacia tablas de otro módulo (`include`, `select` anidado, escrituras anidadas), SQL crudo solo sobre tablas propias, nada de lógica en los controladores, e imports con ruta relativa y fija (la regla no ve alias ni `import()` calculados).
 
 ## Agregar un endpoint
 
 1. **DTOs** en `<módulo>.dto.ts`: entrada con `class-validator` y salida con `@ApiProperty`, documentados en español y con los nombres del glosario. Un campo no declarado se rechaza solo (`problem/validation.ts`).
-2. **Tabla**, si hace falta: `model` en `prisma/schema.prisma` con `/// @module <módulo>`, con su `accountId` (todo dato tiene dueño, §5.8), y la migración con `docker compose up -d --wait db` y `DATABASE_URL=postgresql://applylane:applylane@localhost:5432/applylane npx prisma migrate dev --name <qué>`.
+2. **Tabla**, si hace falta: `model` en `prisma/schema.prisma` con `/// @module <módulo>`, con su `accountId` (ver «La cuenta de cada pedido»), y la migración con `docker compose up -d --wait db` y `DATABASE_URL=postgresql://applylane:applylane@localhost:5432/applylane npx prisma migrate dev --name <qué>`.
 3. **Servicio**: la lógica. Si el módulo es nuevo, sumalo a `imports` de `src/app.module.ts`. Los errores se tiran como `ProblemException` con un `code` de `problem/problem-codes.ts` (sumá el tuyo ahí si no existe). Si otro módulo va a usarlo, va en `exports` del módulo y se reexporta en `index.ts`.
-4. **Controlador**: `@ApiTags`, `@ApiOperation({ operationId })` y `@ApiOkResponse({ type })`. Recibe el DTO, llama al servicio y devuelve el DTO.
-5. **Test de la API** en `test/<módulo>.e2e-spec.ts`, primero en rojo: levanta la app con `createApp()`, crea sus propios datos y comprueba lo que ve el cliente (código, cuerpo, errores). En `test/` se puede usar `PrismaService` para preparar o limpiar; las reglas de arquitectura no aplican ahí.
+4. **Controlador**: `@ApiTags`, `@ApiOperation({ operationId })` y `@ApiOkResponse({ type })`. Recibe el DTO y la cuenta (`@CurrentAccount()`), llama al servicio y devuelve el DTO.
+5. **Test de la API** en `test/<módulo>.e2e-spec.ts`, primero en rojo: levanta la app con `createApp()`, crea sus propios datos y comprueba lo que ve el cliente (código, cuerpo, errores). Si el recurso es de una cuenta, suma el test de aislamiento. En `test/` se puede usar `PrismaService` para preparar o limpiar; las reglas de arquitectura no aplican ahí.
 6. **Contrato**: `npm run api:sync` en la raíz, que regenera `back/openapi.json` y `front/src/api/schema.d.ts`. Los dos se commitean.
 
 Terminado cuando `npm run check` en `back/` pasa (tipos, lint y tests) y `openapi.json` y `schema.d.ts` no tienen cambios sin commitear después de `npm run api:sync`.
+
+## La cuenta de cada pedido
+
+Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo lugar, `AccountResolver` (`src/account/`). En el MVP lo implementa `LocalAccountResolver`: devuelve siempre la cuenta local, la crea en el primer arranque y es el único archivo que conoce su id. Con login (post-MVP) cambia esa clase y nada más.
+
+- **Controlador**: recibe la cuenta con `@CurrentAccount() accountId: string` (de `account/index.ts`) y se la pasa al servicio. Es la única fuente de la cuenta: ningún DTO, ruta, query ni cabecera lleva un `accountId`.
+- **Servicio**: `accountId` es el primer parámetro de todo método que lee o escribe datos de una cuenta, también en los servicios que se exportan a otros módulos.
+- **Tabla**: columna `accountId` obligatoria, con clave foránea a `Account` e índice. Prisma pide además el lado inverso en `Account` (`things Thing[]`), que el código de otros módulos no recorre (ADR-0006, decisión 3).
+
+  ```prisma
+  /// @module <módulo>
+  model Thing {
+    id        String  @id @default(uuid()) @db.Uuid
+    accountId String  @map("account_id") @db.Uuid
+    account   Account @relation(fields: [accountId], references: [id])
+
+    @@index([accountId])
+    @@map("things")
+  }
+  ```
+
+- **Consulta**: toda consulta filtra por `accountId`. Una fila de otra cuenta se trata igual que una que no existe: 404 `not_found`, nunca 403, para no revelar que existe. Con `{ id, accountId }` en el `where`, Prisma tira `P2025` y `ProblemFilter` lo convierte en ese 404.
+
+  ```ts
+  this.prisma.thing.create({ data: { ...data, accountId } });
+  this.prisma.thing.findMany({ where: { accountId } });
+  this.prisma.thing.findUniqueOrThrow({ where: { id, accountId } });
+  this.prisma.thing.update({ where: { id, accountId }, data });
+  this.prisma.thing.delete({ where: { id, accountId } });
+  ```
+
+- **Test de aislamiento**: todo recurso de una cuenta prueba que otra no lo ve. `startAsNewAccount()` (`test/accounts.ts`) crea una cuenta y arranca una app cuyos pedidos son todos de ella; reemplaza el `AccountResolver` con `@nestjs/testing`, así que la forma de pedir como otra cuenta existe solo en los tests. Para copiar, con la ruta y el cuerpo de tu recurso (lo mismo para listar, editar y borrar):
+
+  ```ts
+  import { startAsNewAccount, type AccountApp } from './accounts.js';
+
+  describe('Un <recurso> de otra cuenta', () => {
+    let app: INestApplication; // la cuenta local
+    let other: AccountApp; // una cuenta nueva
+
+    beforeAll(async () => {
+      app = await createApp();
+      await app.init();
+      other = await startAsNewAccount();
+    });
+
+    afterAll(async () => {
+      await other?.app.close();
+      await app?.close();
+    });
+
+    it('responde 404, como si no existiera', async () => {
+      const created = await request(app.getHttpServer()).post('/api/things').send(body).expect(201);
+
+      const response = await request(other.app.getHttpServer()).get(`/api/things/${created.body.id}`).expect(404);
+
+      expect(response.body).toMatchObject({ code: 'not_found' });
+    });
+  });
+  ```
+
+  El mismo patrón con la cuenta misma, que todavía no tiene recursos propios, está en `test/account.e2e-spec.ts` («Cuenta de cada pedido»).
 
 ## Configuración, logs y salud
 
