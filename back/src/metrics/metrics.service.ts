@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isDeepStrictEqual } from 'node:util';
 import { PrismaService } from '../prisma/index.js';
 import {
   METRIC_EVENT_REFERENCES,
@@ -19,10 +20,29 @@ type ReferenceColumns = Record<MetricEventReference, string | null>;
 export class MetricsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Registra un hecho de la cuenta, con la hora en que se registra. */
+  /**
+   * Registra un hecho de la cuenta, con la hora en que se registra.
+   *
+   * El mismo hecho dos veces seguidas deja un solo evento: si el último evento
+   * de la cuenta con el mismo `type` y las mismas referencias tiene el mismo
+   * `data`, no guarda otro. Vale también para dos pedidos simultáneos, como un
+   * doble clic. Un hecho igual a uno anterior, con otro distinto en el medio,
+   * sí se guarda.
+   */
   async record(accountId: string, event: MetricEvent): Promise<void> {
     const { type, data, ...references }: MetricEventShape = event;
-    await this.prisma.metricEvent.create({ data: { accountId, type, ...referenceColumns(references), data } });
+    const columns = referenceColumns(references);
+    await this.prisma.$transaction(async (tx) => {
+      // Los registros de una cuenta se hacen de a uno: el segundo de dos simultáneos ve al primero.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`metric_events:${accountId}`}, 0))`;
+      const last = await tx.metricEvent.findFirst({
+        where: { accountId, type, ...columns },
+        orderBy: { occurredAt: 'desc' },
+        select: { data: true },
+      });
+      if (last && isDeepStrictEqual(last.data, asStored(data))) return;
+      await tx.metricEvent.create({ data: { accountId, type, ...columns, data } });
+    });
   }
 
   /** Los eventos de la cuenta, del más viejo al más nuevo. */
@@ -40,4 +60,9 @@ function referenceColumns(references: Partial<Record<MetricEventReference, strin
   return Object.fromEntries(
     METRIC_EVENT_REFERENCES.map((name) => [name, references[name] ?? null]),
   ) as ReferenceColumns;
+}
+
+/** El dato como vuelve de la base: JSON, sin las claves con `undefined`. */
+function asStored(data: MetricEventShape['data']): unknown {
+  return JSON.parse(JSON.stringify(data));
 }

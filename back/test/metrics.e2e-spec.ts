@@ -16,6 +16,11 @@ describe('Registro de eventos de las métricas', () => {
     await account?.app.close();
   });
 
+  /** Un evento de ejemplo sobre un CV propio. */
+  function example(count = 1, cvId = randomUUID()): MetricEvent {
+    return { type: 'example.recorded', cvId, data: { count } };
+  }
+
   it('guarda el evento con la cuenta y la fecha en que ocurrió', async () => {
     const cvId = randomUUID();
     const before = Date.now();
@@ -27,6 +32,56 @@ describe('Registro de eventos de las métricas', () => {
     // La hora la pone la base: un segundo de margen por si su reloj y el de Node no coinciden.
     expect(events[0].occurredAt.getTime()).toBeGreaterThanOrEqual(before - 1_000);
     expect(events[0].occurredAt.getTime()).toBeLessThanOrEqual(Date.now() + 1_000);
+  });
+
+  it('el mismo hecho dos veces seguidas deja un solo evento', async () => {
+    const event = example();
+
+    await metrics.record(account.accountId, event);
+    await metrics.record(account.accountId, event);
+
+    expect(await metrics.list(account.accountId)).toEqual([expect.objectContaining(event)]);
+  });
+
+  it('el mismo hecho registrado a la vez, como en un doble clic, deja un solo evento', async () => {
+    const event = example();
+    // Abre varias conexiones antes. Si no, el primer registro termina mientras los demás esperan la suya,
+    // y no llegan a competir.
+    await Promise.all(Array.from({ length: 5 }, () => metrics.list(account.accountId)));
+
+    await Promise.all(Array.from({ length: 5 }, () => metrics.record(account.accountId, event)));
+
+    expect(await metrics.list(account.accountId)).toEqual([expect.objectContaining(event)]);
+  });
+
+  it('el mismo hecho con otro en el medio se guarda las dos veces', async () => {
+    const cvId = randomUUID();
+
+    await metrics.record(account.accountId, example(1, cvId));
+    await metrics.record(account.accountId, example(2, cvId));
+    await metrics.record(account.accountId, example(1, cvId));
+
+    const events = await metrics.list(account.accountId);
+    expect(events.map((event) => event.data)).toEqual([{ count: 1 }, { count: 2 }, { count: 1 }]);
+  });
+
+  it('con otras referencias es otro hecho', async () => {
+    const cvId = randomUUID();
+    const jobPostingId = randomUUID();
+
+    await metrics.record(account.accountId, example(1, cvId));
+    await metrics.record(account.accountId, example(1, randomUUID()));
+    await metrics.record(account.accountId, { type: 'example.recorded', cvId, jobPostingId, data: { count: 1 } });
+
+    const events = await metrics.list(account.accountId);
+    expect(events).toHaveLength(3);
+    expect(events[2]).toEqual({
+      type: 'example.recorded',
+      cvId,
+      jobPostingId,
+      data: { count: 1 },
+      occurredAt: expect.any(Date),
+    });
   });
 });
 

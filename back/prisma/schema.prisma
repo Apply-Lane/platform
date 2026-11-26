@@ -30,7 +30,7 @@ model MetricEvent {
   account       Account  @relation(fields: [accountId], references: [id])
   type          String
   /// La hora del reloj al guardarlo, no la del comienzo de la transacción: ordena los eventos de una
-  /// cuenta en el orden en que se registraron.
+  /// cuenta en el orden en que se registraron, que es lo que mira el descarte de repetidos.
   occurredAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("occurred_at") @db.Timestamptz(6)
   cvId          String?  @map("cv_id") @db.Uuid
   jobPostingId  String?  @map("job_posting_id") @db.Uuid
