@@ -1,0 +1,50 @@
+/**
+ * Catálogo de los tipos de evento de las métricas (§5.10). Cada miembro es un
+ * tipo: su `type`, las referencias que aplican y `data`, su dato propio. Es lo
+ * único que acepta `MetricsService.record`: un `type` que no está acá, o un
+ * evento al que le falta una referencia o que trae otro dato, no compila.
+ *
+ * Cada ticket que registra un hecho suma acá su tipo. Cómo: back/AGENTS.md,
+ * «Eventos de las métricas».
+ */
+type Catalog =
+  /**
+   * De ejemplo: muestra la forma y lo usan los tests del registro
+   * (`test/metrics.e2e-spec.ts`). Ningún área lo registra.
+   */
+  { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number } };
+
+/**
+ * Las referencias que puede llevar un evento. Cada una es el id de una fila de
+ * otro módulo y tiene su columna en `metric_events`, sin clave foránea. Una
+ * referencia nueva necesita su columna (y su migración).
+ */
+export const METRIC_EVENT_REFERENCES = ['cvId', 'jobPostingId', 'analysisId', 'suggestionId', 'applicationId'] as const;
+
+export type MetricEventReference = (typeof METRIC_EVENT_REFERENCES)[number];
+
+/** Un valor JSON: lo que puede ir en `data`. */
+type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+/** La forma de todo evento del catálogo. */
+export type MetricEventShape = { type: string; data: { [key: string]: Json } } & {
+  [Reference in MetricEventReference]?: string;
+};
+
+/** Las claves de un evento que no son `type`, `data` ni una referencia conocida. */
+type UnknownKeys<Event> = Event extends unknown ? Exclude<keyof Event, 'type' | 'data' | MetricEventReference> : never;
+
+/**
+ * El catálogo, si todos sus tipos tienen la forma de un evento. Si uno no la
+ * tiene, falla acá; si trae una clave de más, `MetricEvent` pasa a ser un
+ * mensaje que la nombra y ningún `record` compila.
+ */
+type Checked<Events extends MetricEventShape> = [UnknownKeys<Events>] extends [never]
+  ? Events
+  : `Clave desconocida en un evento de las métricas: ${UnknownKeys<Events> & string}`;
+
+/** Un evento del catálogo, como lo recibe `MetricsService.record`. */
+export type MetricEvent = Checked<Catalog>;
+
+/** Un evento ya registrado: el mismo, más la hora en que se registró. */
+export type RecordedMetricEvent = MetricEvent & { occurredAt: Date };

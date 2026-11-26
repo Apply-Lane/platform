@@ -15,5 +15,30 @@ model Account {
   id        String   @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
 
+  metricEvents MetricEvent[]
+
   @@map("accounts")
+}
+
+/// Registro de eventos de las métricas (§5.10): cada hecho que alimenta una métrica, una fila. Solo se
+/// agrega: no se edita ni se borra. Las referencias son ids de filas de otros módulos, sin clave foránea:
+/// un evento no impide borrar lo que nombra. El catálogo de tipos está en src/metrics/metric-event.ts.
+/// @module metrics
+model MetricEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  account       Account  @relation(fields: [accountId], references: [id])
+  type          String
+  /// La hora del reloj al guardarlo, no la del comienzo de la transacción: ordena los eventos de una
+  /// cuenta en el orden en que se registraron.
+  occurredAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("occurred_at") @db.Timestamptz(6)
+  cvId          String?  @map("cv_id") @db.Uuid
+  jobPostingId  String?  @map("job_posting_id") @db.Uuid
+  analysisId    String?  @map("analysis_id") @db.Uuid
+  suggestionId  String?  @map("suggestion_id") @db.Uuid
+  applicationId String?  @map("application_id") @db.Uuid
+  data          Json
+
+  @@index([accountId, occurredAt])
+  @@map("metric_events")
 }

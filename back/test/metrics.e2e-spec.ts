@@ -1,0 +1,85 @@
+import { randomUUID } from 'node:crypto';
+import { MetricsService, type MetricEvent } from '../src/metrics/index.js';
+import { startAsNewAccount, type AccountApp } from './accounts.js';
+
+// Cada test registra con una cuenta nueva, así su lista de eventos arranca vacía.
+describe('Registro de eventos de las métricas', () => {
+  let account: AccountApp;
+  let metrics: MetricsService;
+
+  beforeEach(async () => {
+    account = await startAsNewAccount();
+    metrics = account.app.get(MetricsService);
+  });
+
+  afterEach(async () => {
+    await account?.app.close();
+  });
+
+  it('guarda el evento con la cuenta y la fecha en que ocurrió', async () => {
+    const cvId = randomUUID();
+    const before = Date.now();
+
+    await metrics.record(account.accountId, { type: 'example.recorded', cvId, data: { count: 1 } });
+
+    const events = await metrics.list(account.accountId);
+    expect(events).toEqual([{ type: 'example.recorded', cvId, data: { count: 1 }, occurredAt: expect.any(Date) }]);
+    // La hora la pone la base: un segundo de margen por si su reloj y el de Node no coinciden.
+    expect(events[0].occurredAt.getTime()).toBeGreaterThanOrEqual(before - 1_000);
+    expect(events[0].occurredAt.getTime()).toBeLessThanOrEqual(Date.now() + 1_000);
+  });
+});
+
+describe('Eventos de otra cuenta', () => {
+  let account: AccountApp;
+  let other: AccountApp;
+
+  beforeAll(async () => {
+    account = await startAsNewAccount();
+    other = await startAsNewAccount();
+  });
+
+  afterAll(async () => {
+    await other?.app.close();
+    await account?.app.close();
+  });
+
+  it('una cuenta no ve los eventos que registró otra', async () => {
+    const event: MetricEvent = { type: 'example.recorded', cvId: randomUUID(), data: { count: 1 } };
+    await account.app.get(MetricsService).record(account.accountId, event);
+
+    const ofOther = await other.app.get(MetricsService).list(other.accountId);
+
+    expect(ofOther).toEqual([]);
+    expect(await account.app.get(MetricsService).list(account.accountId)).toEqual([expect.objectContaining(event)]);
+  });
+});
+
+describe('Catálogo de tipos de evento', () => {
+  // Lo comprueba el compilador (`npm run typecheck`): si una de estas líneas compilara, el
+  // `@ts-expect-error` que no se usa rompe el chequeo de tipos.
+  it('un tipo que no está en el catálogo, o un evento sin su referencia o con otro dato, no compila', () => {
+    type Recordable = Parameters<MetricsService['record']>[1];
+    const cvId = randomUUID();
+
+    // @ts-expect-error: 'example.unknown' no está en el catálogo.
+    const unknownType: Recordable = { type: 'example.unknown', cvId, data: { count: 1 } };
+    // @ts-expect-error: al evento de ejemplo le falta su referencia cvId.
+    const missingReference: Recordable = { type: 'example.recorded', data: { count: 1 } };
+    // @ts-expect-error: el dato del evento de ejemplo es { count: number }.
+    const otherData: Recordable = { type: 'example.recorded', cvId, data: { count: 'uno' } };
+
+    expect([unknownType, missingReference, otherData]).toHaveLength(3);
+  });
+});
+
+describe('Solo se agrega', () => {
+  // Solo el módulo metrics usa la tabla (apply-lane/table-owner) y no tiene controladores: su
+  // servicio es la única forma de llegar a los eventos. Un método de lectura nuevo se suma acá;
+  // uno que edite o borre un evento rompe la regla.
+  it('MetricsService registra y lee, y no tiene métodos para editar ni borrar eventos', () => {
+    const methods = Object.getOwnPropertyNames(MetricsService.prototype).filter((name) => name !== 'constructor');
+
+    expect(methods.sort()).toEqual(['list', 'record']);
+  });
+});
