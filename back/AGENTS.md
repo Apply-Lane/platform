@@ -97,6 +97,56 @@ Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo 
 
   El mismo patrón con la cuenta misma, que todavía no tiene recursos propios, está en `test/account.e2e-spec.ts` («Cuenta de cada pedido»).
 
+## Eventos de las métricas
+
+Las cinco métricas de §5.10 salen de un solo registro: la tabla `metric_events`, del módulo `metrics`. El ticket que genera un dato para una métrica (la tabla de cuáles está en P13, #63) lo registra ahí desde el primer uso, aunque su vista llegue después. «Evento» es un nombre interno del back: no aparece en textos que ve el usuario.
+
+Para sumar un tipo de evento:
+
+1. **Catálogo**: un miembro nuevo de `Catalog` en `src/metrics/metric-event.ts`, con tres partes. El ejemplo, para la exportación de un CV:
+
+   ```ts
+   type Catalog =
+     | { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number } }
+     | { type: 'cv.exported'; cvId: string; jobPostingId?: string; data: { exportId: string } };
+   ```
+
+   - `type`: `<entidad>.<participio>` en inglés, con el nombre del glosario en snake_case (`job_posting.loaded`, `suggestion.decided`).
+   - **Referencias**: las que aplican, de `METRIC_EVENT_REFERENCES` (`cvId`, `jobPostingId`, `analysisId`, `suggestionId`, `applicationId`), con `?` si a veces no hay. Cada una es una columna uuid sin clave foránea. Una referencia nueva es una columna nueva: se suma a esa lista y a `prisma/schema.prisma`, con su migración.
+   - `data`: lo que la métrica necesita y no sale de las referencias, como tipo literal con valores JSON. Ids, estados, fechas y conteos; el contenido (texto del CV o de la oferta) queda en su tabla. Sin dato propio: `data: Record<string, never>`.
+
+   Lo que no tiene esa forma no compila. Un tipo que ya se registró conserva su forma, porque los eventos guardados no se migran: un dato nuevo entra como opcional, o es otro tipo.
+
+2. **Registrar**: el módulo del área importa `MetricsModule` (de `metrics/index.ts`) y su servicio llama a `record` con la cuenta del pedido, después de guardar el hecho:
+
+   ```ts
+   await this.metrics.record(accountId, { type: 'cv.exported', cvId, data: { exportId } });
+   ```
+
+   `record` pone la hora (`occurredAt`). Una fecha del dominio, como la de postulación que carga el usuario, va en `data`. Si el último evento de la cuenta con el mismo `type` y las mismas referencias tiene el mismo `data`, `record` no guarda otro, aunque los dos lleguen a la vez: así un doble clic deja uno solo. Cuando repetir el hecho cuenta para la métrica, lo que distingue cada vez va en `data` (en el ejemplo, `exportId`).
+
+3. **Probar**, en el test de la API del área: arrancar con `startAsNewAccount()`, cuya lista de eventos empieza vacía, hacer el pedido y leer el registro con `MetricsService.list`:
+
+   ```ts
+   import { MetricsService } from '../src/metrics/index.js';
+   import { startAsNewAccount, type AccountApp } from './accounts.js';
+
+   it('exportar registra el evento de la métrica 1', async () => {
+     const { app, accountId } = account; // account = await startAsNewAccount() en el beforeEach
+     const cvId = await createCv(app); // preparar por la API
+
+     const created = await request(app.getHttpServer()).post(`/api/cvs/${cvId}/exports`).expect(201);
+
+     expect(await app.get(MetricsService).list(accountId)).toEqual([
+       { type: 'cv.exported', cvId, data: { exportId: created.body.id }, occurredAt: expect.any(Date) },
+     ]);
+   });
+   ```
+
+   Si el ticket pide que un doble clic no deje dos eventos, el test manda los dos pedidos con `Promise.all` y espera uno. `record` descarta el repetido solo si el hecho es igual: si el área crea dos filas (dos exportaciones, dos ids), son dos hechos, y el doble clic se resuelve en el área.
+
+El registro solo se agrega: `MetricsService` registra (`record`) y lee (`list`), y nada más edita ni borra un evento. Un cambio posterior es otro evento, como un nuevo cambio de estado. `test/metrics.e2e-spec.ts` («Solo se agrega») lista los métodos del servicio: uno de lectura nuevo se suma ahí. Los eventos se quedan en la base local, y la exportación de datos (T27, #43) los lee con `list`.
+
 ## Configuración, logs y salud
 
 - **Una variable nueva** va en el esquema de `src/config/config.ts` (nombre, descripción, cómo se valida y, si no es obligatoria, su valor por defecto), en `AppConfig`, en `compose.yaml` y en `.env.example`. Si falta o es inválida, el back no arranca y el error la nombra.
