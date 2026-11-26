@@ -1,0 +1,104 @@
+# Actualizaciones de dependencias por PR, todos los lunes a la mañana.
+# Menores y parches llegan juntos en un PR por proyecto; cada versión mayor, en su PR.
+# Los PRs pasan por la CI como cualquier otro y se mergean a mano.
+# Referencia: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /back
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      back-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Prisma se queda en 7.x (PR #47); Prisma 8 se evalúa a mano cuando salga estable.
+      - dependency-name: prisma
+        update-types: [version-update:semver-major]
+      - dependency-name: "@prisma/*"
+        update-types: [version-update:semver-major]
+      # Sigue a la versión mayor de Node, que se sube a mano (ver la entrada de Docker).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: npm
+    directory: /front
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      front-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directory: /back
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      back-docker-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # La versión mayor de Node va junto con .nvmrc (la usa la CI) y @types/node: se sube a mano.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: docker
+    directory: /front
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      front-docker-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+# PostgreSQL (compose.yaml y el servicio de la CI) queda afuera a propósito: la etiqueta
+# `17-alpine` ya trae la última 17.x al bajar la imagen, y Dependabot solo propondría pasar
+# a otra versión mayor, que necesita migrar los datos. Ese cambio se hace a mano.

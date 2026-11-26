@@ -68,6 +68,8 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 
 `front/` y `back/` son dos proyectos independientes: cada uno tiene su `package.json`, su `package-lock.json`, su configuración de TypeScript y ESLint, y su Dockerfile. No comparten código.
 
+Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) revisa los lunes las de npm, la imagen de Node de cada Dockerfile y las acciones de GitHub. Las menores y los parches llegan juntos en un PR por proyecto, y cada versión mayor en su propio PR. Prisma se queda en 7.x, y la versión mayor de Node y de PostgreSQL se cambia a mano.
+
 | Carpeta | Qué es |
 |---|---|
 | `back/` | Nest 12: todo el dominio, un módulo por área con reglas que verifica el lint ([ADR-0006](docs/adr/0006-modulos-del-back.md), [`back/AGENTS.md`](back/AGENTS.md)). Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
