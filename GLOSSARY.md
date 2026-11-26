@@ -40,6 +40,10 @@ _Avoid_: «ítem»; «línea».
 Diseño visual con el que se renderiza un CV al exportarlo. No contiene contenido propio.
 _Avoid_: usar «template» como sinónimo de versión o de CV base.
 
+**Exportación (Export)**:
+PDF de un CV base o de una versión de CV que el usuario exportó, guardado junto con el contenido con el que se generó. El CV enviado es una copia de una exportación.
+_Avoid_: «descarga»; «PDF» a secas para hablar del registro.
+
 **Editor de contenido (Content Editor)**:
 Vista donde el usuario edita las secciones de un CV en formularios y ve el resultado renderizado al instante. Las sugerencias se aceptan, modifican o rechazan ahí, sobre la sección que tocan.
 _Avoid_: «editor visual» a secas; confundirlo con el diseñador de layout.

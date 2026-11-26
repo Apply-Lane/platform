@@ -9,8 +9,10 @@ const base =
   'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-tertiary disabled:text-text-disabled';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-action-primary text-text-on-accent enabled:hover:bg-action-primary-hover enabled:active:bg-action-primary-click',
-  secondary: 'border border-border-primary bg-surface-secondary text-text-primary enabled:hover:bg-surface-secondary-hover',
+  primary:
+    'bg-action-primary text-text-on-accent enabled:hover:bg-action-primary-hover enabled:active:bg-action-primary-click',
+  secondary:
+    'border border-border-primary bg-surface-secondary text-text-primary enabled:hover:bg-surface-secondary-hover',
 };
 
 /** Botón (Figma: Button). Un primario por vista; secundario para acciones de apoyo. */

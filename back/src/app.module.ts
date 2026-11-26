@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountModule } from './account/index.js';
+import { HealthModule } from './health/index.js';
 import { PrismaModule } from './prisma/index.js';
 
-@Module({ imports: [PrismaModule, AccountModule] })
+@Module({ imports: [PrismaModule, HealthModule, AccountModule] })
 export class AppModule {}

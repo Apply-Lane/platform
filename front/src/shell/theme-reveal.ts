@@ -45,8 +45,7 @@ export function waveRevealFrames({ x, y, width, height }: Viewport): string[] {
     const points = Array.from({ length: POINTS }, (_, i) => {
       const angle = (i / POINTS) * Math.PI * 2;
       const r =
-        radius +
-        wave * (0.7 * Math.sin(LOBES * angle + phase) + 0.3 * Math.sin((LOBES + 4) * angle - phase * 1.4));
+        radius + wave * (0.7 * Math.sin(LOBES * angle + phase) + 0.3 * Math.sin((LOBES + 4) * angle - phase * 1.4));
       return `${(x + r * Math.cos(angle)).toFixed(1)}px ${(y + r * Math.sin(angle)).toFixed(1)}px`;
     });
     return `polygon(${points.join(', ')})`;

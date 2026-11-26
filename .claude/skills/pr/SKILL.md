@@ -161,7 +161,7 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier - when the environment is set up for it and the change is visual.
 
-In this repo they are required, not optional, when the PR changes `front/` or adds or modifies a view: include screenshots and/or a video of the flow that was added or changed, following «Evidencia visual en los PRs» in `docs/product/tickets/README.md` (screenshot for a static change, video or GIF for an interaction, before and after for an existing view, at 1280 × 800 in dark mode). If you cannot capture the screen, say so in this section so the person working with you adds the evidence before asking for review. If the change to `front/` has no visible effect, say that instead.
+In this repo they are required, not optional, when the PR changes `front/` or adds or modifies a view: include screenshots and/or a video of the flow that was added or changed, following «Evidencia visual en los PRs» in `docs/product/tickets/README.md` (screenshot for a static change, video or GIF for an interaction, before and after for an existing view, at 1280 × 800 in dark mode). If you cannot capture the screen, say so in this section so the person working with you adds the evidence before asking for review. If the change to `front/` has no visible effect, write «Sin cambio visual» instead. The CI check «Evidencia visual» fails a PR that changes `front/app` or `front/src` (tests aside) without an image, a video or that phrase in the body, outside HTML comments.
 
 Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
 

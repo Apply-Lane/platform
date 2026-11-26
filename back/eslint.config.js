@@ -21,6 +21,9 @@ export default tseslint.config(
     rules: {
       'apply-lane/module-boundaries': ['error', { root: src, internal: { generated: 'prisma' } }],
       'apply-lane/table-owner': ['error', { root: src, schema }],
+      // Fuera de src/ leen el entorno solo la configuración de herramientas: prisma.config.ts (la CLI
+      // de Prisma, que corre `generate` sin base) y los tests, que arman el entorno de la app.
+      'apply-lane/config-access': ['error', { root: src, module: 'config' }],
       'no-restricted-imports': [
         'error',
         {
@@ -33,7 +36,10 @@ export default tseslint.config(
           ],
         },
       ],
-      'no-restricted-syntax': ['error', { selector: "MemberExpression[property.name='forwardRef']", message: noCycles }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: "MemberExpression[property.name='forwardRef']", message: noCycles },
+      ],
     },
   },
 );

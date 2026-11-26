@@ -31,14 +31,44 @@ describe('Esquema del contenido del CV', () => {
   });
 
   it.each([
-    ['un campo que el esquema no tiene', (cv: Sample) => (cv.experience[0].salary = 1), 'experience.0.salary', 'unknown'],
-    ['un bullet sin id', (cv: Sample) => delete cv.experience[0].bullets[1].id, 'experience.0.bullets.1.id', 'required'],
-    ['un id que no es UUID', (cv: Sample) => (cv.skills[0].skills[0].id = 'skill-1'), 'skills.0.skills.0.id', 'invalid'],
-    ['una fecha con día', (cv: Sample) => (cv.experience[0].dates.start = '2024-03-01'), 'experience.0.dates.start', 'invalid'],
-    ['una fecha en texto libre', (cv: Sample) => (cv.education[0].dates.end = 'actualidad'), 'education.0.dates.end', 'invalid'],
+    [
+      'un campo que el esquema no tiene',
+      (cv: Sample) => (cv.experience[0].salary = 1),
+      'experience.0.salary',
+      'unknown',
+    ],
+    [
+      'un bullet sin id',
+      (cv: Sample) => delete cv.experience[0].bullets[1].id,
+      'experience.0.bullets.1.id',
+      'required',
+    ],
+    [
+      'un id que no es UUID',
+      (cv: Sample) => (cv.skills[0].skills[0].id = 'skill-1'),
+      'skills.0.skills.0.id',
+      'invalid',
+    ],
+    [
+      'una fecha con día',
+      (cv: Sample) => (cv.experience[0].dates.start = '2024-03-01'),
+      'experience.0.dates.start',
+      'invalid',
+    ],
+    [
+      'una fecha en texto libre',
+      (cv: Sample) => (cv.education[0].dates.end = 'actualidad'),
+      'education.0.dates.end',
+      'invalid',
+    ],
     ['otra versión del esquema', (cv: Sample) => (cv.schemaVersion = 2), 'schemaVersion', 'invalid'],
     ['un resumen que no es objeto', (cv: Sample) => (cv.summary = 'texto'), 'summary', 'invalid'],
-    ['un bullet demasiado largo', (cv: Sample) => (cv.experience[0].bullets[0].text = 'x'.repeat(2001)), 'experience.0.bullets.0.text', 'too_long'],
+    [
+      'un bullet demasiado largo',
+      (cv: Sample) => (cv.experience[0].bullets[0].text = 'x'.repeat(2001)),
+      'experience.0.bullets.0.text',
+      'too_long',
+    ],
   ])('rechaza %s y nombra el campo', (_, mutate, field, code) => {
     const cv = sample('cv-es');
     mutate(cv);

@@ -102,3 +102,18 @@ Una tabla propia del módulo `cv`, sin ninguna operación que la modifique y con
 - Los dos CVs de ejemplo (`back/test/fixtures/cv/`) son los datos de prueba del esquema, de las migraciones y de S2.
 - Consultas sobre el contenido (post-MVP, mejora continua): `JSON_TABLE` o `jsonb_path_query` con TypedSQL (nota, §7).
 - **Hallazgo del prototipo, para todo el back:** con Prisma 7.10, `prisma migrate deploy` no envolvió en una transacción una migración que falló a mitad de camino, y la base quedó a medio migrar. Antes de la primera migración que toque datos, hay que confirmar si alcanza con escribirla dentro de `BEGIN; … COMMIT;` y dejar la regla en `back/AGENTS.md`.
+
+## Actualización (2026-11-23): exportaciones, avisos y borrado del CV enviado
+
+Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisiones 5 y 8 pensando en el despliegue multiusuario (alcance §8, punto 8). Donde este ADR dice otra cosa, manda esta actualización.
+
+- **Cada exportación queda guardada.** Tabla `cv_export`, del módulo `cv`, sin ninguna operación que la modifique. Cada fila guarda:
+  - el contenido y su `revision`;
+  - la versión del template (`CV_TEMPLATE_VERSION`);
+  - el PDF en `bytea`;
+  - los dos sha256.
+- **El CV enviado copia una exportación.** Al registrar la postulación, el CV enviado copia la última exportación de la versión. No apunta a ella: copiar unos 60 KB permite podar exportaciones después sin tocar lo inmutable. Si la `revision` de la versión cambió después de exportar, el front avisa y ofrece exportar de nuevo. Ese comportamiento (la última por defecto, el aviso, y si hay o no un selector de exportaciones) lo confirma producto en la pregunta 5 de D03 (#69).
+- **El trigger del CV enviado rechaza solo `UPDATE`.** Borrar lo hace únicamente `cv`, al borrar la postulación (si D03 lo permite, pregunta 11) o la cuenta (la política de datos del despliegue lo va a exigir). Borrar no es cambiar: lo que queda nunca difiere de lo que se envió.
+- **Avisos.** La respuesta de leer el CV y la de guardarlo llevan `warnings: FieldProblemDto[]`, con la misma forma por campo que los errores de P09. Si fueran solo en el guardado, las marcas del editor desaparecerían al reabrirlo. Los avisos se calculan, no se guardan, y cubren solo problemas de formato de un campo, sin contexto de oferta (email, teléfono). Lo que depende de la oferta o del CV entero es del análisis (T12, #28).
+
+*Descartado: generar el PDF al registrar la postulación* (falla en el caso de D03: exportar, editar y registrar días después; además, si Chrome guarda la fecha de creación en el PDF, volver a exportar no reproduce el sha256, algo a confirmar en T08). *Descartado: una clase abstracta para guardar los PDFs* (sería una interfaz con una sola implementación, que el ADR-0006 descarta; en `bytea`, el PDF queda cubierto por el trigger, la transacción y el backup de la base, y el repositorio interno de `cv` ya es el punto de cambio si al desplegar pasa a un bucket).
