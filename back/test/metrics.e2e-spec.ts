@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { MetricsService, type MetricEvent } from '../src/metrics/index.js';
+import type { Checked } from '../src/metrics/metric-event.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
 // Cada test registra con una cuenta nueva, así su lista de eventos arranca vacía.
@@ -125,6 +126,26 @@ describe('Catálogo de tipos de evento', () => {
     const otherData: Recordable = { type: 'example.recorded', cvId, data: { count: 'uno' } };
 
     expect([unknownType, missingReference, otherData]).toHaveLength(3);
+  });
+
+  it('un catálogo con un type que no es literal, o con dos formas para el mismo type, no deja registrar nada', () => {
+    type Valid = Checked<{ type: 'example.valid'; data: { count: number } }>;
+    type Open = Checked<{ type: string; data: { count: number } }>;
+    type Prefixed = Checked<{ type: `example.${string}`; data: { count: number } }>;
+    type Repeated = Checked<
+      | { type: 'example.valid'; data: { count: number } }
+      | { type: 'example.valid'; cvId: string; data: { note: string } }
+    >;
+
+    const valid: Valid = { type: 'example.valid', data: { count: 1 } };
+    // @ts-expect-error: con un type string, record aceptaría cualquier tipo.
+    const open: Open = { type: 'example.valid', data: { count: 1 } };
+    // @ts-expect-error: un type con un string adentro tampoco es un literal.
+    const prefixed: Prefixed = { type: 'example.valid', data: { count: 1 } };
+    // @ts-expect-error: un tipo que ya se registró conserva su forma, no suma otra.
+    const repeated: Repeated = { type: 'example.valid', data: { count: 1 } };
+
+    expect([valid, open, prefixed, repeated]).toHaveLength(4);
   });
 });
 
