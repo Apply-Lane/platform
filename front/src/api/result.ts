@@ -1,4 +1,4 @@
-import { ApiError, describeError, isProblem, type ErrorText, type ProblemCode } from './problem';
+import { describeError, problemOf, type ErrorText, type ProblemCode } from './problem';
 
 /**
  * Lo que una acción (`'use server'`) le devuelve a la pantalla: salió bien con
@@ -24,6 +24,5 @@ export interface ActionError extends ErrorText {
  * back tal como llegó o lo que tiró `fetch`.
  */
 export function failure(error: unknown): { ok: false; error: ActionError } {
-  const problem = error instanceof ApiError ? error.body : error;
-  return { ok: false, error: { ...describeError(error), code: isProblem(problem) ? problem.code : null } };
+  return { ok: false, error: { ...describeError(error), code: problemOf(error)?.code ?? null } };
 }

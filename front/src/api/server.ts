@@ -50,6 +50,7 @@ export async function toResult<T>(request: Promise<ApiResponse<T>>): Promise<Act
   try {
     const { data, error, response } = await request;
     if (!response.ok) return failure(new ApiError(response.status, error));
+    // Con una respuesta sin cuerpo (204), `data` es `undefined`: el endpoint que responde así no usa `data`.
     return { ok: true, data: data as T };
   } catch (error) {
     console.error('El pedido al back no tuvo respuesta:', error);

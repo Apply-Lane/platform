@@ -52,15 +52,21 @@ export class ApiError extends Error {
   }
 }
 
+/** El error del back que haya en lo que falló: el cuerpo de un `ApiError`, o el error tal como llegó. */
+export function problemOf(error: unknown): Problem | undefined {
+  const problem = error instanceof ApiError ? error.body : error;
+  return isProblem(problem) ? problem : undefined;
+}
+
 /**
  * La única forma de convertir un error en texto para la pantalla. Recibe lo
  * que haya fallado en un pedido a la API: el error tipado del back, un
  * `ApiError` o lo que tiró `fetch` cuando el back no respondió.
  */
 export function describeError(error: unknown): ErrorText {
-  const problem = error instanceof ApiError ? error.body : error;
+  const problem = problemOf(error);
 
-  if (!isProblem(problem)) {
+  if (!problem) {
     // `fetch` tira un TypeError cuando no llega a conectarse.
     return { message: error instanceof TypeError ? UNREACHABLE : messages.internal_error, fields: {} };
   }
