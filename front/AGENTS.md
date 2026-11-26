@@ -18,7 +18,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 app/<ruta>/
 ├── page.tsx         servidor: lee y arma la pantalla
 ├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
-└── route.ts         solo para bajar archivos
+└── route.ts         solo para bajar archivos y la vista previa del editor (ver «Guardado automático»)
 src/<área>/          una por área, con el nombre en inglés de su entidad del glosario,
 │                    como los módulos del back: base-cv, job-posting, application, cv-version, account
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))
@@ -89,6 +89,7 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/cvs-
 - El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
 - El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
 - Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.
+- Lo que se pierde: con `<form action>`, Next encola un envío hecho antes de hidratar. Con `onSubmit`, un Enter antes de hidratar hace el envío nativo del navegador: un `GET` a la misma URL con los campos en la query. La ventana dura hasta que carga el JS de la página, pero en este producto los campos son datos personales: la pantalla que lo necesite deja el botón de enviar deshabilitado hasta hidratar.
 
 ## Guardado automático (T04)
 
@@ -109,7 +110,7 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/cvs-
 
 ## Fechas
 
-Toda fecha visible va con `<LocalDate value={iso} />` (`src/ui/local-date.tsx`), en la zona horaria del usuario y en español. El lint marca cualquier otro formateo de fechas.
+Toda fecha visible va con `<LocalDate value={iso} />` (`src/ui/local-date.tsx`), en la zona horaria del usuario y en español. El lint marca `Intl.DateTimeFormat`, `toLocaleDateString` y `toLocaleTimeString` fuera de `LocalDate`. No ve `toLocaleString` (también lo tiene un número), que con una fecha en el servidor repite el error de B01 (sale en UTC): tampoco se usa.
 
 ## Sumar una pantalla con lectura y acción
 
