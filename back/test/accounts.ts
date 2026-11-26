@@ -2,7 +2,7 @@ import type { INestApplication, Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
-import { AccountResolver } from '../src/account/index.js';
+import { AccountResolver } from '../src/account/account-resolver.js';
 import { AppModule } from '../src/app.module.js';
 import { composeRoot, configureApp } from '../src/app.js';
 import { loadConfig, type AppConfig } from '../src/config/index.js';
