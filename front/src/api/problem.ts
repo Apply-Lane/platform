@@ -2,7 +2,7 @@ import type { components } from './schema';
 
 /** El error de la API, con la forma única que define el back (`ProblemDto`). */
 export type Problem = components['schemas']['ProblemDto'];
-type ProblemCode = components['schemas']['ProblemCode'];
+export type ProblemCode = components['schemas']['ProblemCode'];
 type FieldProblemCode = components['schemas']['FieldProblemCode'];
 
 /** Lo que se le muestra al usuario: un texto general y, si los hay, uno por campo. */
@@ -37,7 +37,7 @@ const fieldMessages: Record<FieldProblemCode, string> = {
 
 const UNREACHABLE = 'No se pudo conectar con Apply Lane. Revisá que la app esté levantada y volvé a intentar.';
 
-function isProblem(value: unknown): value is Problem {
+export function isProblem(value: unknown): value is Problem {
   return typeof value === 'object' && value !== null && 'code' in value && typeof value.code === 'string';
 }
 

@@ -1,3 +1,4 @@
+import 'server-only';
 import createClient from 'openapi-fetch';
 import { ApiError } from './problem';
 import type { components, paths } from './schema';
@@ -6,6 +7,8 @@ import type { components, paths } from './schema';
  * Tipos y cliente de la API, generados desde `back/openapi.json`
  * (`npm run api:types`). No se escriben a mano: si el back cambia un DTO, se
  * regenera `schema.d.ts` y el chequeo de tipos marca lo que hay que adaptar.
+ * Solo para el servidor (`server-only`): el código de cliente importa de acá
+ * nada más que tipos (`import type`).
  */
 export type Account = components['schemas']['AccountDto'];
 export type ApiClient = ReturnType<typeof createApiClient>;
