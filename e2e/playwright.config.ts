@@ -1,0 +1,35 @@
+import { defineConfig, devices } from '@playwright/test';
+import type { Options } from './fixtures';
+
+const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? '3000'}`;
+
+const sizes = {
+  notebook: { width: 1280, height: 800 },
+  escritorio: { width: 1440, height: 900 },
+};
+
+const themes = ['dark', 'light'] as const;
+
+export default defineConfig<Options>({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI
+    ? [['github'], ['list'], ['html', { open: 'never' }]]
+    : [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL,
+    locale: 'es-AR',
+    timezoneId: 'America/Argentina/Buenos_Aires',
+    trace: 'on',
+    video: 'on',
+    screenshot: 'on',
+  },
+  projects: Object.entries(sizes).flatMap(([size, viewport]) =>
+    themes.map((theme) => ({
+      name: `${size}-${theme === 'dark' ? 'oscuro' : 'claro'}`,
+      use: { ...devices['Desktop Chrome'], viewport, colorScheme: theme, theme },
+    })),
+  ),
+});

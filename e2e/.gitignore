@@ -1,0 +1,4 @@
+# Salidas de Playwright: reporte, capturas, videos y trazas.
+test-results/
+playwright-report/
+blob-report/
