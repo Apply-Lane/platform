@@ -8,6 +8,9 @@ services:
         - type=gha,scope=backend
       cache_to:
         - type=gha,scope=backend,mode=max,ignore-error=true
+    # PRUEBA, NO MERGEAR: el back no puede migrar y sale.
+    environment:
+      DATABASE_URL: postgresql://applylane:mal@db:5432/applylane
 
   frontend:
     build:
