@@ -32,6 +32,10 @@ _Avoid_: confundirla con las labels del tracker de GitHub.
 Bloque de contenido de un CV: resumen, experiencia, educación, skills, proyectos, idiomas, certificaciones. Agrupa elementos; las sugerencias apuntan a elementos, no a la sección entera.
 _Avoid_: «campo» o «parte» como sinónimos.
 
+**Sección genérica (Generic Section)** _(a confirmar, T06b, #73)_:
+Sección que el usuario suma a su CV cuando el contenido no entra en ninguna de las fijas, como voluntariado, publicaciones o premios. Lleva el título que el usuario le pone y agrupa elementos como cualquier otra sección.
+_Avoid_: «sección libre» (no es texto libre, ADR-0001); «sección extra» o «sección personalizada» como sinónimos.
+
 **Elemento del CV (CV Element)**:
 Unidad mínima editable de la estructura de un CV: un bullet de un puesto, el resumen, una skill, el título o las fechas de un puesto. Es a lo que apunta una sugerencia y lo que se reemplaza al aceptarla.
 _Avoid_: «ítem»; «línea».
