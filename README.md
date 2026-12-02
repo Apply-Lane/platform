@@ -2,7 +2,7 @@
 
 Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con inteligencia artificial: adaptar el CV a cada oferta con control total del usuario, centralizar versiones y postulaciones en un solo lugar, y aprender de los resultados.
 
-**Estado:** MVP en construcción. Están hechos el esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)) y el shell con la navegación ([T02, #18](https://github.com/Apply-Lane/platform/issues/18)).
+**Estado:** MVP en construcción, etapa 1 (CV base, editor y PDF). Están hechos el esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)), el shell con la navegación ([T02, #18](https://github.com/Apply-Lane/platform/issues/18)), parte de las reglas de base del back (módulos, formato de errores, configuración y logs), las imágenes de Docker y la CI, y los spikes S1, S2 y S4, que dejaron los ADR 0005 a 0007. Qué está en curso y qué sigue: el [plan maestro del MVP (#76)](https://github.com/Apply-Lane/platform/issues/76) y el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1).
 
 ## Documentación
 
@@ -10,9 +10,9 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - [Visión del producto](docs/product/vision.md): problema, propuesta de valor, funcionalidades, integraciones y flujo ideal. Origen de todo; donde difiera del alcance, manda el alcance.
 - [Glosario](GLOSSARY.md): vocabulario del dominio.
 - [Decisiones (ADR)](docs/adr/): las difíciles de revertir y por qué.
-- [Preguntas abiertas](docs/product/preguntas-abiertas.md): las 28 preguntas con las que se definió el MVP, con su decisión. Para sumar preguntas nuevas.
+- [Preguntas abiertas](docs/product/preguntas-abiertas.md): las 28 preguntas con las que se definió el MVP y las que se sumaron después, con su decisión. Para sumar preguntas nuevas.
 - [Investigación](docs/research/): notas con fuentes sobre temas puntuales (por ejemplo, qué filtran los ATS).
-- [Diseño](docs/design/direccion-de-diseno.md): dirección de diseño, tokens, referencias y la galería de mocks clickeables (`docs/design/mocks/index.html`, se abre desde el clon sin servidor).
+- [Diseño](docs/design/direccion-de-diseno.md): dirección de diseño, tokens y referencias. Las pantallas se iteran en el archivo de Figma «Apply Lane» (link en el doc); la galería de mocks clickeables (`docs/design/mocks/index.html`, se abre desde el clon sin servidor) sirve para explorar variantes de una pantalla puntual.
 - [Documento original en Google Docs](https://docs.google.com/document/d/18FOeUac_fRDOq0wDrjwpegLrU7ado4vsla70Igt0bco/edit): origen histórico de la visión. Desde el 2026-11-01 la fuente de verdad es este repo.
 
 ## Cómo trabajamos
@@ -34,7 +34,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 1. **Base** (hecha, 2026-11-01): visión, glosario inicial y preguntas abiertas.
 2. **Mapa de visión completo** (hecha, 2026-11-01): las 28 preguntas decididas, `alcance-mvp.md`, glosario completo y tres ADRs.
-3. **Diseño y tickets** (en curso, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): [dirección de diseño](docs/design/direccion-de-diseno.md) y [mocks clickeables](docs/design/mocks/index.html) de las pantallas del MVP (hechos, 2026-11-02); quedan el ADR del stack, los docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.
+3. **Diseño y tickets** (hecha, 2026-11-05, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): [dirección de diseño](docs/design/direccion-de-diseno.md), mocks de las pantallas del MVP, el [ADR del stack](docs/adr/0004-stack.md), los [docs por funcionalidad](docs/product/features/) con user stories y criterios de aceptación, y los tickets en GitHub Issues.
+4. **Construcción del MVP** (en curso): el trabajo se sigue en los issues, ordenado en el [plan maestro (#76)](https://github.com/Apply-Lane/platform/issues/76) y en el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1). Las decisiones nuevas quedan como ADR en `docs/adr/` y la investigación de cada spike, en `docs/research/`.
 
 ## Levantar la app
 
