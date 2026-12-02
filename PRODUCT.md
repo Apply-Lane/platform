@@ -29,7 +29,7 @@ The complete loop under the user's control: adapt the base CV to a posting, appl
 
 ## Operating Context
 
-- Runs on the user's own machine with local data; no login, no multi-user, no server in the MVP. The user configures their own LLM provider and API key (Claude, OpenAI or Ollama) behind one swappable interface.
+- Runs on the user's own machine with local data; no login, no multi-user, no server in the MVP. The user configures their own LLM provider and API key (Claude, OpenAI or Ollama) behind one swappable interface. Data leaves the machine only toward that LLM. Proposed exception, pending the decision on spike S9: when the user pastes a posting URL and asks to fetch it, the app requests that page, only from an allowed site, sending nothing but the URL.
 - The user finds postings elsewhere and pastes the text (a URL is a best-effort shortcut). The AI fills company, title and publication date; the user corrects.
 - Core flow: load a base CV (editor or PDF/DOCX import) → paste a posting → run the analysis → decide each suggestion in the content editor with a live preview → save as a labeled version → export PDF → apply outside → record the application → update its status and news → read the metrics.
 - Content editor: sections as forms, live rendered preview, suggestions shown on the element they touch with three buttons. One or two fixed templates; PDF export only; no layout designer.

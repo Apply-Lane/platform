@@ -104,6 +104,7 @@ Fracasos aunque el producto funcione:
 - Vista de cuenta: todo lo que existe (CVs base, versiones, ofertas, postulaciones, configuración, métricas).
 - Exportar todos los datos de la cuenta en un archivo. Restaurar desde ese archivo no entra en el MVP (decisión del equipo, 2026-11-04).
 - Privacidad en el MVP, tres reglas: los datos no salen de la máquina salvo hacia el LLM que el usuario configuró; sin telemetría ni analytics externos; política de datos formal antes del primer usuario externo, y nunca usar CVs de un usuario para mejorar sugerencias de otro sin consentimiento explícito.
+  - **Propuesta, a confirmar con la decisión del spike S9 ([#15](https://github.com/Apply-Lane/platform/issues/15))**: única excepción a la primera regla: cuando el usuario pega la URL de una oferta y pide traerla, la app pide esa página, y solo si es de un sitio de la lista de sitios admitidos. Al sitio solo le llega la URL, sin cookies ni ningún dato de la cuenta. Como en cualquier visita, el sitio ve la dirección IP pública de la máquina ([nota del spike S9](../research/2026-12-02-s9-oferta-desde-url.md), §7).
 
 ### 5.9 LLM
 
