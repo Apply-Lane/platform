@@ -28,6 +28,9 @@ updates:
       # Sigue a la versión mayor de Node, que se sube a mano (ver la entrada de Docker).
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # typescript-eslint 8.x pide TypeScript <6.1 (PR #110); la mayor se sube a mano cuando lo soporte.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /front
@@ -45,6 +48,9 @@ updates:
         update-types: [minor, patch]
     ignore:
       - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # Igual que en back/: TypeScript mayor, a mano.
+      - dependency-name: typescript
         update-types: [version-update:semver-major]
 
   - package-ecosystem: docker

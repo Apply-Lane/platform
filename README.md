@@ -90,7 +90,7 @@ Sin Node, lo mismo es `sh scripts/db-backup.sh` y `sh scripts/db-restore.sh <arc
 
 `front/` y `back/` son dos proyectos independientes: cada uno tiene su `package.json`, su `package-lock.json`, su configuración de TypeScript y ESLint, y su Dockerfile. No comparten código.
 
-Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) revisa los lunes las de npm, la imagen de Node de cada Dockerfile y las acciones de GitHub. Las menores y los parches llegan juntos en un PR por proyecto, y cada versión mayor en su propio PR. Prisma se queda en 7.x, y la versión mayor de Node y de PostgreSQL se cambia a mano.
+Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) revisa los lunes las de npm, la imagen de Node de cada Dockerfile y las acciones de GitHub. Las menores y los parches llegan juntos en un PR por proyecto, y cada versión mayor en su propio PR. Prisma se queda en 7.x, y la versión mayor de Node, de PostgreSQL y de TypeScript se cambia a mano (TypeScript 7, cuando `typescript-eslint` lo soporte).
 
 | Carpeta | Qué es |
 |---|---|
