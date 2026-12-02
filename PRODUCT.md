@@ -25,7 +25,7 @@ Apply Lane reduces the time between finding a job posting and having a CV adapte
 
 ## Positioning
 
-The complete loop under the user's control: adapt the base CV to a posting, apply, record what was sent and what happened, learn from it. Tools tried by the team each cover a piece (FlowCV limits free CVs and does not track; Teal and Huntr track but do not optimize; Jobscan analyzes but does not edit). Apply Lane's mechanism: every AI suggestion targets one concrete CV element, is explained, and is accepted, modified or rejected by the user; the AI only rephrases, reorders, summarizes or emphasizes content the user already has, and asks a clarifying question when the posting needs something the CV lacks. There is no single score.
+The complete loop under the user's control: adapt the base CV to a posting, apply, record what was sent and what happened, learn from it. The loop alone is not unique: Reactive Resume (free, MIT) also closes it. What it lacks, per the team's research note, is Apply Lane's own: the LATAM student and junior audience, modifying a suggestion besides accepting or rejecting it, knockout question detection, time to apply and responses per CV version. The other tools tried each cover a piece (FlowCV limits free CVs and does not track; Teal and Huntr track but do not optimize; Jobscan analyzes but does not edit). Apply Lane's mechanism: every AI suggestion targets one concrete CV element, is explained, and is accepted, modified or rejected by the user; the AI only rephrases, reorders, summarizes or emphasizes content the user already has, and asks a clarifying question when the posting needs something the CV lacks. There is no single score.
 
 ## Operating Context
 
