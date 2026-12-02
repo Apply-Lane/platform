@@ -22,7 +22,8 @@ export default defineConfig<Options>({
     baseURL,
     locale: 'es-AR',
     timezoneId: 'America/Argentina/Buenos_Aires',
-    trace: 'on',
+    // En la CI la traza solo si falla: los artefactos de un repo privado en plan Free comparten 500 MB.
+    trace: process.env.CI ? 'retain-on-failure' : 'on',
     video: 'on',
     screenshot: 'on',
   },
