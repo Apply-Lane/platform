@@ -25,3 +25,6 @@ back/src/generated/
 
 # Variables locales
 .env
+
+# Respaldos de la base local (npm run db:backup)
+backups/
