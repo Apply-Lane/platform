@@ -58,11 +58,33 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 
 - `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
-- Empezar de cero (borra la base local): `docker compose down -v`.
+- Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
 - Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
 - Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
+
+## Tus datos
+
+Todo lo que cargás vive en PostgreSQL, en el volumen de Docker `db-data` (`apply-lane_db-data`). Sobrevive a `docker compose down`, a reconstruir las imágenes y a reiniciar la máquina. Lo borran `docker compose down -v`, borrar el volumen a mano (Docker Desktop, `docker volume rm`, `docker system prune --volumes`), y una migración que sale mal puede dañarlos.
+
+**Respaldá antes de actualizar la app** (un `git pull` puede traer migraciones) y antes de cualquier `down -v`. Con la base levantada:
+
+```bash
+npm run db:backup
+```
+
+Guarda `backups/apply-lane-<fecha>.dump`. Git ignora `backups/`, y si borrás el clon se van con él: copiá los que quieras guardar a otro lado.
+
+Para restaurar, también con la base levantada:
+
+```bash
+npm run db:restore -- backups/apply-lane-<fecha>.dump
+```
+
+Reemplaza todos los datos actuales por los del respaldo, así que antes de tocar nada pide escribir `si` (`--yes` saltea la pregunta, para usarlo sin terminal). Si el back está corriendo, lo frena mientras restaura y lo vuelve a arrancar. Si la restauración falla (por ejemplo, un archivo cortado), la base queda como estaba. Un respaldo de una versión anterior de la app se restaura igual: al arrancar, el back aplica las migraciones que le falten.
+
+Sin Node, lo mismo es `sh scripts/db-backup.sh` y `sh scripts/db-restore.sh <archivo>`. Los dos usan el proyecto de Compose `apply-lane`, o el de `COMPOSE_PROJECT_NAME` si está definido.
 
 ## Estructura
 
