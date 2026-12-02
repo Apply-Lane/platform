@@ -45,7 +45,7 @@ PDF de un CV base o de una versión de CV que el usuario exportó, guardado junt
 _Avoid_: «descarga»; «PDF» a secas para hablar del registro.
 
 **Editor de contenido (Content Editor)**:
-Vista donde el usuario edita las secciones de un CV en formularios y ve el resultado renderizado al instante. Las sugerencias se aceptan, modifican o rechazan ahí, sobre la sección que tocan.
+Vista donde el usuario edita las secciones de un CV en formularios y ve el resultado renderizado al instante. Las sugerencias se aceptan, modifican o rechazan ahí, sobre el elemento que tocan.
 _Avoid_: «editor visual» a secas; confundirlo con el diseñador de layout.
 
 **Diseñador de layout (Layout Designer)**:
