@@ -176,11 +176,33 @@ jobs:
     if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # compose.ci.yaml agrega la caché de BuildKit; para sumar una imagen, agregar su scope ahí.
+      COMPOSE_FILE: compose.yaml:compose.prod.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker compose -f compose.yaml -f compose.prod.yaml build
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # La caché type=gha necesita ACTIONS_RESULTS_URL y ACTIONS_RUNTIME_TOKEN, que un `run` no ve.
+      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Construir las imágenes
+        run: docker compose build
+      # --wait falla si un servicio sale o no queda sano (por ejemplo, una migración rota).
+      - name: Levantar el stack
+        run: docker compose up --detach --no-build --wait --wait-timeout 180
+      - name: Prueba de humo
+        run: |
+          curl -fsS --max-time 10 -o /dev/null http://127.0.0.1:3000/
+          curl -fsS --max-time 10 http://127.0.0.1:3001/api/health/ready
+      - name: Logs de los contenedores
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --timestamps
+      - name: Bajar el stack
+        if: always()
+        run: docker compose down --volumes
 
   # Busca secretos en los commits del PR, también en los que un commit posterior borra.
   secrets:
