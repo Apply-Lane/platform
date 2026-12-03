@@ -17,7 +17,7 @@ Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs 
 
 ## 2. Cómo se probó
 
-- **Prototipo** en Nest 12, en `node:24.22-bookworm-slim` (la base del `Dockerfile` del back), con Compose y el mismo `extra_hosts` que se recomienda en §10. Es descartable y no se mergea: está en la rama [`chore/11-prototipo-interfaz-llm`](https://github.com/Apply-Lane/platform/tree/chore/11-prototipo-interfaz-llm/docs/research/2026-12-02-s5-prototipo), que no tiene PR, y §15 dice cómo correrlo. Tiene la interfaz, los tres adaptadores y el falso, dos usos que llaman sin saber qué proveedor hay detrás (extraer la oferta y el análisis anidado), un endpoint para cambiar de proveedor en caliente, el análisis como trabajo, el banco de la tabla y el de errores.
+- **Prototipo** en Nest 12, en `node:24.22-bookworm-slim` (la base del `Dockerfile` del back), con Compose y el mismo `extra_hosts` que se recomienda en §10. Es descartable y no se mergea: está en la rama `chore/11-prototipo-interfaz-llm`, que no tiene PR ([commit `b42b58d`](https://github.com/Apply-Lane/platform/tree/b42b58d2341204fcc2fc5e91841bee24b523719f/docs/research/2026-12-02-s5-prototipo)), y §15 dice cómo correrlo. Tiene la interfaz, los tres adaptadores y el falso, dos usos que llaman sin saber qué proveedor hay detrás (extraer la oferta y el análisis anidado), un endpoint para cambiar de proveedor en caliente, el análisis como trabajo, el banco de la tabla y el de errores.
 - **Versiones:** `@anthropic-ai/sdk` 1.16.0, `openai` 7.68.0, `undici` 7.30.3, Ollama 0.40.19 (binario oficial de GitHub, sin instalar), `qwen3:8b` (Q4_K_M, 5,2 GB).
 - **Ofertas:** 10 reales y vigentes, de Lever, Greenhouse, Ashby y Get on Board (los sitios que S9 deja usar). El texto es el visible de la página pública, como lo pegaría un usuario, con menú, botones y otras ofertas incluidos; de Ashby, que es una SPA, el de su API pública. La empresa, el puesto y la fecha de referencia salen de la API de cada sitio. Los textos no se commitean: §15 dice cómo bajarlos.
 - **CVs:** `back/test/fixtures/cv/cv-es.json` para las ofertas en español y `cv-en.json` para las de inglés, sintéticos. El de inglés es de un estudiante con dos pasantías, a propósito lejos de las ofertas senior.
@@ -347,7 +347,7 @@ const app = await Test.createTestingModule({ imports: [AppModule] }).overridePro
 - Registra las llamadas (`calls`) y simula «no configurado».
 - Los 4 tests del prototipo (`npm test`) lo usan: extracción, esquema roto, refs inventadas y error del proveedor.
 
-**Cómo reproducir.** El prototipo está en la rama `chore/11-prototipo-interfaz-llm`, carpeta `docs/research/2026-12-02-s5-prototipo/` (sin PR; no se mergea). Hace falta Docker. Desde esa carpeta:
+**Cómo reproducir.** El prototipo está en la rama `chore/11-prototipo-interfaz-llm`, commit `b42b58d`, carpeta `docs/research/2026-12-02-s5-prototipo/` (sin PR; no se mergea). Su `README.md` describe cada archivo, y `results/` tiene los resultados crudos de esta nota. Hace falta Docker. Desde esa carpeta:
 
 ```sh
 docker compose run --rm --no-deps backend sh -c "npm ci && npx tsc -p tsconfig.json && npm test"
