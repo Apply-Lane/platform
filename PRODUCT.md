@@ -25,11 +25,11 @@ Apply Lane reduces the time between finding a job posting and having a CV adapte
 
 ## Positioning
 
-The complete loop under the user's control: adapt the base CV to a posting, apply, record what was sent and what happened, learn from it. Tools tried by the team each cover a piece (FlowCV limits free CVs and does not track; Teal and Huntr track but do not optimize; Jobscan analyzes but does not edit). Apply Lane's mechanism: every AI suggestion targets one concrete CV element, is explained, and is accepted, modified or rejected by the user; the AI only rephrases, reorders, summarizes or emphasizes content the user already has, and asks a clarifying question when the posting needs something the CV lacks. There is no single score.
+The complete loop under the user's control: adapt the base CV to a posting, apply, record what was sent and what happened, learn from it. The loop alone is not unique: Reactive Resume (free, MIT) also closes it. What it lacks, per the team's research note, is Apply Lane's own: the LATAM student and junior audience, modifying a suggestion besides accepting or rejecting it, knockout question detection, time to apply and responses per CV version. The other tools tried each cover a piece (FlowCV limits free CVs and does not track; Teal and Huntr track but do not optimize; Jobscan analyzes but does not edit). Apply Lane's mechanism: every AI suggestion targets one concrete CV element, is explained, and is accepted, modified or rejected by the user; the AI only rephrases, reorders, summarizes or emphasizes content the user already has, and asks a clarifying question when the posting needs something the CV lacks. There is no single score.
 
 ## Operating Context
 
-- Runs on the user's own machine with local data; no login, no multi-user, no server in the MVP. The user configures their own LLM provider and API key (Claude, OpenAI or Ollama) behind one swappable interface.
+- Runs on the user's own machine with local data; no login, no multi-user, no server in the MVP. The user configures their own LLM provider and API key (Claude, OpenAI or Ollama) behind one swappable interface. Data leaves the machine only toward that LLM. Proposed exception, pending the decision on spike S9: when the user pastes a posting URL and asks to fetch it, the app requests that page, only from an allowed site, sending nothing but the URL.
 - The user finds postings elsewhere and pastes the text (a URL is a best-effort shortcut). The AI fills company, title and publication date; the user corrects.
 - Core flow: load a base CV (editor or PDF/DOCX import) → paste a posting → run the analysis → decide each suggestion in the content editor with a live preview → save as a labeled version → export PDF → apply outside → record the application → update its status and news → read the metrics.
 - Content editor: sections as forms, live rendered preview, suggestions shown on the element they touch with three buttons. One or two fixed templates; PDF export only; no layout designer.
@@ -38,7 +38,7 @@ The complete loop under the user's control: adapt the base CV to a posting, appl
 
 ## Capabilities and Constraints
 
-- Entities and vocabulary come from `GLOSSARY.md`: Base CV, CV Version, Submitted CV, Section, CV Element, Template, Content Editor, Job Posting, Application, Application Status, Update, Analysis, Suggestion (states: pendiente, aceptada, modificada, rechazada), Clarifying Question, ATS Analysis, Requirement, Knockout Question, Keyword.
+- Entities and vocabulary come from `GLOSSARY.md`: Base CV, CV Version, Submitted CV, Section, Generic Section (to be confirmed), CV Element, Template, Content Editor, Job Posting, Application, Application Status, Update, Analysis, Suggestion (states: pendiente, aceptada, modificada, rechazada), Clarifying Question, ATS Analysis, Requirement, Knockout Question, Keyword.
 - A saved posting is not an application. "Pendiente de aplicar" does not exist as a status.
 - The analysis reports findings by category (parsing, keywords, requirements with evidence, knockout questions, heuristics marked as such). Never a score. If a number is ever needed it is "N de M requisitos cubiertos".
 - The AI never invents experience, skills or achievements; suggestions without a user answer to a clarifying question do not exist.
