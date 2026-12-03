@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "contact": {
+    "fullName": "Mateo Example",
+    "headline": "Junior Software Engineer",
+    "email": "mateo.example@example.com",
+    "phone": "+54 9 351 555-0199",
+    "location": "Rosario, Argentina (open to remote)",
+    "links": [
+      {
+        "id": "6fe09a63-2cf3-4aae-b4b4-225372ce6911",
+        "label": "GitHub",
+        "url": "https://github.com/mateo-example"
+      }
+    ]
+  },
+  "summary": {
+    "id": "3e7d2bf1-c538-419f-9696-5f952b81b3ca",
+    "text": "Final-year Computer Science student with two internships in backend development. Comfortable with Java, Spring Boot and React; interested in reliable, efficient data workflows."
+  },
+  "experience": [
+    {
+      "id": "71c17a57-a7a0-4bc1-8e99-f1e04e55ea2f",
+      "company": "Example Payments Inc.",
+      "role": "Backend Engineering Intern",
+      "location": "Remote (US team)",
+      "dates": {
+        "start": "2025-06",
+        "end": "2025-12",
+        "current": false
+      },
+      "bullets": [
+        {
+          "id": "41430b55-dbb2-49b2-99b0-74eabd3df57b",
+          "text": "Built a Spring Boot service that reconciles card settlements; covered with JUnit 5 and Testcontainers."
+        },
+        {
+          "id": "ddbdeb2c-1813-4071-9cb2-4fdae42222df",
+          "text": "Reduced a nightly batch job from 40 to 12 minutes by streaming files instead of loading them in memory."
+        },
+        {
+          "id": "552c36fe-8da3-42d6-bf8f-baa23ae57de0",
+          "text": "Wrote the on-call runbook for the service and presented it to the team."
+        }
+      ]
+    },
+    {
+      "id": "5af461c5-2457-4eaf-a372-7159d4d8e3c4",
+      "company": "Fictional Studio",
+      "role": "Frontend Intern",
+      "location": "Rosario",
+      "dates": {
+        "start": "2024-07",
+        "end": "2024-12",
+        "current": false
+      },
+      "bullets": [
+        {
+          "id": "49e4a942-2892-49fa-87fb-208cec5c1088",
+          "text": "Implemented accessible form components in React and TypeScript (WCAG 2.2 AA)."
+        },
+        {
+          "id": "9003ad7d-6e2c-4b91-9ee8-a6d11260d377",
+          "text": "Added Playwright end-to-end tests to the CI/CD pipeline in GitHub Actions."
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "7cced505-6693-464b-806e-ca421ea4908e",
+      "institution": "Example National University",
+      "degree": "B.Sc. in Computer Science",
+      "dates": {
+        "start": "2021",
+        "end": null,
+        "current": true
+      },
+      "bullets": [
+        {
+          "id": "87631231-743a-4600-aa9f-1b9170cd2de5",
+          "text": "GPA 8.9/10. Teaching assistant for Operating Systems."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "38398568-af8b-4e4e-a000-660197fd3180",
+      "name": "flight-offline",
+      "url": "https://github.com/mateo-example/flight-offline",
+      "dates": {
+        "start": "2025",
+        "end": "2025",
+        "current": false
+      },
+      "technologies": ["Kotlin", "Room", "WorkManager"],
+      "bullets": [
+        {
+          "id": "e15be552-ae89-47bb-ab33-f7504a99d41d",
+          "text": "Android app that syncs boarding passes for offline use; 1.2k installs."
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "bec07e24-3706-4bd5-b271-4ed714ecdb3e",
+      "name": "Languages",
+      "skills": [
+        {
+          "id": "d2c23d54-8c20-4e21-b338-7d61c7d22b4c",
+          "name": "Java"
+        },
+        {
+          "id": "e64f1c90-976d-4d45-9eea-d208a2e8bb9d",
+          "name": "Kotlin"
+        },
+        {
+          "id": "cacfe3cc-d470-4680-a1c0-10a247d088ba",
+          "name": "TypeScript"
+        },
+        {
+          "id": "d7fd3069-d9da-4149-84f3-5f79ea3b86e2",
+          "name": "C"
+        },
+        {
+          "id": "dd326076-7a7c-416d-a197-a8fdf1cbc273",
+          "name": "SQL"
+        }
+      ]
+    },
+    {
+      "id": "b3183c96-926e-41b3-ad62-f663e5bfb21b",
+      "name": "Frameworks & tools",
+      "skills": [
+        {
+          "id": "4bd3c958-a722-4f68-b4bc-673f6c9daeb2",
+          "name": "Spring Boot"
+        },
+        {
+          "id": "5010ab2f-0cd2-4bd2-b7a3-1a7ca56e36f1",
+          "name": "React"
+        },
+        {
+          "id": "993636a9-de9b-46a3-a14a-161fde58878f",
+          "name": "Node.js"
+        },
+        {
+          "id": "c7d3d3d2-2b17-496a-9755-027b21be5526",
+          "name": "Docker"
+        },
+        {
+          "id": "c4916b20-7aca-46cd-a75b-54d655bfe029",
+          "name": "Git"
+        },
+        {
+          "id": "f4d139d1-9abf-43d1-a31c-10ff7164252b",
+          "name": "GitHub Actions"
+        }
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "id": "427864f2-a575-4874-9f04-a3cc67480113",
+      "language": "Spanish",
+      "level": "Native"
+    },
+    {
+      "id": "e0716956-5753-4a48-b7c1-48e51feb8ec1",
+      "language": "English",
+      "level": "Advanced (C1)"
+    }
+  ],
+  "certifications": [],
+  "customSections": []
+}

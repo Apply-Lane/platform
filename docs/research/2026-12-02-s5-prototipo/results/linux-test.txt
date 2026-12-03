@@ -1,0 +1,15 @@
+Docker 28.5.2 linux, Alpine Linux v3.22 (containerized), kernel 6.10.14-linuxkit
+docker0: 172.18.0.1/16
+host.docker.internal desde backend con extra_hosts: 172.18.0.1      host.docker.internal
+host.docker.internal desde backend sin extra_hosts: 192.168.65.254  host.docker.internal
+== OLLAMA_HOST=127.0.0.1:11434 (escucha: 127.0.0.1:11434 )
+    http://host.docker.internal:11434 -> ERROR ECONNREFUSED
+    http://localhost:11434 -> ERROR ECONNREFUSED
+    http://host.docker.internal:11434 -> {"version":"0.40.19"}
+== OLLAMA_HOST=0.0.0.0:11434 (escucha: :::11434 )
+    http://host.docker.internal:11434 -> {"version":"0.40.19"}
+    http://host.docker.internal:11434 -> {"version":"0.40.19"}
+== OLLAMA_HOST=172.18.0.1:11434 (escucha: 172.18.0.1:11434 )
+    http://host.docker.internal:11434 -> {"version":"0.40.19"}
+    desde el host por 127.0.0.1: wget: can't connect to remote host (127.0.0.1): Connection refused
+ERROR (no escucha en loopback)

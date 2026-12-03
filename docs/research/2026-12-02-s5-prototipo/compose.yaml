@@ -1,0 +1,23 @@
+# Prototipo de S5: `docker compose run --rm --no-deps backend …` (ver README.md).
+name: s5-prototype
+services:
+  backend:
+    image: node:24.22-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./:/app
+      - ./offers:/offers:ro
+      - ./results:/results
+    env_file:
+      - path: ${HOME}/.config/apply-lane-s5/keys.env
+        required: false
+    environment:
+      OLLAMA_URL: http://host.docker.internal:11434
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:3101:3101"
+    command: ["node", "dist/main.js"]
