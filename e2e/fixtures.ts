@@ -47,6 +47,12 @@ export { expect };
 
 export async function expectScreenOk(page: Page) {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching');
+  // A mitad de una transición de color, axe mide un contraste que no es el final.
+  await expect
+    .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSTransition).length), {
+      message: 'transiciones de CSS en curso',
+    })
+    .toBe(0);
 
   const overflowing = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll<HTMLElement>('body *')]
