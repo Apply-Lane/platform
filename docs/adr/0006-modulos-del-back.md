@@ -114,7 +114,7 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)). Donde este ADR dice otra 
 
 ## Actualización (2026-12-23): el proveedor de LLM se elige en cada llamada
 
-Propuesta en el [ADR-0008](0008-interfaz-del-llm.md) (S5). Rige cuando el equipo acepte ese ADR; desde entonces, donde la decisión 5 dice otra cosa, manda esta actualización.
+Al cerrar S5 ([ADR-0008](0008-interfaz-del-llm.md)). Donde la decisión 5 dice otra cosa, manda esta actualización.
 
 - **`LlmClient` tiene una sola implementación real,** que elige el adaptador (Claude, OpenAI u Ollama) en cada llamada, según la configuración de la cuenta del pedido. Los proveedores son adaptadores internos de `llm`, no implementaciones de `LlmClient`.
 - **Al armar el módulo solo se elige entre la real y la falsa.** Para el contenedor `pdf` no cambia nada.

@@ -2,7 +2,7 @@
 
 Fecha de investigación: 2026-12-02. Spike [S5, issue #11](https://github.com/Apply-Lane/platform/issues/11). Desbloquea a [T10 (#26)](https://github.com/Apply-Lane/platform/issues/26), que crea la interfaz y el primer proveedor, y a la cadena que usa el LLM: S6, S8, T14, T24 y T28. Responde con qué SDK se implementa la interfaz única del [ADR-0003](../adr/0003-llm-intercambiable-local-first.md) en Nest, con qué proveedor arrancar y cuál sigue, y todo lo que T10, T13 y T15 necesitan saber del LLM: errores, tiempos, análisis largos, Ollama desde el contenedor, la API key, la telemetría de los SDK, la elección de modelo y el proveedor falso de los tests.
 
-Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, consultadas el 2026-12-02; las de «Sign in with ChatGPT» [25][27] se volvieron a leer el 2026-12-23. «Prueba propia» remite a lo medido con el prototipo. «Prueba con un plan» remite a la que hizo Facundo el 2026-12-23 en la [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878) (§17). Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. Las recomendaciones son hipótesis para el equipo, no decisiones: la elección del proveedor la confirma el equipo. La excepción es el uso del plan de ChatGPT, que el equipo ya decidió (§17).
+Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, consultadas el 2026-12-02; las de «Sign in with ChatGPT» [25][27] se volvieron a leer el 2026-12-23. «Prueba propia» remite a lo medido con el prototipo. «Prueba con un plan» remite a la que hizo Facundo el 2026-12-23 en la [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878) (§17). Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. El 2026-12-23 el equipo aceptó el ADR-0008, eligió Claude como primer proveedor (§16) y decidió ofrecer el plan de ChatGPT (§17). Las demás recomendaciones son hipótesis.
 
 ## 1. Resumen
 
@@ -398,7 +398,7 @@ docker compose run --rm --no-deps backend sh -c "npm ci && npx tsc -p tsconfig.j
 - La interfaz ya lo contempla (adaptador, `num_ctx`, `truncate`, sin el corte de 300 s). Agregarlo después es un adaptador más y la pantalla de dirección.
 - **Lo que haría cambiar esta recomendación:** que un modelo local pase la tabla y el conjunto de S6 en el hardware que usa el equipo (Apple Silicon o una GPU). Si el equipo prefiere tener ya una opción gratis, el segundo puede ser Ollama, y T28 tendría que aceptar umbrales menores para el modelo local.
 
-Es una hipótesis para el equipo, que confirma el orden.
+El equipo confirmó el 2026-12-23 que Claude va primero. El segundo sigue siendo una recomendación, que se decide en T28 (#44).
 
 ## 17. Usar la cuota de un plan de suscripción en vez de una API key
 
@@ -435,7 +435,7 @@ La pregunta: si la app puede usar los límites de 5 horas y semanales de un plan
 
 ## 18. ADR
 
-Sí, el [ADR-0008](../adr/0008-interfaz-del-llm.md), con estado `proposed` hasta que el equipo lo acepte. Cumple los tres criterios del repo:
+Sí, el [ADR-0008](../adr/0008-interfaz-del-llm.md), aceptado por el equipo el 2026-12-23. Cumple los tres criterios del repo:
 
 - **Es difícil de revertir:** la key cifrada guardada y la forma de la API del análisis.
 - **Sorprende sin contexto:** alguien podría «simplificar» la interfaz metiendo el AI SDK, y con eso rompería §5.8.

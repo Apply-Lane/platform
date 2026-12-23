@@ -1,11 +1,11 @@
 ---
-status: proposed
-date: 2026-12-02
+status: accepted
+date: 2026-12-23
 ---
 
 # El LLM se usa con una interfaz propia sobre los SDK oficiales, el análisis corre como trabajo y la API key se guarda cifrada
 
-El [ADR-0003](0003-llm-intercambiable-local-first.md) pide una interfaz única para el LLM, y el alcance §5.8 pide que el único pedido hacia afuera sea al proveedor que configuró el usuario. Proponemos implementar la interfaz en el módulo `llm` del back, sobre los SDK oficiales de cada proveedor y sin librerías que los abstraigan. También proponemos que el análisis corra como un trabajo que la pantalla consulta y que la API key se guarde cifrada en la base. La evidencia está en la [nota de S5](../research/2026-12-02-s5-interfaz-del-llm.md) y en su prototipo. Qué proveedor va primero lo confirma el equipo (nota, §16); este ADR no depende de esa elección.
+El [ADR-0003](0003-llm-intercambiable-local-first.md) pide una interfaz única para el LLM, y el alcance §5.8 pide que el único pedido hacia afuera sea al proveedor que configuró el usuario. Decidimos implementar la interfaz en el módulo `llm` del back, sobre los SDK oficiales de cada proveedor y sin librerías que los abstraigan. También decidimos que el análisis corra como un trabajo que la pantalla consulta y que la API key se guarde cifrada en la base. La evidencia está en la [nota de S5](../research/2026-12-02-s5-interfaz-del-llm.md) y en su prototipo. El primer proveedor es Claude (nota, §16); este ADR no depende de esa elección.
 
 ## 1. `LlmClient`, sobre los SDK oficiales
 
