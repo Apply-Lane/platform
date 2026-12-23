@@ -4,7 +4,6 @@ import type { Checked } from '../src/metrics/metric-event.js';
 import type { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
-// Cada test registra con una cuenta nueva, así su lista de eventos arranca vacía.
 describe('Registro de eventos de las métricas', () => {
   let account: AccountApp;
   let metrics: MetricsService;
@@ -18,7 +17,6 @@ describe('Registro de eventos de las métricas', () => {
     await account?.app.close();
   });
 
-  /** Un evento de ejemplo sobre un CV propio. */
   function example(count = 1, cvId = randomUUID()): MetricEvent {
     return { type: 'example.recorded', cvId, data: { count } };
   }
@@ -131,8 +129,7 @@ describe('Eventos de otra cuenta', () => {
 });
 
 describe('Catálogo de tipos de evento', () => {
-  // Lo comprueba el compilador (`npm run typecheck`): si una de estas líneas compilara, el
-  // `@ts-expect-error` que no se usa rompe el chequeo de tipos.
+  // Lo comprueba `npm run typecheck`: un `@ts-expect-error` que sobra no compila.
   it('un tipo que no está en el catálogo, o un evento sin su referencia o con otro dato, no compila', () => {
     type Recordable = Parameters<MetricsService['record']>[1];
     const cvId = randomUUID();
@@ -169,9 +166,7 @@ describe('Catálogo de tipos de evento', () => {
 });
 
 describe('Solo se agrega', () => {
-  // Solo el módulo metrics usa la tabla (apply-lane/table-owner) y no tiene controladores: su
-  // servicio es la única forma de llegar a los eventos. Un método de lectura nuevo se suma acá;
-  // uno que edite o borre un evento rompe la regla.
+  // Un método de lectura nuevo se suma acá; uno que edite o borre un evento rompe la regla.
   it('MetricsService registra y lee, y no tiene métodos para editar ni borrar eventos', () => {
     const methods = Object.getOwnPropertyNames(MetricsService.prototype).filter((name) => name !== 'constructor');
     // Un método declarado como campo de la clase no está en el prototipo, sino en cada instancia.

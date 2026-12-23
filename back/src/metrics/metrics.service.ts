@@ -11,24 +11,12 @@ import {
 
 type ReferenceColumns = Record<MetricEventReference, string | null>;
 
-/**
- * El registro de eventos de las métricas (§5.10): de acá salen las cinco. Solo
- * se agrega: registrar es la única escritura, y no hay operación para editar ni
- * borrar un evento. Los eventos quedan en la base local (§5.8).
- */
+/** Solo se agrega: no hay operación para editar ni borrar un evento. */
 @Injectable()
 export class MetricsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Registra un hecho de la cuenta, con la hora en que se registra.
-   *
-   * El mismo hecho dos veces seguidas deja un solo evento: si el último evento
-   * de la cuenta con el mismo `type` y las mismas referencias tiene el mismo
-   * `data`, no guarda otro. Vale también para dos pedidos simultáneos, como un
-   * doble clic. Un hecho igual a uno anterior, con otro distinto en el medio,
-   * sí se guarda.
-   */
+  /** Si el último evento con el mismo `type` y las mismas referencias tiene el mismo `data`, no guarda otro (doble clic). */
   async record(accountId: string, event: MetricEvent): Promise<void> {
     const { type, data, ...references }: MetricEventShape = event;
     const columns = referenceColumns(references);
@@ -45,7 +33,6 @@ export class MetricsService {
     });
   }
 
-  /** Los eventos de la cuenta, del más viejo al más nuevo. */
   async list(accountId: string): Promise<RecordedMetricEvent[]> {
     const rows = await this.prisma.metricEvent.findMany({ where: { accountId }, orderBy: { occurredAt: 'asc' } });
     return rows.map(({ type, data, occurredAt, ...row }) => {
@@ -55,7 +42,6 @@ export class MetricsService {
   }
 }
 
-/** Una columna por referencia: la que el evento no lleva queda en `null`. */
 function referenceColumns(references: Partial<Record<MetricEventReference, string>>): ReferenceColumns {
   return Object.fromEntries(
     METRIC_EVENT_REFERENCES.map((name) => [name, references[name] ?? null]),
