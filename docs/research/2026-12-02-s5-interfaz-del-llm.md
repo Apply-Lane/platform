@@ -2,17 +2,17 @@
 
 Fecha de investigación: 2026-12-02. Spike [S5, issue #11](https://github.com/Apply-Lane/platform/issues/11). Desbloquea a [T10 (#26)](https://github.com/Apply-Lane/platform/issues/26), que crea la interfaz y el primer proveedor, y a la cadena que usa el LLM: S6, S8, T14, T24 y T28. Responde con qué SDK se implementa la interfaz única del [ADR-0003](../adr/0003-llm-intercambiable-local-first.md) en Nest, con qué proveedor arrancar y cuál sigue, y todo lo que T10, T13 y T15 necesitan saber del LLM: errores, tiempos, análisis largos, Ollama desde el contenedor, la API key, la telemetría de los SDK, la elección de modelo y el proveedor falso de los tests.
 
-Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, todas consultadas el 2026-12-02. «Prueba propia» remite a lo medido con el prototipo. Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. Las recomendaciones son hipótesis para el equipo, no decisiones: la elección del proveedor la confirma el equipo.
+Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, consultadas el 2026-12-02; las de «Sign in with ChatGPT» [25][27] se volvieron a leer el 2026-12-23. «Prueba propia» remite a lo medido con el prototipo. «Prueba con un plan» remite a la que hizo Facundo el 2026-12-23 en la [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878) (§17). Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. Las recomendaciones son hipótesis para el equipo, no decisiones: la elección del proveedor la confirma el equipo.
 
 ## 1. Resumen
 
 1. **SDK:** una interfaz propia, `LlmClient`, sobre los SDK oficiales de Anthropic (`@anthropic-ai/sdk`) y OpenAI (`openai`), y sobre el `fetch` de `undici` a `/api/chat` para Ollama. Se descartan el AI SDK de Vercel, que manda los modelos pasados como texto a su gateway [1][2], y LangChain, que trae LangSmith y baja un tokenizer de un host de terceros [6]. Los tres proveedores tienen salida estructurada nativa con JSON Schema, así que la capa propia es chica: entre 67 y 105 líneas por adaptador en el prototipo (§3, §4).
-2. **Tabla con 10 ofertas reales** (5 en español, 5 en inglés): Claude dio 100 de 100 respuestas válidas al primer intento, con extracción y análisis anidado, y la extracción acertó empresa, puesto y fecha en las 50 llamadas. Un análisis cuesta US$0,019 con Sonnet 5.5 (6,7 s de mediana), US$0,002 con Haiku 5.5 (12,6 s) y US$0,043 con Opus 5.5 (10,8 s). Haiku marca como cubiertos requisitos que el CV no muestra. Ollama con `qwen3:8b` en una CPU sin GPU no sirvió para el análisis: 0 de 4 válidos, con dos salidas que no pasaron el esquema y dos cortes a los 10 minutos; en la extracción, inventó la fecha de hoy en 5 de 6 ofertas que no la dicen (§5).
-3. **Errores:** los tres proveedores, con 15 códigos de un único `LlmError` y su mensaje en lenguaje claro para T10. Se provocaron 26 casos reales; Claude, completo; OpenAI, todo lo que no necesita una key válida (§7).
+2. **Tabla con 10 ofertas reales** (5 en español, 5 en inglés): Claude dio 100 de 100 respuestas válidas al primer intento, con extracción y análisis anidado, y la extracción acertó empresa, puesto y fecha en las 50 llamadas. Un análisis cuesta US$0,019 con Sonnet 5.5 (6,7 s de mediana), US$0,002 con Haiku 5.5 (12,6 s) y US$0,043 con Opus 5.5 (10,8 s). Haiku marca como cubiertos requisitos que el CV no muestra. Ollama con `qwen3:8b` en una CPU sin GPU no sirvió para el análisis, por el tiempo: de 4, dos se cortaron a los 10 minutos y las otras dos tardaron 7,7 y 9,5 minutos. Esas dos no validaron por un límite del DTO que el modelo no conocía, así que el «0 de 4 válidos» no mide solo al modelo. En la extracción, inventó la fecha de hoy en 5 de 6 ofertas que no la dicen (§5).
+3. **Errores:** los tres proveedores, con 15 códigos de un único `LlmError` y su mensaje en lenguaje claro para T10. El banco corrió 26 casos: 22 fallas provocadas y 4 llamadas exitosas de control. En Claude, el 402, el 403, el 429, el 529 y `refusal` salen de la documentación; en OpenAI se provocó lo que no necesita una key válida (§7).
 4. **Tiempos y análisis largos:** el análisis corre como trabajo, no en el mismo pedido. El back responde enseguida con un id y la pantalla consulta por el servidor de Next; se puede cancelar. Sin streaming. Ollama **trunca el prompt sin avisar** si no entra en el contexto: hay que mandar `truncate: false` y `num_ctx` (prueba propia, §8, §9).
 5. **Ollama desde `backend`:** `http://host.docker.internal:11434`, probado en macOS y en Linux. En Linux necesita `extra_hosts` en `compose.yaml` y que Ollama escuche en algo distinto de `127.0.0.1` (§10).
 6. **API key:** en la base, cifrada con una clave maestra que vive en un volumen propio del `backend`; nunca en variables de entorno (prueba propia: `docker inspect` las muestra). «Probar conexión» lista los modelos: no gasta tokens y valida key, dirección y modelo en una llamada (§11).
-7. **Cuota de un plan de suscripción** (Claude Pro/Max, ChatGPT, Google) en vez de API key: **no**, como hipótesis. Anthropic prohíbe que una app de terceros use el login o los límites de un plan, también a través de Claude Code o el Agent SDK. Google lo prohíbe y ya cortó ese camino. OpenAI lo permite solo para proyectos open source, personales y locales, o apps elegidas (§17).
+7. **Cuota de un plan de suscripción** (Claude Pro/Max, ChatGPT, Google) en vez de API key, como hipótesis: **Anthropic y Google, no; OpenAI, candidato**, pendiente de sus reglas de elegibilidad. Anthropic prohíbe que una app de terceros use el login o los límites de un plan, también a través de Claude Code o el Agent SDK. Google lo prohíbe y ya cortó ese camino. OpenAI lo ofrece a proyectos open source, proyectos personales que corren localmente y apps privadas elegidas, y la prueba con un plan funcionó (§17).
 8. **Recomendación:** Claude primero, con Sonnet 5.5 sugerido y el modelo elegible de la lista del proveedor. Segundo, OpenAI, que es el que puede cumplir el criterio de T28 de pasar el conjunto de prueba de S6 con los mismos umbrales. Ollama queda soportado por la interfaz, pero no como segundo proveedor del MVP hasta que un modelo local pase la tabla en el hardware del equipo (§16).
 
 ## 2. Cómo se probó
@@ -21,7 +21,7 @@ Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs 
 - **Versiones:** `@anthropic-ai/sdk` 1.16.0, `openai` 7.68.0, `undici` 7.30.3, Ollama 0.40.19 (binario oficial de GitHub, sin instalar), `qwen3:8b` (Q4_K_M, 5,2 GB).
 - **Ofertas:** 10 reales y vigentes, de Lever, Greenhouse, Ashby y Get on Board (los sitios que S9 deja usar). El texto es el visible de la página pública, como lo pegaría un usuario, con menú, botones y otras ofertas incluidos; de Ashby, que es una SPA, el de su API pública. La empresa, el puesto y la fecha de referencia salen de la API de cada sitio. Los textos no se commitean: §15 dice cómo bajarlos.
 - **CVs:** `back/test/fixtures/cv/cv-es.json` para las ofertas en español y `cv-en.json` para las de inglés, sintéticos. El de inglés es de un estudiante con dos pasantías, a propósito lejos de las ofertas senior.
-- **Corridas:** Claude Sonnet 5.5 y Haiku 5.5, dos corridas de 10 ofertas × 2 tareas; Opus 5.5, una. `qwen3:8b` en Ollama: la extracción en las 10 ofertas y el análisis en 4, por el tiempo que tarda en CPU. OpenAI no se corrió: no había key (§19). Todo desde el contenedor, en una MacBook Pro Intel i7-9750H con 32 GB, sin GPU utilizable por Ollama; los tiempos de Claude son desde Argentina.
+- **Corridas:** Claude Sonnet 5.5 y Haiku 5.5, dos corridas de 10 ofertas × 2 tareas; Opus 5.5, una. `qwen3:8b` en Ollama: la extracción en las 10 ofertas y el análisis en 4, por el tiempo que tarda en CPU. OpenAI no se corrió con API key: no había (§19); después se probó con un plan de ChatGPT (§17). Todo desde el contenedor, en una MacBook Pro Intel i7-9750H con 32 GB, sin GPU utilizable por Ollama; los tiempos de Claude son desde Argentina.
 - **Gasto real:** US$1,12 en las 100 llamadas de la tabla a Claude, más centavos en las pruebas de errores y del trabajo.
 
 ## 3. Qué SDK
@@ -46,7 +46,7 @@ Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs 
 
 ## 4. La interfaz
 
-Así queda en el prototipo (`src/llm/llm-client.ts`). T10 la crea en `back/src/llm` con las reglas del ADR-0006: clase abstracta que es token de Nest, implementación real y falsa, y `index.ts` como única puerta.
+Así queda la interfaz. Sale del prototipo (`src/llm/llm-client.ts`), que no tiene `accountId`: guarda una sola configuración global. T10 la crea en `back/src/llm` con las reglas del ADR-0006: clase abstracta que es token de Nest, implementación real y falsa, y `index.ts` como única puerta.
 
 ```ts
 export abstract class LlmClient {
@@ -55,6 +55,7 @@ export abstract class LlmClient {
 }
 
 export interface LlmRequest<T> {
+  accountId: string;            // de quién es la configuración que se usa
   task: string;                 // 'analysis.requirements': para logs y para el falso
   instructions: string;         // system prompt
   input: string;                // CV y oferta, entre etiquetas
@@ -76,10 +77,13 @@ export interface LlmOutput<T> {
 
 Cómo funciona por dentro, y lo que T10 tiene que saber:
 
-- **Dos métodos.** `generate` usa la configuración guardada de la cuenta; `check` recibe la del formulario, porque «Probar conexión» prueba lo que el usuario está tipeando, antes de guardar (criterio de T10).
+- **Dos métodos.** `generate` usa la configuración guardada de la cuenta `accountId`; `check` recibe la del formulario, porque «Probar conexión» prueba lo que el usuario está tipeando, antes de guardar (criterio de T10).
+- **La cuenta va en el pedido.** El controlador se la pasa al servicio (P10, #60) y el servicio a `generate`. No puede salir del contexto del pedido HTTP, porque el análisis corre como trabajo cuando ese pedido ya terminó (§9).
+- **La credencial es una unión, no un `apiKey: string`.** La configuración guarda `credential`, con `type: 'api_key'` o `type: 'chatgpt_plan'`; Ollama no lleva. T10 implementa solo `api_key`. El otro caso queda previsto por si el equipo suma el plan de ChatGPT (§17).
 - **El proveedor se elige en cada llamada, no al arrancar.** El usuario cambia de proveedor desde la pantalla sin reiniciar el back. Por eso la implementación real (`ProviderLlmClient`) lee la configuración en cada `generate` y le pasa el pedido al adaptador que corresponde. En el prototipo, `PUT /llm/settings` cambia de Claude a Ollama, y la extracción y el análisis siguen funcionando sin tocar su código (prueba propia). Lo que cambia entre proveedores, adaptadores mediante, queda adentro de `llm`: el resto del back solo ve `LlmClient`.
 - **El esquema lo define el que llama.** `job-posting` define el de la extracción y `analysis` el del análisis, cada uno con su DTO de `class-validator` para `parse`. `llm` no conoce el dominio. `parse` hace además los chequeos que el esquema no puede expresar: en el análisis, que cada elemento citado exista en el CV.
-- **Si la salida no valida, reintenta una vez** y después tira `invalid_output`. En la tabla no hizo falta nunca con Claude (§5).
+- **Una lista de requisitos vacía no es un resultado válido.** Pasa el esquema, el DTO y el chequeo de refs, y el usuario vería un análisis sin requisitos. En la prueba con un plan pasó dos veces, con un prompt más corto que el del prototipo y una oferta que lista ocho. El `parse` de `analysis` la rechaza, así que se reintenta; si vuelve vacía, sale `invalid_output`.
+- **Si la salida no valida, reintenta una vez, con el error de validación en el segundo pedido,** y después tira `invalid_output`. El prototipo repite el mismo pedido, y eso no sirvió: los tres `invalid_output` de Ollama (que usa `temperature: 0`) fallaron dos veces con el mismo error, y con `gpt-6.2-sol` pasó lo mismo con el límite de 40 requisitos (§17). Que mandar el error lo corrija no está medido: lo comprueba T10. Con Claude no hizo falta reintentar nunca (§5).
 - **Referencias cortas en lugar de UUID.** El análisis numera los elementos del CV (`e1`, `e2`…) y `parse` los traduce a los ids reales. Es más corto, y un id inventado no pasa la validación. Prueba propia: 0 refs inventadas en 50 análisis de Claude. Lo hace el que llama, no la interfaz.
 - **`effort`** es una pista que cada adaptador traduce: `effort` de Anthropic, `reasoning.effort` de OpenAI; en Ollama se ignora (`think: false`). La extracción usa `low` y el análisis `medium`.
 - **El log de cada llamada** (P11): tarea, proveedor, modelo, duración, intento, tokens y código de error. Nunca el contenido ni el mensaje crudo del proveedor (§11).
@@ -119,7 +123,7 @@ Cómo funciona por dentro, y lo que T10 tiene que saber:
 | Claude Opus 5.5 | Análisis | 10 | 10 | — | 10,8 s / 15,9 s | 4.610 / 1.242 | US$0,0433 |
 | Ollama `qwen3:8b` | Extracción | 10 | 9 (la 10 falló dos veces el formato de la fecha) | 9 / 9 / 4 | 88 s / 128 s | 1.650 / 40 | US$0 |
 | Ollama `qwen3:8b` | Análisis | 4 (01, 04, 06 y 07) | 0: dos `invalid_output` y dos `timeout` a los 10 min | — | 7,7 a 10 min sin resultado | 2.000–2.800 / 780–970 por intento | US$0 |
-| OpenAI | Las dos | **Sin correr**: no había key (§19) | | | | | |
+| OpenAI | Las dos | **Sin correr con API key**: no había (§19). Con un plan de ChatGPT, en §17 | | | | | |
 
 El costo usa los precios de lista de Anthropic: Haiku 5.5 US$0,10 / US$0,50 por millón de tokens de entrada / salida, Sonnet 5.5 US$2 / US$10 y Opus 5.5 US$4 / US$20 [8]. Los tokens de salida incluyen el razonamiento del modelo, que se cobra aunque no se vea.
 
@@ -155,7 +159,8 @@ Lo que sale de la tabla:
 - **La extracción de la fecha funcionó con la trampa.** Los tres modelos de Claude devolvieron `null` en la 02 y la fecha correcta en las cuatro de Get on Board, que la muestran en inglés («November 30, 2026») sobre un texto en español.
 - **`qwen3:8b` en CPU no sirve para el análisis, y en la extracción es lento y no es fiel.** Prueba propia, en esta Mac Intel sin GPU (procesa el prompt a unos 14 tokens por segundo y genera a 3,7):
   - **Extracción:** empresa y puesto, bien en las 9 que respondió. La fecha, mal en 5 de 6 ofertas que no la dicen: devolvió la de hoy, la que el prompt da para resolver fechas relativas. En la 10 devolvió dos veces una fecha fuera de `YYYY-MM-DD`: la gramática de Ollama impone la forma del JSON, no el formato que pide la descripción del campo, y el DTO lo atajó. Tardó de 9 s a 2 min por oferta.
-  - **Análisis:** ninguno válido en 4 ofertas. En la 01 y la 04 citó más de 10 elementos del CV para un mismo requisito, en los dos intentos (el DTO pone un máximo de 10). En la 06 y la 07 no terminó en los 10 minutos del tiempo máximo.
+  - **Análisis:** ninguno válido en 4 ofertas. En la 01 y la 04 citó más de 10 elementos del CV para un mismo requisito, en los dos intentos. Ese máximo de 10 está en el DTO (`@ArrayMaxSize(10)`), pero ni el esquema ni el prompt se lo decían al modelo: son dos fallas que pudo causar la prueba, no solo el modelo, y no se repitieron con el límite escrito. En la 06 y la 07 no terminó en los 10 minutos del tiempo máximo.
+  - **Lo que lo descarta en esta CPU es el tiempo,** no el «0 de 4»: dos timeouts, y 7,7 y 9,5 minutos en total para los dos intentos de las otras dos.
   - Por el tiempo que tarda, el análisis se corrió en 4 ofertas, no en 10. Con Apple Silicon o una GPU NVIDIA iría varias veces más rápido, y hay modelos locales más nuevos que `qwen3:8b` (`qwen3.5:9b`, `gemma4:12b`); nada de eso se midió.
 
 ## 6. Tokens y costo de un análisis completo
@@ -172,12 +177,12 @@ El análisis completo todavía no existe: sus prompts son de S6 (#12). Esto es u
 
 Con 30 ofertas por mes, que es más de lo que postula una persona, son unos US$2 por mes con Sonnet 5.5. El caché de prompts de Anthropic bajaría la entrada repetida (el CV es el mismo en todas las llamadas de una oferta), pero no se probó: el CV tiene unos 2.000 tokens, cerca del mínimo cacheable, y no hace falta para el MVP.
 
-- **OpenAI (sin probar):** `gpt-6.2-sol` cuesta lo mismo que Sonnet 5.5 (US$2 / US$10) y `gpt-6-luna` lo mismo que Haiku 5.5 (US$0,10 / US$0,50) [16]. Con una cantidad de tokens parecida, que no se midió (el tokenizer y el razonamiento son otros), un análisis completo costaría unos US$0,07 con `gpt-6.2-sol`.
-- **Ollama:** US$0, pero en esta máquina el análisis no terminó a tiempo ni dio una salida válida (§5). El costo es de tiempo y de hardware, no de plata.
+- **OpenAI (costo sin medir):** `gpt-6.2-sol` cuesta lo mismo que Sonnet 5.5 (US$2 / US$10) y `gpt-6-luna` lo mismo que Haiku 5.5 (US$0,10 / US$0,50) [16]. Con una cantidad de tokens parecida, que no se comparó (el tokenizer y el razonamiento son otros), un análisis completo costaría unos US$0,07 con `gpt-6.2-sol`.
+- **Ollama:** US$0, pero en esta máquina el análisis tardó más de 7 minutos o no terminó (§5). El costo es de tiempo y de hardware, no de plata.
 
 ## 7. Errores por proveedor y su traducción al error único
 
-`LlmError` tiene un `code`, `retryable` y el detalle del proveedor (status, tipo, `retry-after`), que va a los logs pero no a la pantalla. Los mensajes siguen el tono de la dirección de diseño §13: qué pasó y qué hacer. En cada celda, ✓ quiere decir provocado con el prototipo, y «doc», que sale solo de la documentación o del código del SDK.
+`LlmError` tiene un `code`, `retryable` y el detalle del proveedor (status, tipo, `retry-after`), que va a los logs pero no a la pantalla. El tipo es siempre un código: el del proveedor (`authentication_error`) o el de Node (`ECONNREFUSED`). Ollama no manda ninguno, así que queda vacío. El prototipo pone ahí los primeros 120 caracteres del mensaje crudo de Ollama, y en `invalid_output`, un pedazo de la respuesta del modelo: T10 no lo copia. Los mensajes siguen el tono de la dirección de diseño §13: qué pasó y qué hacer. En cada celda, ✓ quiere decir provocado con el prototipo, y «doc», que sale solo de la documentación o del código del SDK.
 
 | Código | Anthropic (`@anthropic-ai/sdk`) | OpenAI (`openai`) | Ollama (`/api/chat` con el `fetch` de `undici`) | Reintentar | Mensaje para T10 |
 |---|---|---|---|---|---|
@@ -193,7 +198,7 @@ Con 30 ofertas por mes, que es más de lo que postula una persona, son unos US$2
 | `context_exceeded` | 400 «prompt is too long: 3900252 tokens > 1000000 maximum» ✓; o `stop_reason: model_context_window_exceeded` (doc) | 400 `context_length_exceeded` (código del SDK; **sin verificar** en la API) | 400 «request (233315 tokens) exceeds the available context size (16384 tokens), try increasing it», solo con `truncate: false` ✓ | No | El CV y la oferta juntos no entran en el contexto del modelo… |
 | `output_truncated` | `stop_reason: max_tokens` ✓ | `status: incomplete`, `max_output_tokens` (doc) | `done_reason: length` ✓ | No | La respuesta del modelo quedó cortada… |
 | `refused` | `stop_reason: refusal` (doc) | Parte `refusal` en la salida (doc) | — | No | El modelo se negó a responder este pedido. |
-| `invalid_output` | La salida no pasa `parse` dos veces seguidas (no pasó en la tabla) | Igual | Igual | Sí, una vez adentro | El modelo respondió con un formato que no se pudo usar… |
+| `invalid_output` | La salida no pasa `parse` dos veces seguidas (no pasó en la tabla) | Igual (pasó en la prueba con un plan, §17) | Igual ✓ (tres veces en la tabla) | Sí, una vez adentro | El modelo respondió con un formato que no se pudo usar… |
 | `not_configured` | Sin configuración en la cuenta | | | No | No hay un LLM configurado. Configuralo en Cuenta › LLM. |
 | `provider_error` | Cualquier otro (400 por un esquema que el proveedor no acepta, por ejemplo) | | | No | El proveedor devolvió un error inesperado… |
 
@@ -201,14 +206,21 @@ Hallazgos de las pruebas:
 
 - **El mensaje crudo del proveedor no se puede loguear ni mostrar.** El 401 de OpenAI repite parte de la key: «Incorrect API key provided: sk-…pike» (prueba propia). Al log van el status y el tipo; a la pantalla, el mensaje propio.
 - **Los SDKs reintentan solos dos veces** los errores de conexión, los timeouts, los 408, 409, 429 y ≥500 [10][11]. Prueba propia: «sin conexión» tardó 1,3 s en fallar, y un timeout de 300 ms, 2,2 s. Ollama no reintenta (lo hace `fetch`), y está bien: un modelo local caído no vuelve en 2 s.
-- La traducción es **por clase y status, nunca por texto**, salvo tres casos: «prompt is too long» y «credit balance» en Anthropic, y el contexto excedido de Ollama, que no tiene código propio.
+- La traducción es **por clase, status y código**. El texto del mensaje se lee solo donde el proveedor no da un código que distinga el caso, y nunca se loguea:
+  - Anthropic, 400 «prompt is too long» → `context_exceeded`;
+  - Anthropic, 400 «credit balance» → `quota_exceeded`;
+  - Anthropic, 429 por tope de gasto, sin `retry-after` → `quota_exceeded`;
+  - Ollama, contexto excedido → `context_exceeded`;
+  - Ollama, «not found» → `model_not_found`, cuando el error llega sin el status 404.
+
+  El prototipo también mira el texto en el contexto excedido de OpenAI, como respaldo de `context_length_exceeded`. No hace falta si se confirma ese código.
 
 ## 8. Tiempos, reintentos, cancelación, streaming y contexto
 
 | | Claude y OpenAI | Ollama |
 |---|---|---|
 | Tiempo máximo por pedido | **120 s** (el SDK trae 10 min). El p95 medido del análisis es 10,5 s con Sonnet y 18,4 s con Haiku | **10 min**, por la carga del modelo y la CPU. Medido: la extracción tardó hasta 2 min, y dos análisis no terminaron en 10 min |
-| Reintentos | Los del SDK: 2, con backoff y `retry-after` [10][11]. Peor caso: 3 × 120 s | Ninguno |
+| Reintentos | Los del SDK: 2, con backoff y `retry-after` [10][11]. Con el reintento por salida inválida (§4), el peor caso es 2 × 3 × 120 s = 12 min | Ninguno del SDK. Con el reintento por salida inválida, el peor caso es 2 × 10 min = 20 min |
 | «Probar conexión» | 10 s; si vence, `unreachable` («sin conexión», como pide T10) ✓ | Igual ✓ |
 | Cancelación | `signal` del SDK ✓ | `AbortSignal` de `fetch` ✓ |
 | Streaming | No. La pantalla muestra el resultado entero, y como trabajo (§9) no hay un pedido HTTP colgado esperando. El SDK de Anthropic solo lo exige con `max_tokens` por encima de ~21.000 [10]: el prototipo usa 16.000 | No |
@@ -227,7 +239,7 @@ Hallazgos de las pruebas:
 
 ## 9. Análisis largos: un trabajo que la pantalla consulta
 
-Un análisis tarda de 4 a 19 s con Claude (prueba propia). Con Ollama en CPU no terminó en 10 minutos (prueba propia), más la carga del modelo (9 s la primera vez). T13 pide además que, si el usuario sale de la pantalla mientras analiza, al volver encuentre el análisis terminado o un aviso de que se interrumpió. Las dos cosas apuntan a lo mismo: **el análisis corre como trabajo, no adentro del pedido.**
+Un análisis tarda de 4 a 19 s con Claude (prueba propia). Con Ollama en CPU, dos de cuatro no terminaron en 10 minutos (prueba propia), más la carga del modelo (9 s la primera vez). T13 pide además que, si el usuario sale de la pantalla mientras analiza, al volver encuentre el análisis terminado o un aviso de que se interrumpió. Las dos cosas apuntan a lo mismo: **el análisis corre como trabajo, no adentro del pedido.**
 
 - **El back:** `POST /analyses` crea la fila con estado `running` y responde 202 con el id. El análisis corre en el mismo proceso, sin cola ni Redis, con un `AbortController` por trabajo. Al terminar, guarda el resultado o el `LlmError`. `DELETE` cancela. Prueba propia: el `POST` respondió en 118 ms y el análisis terminó a los 14 s.
 - **Al arrancar,** el back marca como interrumpidos los trabajos que quedaron en `running`. Esa es la mitad de T13 que una promesa en memoria no cubre.
@@ -304,7 +316,7 @@ La regla de §5.8 es que el único pedido hacia afuera vaya al proveedor configu
 - **`@anthropic-ai/sdk` y `openai` solo hablan con su proveedor.** Le mandan cabeceras `X-Stainless-*` con el sistema operativo, la arquitectura y las versiones de Node y del paquete [7][16], que se pueden quitar pasándolas en `null`. El de Anthropic trae `@opentelemetry/api`, que no hace nada si la app no registra OpenTelemetry [7]. Nada de eso sale a otro host.
 - **Ollama:** el back solo habla con la dirección configurada. El servidor de Ollama es del usuario: su app de escritorio busca actualizaciones, y `OLLAMA_NO_CLOUD` apaga los modelos remotos [12]. Queda fuera del back.
 - **Descartados por esto:** el AI SDK, por el gateway por defecto, y LangChain, por LangSmith y `tiktoken.pages.dev` (§3).
-- **Test para T10:** el back corre los tests con el proveedor falso, así que ningún test llama a la red. El criterio de T10 («el único pedido de red hacia afuera es al proveedor configurado») se puede verificar con un test que reemplace el `fetch` global de Node, que usan los dos SDKs y el adaptador de Ollama, y registre los hosts.
+- **Test para T10:** el back corre los tests con el proveedor falso, así que ningún test llama a la red. El criterio de T10 («el único pedido de red hacia afuera es al proveedor configurado») se verifica con un test que inyecta en los tres adaptadores un `fetch` que registra los hosts (los dos SDKs lo aceptan como opción del cliente). Reemplazar solo el `fetch` global no alcanza: el adaptador de Ollama usa el del paquete `undici` (§8) y sus pedidos no se verían. El global se reemplaza además por uno que falla, para detectar un pedido que no pase por los adaptadores.
 
 ## 13. Lo que hay que evitar de cada proveedor
 
@@ -312,6 +324,7 @@ La regla de §5.8 es que el único pedido hacia afuera vaya al proveedor configu
 - **El esquema tiene que entrar en el subconjunto común** [9][11][12]. En la práctica:
   - `additionalProperties: false` en todo objeto, y todos los campos en `required`. Un opcional se escribe como `type: ['string', 'null']`; OpenAI lo exige.
   - Sin `minLength`, `maxLength`, `minimum` ni `maximum`: Anthropic los rechaza. Esos límites van en el DTO.
+  - **Todo límite del DTO va escrito también en la `description` del campo,** incluidos los de cantidad de elementos. Si no, el modelo no lo conoce y el usuario se queda sin análisis: pasó con el máximo de 10 en `coveredBy` (`qwen3:8b`, §5) y con el de 40 requisitos (`gpt-6.2-sol`, §17).
   - Sin `oneOf`, `not`, `if`/`then`, ni recursión.
   - Anthropic admite como mucho 24 opcionales y 16 uniones en todo el pedido [9]. Esto pesa en la importación de CV (T24), cuyo esquema tiene muchos campos opcionales.
 - **Los nombres de modelo cambian cada pocos meses:** no hay que escribirlos en el código (§14).
@@ -329,7 +342,7 @@ La regla de §5.8 es que el único pedido hacia afuera vaya al proveedor configu
 
 - Claude Sonnet 5.5, por fidelidad, tiempo y costo (§5).
 - Ollama: ninguno, hasta que uno pase la tabla en el hardware del equipo. `qwen3:8b` no pasó (§5).
-- OpenAI `gpt-6.2-sol`, por precio equivalente a Sonnet 5.5 [16]; **sin probar**.
+- OpenAI `gpt-6.2-sol`, por precio equivalente a Sonnet 5.5 [16]. Probado solo con un plan de ChatGPT (§17), no con API key.
 
 ## 15. El proveedor falso y cómo reproducir
 
@@ -364,7 +377,7 @@ docker compose run --rm --no-deps backend sh -c "npm ci && npx tsc -p tsconfig.j
 
 **Primero: Claude (Anthropic).**
 
-- Es el único de los tres que se pudo medir entero: 100 de 100 válidas y todos los errores provocados.
+- Es el único de los tres que se pudo medir entero: 100 de 100 válidas, y provocados todos los errores que se pueden provocar a propósito (§7, §19).
 - Su salida estructurada es GA y sin header beta [9].
 - `GET /v1/models` devuelve el contexto y si el modelo soporta salida estructurada, que es justo lo que T10 necesita para la lista de modelos y para avisar del contexto.
 - El equipo ya tiene acceso a la API de Anthropic (la key de la tabla la dio la facultad), y los mocks ya dicen «Analizar con Claude».
@@ -375,12 +388,13 @@ docker compose run --rm --no-deps backend sh -c "npm ci && npx tsc -p tsconfig.j
 - T28 pide que el conjunto de prueba de S6 pase con el segundo proveedor **con los mismos umbrales** que con el primero, incluida la regla de cero sugerencias inventadas. El único candidato que tiene chances es otro modelo grande en la nube.
 - Tiene salida estructurada estricta y nativa [11], y los mismos precios por nivel que Claude [16].
 - El adaptador ya compila contra el SDK, y sus errores sin key están probados (§7).
-- **Lo que falta, y bloquea la decisión:** correr la tabla con una key de OpenAI, unos US$0,40 (§19). El equipo hoy no tiene key.
+- Con un plan de ChatGPT, `gpt-6.2-sol` dio 20 de 20 extracciones correctas y 18 de 20 análisis válidos (§17).
+- **Lo que falta, y bloquea la decisión:** correr la tabla con una key de OpenAI, unos US$0,40 (§19), con los límites del DTO escritos en el esquema. El equipo hoy no tiene key.
 
 **Ollama, no como segundo del MVP, pero sí en la interfaz.**
 
 - Es el único camino sin pagar y sin sacar datos de la máquina, y por eso el ADR-0003 lo quiere.
-- Pero con `qwen3:8b` en CPU no dio ningún análisis válido (§5), y con un modelo chico es difícil que pase los umbrales de T28.
+- Pero con `qwen3:8b` en CPU el análisis tarda más de 7 minutos o no termina (§5), y con un modelo chico es difícil que pase los umbrales de T28.
 - La interfaz ya lo contempla (adaptador, `num_ctx`, `truncate`, sin el corte de 300 s). Agregarlo después es un adaptador más y la pantalla de dirección.
 - **Lo que haría cambiar esta recomendación:** que un modelo local pase la tabla y el conjunto de S6 en el hardware que usa el equipo (Apple Silicon o una GPU). Si el equipo prefiere tener ya una opción gratis, el segundo puede ser Ollama, y T28 tendría que aceptar umbrales menores para el modelo local.
 
@@ -388,25 +402,36 @@ Es una hipótesis para el equipo, que confirma el orden.
 
 ## 17. Usar la cuota de un plan de suscripción en vez de una API key
 
-La pregunta: si la app puede usar los límites de 5 horas y semanales de un plan Claude Pro/Max, o la cuota de ChatGPT Plus/Pro o de un plan de Google, en lugar de pagar la API por uso. Se respondió solo leyendo términos y documentación oficial [19]–[29]. No se probó ningún camino con credenciales de una cuenta.
+La pregunta: si la app puede usar los límites de 5 horas y semanales de un plan Claude Pro/Max, o la cuota de ChatGPT Plus/Pro o de un plan de Google, en lugar de pagar la API por uso. Se respondió leyendo términos y documentación oficial [19]–[29]. El único camino probado con una cuenta es el de OpenAI, el 2026-12-23 (más abajo).
 
 | Proveedor y camino | ¿Existe? | Qué dicen los términos para una app de terceros | Salida con esquema, errores y cuota |
 |---|---|---|---|
 | **Anthropic**: el back invoca Claude Code (`claude -p`) o el Agent SDK, logueado con el plan del usuario | Sí, técnicamente: `claude -p` corre con el login de la suscripción o con el token de `claude setup-token` [21] | **No lo permiten para nuestro caso.** La página legal de Claude Code dice que Anthropic «does not permit third-party developers to offer Claude.ai login into their own applications», ni rutear pedidos por credenciales de los planes Free, Pro, Max o Ultra en nombre de sus usuarios, ni guardar sus tokens de sesión; quien construye un producto, incluido con el Agent SDK, usa API key [19]. La del Agent SDK lo repite: sin aprobación previa, no se permite ofrecer «claude.ai login or rate limits» de un plan [20]. Los Consumer Terms prohíben el acceso automatizado salvo con API key o permiso explícito [22]. La misma página legal permite que un producto corra el binario de Claude Code **sin modificar** y que cada usuario inicie sesión con su propio plan, pero bajo los Commercial Terms, y los límites anunciados suponen un «uso ordinario e individual» de Claude Code [19]. Usarlo como el motor de extracción de otra app es, como mínimo, ambiguo. | Encaja técnicamente: `--output-format json --json-schema` valida contra el esquema [23]. Pero la cuota agotada llega como un texto con la hora de reinicio, sin un código estable para la app [24]. Y es un agente con herramientas (terminal, archivos, web) leyendo el texto de una oferta: hay que apagarlas todas para que una instrucción escondida en la oferta no las use. |
-| **OpenAI**: «Sign in with ChatGPT» con uso del plan | Sí, y es el único pensado para apps de terceros: OAuth con PKCE y la Responses API [25] | Permitido para «open-source projects, personal projects that run locally, and selected private apps»; una app paga o alojada tiene que anotarse en una lista de espera [25]. Apply Lane es un repo privado, sin licencia y pensado para crecer, así que no queda claro que califique. `codex exec` o el app-server de Codex con el login de ChatGPT, no: para automatizar, OpenAI dice que va con API key [26]. | El error de cuota está documentado: 429 `subscription_sharing_usage_limit_exceeded`, y OpenAI no pasa el pedido a otra forma de cobro sin avisar [27]. La documentación **no dice** si este flujo acepta salida estructurada con JSON Schema, y tiene campos no soportados [25][27]. |
+| **OpenAI**: «Sign in with ChatGPT» con uso del plan | Sí, y es el único pensado para apps de terceros: OAuth con PKCE y la Responses API [25] | Permitido para «open-source projects, personal projects that run locally, and selected private apps»; la documentación dice cubrir «open-source and locally hosted apps», y la lista de espera es para apps pagas o alojadas de forma remota [25]. El MVP es gratis y corre en la máquina de cada usuario (alcance §5.9), así que puede que ya califique. La duda es que el repo es privado y no tiene licencia, y la documentación no dice nada de ese caso: es una pregunta para OpenAI o una decisión del equipo. `codex exec` o el app-server de Codex con el login de ChatGPT, no: para automatizar, OpenAI dice que va con API key [26]. | El error de cuota está documentado: 429 `subscription_sharing_usage_limit_exceeded`, y OpenAI no pasa el pedido a otra forma de cobro sin avisar [27]. La documentación no dice si este flujo acepta salida estructurada con JSON Schema; **la prueba con un plan muestra que sí**, en modo estricto. Hay campos no soportados [25], entre ellos `max_output_tokens`, que en la prueba se aceptó y cortó la respuesta: como la documentación dice lo contrario, no conviene depender de él. |
 | **Google**: Gemini CLI o Antigravity CLI con un plan AI Pro/Ultra | Gemini CLI dejó de aceptar el login con Google para los planes individuales, Pro y Ultra el 2026-06-18 [28] | Gemini CLI prohíbe que software de terceros acceda directo a los servicios que lo sostienen, con suspensión de la cuenta como consecuencia [28]. Antigravity permite llamarlo sin modificar desde otro programa, pero prohíbe usarlo como «raw model proxy» [29]. La cuota de los planes vale solo en la interfaz web de AI Studio, no en la Gemini API [29]. | Antigravity tiene `--json-schema` [29]. Cuota agotada: la documentación no lo dice. |
+
+**La prueba con un plan de ChatGPT** (Facundo, 2026-12-23, [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878)). Dos corridas con `gpt-6.2-sol` y los prompts, esquemas y validación del prototipo. Cinco de las diez ofertas son las de §5; las otras cinco reemplazan a las que ya no están publicadas, así que los números no se comparan uno a uno con la tabla. Los resultados crudos no están en el repo.
+
+- **Acceso:** funcionan el inicio de sesión, el uso del plan, la renovación del token y la salida con JSON Schema estricto.
+- **Extracción:** 20 de 20 correctas, 1,8 s de mediana.
+- **Análisis anidado:** 18 de 20 válidos al primer intento, sin refs inventadas, 27,7 s de mediana (Sonnet 5.5 en §5: 6,7 s). Las dos fallas son la misma oferta (BC Tecnología, Senior Node.js), una en cada corrida: el modelo devolvió más de 40 requisitos, un límite del DTO que el prompt no menciona (§13), y el reintento falló igual.
+- **Errores:** modelo inexistente, token inválido, salida cortada, esquema rechazado y cancelación se pueden traducir a `LlmError`.
+- **Calidad, leyendo cada análisis:** casi nunca marca algo como cubierto sin evidencia. Pero divide demasiado las ofertas y lista tareas del puesto como requisitos (28 en la oferta 03, donde Sonnet lista 13), y una oferta pasó de 0 de 11 cubiertos a 3 de 15 entre corridas. Es trabajo de prompt para S6 (#12).
+
+**Lo que ese flujo le pide al back** [25]: guardar un token de acceso y uno de renovación, que rota, así que hay que reescribir el secreto guardado en cada renovación; mandar `stream: true` y `store: false` en todos los pedidos, con el stream consumido adentro del adaptador; y recibir el callback de OAuth en `127.0.0.1`, o sea, un puerto publicado cuando el back corre en Docker.
 
 **Privacidad (§5.8) y credenciales.**
 
 - **Más tráfico y otro destino para los datos.** Con el login de un plan de consumo, Claude Code trae activados por defecto la telemetría y el envío de errores a un servicio de terceros, y Anthropic entrena con los datos de las cuentas Free, Pro, Max y Ultra si el usuario no lo desactiva [24]. Con la API, no entrena por defecto. En ChatGPT, las conversaciones de los planes Plus y Pro también se usan para entrenar salvo que el usuario lo apague, y para las llamadas de «Sign in with ChatGPT» no está documentado qué política aplica [25][27].
 - **La credencial da acceso a la cuenta entera del usuario,** no a una key de API que se puede revocar sin tocar nada más. Las reglas de §11 aplican igual: nunca en archivos del repo, logs, respuestas de la API ni la exportación. Además, Anthropic prohíbe expresamente que la app guarde o intermedie esos tokens [19].
 
-**Recomendación (hipótesis para el equipo): no.**
+**Recomendación (hipótesis para el equipo): Anthropic y Google, no; OpenAI, candidato.**
 
-- La app usa una API key de pago por uso del proveedor que elija el usuario. Es lo que piden los tres proveedores para una app.
+- La API key de pago por uso es el camino base: sirve con Anthropic y con OpenAI, y es lo que construye T10.
 - **Anthropic:** no usar el plan, salvo que Anthropic lo apruebe por escrito; la página legal remite a ventas para esas consultas [19].
 - **Google:** no.
-- **OpenAI:** se reconsidera solo si Apply Lane pasa a ser open source o un proyecto personal local según la definición de OpenAI, o si entra por la lista de espera, **y** una prueba confirma que el flujo acepta JSON Schema. Si se suma OpenAI (§16), es un ticket aparte.
+- **OpenAI:** candidato, pendiente de las reglas de elegibilidad de OpenAI para un repo privado y sin licencia. Le ahorraría la API key a quien ya tiene un plan de ChatGPT.
+- **Propuesta para que el equipo confirme:** ofrecer las dos opciones, «Continuar con ChatGPT» y una API key. T10 entrega la API key y deja la interfaz lista (`credential`, §4); el inicio de sesión con ChatGPT va en un ticket aparte.
 - **Para quien no quiere pagar,** el camino es Ollama: no necesita key ni cuenta, y no saca datos de la máquina. Pero hoy no está listo para el análisis (§5, §16).
 
 ## 18. ADR
@@ -421,15 +446,17 @@ El proveedor no va en el ADR: la interfaz hace que cambiarlo sea barato.
 
 ## 19. Lo que quedó pendiente o sin verificar
 
-- **OpenAI no se corrió:** no había key. El adaptador compila contra los tipos de `openai` 7.68.0, y los errores que no necesitan una key válida están probados (401, sin conexión, DNS, timeout, cancelación). Falta la tabla, `model_not_found`, `context_length_exceeded` y los 429. Con una key, es la misma corrida con `MODELS=openai:gpt-6.2-sol,openai:gpt-6-luna` (unos US$0,40 según §6).
+- **OpenAI no se corrió con API key:** no había. Con un plan de ChatGPT sí (§17). El adaptador compila contra los tipos de `openai` 7.68.0, y los errores que no necesitan una key válida están probados (401, sin conexión, DNS, timeout, cancelación). Con API key faltan la tabla, `model_not_found`, `context_length_exceeded` y los 429. Con una key, es la misma corrida con `MODELS=openai:gpt-6.2-sol,openai:gpt-6-luna` (unos US$0,40 según §6).
 - **Errores que no se pueden provocar a propósito:** el 429, la sobrecarga (529 y 503) y la falta de saldo, en los dos proveedores en la nube. Quedan mapeados según la documentación [10][11].
+- **Elegibilidad para el uso del plan de ChatGPT:** falta saber si un repo privado y sin licencia, con una app gratis y local, califica (§17).
+- **El reintento con el error de validación** y **los límites del DTO escritos en el esquema:** no se midieron. Las dos ofertas que `qwen3:8b` falló por el límite de 10 no se repitieron.
 - **Calidad del análisis:** solo una revisión a mano de una oferta. La mide S6 (#12).
 - **Docker Engine en Linux:** se probó en un Docker Engine 28.5.2 dentro de un contenedor `docker:dind`, no en una máquina Linux física. El caso sin `extra_hosts` no se pudo comprobar (§10). Falta repetirlo en una máquina Linux del equipo, con Ollama instalado con el script oficial.
 - **Ollama, solo 4 análisis** y un único modelo, por el tiempo en CPU (§5).
 - **Tiempos de Ollama:** en una Mac Intel sin GPU utilizable. Con Apple Silicon o una GPU NVIDIA, la misma tabla tarda mucho menos; no se midió.
 - **El caché de prompts de Anthropic:** no se probó (§6).
 
-## 20. Fuentes (consultadas el 2026-12-02)
+## 20. Fuentes (consultadas el 2026-12-02; 25 y 27, también el 2026-12-23)
 
 1. Vercel, AI SDK, «Provider Management» («By default, the global provider is set to the Vercel AI Gateway»), https://ai-sdk.dev/docs/ai-sdk-core/provider-management; código de `ai@7.0.187`, `src/model/resolve-model.ts` y `src/global.ts`.
 2. Código de `@ai-sdk/gateway@4.0.160`, `src/gateway-provider.ts` (URL por defecto `https://ai-gateway.vercel.sh/v4/ai`), y de `@vercel/oidc@3.2.0`, `dist/token-util.js`.
@@ -455,7 +482,7 @@ El proveedor no va en el ADR: la interfaz hace que cambiarlo sea barato.
 22. Anthropic, «Consumer Terms of Service» (acceso automatizado), https://www.anthropic.com/legal/consumer-terms
 23. Anthropic, Claude Code, «Run Claude Code programmatically» (`--output-format json` y `--json-schema`), https://code.claude.com/docs/en/headless; Agent SDK, «Structured outputs», https://code.claude.com/docs/en/agent-sdk/structured-outputs
 24. Anthropic, Claude Code, «Errors» (límites de uso), https://code.claude.com/docs/en/errors.md; «Data usage» (entrenamiento, telemetría y reporte de errores), https://code.claude.com/docs/en/data-usage
-25. OpenAI, «Sign in with ChatGPT», https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt; «ChatGPT plan usage for open-source and locally hosted apps», https://developers.openai.com/siwc/token-sharing-open-source, con «Sign in», «Models and inference» y «Preview limitations»; «Using Codex with your ChatGPT plan» (entrenamiento), https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
+25. OpenAI, «Sign in with ChatGPT», https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt; «ChatGPT plan usage for open-source and locally hosted apps», https://developers.openai.com/siwc/token-sharing-open-source, con «Sign in», «Profiles and sessions», «Models and inference» y «Preview limitations»; «Using Codex with your ChatGPT plan» (entrenamiento), https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
 26. OpenAI, Codex, «Authentication» y «CI/CD authentication», https://learn.chatgpt.com/docs/auth y https://learn.chatgpt.com/docs/auth/ci-cd-auth; «App server», https://learn.chatgpt.com/docs/app-server; «Terms of Use», https://openai.com/policies/row-terms-of-use/
 27. OpenAI, «Errors and recovery» (Sign in with ChatGPT), https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery; «Managing billing for ChatGPT and the API platform», https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform
 28. Google, «Gemini Code Assist for individuals privacy notice» (fin del login con Google, 2026-06-18), https://developers.google.com/gemini-code-assist/resources/privacy-notice-gemini-code-assist-individuals; Gemini CLI, «Terms of service and privacy notice», https://geminicli.com/docs/resources/tos-privacy/

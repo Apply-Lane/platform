@@ -11,16 +11,23 @@ El [ADR-0003](0003-llm-intercambiable-local-first.md) pide una interfaz única p
 
 `LlmClient` es una clase abstracta con dos métodos:
 
-- `generate`: un pedido con su JSON Schema y su `parse`, que devuelve el valor validado, el proveedor, el modelo, los tokens y la duración;
+- `generate`: un pedido con el id de la cuenta (`accountId`), su JSON Schema y su `parse`, que devuelve el valor validado, el proveedor, el modelo, los tokens y la duración;
 - `check`: prueba una configuración que todavía no se guardó.
 
-La implementación real elige el adaptador en cada llamada, según la configuración de la cuenta, así que cambiar de proveedor no pide reiniciar. Los adaptadores usan `@anthropic-ai/sdk`, `openai` y `fetch` a `/api/chat` de Ollama. Los tests usan el falso (ADR-0006, decisión 5). El esquema y su DTO de `class-validator` los define el módulo que llama, no `llm`.
+La implementación real elige el adaptador en cada llamada, según la configuración de la cuenta del pedido, así que cambiar de proveedor no pide reiniciar. La cuenta va en `generate` y no sale del contexto HTTP, porque el análisis corre como trabajo cuando el pedido ya terminó (§3). Esto cambia la decisión 5 del ADR-0006, que elegía la implementación al armar el módulo. Los adaptadores usan `@anthropic-ai/sdk`, `openai` y `fetch` a `/api/chat` de Ollama. Los tests usan el falso (ADR-0006, decisión 5). El esquema y su DTO de `class-validator` los define el módulo que llama, no `llm`.
+
+Si la salida no pasa `parse`, `generate` reintenta una sola vez y le manda al modelo el error de validación. Repetir el mismo pedido no sirve: en las pruebas falló siempre con el mismo error.
 
 *Descartado: el AI SDK de Vercel* (un modelo pasado como string sale por su gateway, `ai-gateway.vercel.sh`, que es el proveedor global por defecto; además trae Zod como peer y usa un proveedor de la comunidad para Ollama). *Descartado: LangChain* (trae LangSmith, que se prende con una variable de entorno, y baja un tokenizer de `tiktoken.pages.dev`; no valida la salida con JSON Schema plano). Lo que esas librerías unificaban ya lo dan los SDK oficiales (salida estructurada nativa, mismas clases de error, reintentos y `signal`); lo que falta son unas 25 líneas de traducción de errores por proveedor.
 
 ## 2. Un solo tipo de error
 
-Cada adaptador traduce lo que tira su SDK a `LlmError`, con un `code` de una lista cerrada (`invalid_credentials`, `quota_exceeded`, `model_not_found`, `rate_limited`, `unavailable`, `unreachable`, `timeout`, `cancelled`, `context_exceeded`, `output_truncated`, `refused`, `invalid_output`, `not_configured`…) y `retryable`. La traducción es por clase y status del SDK, no por texto. El mensaje crudo del proveedor no se loguea ni se muestra: el de OpenAI repite parte de la key.
+Cada adaptador traduce lo que tira su SDK a `LlmError`, con un `code` de una lista cerrada (`invalid_credentials`, `quota_exceeded`, `model_not_found`, `rate_limited`, `unavailable`, `unreachable`, `timeout`, `cancelled`, `context_exceeded`, `output_truncated`, `refused`, `invalid_output`, `not_configured`…) y `retryable`. La traducción es por clase, status y código. El texto del mensaje se lee solo en estos casos, en los que el proveedor no da un código que los distinga:
+
+- Anthropic: el 400 por contexto excedido, el 400 por falta de saldo y el 429 por tope de gasto;
+- Ollama: el contexto excedido, y el modelo inexistente cuando el error llega sin el status 404.
+
+El mensaje crudo del proveedor no se loguea ni se muestra: el de OpenAI repite parte de la key. Tampoco se copia, ni recortado, a otro campo del error: al log van el status y el código, y si el proveedor no da un código, ese campo queda vacío.
 
 ## 3. El análisis corre como trabajo
 
@@ -31,6 +38,8 @@ Cada adaptador traduce lo que tira su SDK a `LlmError`, con un `code` de una lis
 ## 4. La API key, cifrada en la base
 
 La key se guarda con la configuración del LLM de la cuenta, cifrada con AES-256-GCM. La clave maestra la genera el `backend` en su primer arranque, en un volumen propio que solo monta `backend`, y no está en la base. Nunca entra como variable de entorno, nunca sale completa por la API y no va en la exportación de datos (T27). Si se pierde la clave maestra, el usuario vuelve a cargar la key.
+
+La configuración no asume que la credencial es una API key: guarda `credential`, una unión con `type: 'api_key'` o `type: 'chatgpt_plan'`, cifrada igual en los dos casos. T10 construye solo `api_key`. El plan de ChatGPT es un candidato que el equipo no decidió (nota, §17). Si se suma, necesita tokens que rotan, y por eso reescribir el secreto en cada renovación; `stream: true`, consumido adentro del adaptador; y un callback de OAuth en `127.0.0.1`, con un puerto publicado.
 
 *Descartado: variable de entorno* (`docker inspect` la muestra y no se puede cargar desde la pantalla). *Descartado: en claro en la base* (queda en cualquier volcado o copia del volumen de la base). *Descartado: el llavero del sistema* (el contenedor no llega a él).
 
@@ -47,5 +56,5 @@ El back llega al Ollama del host por `http://host.docker.internal:11434`, con `e
 - T10 (#26) crea `back/src/llm` con esta forma. El prototipo de S5 sirve de punto de partida: no es código de producto.
 - `compose.yaml` suma `extra_hosts` y el volumen de la clave maestra.
 - El back suma `@anthropic-ai/sdk`, `openai` y `undici` (este último, solo por Ollama).
-- Los esquemas de salida respetan el subconjunto común de JSON Schema de los tres proveedores. En la práctica: `additionalProperties: false`, todo en `required`, opcionales como unión con `null`, sin límites numéricos ni de largo, y no más de 24 opcionales ni 16 uniones por pedido (Anthropic). Los límites van en el DTO.
+- Los esquemas de salida respetan el subconjunto común de JSON Schema de los tres proveedores. En la práctica: `additionalProperties: false`, todo en `required`, opcionales como unión con `null`, sin límites numéricos ni de largo, y no más de 24 opcionales ni 16 uniones por pedido (Anthropic). Los límites van en el DTO, y cada uno se escribe también en la `description` del campo: un límite que el modelo no conoce termina en `invalid_output`.
 - El modelo lo elige el usuario de la lista que da el proveedor; ningún nombre de modelo queda fijo en el código.
