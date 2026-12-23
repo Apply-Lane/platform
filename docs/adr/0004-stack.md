@@ -19,10 +19,12 @@ Al armar el esqueleto (T01, #17) el equipo eligió que `front/` (Next) y `back/`
 
 ## Forma
 
-- **Monorepo** con una app de frontend (Next), una de backend (Nest) y paquetes compartidos: el esquema del CV, el template del CV y la interfaz del LLM.
-- **Contenedores en Compose**: `web` (Next), `api` (Nest), `db` (PostgreSQL) y `pdf` (navegador headless para renderizar el PDF). Cada imagen se construye multi-stage, con un target de desarrollo (hot reload) y uno de producción.
-- **El esquema del CV es la fuente de verdad** (ADR-0001), definido una vez y compartido entre frontend, backend y salidas del LLM.
-- **Vista previa y PDF salen del mismo template**: el frontend lo muestra en vivo y el contenedor `pdf` imprime ese mismo HTML.
+Lo vigente desde la actualización del 2026-11-05. La versión original está más abajo, en «Forma original (2026-11-04)».
+
+- **Dos proyectos independientes en un mismo repo**: `front/` (Next) y `back/` (Nest y Prisma), cada uno con su `package.json`, su lockfile, su configuración y su Dockerfile. No comparten código: el front recibe los tipos de la API desde `back/openapi.json`.
+- **Contenedores en Compose**: `frontend` (Next), `backend` (Nest) y `db` (PostgreSQL). El contenedor `pdf` (navegador headless que imprime el PDF, [ADR-0007](0007-pdf-y-vista-previa.md)) se suma con la exportación a PDF. Cada imagen se construye multi-stage, con un target de desarrollo (hot reload) y uno de producción.
+- **El esquema del CV es la fuente de verdad** (ADR-0001), definido una vez en el back ([ADR-0005](0005-cv-como-documento.md)); el front lo recibe por `openapi.json` y las salidas del LLM se validan contra él.
+- **Vista previa y PDF salen del mismo HTML**: el back lo genera, el front lo muestra en vivo y el contenedor `pdf` lo imprime (ADR-0007).
 - **Ollama corre en la máquina del usuario, no en un contenedor**: en macOS, Docker no le da acceso a la GPU. El backend lo alcanza por la red del host.
 - **Cuenta**: todas las tablas llevan el dueño desde el día 1 (§5.8), aunque haya un solo usuario local y no haya login.
 
@@ -30,11 +32,22 @@ Al armar el esqueleto (T01, #17) el equipo eligió que `front/` (Next) y `back/`
 
 Queda para los [spikes](https://github.com/Apply-Lane/platform/issues?q=is%3Aissue+label%3Aspike), que se hacen antes de implementar. El contrato tipado entre Next y Nest y la forma del monorepo se resuelven en el primer ticket de implementación (el esqueleto), sin spike.
 
-- Cómo se guarda el CV en PostgreSQL: un documento JSON validado o tablas por sección.
-- Con qué se renderiza el PDF, y si cumple los chequeos de parseo de §5.3.
+- Cómo se guarda el CV en PostgreSQL: un documento JSON validado o tablas por sección. Resuelto en el [ADR-0005](0005-cv-como-documento.md).
+- Con qué se renderiza el PDF, y si cumple los chequeos de parseo de §5.3. Resuelto en el [ADR-0007](0007-pdf-y-vista-previa.md).
 - Qué SDK implementa la interfaz del LLM y con qué proveedor se arranca.
 - Si conviene un modelo propio (de pesos abiertos, ajustado o de análisis visual) y para qué tareas.
 - Si se adopta Supabase, y para qué: solo como base de datos o también por su login y su almacenamiento.
+
+## Forma original (2026-11-04)
+
+Reemplazada por la sección «Forma». Se deja como historia de la decisión.
+
+- **Monorepo** con una app de frontend (Next), una de backend (Nest) y paquetes compartidos: el esquema del CV, el template del CV y la interfaz del LLM.
+- **Contenedores en Compose**: `web` (Next), `api` (Nest), `db` (PostgreSQL) y `pdf` (navegador headless para renderizar el PDF). Cada imagen se construye multi-stage, con un target de desarrollo (hot reload) y uno de producción.
+- **El esquema del CV es la fuente de verdad** (ADR-0001), definido una vez y compartido entre frontend, backend y salidas del LLM.
+- **Vista previa y PDF salen del mismo template**: el frontend lo muestra en vivo y el contenedor `pdf` imprime ese mismo HTML.
+- **Ollama corre en la máquina del usuario, no en un contenedor**: en macOS, Docker no le da acceso a la GPU. El backend lo alcanza por la red del host.
+- **Cuenta**: todas las tablas llevan el dueño desde el día 1 (§5.8), aunque haya un solo usuario local y no haya login.
 
 ## Opciones consideradas
 

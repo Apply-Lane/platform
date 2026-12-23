@@ -11,8 +11,8 @@ const LOCAL_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
 /**
  * Mientras no haya login (MVP), todo pedido es de la cuenta del usuario local,
  * dueña de todo dato (§5.8). No mira el pedido: ninguna cabecera, query ni
- * cookie puede elegir otra cuenta. Con login (post-MVP) cambia esta clase y
- * nada más.
+ * cookie puede elegir otra cuenta. Con login (post-MVP) cambia esta clase, y
+ * además hay que decidir qué rutas no piden cuenta (`back/AGENTS.md`).
  */
 @Injectable()
 export class LocalAccountResolver extends AccountResolver implements OnApplicationBootstrap {

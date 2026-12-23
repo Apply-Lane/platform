@@ -43,7 +43,7 @@ jobs:
           {
             echo "back=$(match "^back/|^\.nvmrc$|$workflow")"
             echo "front=$(match "^front/|^back/openapi\.json$|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
-            echo "docker=$(match "^back/|^front/|^compose(\.[a-z]+)?\.yaml$|$workflow")"
+            echo "docker=$(match "^back/|^front/|^e2e/|^compose(\.[a-z]+)?\.yaml$|^\.nvmrc$|$workflow")"
           } | tee -a "$GITHUB_OUTPUT"
 
   back:
@@ -170,17 +170,53 @@ jobs:
             exit 1
           }
 
+  # Construye las imágenes de producción, levanta el stack y corre la prueba de humo y los recorridos de navegador.
   docker:
-    name: Imágenes de producción
+    name: Stack de producción
     needs: changes
     if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # compose.ci.yaml agrega la caché de BuildKit; para sumar una imagen, agregar su scope ahí.
+      COMPOSE_FILE: compose.yaml:compose.prod.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker compose -f compose.yaml -f compose.prod.yaml build
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # La caché type=gha necesita ACTIONS_RESULTS_URL y ACTIONS_RUNTIME_TOKEN, que un `run` no ve.
+      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Construir las imágenes
+        run: docker compose build
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Instalar Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npm run browsers
+      - name: Tipos y formato de e2e
+        working-directory: e2e
+        run: npm run check
+      # Mismo comando que en local: levanta, prueba de humo, recorridos, logs si falla y `down --volumes` siempre.
+      - name: Levantar el stack, probarlo y bajarlo
+        working-directory: e2e
+        env:
+          E2E_NO_BUILD: "1"
+        run: npm run stack
+      # El reporte HTML ya trae capturas, videos y, si un test falla, su traza.
+      - name: Reporte de los recorridos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recorridos-intento-${{ github.run_attempt }}
+          path: e2e/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Busca secretos en los commits del PR, también en los que un commit posterior borra.
   secrets:
