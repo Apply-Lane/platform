@@ -1,0 +1,27 @@
+{
+  "name": "apply-lane-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "stack": "sh scripts/stack.sh",
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "browsers": "playwright install --with-deps --only-shell chromium",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore --ignore-path .gitignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore --ignore-path .gitignore",
+    "check": "npm run format:check && npm run typecheck"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "^24.19.4",
+    "playwright-core": "1.65.1",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3"
+  }
+}

@@ -17,5 +17,8 @@
     "@types/pg": "8.23.1",
     "tsx": "4.23.15",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }
