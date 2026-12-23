@@ -16,9 +16,7 @@ describe('Cuenta local', () => {
     return app;
   }
 
-  // Cada test arranca con la base sin cuentas, como en una máquina limpia. CASCADE
-  // vacía también las tablas que apuntan a accounts: con deleteMany, sus filas
-  // bloquearían el borrado por la clave foránea.
+  // CASCADE: las filas de las tablas que apuntan a accounts bloquearían un deleteMany.
   beforeEach(async () => {
     const fresh = await createApp();
     await fresh.get(PrismaService).$executeRaw`TRUNCATE TABLE accounts CASCADE`;

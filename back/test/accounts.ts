@@ -9,22 +9,12 @@ import { loadConfig, type AppConfig } from '../src/config/index.js';
 import { JsonLogger } from '../src/logging/index.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
-/** Una cuenta de prueba y la app que atiende sus pedidos. */
 export interface AccountApp {
   accountId: string;
-  /** Ya inicializada. Todo pedido que recibe es de `accountId`. Se cierra en el test. */
   app: INestApplication;
 }
 
-/**
- * Crea una cuenta nueva y arranca una app igual a la de `createApp()`, salvo
- * que todo pedido es de esa cuenta. Sirve para probar el aislamiento: lo que
- * creó la cuenta local (con `createApp()`) le responde 404 a esta.
- *
- * Es la única forma de pedir como otra cuenta, y existe solo en los tests:
- * reemplaza el `AccountResolver` con `@nestjs/testing`. En producción no hay
- * cabecera, parámetro ni variable que elija la cuenta.
- */
+/** Una app igual a la de `createApp()`, salvo que todo pedido es de una cuenta nueva. */
 export async function startAsNewAccount(
   rootModule: Type = AppModule,
   config: AppConfig = loadConfig(),
