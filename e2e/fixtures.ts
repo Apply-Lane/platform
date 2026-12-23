@@ -45,7 +45,6 @@ export const test = base.extend<Options & { guards: void }>({
 
 export { expect };
 
-// Lo que se revisa en cada pantalla recorrida: sin scroll horizontal y sin fallas de accesibilidad graves.
 export async function expectScreenOk(page: Page) {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching');
 

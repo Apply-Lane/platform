@@ -3,10 +3,7 @@ import { FIELD_PROBLEMS, type FieldProblemCode } from './problem-codes.js';
 import type { FieldProblemDto } from './problem.dto.js';
 import { ProblemException } from './problem.exception.js';
 
-/**
- * Qué `code` de campo le corresponde a cada regla de `class-validator`. Las
- * reglas que no figuran dan `invalid`.
- */
+/** Las reglas que no figuran dan `invalid`. */
 const CONSTRAINT_CODES: Record<string, FieldProblemCode> = {
   whitelistValidation: 'unknown',
   isDefined: 'required',
@@ -32,11 +29,7 @@ export function fieldProblems(errors: ValidationError[], path = ''): FieldProble
   });
 }
 
-/**
- * Validación de toda entrada de la API. Un campo que el DTO no declara se
- * rechaza en vez de descartarse, y los errores salen como `validation_failed`
- * con un problema por campo.
- */
+/** Un campo que el DTO no declara se rechaza, no se descarta. */
 export function strictValidationPipe() {
   return new ValidationPipe({
     whitelist: true,

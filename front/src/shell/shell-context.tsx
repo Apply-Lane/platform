@@ -8,13 +8,11 @@ interface ShellState {
   layout: SidebarLayout;
   toggleSidebar: () => void;
   theme: Theme;
-  /** Cambia el modo. Con `origin`, el modo nuevo se revela con una onda que sale de ese punto. */
   changeTheme: (next: Theme, origin?: RevealOrigin) => void;
 }
 
 const ShellContext = createContext<ShellState | null>(null);
 
-/** Estado compartido del shell: si la navegación está colapsada y el modo actual. */
 export function ShellProvider({
   initialLayout,
   initialTheme,

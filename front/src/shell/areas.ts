@@ -1,14 +1,9 @@
 import type { IconName } from './icons';
 
-/**
- * Las seis secciones de la app. Es la única lista: de acá salen la navegación,
- * la acción primaria de la topbar y el encabezado y estado vacío de cada página.
- */
 export interface Area {
   href: string;
   label: string;
   icon: IconName;
-  /** La única acción primaria de la vista (§12). La habilita el ticket de su sección. */
   primaryAction: string;
   description: string;
   empty: { title: string; text: string };
@@ -83,7 +78,6 @@ export const areas = [
   },
 ] as const satisfies readonly Area[];
 
-/** La sección de una ruta: la de su primer segmento (`/cvs-base/123` → CVs base). */
 export function areaForPath(pathname: string): Area {
   const segment = pathname.split('/')[1] ?? '';
   return areas.find((s) => s.href === `/${segment}`) ?? areas[0];

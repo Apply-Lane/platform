@@ -1,15 +1,11 @@
-/* Estilos globales. Los valores salen de tokens.css (copia de
-   docs/design/mocks/tokens.css: `npm run tokens:sync`). Acá solo se exponen a
-   Tailwind; ningún color, tamaño de texto o radio se escribe a mano. */
+/* Los valores salen de tokens.css: ningún color, tamaño de texto o radio se escribe a mano. */
 @import 'tailwindcss';
 @import './tokens.css';
 
 /* El modo lo fija `data-theme` en <html>, no el sistema operativo. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Tema de Tailwind ligado a los tokens. `inline`: las utilidades usan
-   `var(--token)` directo, así cambian con el modo. Se vacían los valores por
-   defecto de Tailwind para que solo existan los de los tokens. */
+/* `inline`: las utilidades usan `var(--token)` directo, así cambian con el modo. */
 @theme inline {
   --color-*: initial;
   --color-transparent: transparent;
@@ -78,14 +74,11 @@
   --shadow-float: var(--shadow-float);
 }
 
-/* Geist llega por next/font (local, sin pedidos externos); el token `--font`
-   apunta a esa familia. */
 :root {
   --font: var(--font-geist-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Estilos de texto con nombre (dirección de diseño §5 y text styles de Figma). */
 @utility heading-3 {
   font-size: 36px;
   line-height: 40px;
@@ -167,7 +160,6 @@
   font-weight: 400;
 }
 
-/* Vidrio (§7): solo en lo que flota. */
 @utility glass {
   background-color: var(--surface-glass);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -175,7 +167,6 @@
   box-shadow: var(--shadow-float);
 }
 
-/* Foco (§4): anillo de 2 px con offset de 2 px, siempre visible con teclado. */
 @utility focus-ring {
   &:focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -183,8 +174,6 @@
   }
 }
 
-/* Skeleton (§11): bloque con la forma del contenido que carga. El brillo late
-   solo con opacidad; con movimiento reducido queda quieto. */
 @utility skeleton {
   position: relative;
   overflow: hidden;
@@ -227,8 +216,7 @@
   }
 }
 
-/* Cambio de modo con onda (theme-reveal.ts): la vista nueva se recorta con
-   clip-path desde el botón, sin el fundido por defecto del navegador. */
+/* Sin el fundido por defecto del navegador: lo reemplaza theme-reveal.ts. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

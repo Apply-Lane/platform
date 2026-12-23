@@ -1,11 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '@/shell/icons';
 
-/**
- * Bloque centrado de estado (Figma: «CVs base · primer uso», bloque Vacío). Lo
- * usan la vista de primer uso de cada sección y las páginas de error y de «no
- * encontrado», que no tienen otro encabezado y lo piden como `h1`.
- */
 export function EmptyState({
   icon,
   title,

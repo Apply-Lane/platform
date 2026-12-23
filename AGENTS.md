@@ -17,6 +17,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 ## Convenciones
 
 - Documentación en español. Nombres de entidades, código e identificadores en inglés; el glosario los lista entre paréntesis.
+- **Comentarios en el código**: el código se explica con sus nombres y sus tipos. Un comentario dice solo lo que el código no puede: un porqué que no es obvio, una trampa o una directiva que lee una herramienta. Una o dos líneas; la explicación larga va en la descripción del PR o en un ADR.
 - El trabajo se trackea en GitHub Issues de `Apply-Lane/platform`. Cambios por PR a `main`.
 - Ramas, commits y títulos de PR siguen un formato que la CI valida en cada PR (`.github/workflows/conventions.yml`). Los PRs se mergean con merge commit, así que cada commit de la rama llega tal cual a `main`.
   - **Rama** ([Conventional Branch](https://conventionalbranch.org/)): `<tipo>/<número de issue>-<slug>`, con tipo `feature` o `feat`, `bugfix` o `fix`, `hotfix`, `release` o `chore`, en minúsculas y con guiones. Ejemplo: `feat/19-cargar-cv-base`. Docs y CI van en `chore/`. Quedan exentas `main` y `dependabot/…`.

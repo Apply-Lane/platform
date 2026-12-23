@@ -1,7 +1,6 @@
 #!/bin/sh
-# Levanta el stack de producción, prueba que responde, corre los recorridos y lo baja con sus volúmenes, pase o falle.
 # Uso, desde e2e/: `npm run stack`, o `npm run stack -- <argumentos de playwright test>`.
-# E2E_NO_BUILD=1 usa las imágenes ya construidas (la CI las construye antes, con caché).
+# E2E_NO_BUILD=1 usa las imágenes ya construidas.
 set -u
 cd "$(dirname "$0")/../.."
 
@@ -20,7 +19,6 @@ logs() {
 trap 'echo "--- Bajando el stack"; docker compose down --volumes' EXIT
 
 echo '--- Levantando el stack'
-# --wait falla si un servicio sale o no queda sano (por ejemplo, una migración rota).
 if ! docker compose up --detach --wait --wait-timeout 180 "$build"; then
   logs
   exit 1

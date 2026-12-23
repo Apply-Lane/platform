@@ -2,11 +2,7 @@ import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { LOG_LEVELS } from '../config/index.js';
 import { currentRequestId } from './request-context.js';
 
-/**
- * Campos que se tapan con «[REDACTED]» donde aparezcan, a cualquier
- * profundidad y sin distinguir mayúsculas. Es una red de seguridad: lo primero
- * es no loguear credenciales. Un nombre nuevo de clave o credencial se suma acá.
- */
+/** Red de seguridad: lo primero es no loguear credenciales. Un nombre nuevo de clave se suma acá. */
 export const REDACTED_KEYS = [
   'key',
   'apiKey',
@@ -30,17 +26,10 @@ export const REDACTED_KEYS = [
   'privateKey',
 ];
 
-/**
- * El logger del back: el `ConsoleLogger` de Nest en modo JSON, una línea por
- * registro en stdout, con el identificador del pedido en curso (`requestId`)
- * y los campos de credenciales tapados. Los parámetros estructurados
- * (`logger.log('mensaje', { campo })`) van en la raíz del registro.
- */
 export class JsonLogger extends ConsoleLogger {
   constructor(level: LogLevel) {
     super({
       json: true,
-      // Un nivel habilita ese y los más graves (LOG_LEVELS va de menor a mayor).
       logLevels: LOG_LEVELS.slice(LOG_LEVELS.indexOf(level)),
       redact: REDACTED_KEYS,
       flattenParams: true,

@@ -6,7 +6,6 @@ import { ShellProvider } from './shell-context';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 
-/** Estructura de toda la app: sidebar a la izquierda; topbar y contenido a la derecha. */
 export function AppShell({
   initialLayout,
   initialTheme,

@@ -9,7 +9,6 @@ import { useShell } from './shell-context';
 
 export const SIDEBAR_ID = 'sidebar';
 
-/** Sidebar (Figma: Shell/Sidebar y Nav item). 240 px expandida, rail de 72 px colapsada. */
 export function Sidebar() {
   const { layout } = useShell();
   const current = areaForPath(usePathname());

@@ -9,7 +9,6 @@ import '@/styles/globals.css';
 
 export const metadata: Metadata = { title: 'Apply Lane' };
 
-/** Modo y sidebar salen de las cookies: la página llega pintada con la elección del usuario. */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const store = await cookies();
   const theme = parseTheme(store.get(THEME_COOKIE)?.value);

@@ -4,11 +4,6 @@ import { Button } from './button';
 import { EmptyState } from './empty-state';
 import { PageHeader } from './page-header';
 
-/**
- * Página de una sección mientras no tiene contenido: encabezado y estado vacío
- * con la acción siguiente. Las acciones quedan deshabilitadas hasta que el
- * ticket de la sección las implemente.
- */
 export function AreaPage({ area, actions, children }: { area: Area; actions?: ReactNode; children?: ReactNode }) {
   return (
     <>

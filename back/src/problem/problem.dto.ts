@@ -14,10 +14,7 @@ export class FieldProblemDto {
   detail: string;
 }
 
-/**
- * Forma única de todo error de la API: «problem details» (RFC 9457) con dos
- * extensiones, `code` y `errors`. Se sirve como `application/problem+json`.
- */
+/** Problem details (RFC 9457) con dos extensiones: `code` y `errors`. */
 export class ProblemDto {
   @ApiProperty({ description: 'Estado HTTP de la respuesta.', example: 404 })
   status: number;

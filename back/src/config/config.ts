@@ -1,30 +1,21 @@
 import type { LogLevel } from '@nestjs/common';
 
-/** Niveles de log, del más detallado al más grave (los nombres son los de Nest). */
+/** Del más detallado al más grave: el orden importa. */
 export const LOG_LEVELS = ['verbose', 'debug', 'log', 'warn', 'error', 'fatal'] as const satisfies LogLevel[];
 
-/**
- * La configuración del back, ya validada. Es también el token de Nest: un
- * servicio que la necesita la recibe en el constructor (`config: AppConfig`).
- */
+/** También es el token de Nest. */
 export abstract class AppConfig {
-  /** `DATABASE_URL`: conexión a PostgreSQL. */
   declare readonly databaseUrl: string;
-  /** `PORT`: puerto donde escucha la API. */
   declare readonly port: number;
-  /** `LOG_LEVEL`: el nivel mínimo que se escribe en el log. */
   declare readonly logLevel: LogLevel;
 }
 
 type Env = Record<string, string | undefined>;
 
-/** Cada variable: cómo se valida y qué se le dice a quien la configuró mal. */
 type Variable<T> = {
-  /** Qué es, para el mensaje de error. */
   description: string;
   /** Sin valor por defecto, la variable es obligatoria. */
   fallback?: T;
-  /** Devuelve el valor tipado, o `undefined` si el texto no sirve. */
   parse: (raw: string) => T | undefined;
 };
 
@@ -65,9 +56,7 @@ function urlProtocol(raw: string): string | undefined {
   }
 }
 
-/** La configuración no sirve. El mensaje nombra cada variable que falta o es inválida. */
 export class ConfigError extends Error {
-  /** Los nombres de las variables con problemas. */
   readonly variables: string[];
 
   constructor(problems: { variable: string; detail: string }[]) {
@@ -77,11 +66,6 @@ export class ConfigError extends Error {
   }
 }
 
-/**
- * Lee y valida la configuración del entorno. Es el único lugar del back que lee
- * `process.env` (lo verifica `apply-lane/config-access`). Si falta una variable
- * obligatoria o alguna es inválida, tira `ConfigError` con todas juntas.
- */
 export function loadConfig(env: Env = process.env): AppConfig {
   const config: Record<string, unknown> = {};
   const problems: { variable: string; detail: string }[] = [];

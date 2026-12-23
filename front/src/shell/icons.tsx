@@ -1,9 +1,4 @@
-/**
- * Íconos del shell. Los trazos son los del archivo de Figma «Apply Lane»
- * (componentes Icon/*, Phosphor regular; trazo de 1,3125 px tal como sale de Figma). El color sale de
- * `currentColor`, para que lo fijen los tokens de texto e ícono del contexto.
- * sun, moon, user, warning y compass no están en Figma: siguen la misma grilla y el mismo trazo.
- */
+/** Trazos del archivo de Figma. sun, moon, user, warning y compass no están ahí: siguen la misma grilla. */
 import type { SVGProps } from 'react';
 
 const glyphs = {
@@ -29,7 +24,6 @@ export type IconName = keyof typeof glyphs;
 
 type IconProps = { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, 'name'>;
 
-/** Ícono decorativo (aria-hidden): el nombre accesible lo da el control que lo contiene. */
 export function Icon({ name, size = 18, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false" {...props}>
@@ -45,7 +39,6 @@ export function Icon({ name, size = 18, ...props }: IconProps) {
   );
 }
 
-/** Símbolo de la marca (Figma: Shell/Sidebar › Brand › Logo), en el color del texto. */
 export function Logo() {
   return (
     <svg width={28} height={28} viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">

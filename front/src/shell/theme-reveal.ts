@@ -13,19 +13,11 @@ interface Viewport extends RevealOrigin {
 const STEPS = 60;
 const POINTS = 120;
 const LOBES = 9;
-/** Alto máximo de la onda, en px. */
 const MAX_WAVE = 56;
 
-/** Entra suave desde el botón y acelera: así la onda se ve mientras el círculo todavía es chico. */
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-/**
- * Cuadros de `clip-path` para revelar el modo nuevo: un círculo que nace en el
- * botón y crece hasta tapar la esquina más lejana. El borde ondula (dos ondas
- * que giran en sentidos opuestos) y la onda se apaga al final, así el último
- * cuadro cubre la pantalla entera. Todos los cuadros tienen los mismos puntos,
- * para que el navegador los interpole.
- */
+/** Todos los cuadros tienen los mismos puntos, para que el navegador los interpole. */
 export function waveRevealFrames({ x, y, width, height }: Viewport): string[] {
   const farthest = Math.max(
     Math.hypot(x, y),
@@ -54,10 +46,6 @@ export function waveRevealFrames({ x, y, width, height }: Viewport): string[] {
 
 const DURATION = 1100;
 
-/**
- * Aplica el cambio de modo con la onda que sale de `origin`. Sin View
- * Transitions, sin `origin` o con movimiento reducido, el cambio es inmediato.
- */
 export function revealTheme(apply: () => void, origin?: RevealOrigin) {
   const reduceMotion =
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

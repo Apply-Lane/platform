@@ -6,7 +6,6 @@ import { CvContentDto } from './cv-content.dto.js';
 export type CvContentValidation =
   { content: CvContentDto; problems: [] } | { content?: undefined; problems: FieldProblemDto[] };
 
-/** Valida un contenido de CV con el mismo criterio que la API: campos desconocidos, formatos e ids únicos. */
 export function validateCvContent(raw: unknown): CvContentValidation {
   const content = plainToInstance(CvContentDto, raw);
   const errors = validateSync(content, { whitelist: true, forbidNonWhitelisted: true });
@@ -14,7 +13,6 @@ export function validateCvContent(raw: unknown): CvContentValidation {
   return problems.length ? { problems } : { content, problems: [] };
 }
 
-/** Los ids que se repiten dentro de un CV, informados en la segunda aparición. */
 function duplicateIds(raw: unknown): FieldProblemDto[] {
   const seen = new Map<string, string>();
   const problems: FieldProblemDto[] = [];
