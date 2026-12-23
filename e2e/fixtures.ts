@@ -45,14 +45,18 @@ export const test = base.extend<Options & { guards: void }>({
 
 export { expect };
 
+// A mitad de una transición de color, axe mide un contraste que el usuario no llega a leer.
+async function settleAnimations(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
+  );
+}
+
 export async function expectScreenOk(page: Page) {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching');
-  // A mitad de una transición de color, axe mide un contraste que no es el final.
-  await expect
-    .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSTransition).length), {
-      message: 'transiciones de CSS en curso',
-    })
-    .toBe(0);
 
   const overflowing = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll<HTMLElement>('body *')]
@@ -65,6 +69,7 @@ export async function expectScreenOk(page: Page) {
   );
   expect(overflowing, 'elementos con scroll horizontal').toEqual([]);
 
+  await settleAnimations(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const severe = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
