@@ -1,4 +1,4 @@
-/** Cómo sumar un tipo: back/AGENTS.md, «Eventos de las métricas». */
+/** Cómo sumar un tipo: docs/guias/eventos-de-metricas.md. */
 type Catalog =
   /** De prueba: lo usan solo los tests del registro. */
   { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number; note?: string } };
