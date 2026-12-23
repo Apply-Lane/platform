@@ -87,6 +87,15 @@ describe('Topbar', () => {
 
     expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
   });
+
+  it('la acción de Ofertas lleva a la pantalla de carga, y ahí no se repite', () => {
+    renderShell({ path: '/ofertas' });
+    expect(screen.getByRole('link', { name: 'Nueva oferta' })).toHaveAttribute('href', '/ofertas/nueva');
+    cleanup();
+
+    renderShell({ path: '/ofertas/nueva' });
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Nueva oferta');
+  });
 });
 
 describe('Botón de modo', () => {

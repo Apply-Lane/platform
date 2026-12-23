@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Button } from '@/ui/button';
+import { Button, ButtonLink } from '@/ui/button';
 import { AccountMenu } from './account-menu';
 import { Icon } from './icons';
 import { areaForPath } from './areas';
@@ -11,7 +11,8 @@ import { ThemeToggle } from './theme-toggle';
 
 export function Topbar() {
   const { layout, toggleSidebar } = useShell();
-  const area = areaForPath(usePathname());
+  const pathname = usePathname();
+  const area = areaForPath(pathname);
   const expanded = layout === 'expanded';
 
   return (
@@ -27,8 +28,13 @@ export function Topbar() {
         <Icon name="menu" />
       </button>
       <div className="flex-1" />
-      {/* La acción la habilita el ticket de cada sección. */}
-      <Button disabled>{area.primaryAction}</Button>
+      {!area.primaryActionHref ? (
+        <Button disabled>{area.primaryAction}</Button>
+      ) : (
+        pathname !== area.primaryActionHref && (
+          <ButtonLink href={area.primaryActionHref}>{area.primaryAction}</ButtonLink>
+        )
+      )}
       <ThemeToggle />
       <AccountMenu />
     </header>
