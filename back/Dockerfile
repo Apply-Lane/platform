@@ -2,7 +2,7 @@
 # Contexto de build: back/ (ver compose.yaml).
 
 # Versión menor fija para que dos builds den la misma imagen; Dependabot la sube.
-FROM node:24.22-bookworm-slim AS base
+FROM node:24.24-bookworm-slim AS base
 # openssl: lo necesita el motor de migraciones de Prisma.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
