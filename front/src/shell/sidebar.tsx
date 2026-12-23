@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Icon, Logo } from './icons';
 import { LocalAccountName } from './local-account';
 import { areaForPath, areas } from './areas';
@@ -50,16 +50,17 @@ export function Sidebar({ counts = {} }: { counts?: Record<string, ReactNode> })
                   <Icon name={area.icon} className="shrink-0" />
                   {rail ? (
                     <span
+                      key="tooltip"
                       role="tooltip"
                       className="pointer-events-none absolute left-full z-20 ml-100 rounded-full bg-surface-inverted px-75 py-25 caption-4 whitespace-nowrap text-text-inverted opacity-0 transition-opacity duration-[var(--dur-color)] ease-brand group-hover:opacity-100 group-focus-visible:opacity-100"
                     >
                       {area.label}
                     </span>
                   ) : (
-                    <>
+                    <Fragment key="label">
                       <span className="min-w-0 flex-1">{area.label}</span>
                       {counts[area.href]}
-                    </>
+                    </Fragment>
                   )}
                 </Link>
               </li>

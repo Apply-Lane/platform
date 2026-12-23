@@ -2,7 +2,7 @@
 
 Fecha de investigación: 2026-12-02. Spike [S5, issue #11](https://github.com/Apply-Lane/platform/issues/11). Desbloquea a [T10 (#26)](https://github.com/Apply-Lane/platform/issues/26), que crea la interfaz y el primer proveedor, y a la cadena que usa el LLM: S6, S8, T14, T24 y T28. Responde con qué SDK se implementa la interfaz única del [ADR-0003](../adr/0003-llm-intercambiable-local-first.md) en Nest, con qué proveedor arrancar y cuál sigue, y todo lo que T10, T13 y T15 necesitan saber del LLM: errores, tiempos, análisis largos, Ollama desde el contenedor, la API key, la telemetría de los SDK, la elección de modelo y el proveedor falso de los tests.
 
-Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, consultadas el 2026-12-02; las de «Sign in with ChatGPT» [25][27] se volvieron a leer el 2026-12-23. «Prueba propia» remite a lo medido con el prototipo. «Prueba con un plan» remite a la que hizo Facundo el 2026-12-23 en la [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878) (§17). Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. Las recomendaciones son hipótesis para el equipo, no decisiones: la elección del proveedor la confirma el equipo. La excepción es el uso del plan de ChatGPT, que el equipo ya decidió (§17).
+Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs de ejemplo del back. Las citas `[n]` remiten a las fuentes de §20, consultadas el 2026-12-02; las de «Sign in with ChatGPT» [25][27] se volvieron a leer el 2026-12-23. «Prueba propia» remite a lo medido con el prototipo. «Prueba con un plan» remite a la que hizo Facundo el 2026-12-23 en la [review del PR #135](https://github.com/Apply-Lane/platform/pull/135#discussion_r5039657878) (§17). Lo que no pude verificar contra una fuente primaria ni medir está marcado **sin verificar**. El 2026-12-23 el equipo aceptó el ADR-0008, eligió Claude como primer proveedor (§16) y decidió ofrecer el plan de ChatGPT (§17). Las demás recomendaciones son hipótesis.
 
 ## 1. Resumen
 
@@ -12,7 +12,7 @@ Se probó con un prototipo en Nest (§2, §15), 10 ofertas reales y los dos CVs 
 4. **Tiempos y análisis largos:** el análisis corre como trabajo, no en el mismo pedido. El back responde enseguida con un id y la pantalla consulta por el servidor de Next; se puede cancelar. Sin streaming. Ollama **trunca el prompt sin avisar** si no entra en el contexto: hay que mandar `truncate: false` y `num_ctx` (prueba propia, §8, §9).
 5. **Ollama desde `backend`:** `http://host.docker.internal:11434`, probado en macOS y en Linux. En Linux necesita `extra_hosts` en `compose.yaml` y que Ollama escuche en algo distinto de `127.0.0.1` (§10).
 6. **API key:** en la base, cifrada con una clave maestra que vive en un volumen propio del `backend`; nunca en variables de entorno (prueba propia: `docker inspect` las muestra). «Probar conexión» lista los modelos: no gasta tokens y valida key, dirección y modelo en una llamada (§11).
-7. **Cuota de un plan de suscripción** (Claude Pro/Max, ChatGPT, Google) en vez de API key: **Anthropic y Google, no; OpenAI, sí**, además de la API key. Lo decidió el equipo el 2026-12-23, y falta confirmar la elegibilidad con OpenAI ([T30 (#167)](https://github.com/Apply-Lane/platform/issues/167)). Anthropic prohíbe que una app de terceros use el login o los límites de un plan, también a través de Claude Code o el Agent SDK. Google lo prohíbe y ya cortó ese camino. OpenAI lo ofrece a proyectos open source, proyectos personales que corren localmente y apps privadas elegidas, y la prueba con un plan funcionó (§17).
+7. **Cuota de un plan de suscripción** (Claude Pro/Max, ChatGPT, Google) en vez de API key: **Anthropic y Google, no; OpenAI, sí**, además de la API key. Lo decidió el equipo el 2026-12-23, y la elegibilidad se confirma con OpenAI antes de abrir la app a otras personas ([T30 (#167)](https://github.com/Apply-Lane/platform/issues/167)). Anthropic prohíbe que una app de terceros use el login o los límites de un plan, también a través de Claude Code o el Agent SDK. Google lo prohíbe y ya cortó ese camino. OpenAI lo ofrece a proyectos open source, proyectos personales que corren localmente y apps privadas elegidas, y la prueba con un plan funcionó (§17).
 8. **Recomendación:** Claude primero, con Sonnet 5.5 sugerido y el modelo elegible de la lista del proveedor. Segundo, OpenAI, que es el que puede cumplir el criterio de T28 de pasar el conjunto de prueba de S6 con los mismos umbrales. Ollama queda soportado por la interfaz, pero no como segundo proveedor del MVP hasta que un modelo local pase la tabla en el hardware del equipo (§16).
 
 ## 2. Cómo se probó
@@ -398,7 +398,7 @@ docker compose run --rm --no-deps backend sh -c "npm ci && npx tsc -p tsconfig.j
 - La interfaz ya lo contempla (adaptador, `num_ctx`, `truncate`, sin el corte de 300 s). Agregarlo después es un adaptador más y la pantalla de dirección.
 - **Lo que haría cambiar esta recomendación:** que un modelo local pase la tabla y el conjunto de S6 en el hardware que usa el equipo (Apple Silicon o una GPU). Si el equipo prefiere tener ya una opción gratis, el segundo puede ser Ollama, y T28 tendría que aceptar umbrales menores para el modelo local.
 
-Es una hipótesis para el equipo, que confirma el orden.
+El equipo confirmó el 2026-12-23 que Claude va primero. El segundo sigue siendo una recomendación, que se decide en T28 (#44).
 
 ## 17. Usar la cuota de un plan de suscripción en vez de una API key
 
@@ -430,12 +430,12 @@ La pregunta: si la app puede usar los límites de 5 horas y semanales de un plan
 - La API key de pago por uso es el camino base: sirve con Anthropic y con OpenAI, y es lo que construye T10.
 - **Anthropic:** no usar el plan, salvo que Anthropic lo apruebe por escrito; la página legal remite a ventas para esas consultas [19].
 - **Google:** no.
-- **OpenAI:** sí. Le ahorra la API key a quien ya tiene un plan de ChatGPT. T10 deja la interfaz lista (`credential`, §4) y el inicio de sesión va en [T30 (#167)](https://github.com/Apply-Lane/platform/issues/167). Antes de construirlo falta confirmar que un repo privado y sin licencia califica según las reglas de OpenAI.
+- **OpenAI:** sí. Le ahorra la API key a quien ya tiene un plan de ChatGPT. T10 deja la interfaz lista (`credential`, §4) y el inicio de sesión va en [T30 (#167)](https://github.com/Apply-Lane/platform/issues/167). Se puede construir ya para el uso propio del equipo, cada uno en su máquina y con su cuenta: es lo que más se parece a los «personal projects that run locally» de OpenAI. Que funcione no prueba que las reglas lo permitan para otros usuarios: antes de abrir la app a otras personas hay que confirmar que un repo privado y sin licencia califica.
 - **Para quien no quiere pagar,** el camino es Ollama: no necesita key ni cuenta, y no saca datos de la máquina. Pero hoy no está listo para el análisis (§5, §16).
 
 ## 18. ADR
 
-Sí, el [ADR-0008](../adr/0008-interfaz-del-llm.md), con estado `proposed` hasta que el equipo lo acepte. Cumple los tres criterios del repo:
+Sí, el [ADR-0008](../adr/0008-interfaz-del-llm.md), aceptado por el equipo el 2026-12-23. Cumple los tres criterios del repo:
 
 - **Es difícil de revertir:** la key cifrada guardada y la forma de la API del análisis.
 - **Sorprende sin contexto:** alguien podría «simplificar» la interfaz metiendo el AI SDK, y con eso rompería §5.8.
