@@ -1,11 +1,11 @@
 ---
-status: proposed
-date: 2026-12-02
+status: accepted
+date: 2026-12-23
 ---
 
 # El LLM se usa con una interfaz propia sobre los SDK oficiales, el análisis corre como trabajo y la API key se guarda cifrada
 
-El [ADR-0003](0003-llm-intercambiable-local-first.md) pide una interfaz única para el LLM, y el alcance §5.8 pide que el único pedido hacia afuera sea al proveedor que configuró el usuario. Proponemos implementar la interfaz en el módulo `llm` del back, sobre los SDK oficiales de cada proveedor y sin librerías que los abstraigan. También proponemos que el análisis corra como un trabajo que la pantalla consulta y que la API key se guarde cifrada en la base. La evidencia está en la [nota de S5](../research/2026-12-02-s5-interfaz-del-llm.md) y en su prototipo. Qué proveedor va primero lo confirma el equipo (nota, §16); este ADR no depende de esa elección.
+El [ADR-0003](0003-llm-intercambiable-local-first.md) pide una interfaz única para el LLM, y el alcance §5.8 pide que el único pedido hacia afuera sea al proveedor que configuró el usuario. Decidimos implementar la interfaz en el módulo `llm` del back, sobre los SDK oficiales de cada proveedor y sin librerías que los abstraigan. También decidimos que el análisis corra como un trabajo que la pantalla consulta y que la API key se guarde cifrada en la base. La evidencia está en la [nota de S5](../research/2026-12-02-s5-interfaz-del-llm.md) y en su prototipo. El primer proveedor es Claude (nota, §16); este ADR no depende de esa elección.
 
 ## 1. `LlmClient`, sobre los SDK oficiales
 
@@ -39,7 +39,7 @@ El mensaje crudo del proveedor no se loguea ni se muestra: el de OpenAI repite p
 
 La key se guarda con la configuración del LLM de la cuenta, cifrada con AES-256-GCM. La clave maestra la genera el `backend` en su primer arranque, en un volumen propio que solo monta `backend`, y no está en la base. Nunca entra como variable de entorno, nunca sale completa por la API y no va en la exportación de datos (T27). Si se pierde la clave maestra, el usuario vuelve a cargar la key.
 
-La configuración no asume que la credencial es una API key: guarda `credential`, una unión con `type: 'api_key'` o `type: 'chatgpt_plan'`, cifrada igual en los dos casos. T10 construye solo `api_key`. El equipo decidió el 2026-12-23 ofrecer también el plan de ChatGPT (nota, §17), en [T30 (#167)](https://github.com/Apply-Lane/platform/issues/167), si OpenAI confirma que Apply Lane califica. Ese camino necesita tokens que rotan, y por eso reescribir el secreto en cada renovación; `stream: true`, consumido adentro del adaptador; y un callback de OAuth en `127.0.0.1`, con un puerto publicado.
+La configuración no asume que la credencial es una API key: guarda `credential`, una unión con `type: 'api_key'` o `type: 'chatgpt_plan'`, cifrada igual en los dos casos. T10 construye solo `api_key`. El equipo decidió el 2026-12-23 ofrecer también el plan de ChatGPT (nota, §17), en [T30 (#167)](https://github.com/Apply-Lane/platform/issues/167). Se construye para el uso propio del equipo; antes de abrir la app a otras personas hay que confirmar con OpenAI que Apply Lane califica. Ese camino necesita tokens que rotan, y por eso reescribir el secreto en cada renovación; `stream: true`, consumido adentro del adaptador; y un callback de OAuth en `127.0.0.1`, con un puerto publicado.
 
 *Descartado: variable de entorno* (`docker inspect` la muestra y no se puede cargar desde la pantalla). *Descartado: en claro en la base* (queda en cualquier volcado o copia del volumen de la base). *Descartado: el llavero del sistema* (el contenedor no llega a él).
 
