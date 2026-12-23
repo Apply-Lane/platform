@@ -1,9 +1,4 @@
-/**
- * Todos los `code` de error de la API, en un solo lugar. Cada ticket suma acá
- * los suyos. El `code` es el contrato con el front: no se renombra una vez
- * publicado. `title` y `detail` son para quien lee la respuesta cruda; el texto
- * que ve el usuario lo arma el front a partir del `code`.
- */
+/** El `code` es el contrato con el front: no se renombra una vez publicado. */
 export const PROBLEMS = {
   bad_request: {
     status: 400,
@@ -45,7 +40,6 @@ export const PROBLEMS = {
 export type ProblemCode = keyof typeof PROBLEMS;
 export const PROBLEM_CODES = Object.keys(PROBLEMS) as ProblemCode[];
 
-/** Qué problema tiene un campo en un error `validation_failed`. */
 export const FIELD_PROBLEMS = {
   unknown: 'El campo no existe.',
   required: 'Falta este campo.',

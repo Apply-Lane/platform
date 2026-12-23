@@ -1,6 +1,5 @@
-# Valida las convenciones del PR: nombre de la rama, título y commits.
-# Las reglas están en AGENTS.md, «Convenciones». Corre también al editar el
-# título, así que corregirlo alcanza para que pase sin empujar commits.
+# Reglas: AGENTS.md, «Convenciones».
+# Corre también al editar el título: corregirlo alcanza, sin empujar commits.
 name: Convenciones
 
 on:
@@ -45,7 +44,6 @@ jobs:
           escape() { local s=${1//'%'/'%25'}; s=${s//$'\r'/'%0D'}; printf '%s' "${s//$'\n'/'%0A'}"; }
 
           failures=()
-          # El log muestra solo el mensaje, sin el título: el mensaje repite qué falló.
           fail() {
             echo "::error title=$(escape "$1")::$(escape "$1: $2")"
             failures+=("- **$1**: $2")
@@ -65,7 +63,6 @@ jobs:
           checked=0
           while IFS=$'\t' read -r sha parents subject; do
             [[ -z "$sha" ]] && continue
-            # Los merge commits quedan exentos.
             (( parents > 1 )) && continue
             checked=$((checked + 1))
             if [[ ! "$subject" =~ $message_re ]]; then

@@ -3,15 +3,8 @@
 import { useId } from 'react';
 
 /**
- * Toda fecha visible se muestra con este componente, en la zona horaria de
- * quien usa la app (B01, #66).
- *
- * El servidor corre en UTC y no conoce la zona del usuario, así que formatea
- * con la suya y un script inline corrige el texto mientras el navegador lee el
- * HTML, antes de pintar. `suppressHydrationWarning` hace que React se quede
- * con lo que dejó el script. En una navegación con <Link> el script no corre:
- * el componente se renderiza directo en el navegador, con su zona.
- * Patrón de `node_modules/next/dist/docs/01-app/02-guides/preventing-flash-before-hydration.md`.
+ * El servidor corre en UTC: un script inline corrige el texto antes de pintar, y `suppressHydrationWarning` hace que
+ * React lo conserve. Con <Link> el script no corre: el componente se renderiza directo en el navegador.
  */
 export function LocalDate({ value }: { value: string }) {
   const id = useId();

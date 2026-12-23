@@ -1,8 +1,6 @@
 #!/bin/sh
-# Restaura la base local desde un respaldo de scripts/db-backup.sh y reemplaza los datos actuales.
-# Uso: npm run db:restore -- backups/<archivo>.dump [--yes]
-# Sin --yes pide confirmación; sin una terminal, --yes es obligatorio.
-# Usa el proyecto de Compose de siempre (apply-lane) o el de COMPOSE_PROJECT_NAME.
+# Reemplaza los datos actuales.
+# Uso: npm run db:restore -- backups/<archivo>.dump [--yes]. Sin una terminal, --yes es obligatorio.
 set -eu
 
 usage="Uso: npm run db:restore -- backups/<archivo>.dump [--yes]"

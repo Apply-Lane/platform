@@ -2,8 +2,6 @@ import { createApp } from './app.js';
 import { ConfigError, loadConfig } from './config/index.js';
 import { JsonLogger } from './logging/index.js';
 
-// La configuración se valida antes de armar la app y de escuchar: si falta
-// algo, el back no arranca y el log dice qué variable corregir.
 let config;
 try {
   config = loadConfig();

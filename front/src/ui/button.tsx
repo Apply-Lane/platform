@@ -15,7 +15,6 @@ const variants: Record<Variant, string> = {
     'border border-border-primary bg-surface-secondary text-text-primary enabled:hover:bg-surface-secondary-hover',
 };
 
-/** Botón (Figma: Button). Un primario por vista; secundario para acciones de apoyo. */
 export function Button({
   variant = 'primary',
   type = 'button',
@@ -33,7 +32,6 @@ const linkVariants: Record<Variant, string> = {
   secondary: 'border border-border-primary bg-surface-secondary text-text-primary hover:bg-surface-secondary-hover',
 };
 
-/** Un link con el aspecto de Button, para las acciones que navegan. */
 export function ButtonLink({ variant = 'primary', ...props }: ComponentProps<typeof Link> & { variant?: Variant }) {
   return <Link className={`${linkBase} ${linkVariants[variant]}`} {...props} />;
 }

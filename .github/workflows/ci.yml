@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 jobs:
-  # Decide qué jobs corren. En un PR mira los archivos que cambia; en main corre todo.
   changes:
     name: Qué cambió
     runs-on: ubuntu-latest
@@ -84,8 +83,7 @@ jobs:
       - name: Instalar dependencias
         id: install
         run: npm ci
-      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
-      # Mismos scripts que `npm run check`.
+      # Corren aunque falle uno anterior, para ver todos los rojos de una vez.
       - name: Tipos
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
@@ -146,8 +144,7 @@ jobs:
         run: |
           npm run tokens:sync
           git diff --exit-code src/styles/tokens.css || (echo "::error::front/src/styles/tokens.css no coincide con docs/design/mocks/tokens.css: correr 'npm run tokens:sync' en front/ y commitear" && exit 1)
-      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
-      # Mismos scripts que `npm run check`.
+      # Corren aunque falle uno anterior, para ver todos los rojos de una vez.
       - name: Tipos
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
@@ -170,7 +167,6 @@ jobs:
             exit 1
           }
 
-  # Construye las imágenes de producción, levanta el stack y corre la prueba de humo y los recorridos de navegador.
   docker:
     name: Stack de producción
     needs: changes
@@ -202,13 +198,11 @@ jobs:
       - name: Tipos y formato de e2e
         working-directory: e2e
         run: npm run check
-      # Mismo comando que en local: levanta, prueba de humo, recorridos, logs si falla y `down --volumes` siempre.
       - name: Levantar el stack, probarlo y bajarlo
         working-directory: e2e
         env:
           E2E_NO_BUILD: "1"
         run: npm run stack
-      # El reporte HTML ya trae capturas, videos y, si un test falla, su traza.
       - name: Reporte de los recorridos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

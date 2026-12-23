@@ -18,7 +18,6 @@ const itemClass =
   'transition-[background-color,color,scale] duration-[var(--dur-color)] ease-brand active:scale-[.98] ' +
   'hover:bg-surface-secondary hover:text-text-primary focus-visible:bg-surface-secondary focus-visible:text-text-primary';
 
-/** Avatar de la topbar y su menú de cuenta (§12): modo oscuro o claro y acceso a Cuenta. */
 export function AccountMenu() {
   const [open, setOpen] = useState(false);
   const { theme, changeTheme } = useShell();

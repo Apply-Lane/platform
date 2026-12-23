@@ -81,7 +81,6 @@ test.describe('Shell', () => {
   });
 });
 
-// Recorre la página con Tab: cada elemento interactivo recibe el foco y lo muestra con un contorno.
 async function expectReachableByTab(page: Page) {
   const expected = await page.evaluate(() => {
     const selector = 'a[href], button, input, select, textarea, [tabindex]';

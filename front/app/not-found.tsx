@@ -3,7 +3,6 @@ import { EmptyState } from '@/ui/empty-state';
 
 export const metadata = { title: 'No encontrado · Apply Lane' };
 
-/** Página de «no encontrado»: una ruta que no existe o un recurso que el back no encontró. */
 export default function NotFound() {
   return (
     <EmptyState

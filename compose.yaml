@@ -12,7 +12,6 @@ services:
     image: postgres:17-alpine
     environment: *db-env
     ports:
-      # Solo en localhost: lo usan los tests del back corridos desde el host.
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
@@ -29,21 +28,16 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
       PORT: "3001"
-      # verbose, debug, log, warn, error o fatal. Los logs son JSON: `docker compose logs backend`.
       LOG_LEVEL: ${LOG_LEVEL:-log}
     ports:
-      # API en /api y Swagger en /api/docs.
       - "127.0.0.1:${API_PORT:-3001}:3001"
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      # Sano = atiende pedidos y llega a la base. El front espera a que lo esté.
       test: ["CMD", "node", "-e", "fetch('http://localhost:3001/api/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 3s
       timeout: 3s
-      # Hasta 2 minutos para arrancar (migraciones, compilación en desarrollo);
-      # después, tres fallas seguidas lo marcan unhealthy.
       start_period: 120s
       retries: 3
     develop:
@@ -63,7 +57,6 @@ services:
       context: ./front
       target: dev
     environment:
-      # El front llama al back por la red interna de Compose, desde el servidor.
       API_URL: http://backend:3001
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"

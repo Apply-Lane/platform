@@ -1,4 +1,3 @@
-/** Los tres pasos de primer uso (Figma: «CVs base · primer uso», bloque Pasos). */
 const steps = [
   { title: 'Cargá un CV base', text: 'Con eso ya podés editarlo y exportarlo a PDF.' },
   { title: 'Configurá tu LLM', text: 'Claude, OpenAI u Ollama, con tu clave. Ir a Cuenta.' },

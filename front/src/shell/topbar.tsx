@@ -9,7 +9,6 @@ import { useShell } from './shell-context';
 import { SIDEBAR_ID } from './sidebar';
 import { ThemeToggle } from './theme-toggle';
 
-/** Topbar en pill de vidrio (Figma: Shell/Topbar). Sin buscador hasta que haya qué buscar. */
 export function Topbar() {
   const { layout, toggleSidebar } = useShell();
   const area = areaForPath(usePathname());

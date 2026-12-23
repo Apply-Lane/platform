@@ -1,6 +1,4 @@
-# Solo para la CI: caché de BuildKit en GitHub Actions, un scope por imagen para que no se pisen.
-# `docker compose -f compose.yaml -f compose.prod.yaml -f compose.ci.yaml build`.
-# Referencia: https://docs.docker.com/build/cache/backends/gha/
+# Un scope de caché por imagen, para que no se pisen.
 services:
   backend:
     build:

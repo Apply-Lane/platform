@@ -1,7 +1,5 @@
 #!/bin/sh
-# Respalda la base local en backups/<proyecto>-<fecha>.dump (formato custom de pg_dump).
-# Uso: npm run db:backup (o sh scripts/db-backup.sh). Necesita el contenedor db levantado.
-# Usa el proyecto de Compose de siempre (apply-lane) o el de COMPOSE_PROJECT_NAME.
+# Uso: npm run db:backup. Necesita el contenedor db levantado.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -14,7 +12,6 @@ fi
 mkdir -p backups
 file="backups/${COMPOSE_PROJECT_NAME:-apply-lane}-$(date +%Y-%m-%d-%H%M%S).dump"
 
-# Usuario y base salen del propio contenedor: los mismos que fijó compose.yaml.
 # Se escribe a un .partial y se renombra al final para no dejar un respaldo a medias.
 if docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$file.partial"; then
   mv "$file.partial" "$file"

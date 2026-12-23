@@ -1,7 +1,4 @@
-# Actualizaciones de dependencias por PR, todos los lunes a la mañana.
 # Menores y parches llegan juntos en un PR por proyecto; cada versión mayor, en su PR.
-# Los PRs pasan por la CI como cualquier otro y se mergean a mano.
-# Referencia: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2
 
 updates:
@@ -129,6 +126,4 @@ updates:
       actions-minor-patch:
         update-types: [minor, patch]
 
-# PostgreSQL (compose.yaml y el servicio de la CI) queda afuera a propósito: la etiqueta
-# `17-alpine` ya trae la última 17.x al bajar la imagen, y Dependabot solo propondría pasar
-# a otra versión mayor, que necesita migrar los datos. Ese cambio se hace a mano.
+# PostgreSQL queda afuera a propósito: `17-alpine` ya trae la última 17.x, y una versión mayor necesita migrar los datos.

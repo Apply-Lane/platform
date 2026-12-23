@@ -15,11 +15,6 @@ const rejected: Problem = {
   errors: [{ field: 'name', code: 'too_long', detail: 'El valor supera el largo máximo.' }],
 };
 
-/**
- * Formulario de ejemplo, solo para este test: muestra cómo se usa el resultado
- * de `describeError` junto a un campo. El patrón completo de formularios
- * (envío, doble clic, refresco de datos) lo define P12 (#62).
- */
 function ExampleForm({ failure }: { failure: unknown }) {
   const [error, setError] = useState<ErrorText>();
 
