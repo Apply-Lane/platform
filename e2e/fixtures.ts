@@ -1,0 +1,73 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test as base, expect, type Page } from '@playwright/test';
+
+export type Theme = 'dark' | 'light';
+
+export interface Options {
+  theme: Theme;
+}
+
+// Cada test arranca en el modo de su proyecto y falla si hubo errores de consola o pedidos fuera de la app.
+export const test = base.extend<Options & { guards: void }>({
+  theme: ['dark', { option: true }],
+
+  context: async ({ context, baseURL, theme }, use) => {
+    await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+    await use(context);
+  },
+
+  guards: [
+    async ({ context, page, baseURL }, use) => {
+      const appOrigin = new URL(baseURL!).origin;
+      const consoleErrors: string[] = [];
+      const externalRequests: string[] = [];
+
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+      });
+      page.on('pageerror', (error) => consoleErrors.push(error.message));
+      await context.route(
+        (url) => url.origin !== appOrigin,
+        (route) => {
+          externalRequests.push(route.request().url());
+          return route.abort('blockedbyclient');
+        },
+      );
+
+      await use();
+
+      expect.soft(externalRequests, 'pedidos a hosts que no son la app').toEqual([]);
+      expect.soft(consoleErrors, 'errores en la consola').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+// Lo que se revisa en cada pantalla recorrida: sin scroll horizontal y sin fallas de accesibilidad graves.
+export async function expectScreenOk(page: Page) {
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching');
+
+  const overflowing = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((element) => {
+        const { overflowX } = getComputedStyle(element);
+        const scrolls = element === document.documentElement || overflowX === 'auto' || overflowX === 'scroll';
+        return scrolls && element.scrollWidth > element.clientWidth;
+      })
+      .map((element) => element.outerHTML.slice(0, 120)),
+  );
+  expect(overflowing, 'elementos con scroll horizontal').toEqual([]);
+
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const severe = violations
+    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    .map((violation) => ({
+      rule: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      targets: violation.nodes.map((node) => node.target.join(' ')),
+    }));
+  expect(severe, 'fallas de accesibilidad graves (axe)').toEqual([]);
+}

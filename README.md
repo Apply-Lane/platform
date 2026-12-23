@@ -2,7 +2,7 @@
 
 Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con inteligencia artificial: adaptar el CV a cada oferta con control total del usuario, centralizar versiones y postulaciones en un solo lugar, y aprender de los resultados.
 
-**Estado:** MVP en construcción. Están hechos el esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)) y el shell con la navegación ([T02, #18](https://github.com/Apply-Lane/platform/issues/18)).
+**Estado:** MVP en construcción, etapa 1 (CV base, editor y PDF). Están hechos el esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)), el shell con la navegación ([T02, #18](https://github.com/Apply-Lane/platform/issues/18)), parte de las reglas de base del back (módulos, formato de errores, configuración y logs), las imágenes de Docker y la CI, y los spikes S1, S2 y S4, que dejaron los ADR 0005 a 0007. Qué está en curso y qué sigue: el [plan maestro del MVP (#76)](https://github.com/Apply-Lane/platform/issues/76) y el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1).
 
 ## Documentación
 
@@ -10,9 +10,9 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - [Visión del producto](docs/product/vision.md): problema, propuesta de valor, funcionalidades, integraciones y flujo ideal. Origen de todo; donde difiera del alcance, manda el alcance.
 - [Glosario](GLOSSARY.md): vocabulario del dominio.
 - [Decisiones (ADR)](docs/adr/): las difíciles de revertir y por qué.
-- [Preguntas abiertas](docs/product/preguntas-abiertas.md): las 28 preguntas con las que se definió el MVP, con su decisión. Para sumar preguntas nuevas.
+- [Preguntas abiertas](docs/product/preguntas-abiertas.md): las 28 preguntas con las que se definió el MVP y las que se sumaron después, con su decisión. Para sumar preguntas nuevas.
 - [Investigación](docs/research/): notas con fuentes sobre temas puntuales (por ejemplo, qué filtran los ATS).
-- [Diseño](docs/design/direccion-de-diseno.md): dirección de diseño, tokens, referencias y la galería de mocks clickeables (`docs/design/mocks/index.html`, se abre desde el clon sin servidor).
+- [Diseño](docs/design/direccion-de-diseno.md): dirección de diseño, tokens y referencias. Las pantallas se iteran en el archivo de Figma «Apply Lane» (link en el doc); la galería de mocks clickeables (`docs/design/mocks/index.html`, se abre desde el clon sin servidor) sirve para explorar variantes de una pantalla puntual.
 - [Documento original en Google Docs](https://docs.google.com/document/d/18FOeUac_fRDOq0wDrjwpegLrU7ado4vsla70Igt0bco/edit): origen histórico de la visión. Desde el 2026-11-01 la fuente de verdad es este repo.
 
 ## Cómo trabajamos
@@ -34,7 +34,8 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 1. **Base** (hecha, 2026-11-01): visión, glosario inicial y preguntas abiertas.
 2. **Mapa de visión completo** (hecha, 2026-11-01): las 28 preguntas decididas, `alcance-mvp.md`, glosario completo y tres ADRs.
-3. **Diseño y tickets** (en curso, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): [dirección de diseño](docs/design/direccion-de-diseno.md) y [mocks clickeables](docs/design/mocks/index.html) de las pantallas del MVP (hechos, 2026-11-02); quedan el ADR del stack, los docs por funcionalidad en `docs/product/features/` con user stories y criterios de aceptación, y de ahí los tickets en GitHub Issues.
+3. **Diseño y tickets** (hecha, 2026-11-05, [issue #2](https://github.com/Apply-Lane/platform/issues/2)): [dirección de diseño](docs/design/direccion-de-diseno.md), mocks de las pantallas del MVP, el [ADR del stack](docs/adr/0004-stack.md), los [docs por funcionalidad](docs/product/features/) con user stories y criterios de aceptación, y los tickets en GitHub Issues.
+4. **Construcción del MVP** (en curso): el trabajo se sigue en los issues, ordenado en el [plan maestro (#76)](https://github.com/Apply-Lane/platform/issues/76) y en el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1). Las decisiones nuevas quedan como ADR en `docs/adr/` y la investigación de cada spike, en `docs/research/`.
 
 ## Levantar la app
 
@@ -58,15 +59,39 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 
 - `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
-- Empezar de cero (borra la base local): `docker compose down -v`.
+- Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
 - Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
 - Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
 
+## Tus datos
+
+Todo lo que cargás vive en PostgreSQL, en el volumen de Docker `db-data` (`apply-lane_db-data`). Sobrevive a `docker compose down`, a reconstruir las imágenes y a reiniciar la máquina. Lo borran `docker compose down -v`, borrar el volumen a mano (Docker Desktop, `docker volume rm`, `docker system prune --volumes`), y una migración que sale mal puede dañarlos.
+
+**Respaldá antes de actualizar la app** (un `git pull` puede traer migraciones) y antes de cualquier `down -v`. Con la base levantada:
+
+```bash
+npm run db:backup
+```
+
+Guarda `backups/apply-lane-<fecha>.dump`. Git ignora `backups/`, y si borrás el clon se van con él: copiá los que quieras guardar a otro lado.
+
+Para restaurar, también con la base levantada:
+
+```bash
+npm run db:restore -- backups/apply-lane-<fecha>.dump
+```
+
+Reemplaza todos los datos actuales por los del respaldo, así que antes de tocar nada pide escribir `si` (`--yes` saltea la pregunta, para usarlo sin terminal). Si el back está corriendo, lo frena mientras restaura y lo vuelve a arrancar. Si la restauración falla (por ejemplo, un archivo cortado), la base queda como estaba. Un respaldo de una versión anterior de la app se restaura igual: al arrancar, el back aplica las migraciones que le falten.
+
+Sin Node, lo mismo es `sh scripts/db-backup.sh` y `sh scripts/db-restore.sh <archivo>`. Los dos usan el proyecto de Compose `apply-lane`, o el de `COMPOSE_PROJECT_NAME` si está definido.
+
 ## Estructura
 
 `front/` y `back/` son dos proyectos independientes: cada uno tiene su `package.json`, su `package-lock.json`, su configuración de TypeScript y ESLint, y su Dockerfile. No comparten código.
+
+Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) revisa los lunes las de npm, la imagen de Node de cada Dockerfile y las acciones de GitHub. Las menores y los parches llegan juntos en un PR por proyecto, y cada versión mayor en su propio PR. Prisma se queda en 7.x, y la versión mayor de Node, de PostgreSQL y de TypeScript se cambia a mano (TypeScript 7, cuando `typescript-eslint` lo soporte).
 
 | Carpeta | Qué es |
 |---|---|
