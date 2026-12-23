@@ -49,13 +49,16 @@ export function Sidebar() {
                   <Icon name={area.icon} className="shrink-0" />
                   {rail ? (
                     <span
+                      key="tooltip"
                       role="tooltip"
                       className="pointer-events-none absolute left-full z-20 ml-100 rounded-full bg-surface-inverted px-75 py-25 caption-4 whitespace-nowrap text-text-inverted opacity-0 transition-opacity duration-[var(--dur-color)] ease-brand group-hover:opacity-100 group-focus-visible:opacity-100"
                     >
                       {area.label}
                     </span>
                   ) : (
-                    <span className="min-w-0 flex-1">{area.label}</span>
+                    <span key="label" className="min-w-0 flex-1">
+                      {area.label}
+                    </span>
                   )}
                 </Link>
               </li>
