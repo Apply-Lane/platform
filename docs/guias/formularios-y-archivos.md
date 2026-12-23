@@ -1,0 +1,66 @@
+# Formularios y archivos en el front
+
+Para hacer un formulario, o subir o bajar un archivo. Las reglas cortas están en [`front/AGENTS.md`](../../front/AGENTS.md).
+
+## Cambiar datos
+
+Una sola vía: una **acción** en `src/<área>/actions.ts` que devuelve un `ActionResult`.
+
+```ts
+'use server';
+
+import { refresh } from 'next/cache';
+import { serverApi, toResult } from '@/api/server';
+
+export async function createBaseCv(form: FormData) {
+  const result = await toResult(serverApi().POST('/api/base-cvs', { body: { name: String(form.get('name') ?? '') } }));
+  if (result.ok) refresh();
+  return result;
+}
+```
+
+- `toResult` nunca tira. Devuelve `{ ok: true, data }` o `{ ok: false, error }`, con el texto general, uno por campo y el `code` del back.
+- **Refrescar**: `refresh()` después de salir bien vuelve a renderizar la ruta en la misma respuesta. No hay caché de datos que invalidar, así que no hacen falta `revalidatePath`, `revalidateTag` ni `updateTag`.
+- **Ir a otra pantalla**: `redirect()` al final de la acción. Tira un error de Next, que `useActionForm` deja pasar.
+- **Validar** lo hace el back (ADR-0005): la acción manda lo que llegó y los errores vuelven por campo.
+- Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
+- Next despacha las acciones de a una por cliente. Por eso no se usan para leer ni se lanzan en paralelo.
+
+## Formularios
+
+`useActionForm` en un componente `'use client'`. La referencia completa es el formulario de ejemplo de `src/forms/use-action-form.test.tsx`.
+
+```tsx
+const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/cvs-base/${cv.id}`) });
+
+<form onSubmit={form.onSubmit} noValidate>
+  <label htmlFor="name">Nombre del CV base</label>
+  <input id="name" {...form.field('name')} />
+  <InlineError {...form.fieldError('name')} />
+  <InlineError>{form.error?.message}</InlineError>
+  <Button type="submit" disabled={form.pending}>Crear CV base</Button>
+</form>
+```
+
+- El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
+- El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
+- Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.
+- Lo que se pierde: con `<form action>`, Next encola un envío hecho antes de hidratar. Con `onSubmit`, un Enter antes de hidratar hace el envío nativo del navegador: un `GET` a la misma URL con los campos en la query. La ventana dura hasta que carga el JS de la página, pero en este producto los campos son datos personales: la pantalla que lo necesite deja el botón de enviar deshabilitado hasta hidratar.
+
+## Archivos
+
+- **Subir**: el archivo va en el formulario, `<input type="file" {...form.field('file')} />`. La acción se lo reenvía al back como multipart, con el `FormData` como `body` de `serverApi().POST(...)`. `useActionForm` no manda un formulario cuyos archivos juntos pesen más de `MAX_UPLOAD_BYTES` (`src/files/upload.ts`), y el campo del archivo que hace pasar el tope lo dice. `next.config.ts` fija con ese valor el tope del cuerpo de las acciones. El valor es una **hipótesis** hasta S8 (#14), y el back aplica después sus propios límites.
+- **Bajar**: un `route.ts` con `GET` que responde `relayDownload(serverApi().GET(..., { parseAs: 'stream' }))`. En el navegador, `useDownload()` con la URL de ese route handler: estado mientras baja, error inline y un solo pedido por doble clic.
+- Un route handler no tiene el chequeo de origen (CSRF) que Next hace en las acciones. Si uno tiene que cambiar algo además de bajar el archivo, ese ticket lo resuelve.
+
+## Lo de Next 16 que afecta esta convención
+
+Sale de `node_modules/next/dist/docs/`:
+
+- **`refresh()`** de `next/cache` es nueva y solo funciona en acciones. `revalidateTag` ahora pide un perfil y no actualiza en la misma respuesta; `updateTag` es la nueva para ver lo que uno acaba de escribir. Acá no hay caché, así que alcanza con `refresh()`.
+- **Despacho de a una acción por cliente.** Es lo que decide el guardado automático y la vista previa.
+- **`error.tsx` recibe `retry`**, estable desde 16.3, que vuelve a pedir los datos. `reset` solo vuelve a renderizar. Para que una parte falle sin tirar la página, está `catchError` de `next/error`.
+- **El cuerpo de una acción tiene tope**: 1 MB si no se configura `experimental.serverActions.bodySizeLimit`, y cuenta lo que agrega multipart.
+- **Una acción que llama a `redirect()`** rechaza su promesa en el cliente con un error de Next (lo dice el código de Next, `router-reducer/reducers/server-action-reducer.js`). Por eso `useActionForm` lo relanza con `unstable_rethrow`.
+- **`dynamic = 'force-dynamic'`** existe mientras no se active Cache Components (`cacheComponents`), que lo elimina.
+- `cookies()`, `headers()`, `params` y `searchParams` son solo asincrónicos.

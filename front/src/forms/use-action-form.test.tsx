@@ -19,7 +19,7 @@ interface BaseCv {
 
 const created: BaseCv = { id: '00000000-0000-4000-8000-0000000000c1', name: 'CV backend' };
 
-/** Referencia del patrón de `front/AGENTS.md`, «Formularios». */
+/** Referencia del patrón de `docs/guias/formularios-y-archivos.md`. */
 function CreateBaseCvForm({ action, onCreated }: { action: FormAction<BaseCv>; onCreated?: (cv: BaseCv) => void }) {
   const form = useActionForm(action, { onSuccess: onCreated });
 
