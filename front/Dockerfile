@@ -2,7 +2,7 @@
 # Contexto de build: front/ (ver compose.yaml).
 
 # Versión menor fija para que dos builds den la misma imagen; Dependabot la sube.
-FROM node:24.22-bookworm-slim AS base
+FROM node:24.24-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
