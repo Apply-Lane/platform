@@ -32,6 +32,203 @@
           "account"
         ]
       }
+    },
+    "/api/job-postings": {
+      "post": {
+        "operationId": "createJobPosting",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobPostingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPostingDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Guarda una oferta",
+        "tags": [
+          "job-postings"
+        ]
+      },
+      "get": {
+        "operationId": "listJobPostings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobPostingSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ofertas guardadas, de la última cargada a la primera",
+        "tags": [
+          "job-postings"
+        ]
+      }
+    },
+    "/api/job-postings/{id}": {
+      "get": {
+        "operationId": "getJobPosting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPostingDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Una oferta con su texto original",
+        "tags": [
+          "job-postings"
+        ]
+      },
+      "put": {
+        "operationId": "updateJobPosting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobPostingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPostingDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Corrige los datos de una oferta; el texto no cambia",
+        "tags": [
+          "job-postings"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteJobPosting",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Borra una oferta",
+        "tags": [
+          "job-postings"
+        ]
+      }
     }
   },
   "info": {
@@ -60,6 +257,179 @@
         "required": [
           "id",
           "createdAt"
+        ]
+      },
+      "Language": {
+        "type": "string",
+        "enum": [
+          "es",
+          "en"
+        ],
+        "description": "Idioma de la oferta. Si falta, se detecta del texto."
+      },
+      "CreateJobPostingDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Empresa que publica la oferta."
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Puesto que se ofrece."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50000,
+            "description": "Texto original de la oferta. Es texto plano, nunca HTML."
+          },
+          "publishedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce."
+          },
+          "language": {
+            "description": "Idioma de la oferta. Si falta, se detecta del texto.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        },
+        "required": [
+          "company",
+          "role",
+          "text"
+        ]
+      },
+      "JobPostingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "publishedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce."
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de carga, ISO 8601 en UTC."
+          },
+          "text": {
+            "type": "string",
+            "description": "Texto original de la oferta. Es texto plano, nunca HTML."
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "role",
+          "publishedOn",
+          "language",
+          "createdAt",
+          "text"
+        ]
+      },
+      "JobPostingSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "publishedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce."
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de carga, ISO 8601 en UTC."
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "role",
+          "publishedOn",
+          "language",
+          "createdAt"
+        ]
+      },
+      "UpdateJobPostingDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Empresa que publica la oferta."
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Puesto que se ofrece."
+          },
+          "publishedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce."
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        },
+        "required": [
+          "company",
+          "role",
+          "publishedOn",
+          "language"
         ]
       },
       "ProblemCode": {

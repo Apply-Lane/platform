@@ -21,6 +21,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/job-postings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ofertas guardadas, de la última cargada a la primera */
+        get: operations["listJobPostings"];
+        put?: never;
+        /** Guarda una oferta */
+        post: operations["createJobPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/job-postings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una oferta con su texto original */
+        get: operations["getJobPosting"];
+        /** Corrige los datos de una oferta; el texto no cambia */
+        put: operations["updateJobPosting"];
+        post?: never;
+        /** Borra una oferta */
+        delete: operations["deleteJobPosting"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -33,6 +70,74 @@ export interface components {
              * @description Fecha de creación, ISO 8601 en UTC.
              */
             createdAt: string;
+        };
+        /**
+         * @description Idioma de la oferta. Si falta, se detecta del texto.
+         * @enum {string}
+         */
+        Language: "es" | "en";
+        CreateJobPostingDto: {
+            /** @description Empresa que publica la oferta. */
+            company: string;
+            /** @description Puesto que se ofrece. */
+            role: string;
+            /** @description Texto original de la oferta. Es texto plano, nunca HTML. */
+            text: string;
+            /**
+             * Format: date
+             * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
+             */
+            publishedOn?: string | null;
+            /** @description Idioma de la oferta. Si falta, se detecta del texto. */
+            language?: components["schemas"]["Language"];
+        };
+        JobPostingDto: {
+            /** Format: uuid */
+            id: string;
+            company: string;
+            role: string;
+            /**
+             * Format: date
+             * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
+             */
+            publishedOn: string | null;
+            language: components["schemas"]["Language"];
+            /**
+             * Format: date-time
+             * @description Fecha y hora de carga, ISO 8601 en UTC.
+             */
+            createdAt: string;
+            /** @description Texto original de la oferta. Es texto plano, nunca HTML. */
+            text: string;
+        };
+        JobPostingSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            company: string;
+            role: string;
+            /**
+             * Format: date
+             * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
+             */
+            publishedOn: string | null;
+            language: components["schemas"]["Language"];
+            /**
+             * Format: date-time
+             * @description Fecha y hora de carga, ISO 8601 en UTC.
+             */
+            createdAt: string;
+        };
+        UpdateJobPostingDto: {
+            /** @description Empresa que publica la oferta. */
+            company: string;
+            /** @description Puesto que se ofrece. */
+            role: string;
+            /**
+             * Format: date
+             * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
+             */
+            publishedOn: string | null;
+            language: components["schemas"]["Language"];
         };
         /**
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
@@ -241,6 +346,158 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccountDto"];
                 };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    listJobPostings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPostingSummaryDto"][];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    createJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobPostingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPostingDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPostingDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    updateJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJobPostingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPostingDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    deleteJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Cualquier error. El `code` dice cuál. */
             default: {
