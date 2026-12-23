@@ -19,12 +19,7 @@ interface BaseCv {
 
 const created: BaseCv = { id: '00000000-0000-4000-8000-0000000000c1', name: 'CV backend' };
 
-/**
- * Formulario de ejemplo: vive solo en este test y es la referencia del patrón
- * de `front/AGENTS.md` («Formularios»). En la app, `action` es una acción de
- * `src/<área>/actions.ts` (`'use server'`) que termina en
- * `toResult(serverApi().POST(...))`; acá es una función que devuelve lo mismo.
- */
+/** Referencia del patrón de `front/AGENTS.md`, «Formularios». */
 function CreateBaseCvForm({ action, onCreated }: { action: FormAction<BaseCv>; onCreated?: (cv: BaseCv) => void }) {
   const form = useActionForm(action, { onSuccess: onCreated });
 
@@ -41,7 +36,6 @@ function CreateBaseCvForm({ action, onCreated }: { action: FormAction<BaseCv>; o
   );
 }
 
-/** Una acción que no termina hasta que el test la resuelve. */
 function pendingAction<T>() {
   let resolve: (result: ActionResult<T>) => void = () => {};
   const action = vi.fn<FormAction<T>>(
@@ -169,7 +163,7 @@ describe('Formulario con acción', () => {
   });
 });
 
-/** Hace de lo que pone Next arriba de cada página: atrapa el `redirect()` que tira la acción y navega. */
+/** Hace de Next: atrapa el `redirect()` de la acción y navega. */
 class NextBoundary extends Component<{ children: ReactNode }, { navigating: boolean }> {
   state = { navigating: false };
 
@@ -202,7 +196,6 @@ describe('Formulario con acción que redirige', () => {
   });
 });
 
-/** Formulario de ejemplo con un archivo, para el límite de tamaño de las subidas. */
 function ImportCvForm({ action }: { action: FormAction<{ id: string }> }) {
   const form = useActionForm(action);
 
@@ -219,11 +212,7 @@ function ImportCvForm({ action }: { action: FormAction<{ id: string }> }) {
   );
 }
 
-/**
- * jsdom arma el `FormData` de un formulario con un archivo vacío en lugar del
- * que se eligió con user-event. Este hace lo que hace el navegador: pone los
- * archivos elegidos en cada `<input type="file">`.
- */
+/** jsdom arma el `FormData` con un archivo vacío en lugar del elegido. */
 class BrowserFormData extends FormData {
   constructor(form?: HTMLFormElement) {
     super(form);

@@ -27,7 +27,6 @@ const internalError: Problem = {
   detail: 'Ocurrió un error inesperado.',
 };
 
-/** Un back falso que siempre responde lo mismo. */
 function backThatResponds(response: () => Response) {
   return createApiClient('http://backend.test', async () => response());
 }
@@ -111,10 +110,7 @@ describe('toResult, para cambiar datos desde una acción', () => {
   });
 });
 
-/**
- * Endpoints de archivos como los genera `openapi-typescript`, solo para estos
- * tests: el back todavía no tiene ninguno (llegan con T08, T24 y T27).
- */
+/** Endpoints falsos: el back todavía no tiene ninguno de archivos. */
 interface FilePaths {
   '/api/files': {
     post: {

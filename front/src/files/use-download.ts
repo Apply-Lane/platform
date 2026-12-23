@@ -5,20 +5,12 @@ import { ApiError } from '@/api/problem';
 import { failure, type ActionError } from '@/api/result';
 
 export interface Download {
-  /** Baja el archivo de `url`, un route handler de `app/`. Mientras hay una descarga en curso, no hace nada. */
   download: (url: string) => void;
-  /** Hay una descarga en curso: el botón va con `disabled={pending}`. */
   pending: boolean;
-  /** El error de la última descarga: `message` va en un `<InlineError>` junto al botón. */
   error: ActionError | undefined;
 }
 
-/**
- * Descarga de un archivo que pasa por el servidor de Next (el route handler
- * responde con `relayDownload`). Con `fetch` y no con un link, para mostrar el
- * estado mientras baja y el error inline si falla. El archivo se guarda con el
- * nombre que manda el servidor en `Content-Disposition`.
- */
+/** Con `fetch` y no con un link, para mostrar el estado y el error inline. */
 export function useDownload(): Download {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ActionError>();

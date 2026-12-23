@@ -1,26 +1,15 @@
 import path from 'node:path';
 
-/**
- * Regla `apply-lane/client-boundary`: el navegador nunca llama al back. Un
- * archivo con `'use client'` no importa los módulos que hablan con el back o
- * conocen su dirección, y no lee variables de entorno. Los tipos sí
- * (`import type`): no llevan código al navegador.
- *
- * Solo ve los imports directos. Para los indirectos, `src/api/client.ts`,
- * `src/api/server.ts` y `src/config.ts` importan `server-only`, que corta el
- * build.
- */
+/** Solo ve los imports directos: los indirectos los corta `server-only` en el build. */
 
 const front = path.resolve(import.meta.dirname, '..');
 
-/** Módulos del front, sin extensión y relativos a `front/`. */
 const serverModules = new Set(['src/api/client', 'src/api/server', 'src/config']);
 const serverPackages = new Set(['openapi-fetch']);
 
 const fix =
   'Leé en un componente de servidor y pasá los datos por props, o cambiá datos con una acción de `src/<área>/actions.ts`. Regla apply-lane/client-boundary (front/AGENTS.md).';
 
-/** El módulo del front al que apunta un import, o el paquete si no es del front. */
 function target(source, file) {
   if (source.startsWith('@/')) return toFront(path.join(front, 'src', source.slice(2)));
   if (source.startsWith('.')) return toFront(path.resolve(path.dirname(file), source));
@@ -39,7 +28,6 @@ function isClientFile(program) {
   return program.body.some((node) => node.type === 'ExpressionStatement' && node.directive === 'use client');
 }
 
-/** Un import que solo trae tipos: `import type { A }` o `import { type A, type B }`. */
 function onlyTypes(node) {
   if (node.importKind === 'type' || node.exportKind === 'type') return true;
   const specifiers = node.specifiers ?? [];
@@ -49,13 +37,11 @@ function onlyTypes(node) {
   );
 }
 
-/** `process` o `globalThis.process` (también `window.` o `global.`). */
 function isProcess(node) {
   if (node?.type === 'Identifier') return node.name === 'process';
   return node?.type === 'MemberExpression' && propertyName(node) === 'process';
 }
 
-/** El nombre de la propiedad de `a.b` o `a['b']`. */
 function propertyName(node) {
   if (!node.computed && node.property.type === 'Identifier') return node.property.name;
   if (node.computed && node.property.type === 'Literal') return node.property.value;

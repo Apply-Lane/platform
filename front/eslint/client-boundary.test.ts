@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 const front = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd: front });
 
-/** Los problemas de la regla en un archivo de ejemplo, lintado con la configuración real del front. */
 async function problems(file: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath: path.join(front, file) });
   return (result?.messages ?? [])

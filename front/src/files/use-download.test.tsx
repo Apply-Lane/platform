@@ -6,7 +6,6 @@ import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 import { useDownload } from './use-download';
 
-/** Botón de ejemplo: en la app, la URL es un route handler de `app/` que usa `relayDownload`. */
 function ExportButton() {
   const { download, pending, error } = useDownload();
 

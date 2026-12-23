@@ -6,8 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     tsconfigPaths: true,
-    // `server-only` tira error fuera de un componente de servidor. En los tests, los módulos del
-    // servidor (`src/api/server.ts`) se prueban directo, como hace Next con la condición `react-server`.
+    // `server-only` tira error fuera de un componente de servidor.
     alias: { 'server-only': fileURLToPath(new URL('./node_modules/server-only/empty.js', import.meta.url)) },
   },
   test: {
