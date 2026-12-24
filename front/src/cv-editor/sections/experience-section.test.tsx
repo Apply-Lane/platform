@@ -115,7 +115,7 @@ describe('Experiencia', () => {
     await userEvent.click(button('Borrar puesto 1'));
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «A» en Ejemplo SA?' });
     expect(dialog).toHaveAccessibleDescription(
-      'Se borran también sus 2 bullets. Podés recuperarlo con «Deshacer» hasta que salgas del CV.',
+      'Se borran también sus 2 bullets. Podés volver atrás con «Deshacer» hasta que salgas del CV.',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

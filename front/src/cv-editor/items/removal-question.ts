@@ -6,7 +6,7 @@ export function removalQuestion(name: string, count: number, noun: string) {
   if (count === 0) return undefined;
   return {
     title: `¿Borrar ${name}?`,
-    text: `${count === 1 ? `Se borra también su ${noun}` : `Se borran también sus ${count} ${noun}s`}. Podés recuperarlo con «Deshacer» hasta que salgas del CV.`,
+    text: `${count === 1 ? `Se borra también su ${noun}` : `Se borran también sus ${count} ${noun}s`}. Podés volver atrás con «Deshacer» hasta que salgas del CV.`,
   };
 }
 
