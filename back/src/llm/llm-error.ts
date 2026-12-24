@@ -24,6 +24,22 @@ export const LLM_ERROR_CODES = [
 
 export type LlmErrorCode = (typeof LLM_ERROR_CODES)[number];
 
+/** Impiden usar el plan de ChatGPT, y traer los modelos no los ve: aparecen al pedir, y los saca un pedido que sale bien. */
+const PLAN_USE_PROBLEMS: readonly LlmErrorCode[] = [
+  'plan_quota_exceeded',
+  'plan_not_eligible',
+  'plan_permission_denied',
+];
+
+/** Dicen algo de la cuenta de ChatGPT, no de un pedido. */
+export const ACCOUNT_PROBLEMS: readonly LlmErrorCode[] = ['session_expired', ...PLAN_USE_PROBLEMS];
+
+/** Lo que queda anotado después de probar la conexión. */
+export function problemAfterCheck(known: LlmErrorCode | null, found: LlmErrorCode | null): LlmErrorCode | null {
+  if (found !== null && ACCOUNT_PROBLEMS.includes(found)) return found;
+  return known !== null && PLAN_USE_PROBLEMS.includes(known) ? known : found;
+}
+
 const RETRYABLE: readonly LlmErrorCode[] = ['rate_limited', 'unavailable', 'unreachable', 'timeout', 'invalid_output'];
 
 /** Lo tira el `parse` de un pedido si el valor no sirve. El modelo recibe el mensaje en el reintento. */

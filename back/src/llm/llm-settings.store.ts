@@ -107,10 +107,16 @@ export class LlmSettingsStore {
     });
   }
 
-  async recordCheck(accountId: string, revision: string | null, { checkedAt, problem }: CheckOutcome): Promise<void> {
+  /** Con `known`, solo si es el problema que sigue anotado: un pedido pudo encontrar otro mientras se probaba. */
+  async recordCheck(
+    accountId: string,
+    revision: string | null,
+    { checkedAt, problem }: CheckOutcome,
+    known?: LlmErrorCode | null,
+  ): Promise<void> {
     if (revision === null) return;
     await this.prisma.llmSettings.updateMany({
-      where: { accountId, revision },
+      where: { accountId, revision, checkProblem: known },
       data: { checkedAt, checkProblem: problem },
     });
   }

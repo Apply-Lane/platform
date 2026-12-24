@@ -4,7 +4,7 @@ import { ChatGptConnectionStore } from './chatgpt/chatgpt-connection.store.js';
 import { ChatGptLogin } from './chatgpt/chatgpt-login.service.js';
 import { OpenAiAuth } from './chatgpt/openai-auth.js';
 import { LlmClient, type LlmCheck, type LlmCredential, type LlmModel } from './llm-client.js';
-import { LlmError } from './llm-error.js';
+import { LlmError, problemAfterCheck, type LlmErrorCode } from './llm-error.js';
 import type {
   CheckLlmDto,
   LlmCheckDto,
@@ -35,7 +35,10 @@ export class LlmSettingsService {
     return settings && toDto(settings);
   }
 
-  /** Prueba antes de guardar, y guarda igual si falla: así la última prueba siempre es de lo guardado. */
+  /**
+   * Prueba antes de guardar, y guarda igual si falla: así la última prueba siempre es de lo guardado. Pero si hay otra
+   * conexión activa, que se cerraría al guardar, una prueba que falla no la reemplaza.
+   */
   async save(accountId: string, input: SaveLlmSettingsDto): Promise<SavedLlmSettingsDto> {
     return input.provider === 'openai' ? this.savePlan(accountId, input) : this.saveApiKey(accountId, input);
   }
@@ -45,6 +48,7 @@ export class LlmSettingsService {
     const credential = credentialOf(accountId, input, saved);
     const { provider, model } = input;
     const checked = await this.llm.check({ provider, credential, model });
+    if (checked.error && (await this.chatGpt.read(accountId)).session) throw checked.error;
     const settings = checkedSettings(input, credential, checked, saved?.model);
     const result = await this.store.saveApiKey(accountId, revision, settings, input.apiKey ? credential : undefined);
     // Mientras se esperaba al proveedor, otra pestaña la borró o la cambió.
@@ -62,9 +66,11 @@ export class LlmSettingsService {
     const connection = await this.chatGpt.read(accountId);
     if (!connection.session || connection.revision === null) throw new LlmError('session_expired');
     const checked = await this.llm.check({ provider: 'openai', credential, model: input.model });
-    if (checked.error?.code === 'session_expired') throw checked.error;
+    const replacesKey = saved?.credential.type === 'api_key';
+    if (checked.error && (replacesKey || checked.error.code === 'session_expired')) throw checked.error;
     const known = connection.models.find(({ id }) => id === input.model) ?? saved?.model;
     const settings = checkedSettings(input, credential, checked, known);
+    settings.lastCheck.problem = problemAfterCheck(planProblem(saved), settings.lastCheck.problem);
     const { saved: isSaved } = await this.store.savePlan(accountId, revision, settings, connection.revision);
     if (!isSaved) throw new ProblemException('llm_settings_changed');
     this.login.forget(accountId);
@@ -79,9 +85,12 @@ export class LlmSettingsService {
     const { models, error } = await this.llm.check({ provider, credential, model });
     const outcome: CheckOutcome = { checkedAt: new Date(), problem: error?.code ?? null };
     const isSaved = saved?.provider === provider && saved.model.id === model && isSame(saved.credential, credential);
-    if (isSaved) await this.store.recordCheck(accountId, revision, outcome);
+    const known = credential.type === 'chatgpt_plan' ? planProblem(saved) : null;
+    const left = problemAfterCheck(known, outcome.problem);
+    if (isSaved)
+      await this.store.recordCheck(accountId, revision, { ...outcome, problem: left }, saved.lastCheck.problem);
     if (session) await this.chatGpt.recordModels(accountId, session, { models, problem: outcome.problem });
-    return { ...toCheckDto(outcome), models };
+    return { ...toCheckDto({ ...outcome, problem: outcome.problem ?? left }), models };
   }
 
   async delete(accountId: string): Promise<void> {
@@ -105,6 +114,10 @@ function credentialOf(accountId: string, { provider, apiKey }: CheckLlmDto, save
     { field: 'apiKey', code: 'required', detail: 'Falta este campo.' },
   ]);
 }
+
+/** Lo último que se supo del plan de ChatGPT, si es lo que se usa. */
+const planProblem = (saved: LlmSettings | null): LlmErrorCode | null =>
+  saved?.credential.type === 'chatgpt_plan' ? saved.lastCheck.problem : null;
 
 function isSame(saved: LlmCredential, used: LlmCredential): boolean {
   if (saved.type === 'api_key') return used.type === 'api_key' && saved.apiKey === used.apiKey;

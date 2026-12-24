@@ -11,21 +11,13 @@ import {
   type LlmRequest,
   type LlmResult,
 } from './llm-client.js';
-import { LlmError, LlmValidationError, type LlmErrorCode } from './llm-error.js';
+import { ACCOUNT_PROBLEMS, LlmError, LlmValidationError, type LlmErrorCode } from './llm-error.js';
 import { LlmSettingsStore, type StoredLlmSettings } from './llm-settings.store.js';
 import type { ProviderAdapter } from './provider-adapter.js';
 
 const REQUEST_TIMEOUT_MS = 120_000;
 const CHECK_TIMEOUT_MS = 10_000;
 const MAX_ATTEMPTS = 2;
-
-/** Dicen algo del plan de ChatGPT, no de un pedido. Probar la conexión no los ve: solo aparecen al usarlo. */
-const ACCOUNT_PROBLEMS: readonly LlmErrorCode[] = [
-  'session_expired',
-  'plan_quota_exceeded',
-  'plan_not_eligible',
-  'plan_permission_denied',
-];
 
 /** Elige el proveedor en cada llamada: cambiar la configuración no pide reiniciar. */
 @Injectable()

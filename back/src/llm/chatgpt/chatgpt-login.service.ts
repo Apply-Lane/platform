@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../../prisma/index.js';
 import { LlmClient } from '../llm-client.js';
-import { LlmError, providerDetail, type ProviderDetail } from '../llm-error.js';
+import { LlmError, problemAfterCheck, providerDetail, type ProviderDetail } from '../llm-error.js';
 import { LlmSettingsStore } from '../llm-settings.store.js';
 import { ChatGptConnectionStore } from './chatgpt-connection.store.js';
 import { ChatGptSessions } from './chatgpt-sessions.js';
@@ -173,7 +173,7 @@ export class ChatGptLogin {
       if (outcome !== 'connected' && answer.issued) await this.sessions.drop(accountId, answer.issued);
     }
     if (outcome !== 'connected') return outcome;
-    await this.loadModels(accountId);
+    await this.loadModels(accountId, attempt.subjectHash !== null);
     // Mientras se traían los modelos se pudo desconectar.
     return (await this.store.read(accountId)).session ? 'connected' : 'expired';
   }
@@ -214,7 +214,7 @@ export class ChatGptLogin {
   }
 
   /** Para elegir uno. Si ya había uno elegido, además es la primera prueba con la sesión nueva. */
-  private async loadModels(accountId: string): Promise<void> {
+  private async loadModels(accountId: string, isSameAccount: boolean): Promise<void> {
     const { revision, settings } = await this.settings.read(accountId);
     const active = settings?.credential.type === 'chatgpt_plan' ? settings : null;
     const connection = await this.store.read(accountId);
@@ -225,7 +225,12 @@ export class ChatGptLogin {
     });
     const problem = error?.code ?? null;
     await this.store.recordModels(accountId, connection.revision, { models, problem });
-    if (active) await this.settings.recordCheck(accountId, revision, { checkedAt: new Date(), problem });
+    if (!active) return;
+    const known = active.lastCheck.problem;
+    // El permiso se acaba de dar; con la misma cuenta, lo demás sigue igual.
+    const isKept = isSameAccount && known !== 'plan_permission_denied';
+    const left = isKept ? problemAfterCheck(known, problem) : problem;
+    await this.settings.recordCheck(accountId, revision, { checkedAt: new Date(), problem: left }, known);
   }
 }
 

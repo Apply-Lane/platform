@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config/index.js';
 import { ChatGptConnectionStore } from '../src/llm/chatgpt/chatgpt-connection.store.js';
 import { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
-import { startFakeAnthropic, type FakeAnthropic } from './fake-anthropic.js';
+import { apiError, startFakeAnthropic, type FakeAnthropic } from './fake-anthropic.js';
 import { captureOutput } from './output.js';
 import { chatGptModel, startFakeOpenAi, type FakeOpenAi, type Grant } from './fake-openai.js';
 
@@ -678,6 +678,52 @@ describe('Una sola conexión activa', () => {
 
     expect((await useClaude()).body.chatGptRevoked).toBe(false);
     expect((await status()).connected).toBe(false);
+  });
+
+  it.each([
+    ['una key inválida', 401, 'authentication_error', 'llm_invalid_credentials'],
+    ['el proveedor caído', 529, 'overloaded_error', 'llm_unavailable'],
+  ])('con ChatGPT conectado, %s no lo reemplaza: dice la falla', async (_, code, type, problem) => {
+    await login();
+    await choose().expect(200);
+    const before = await saved();
+    anthropic.reply(code, apiError(type, 'x'));
+
+    const { body } = await api()
+      .put('/api/llm/settings')
+      .send({ provider: 'anthropic', model: 'claude-test-large', apiKey: KEY });
+
+    expect(body.code).toBe(problem);
+    expect(await saved()).toEqual(before);
+    expect((await status()).connected).toBe(true);
+    expect(openAi.to(openAi.paths.REVOKE)).toEqual([]);
+  });
+
+  it.each([
+    ['el servicio está caído', 503, 'llm_unavailable'],
+    ['el plan no sirve', 403, 'llm_plan_permission_denied'],
+  ])('con una API key guardada, si %s no se reemplaza: dice la falla', async (_, code, problem) => {
+    await useClaude();
+    await login();
+    const before = await saved();
+    openAi.reply(openAi.paths.MODELS, code, {});
+
+    expect((await choose()).body.code).toBe(problem);
+
+    expect(await saved()).toEqual(before);
+    expect((await status()).connected).toBe(true);
+  });
+
+  it('sin otra conexión que perder, guarda aunque la prueba falle', async () => {
+    await login();
+    openAi.reply(openAi.paths.MODELS, 503, {});
+    expect((await choose().expect(200)).body.settings.lastCheck.problem).toMatchObject({ code: 'llm_unavailable' });
+
+    openAi.revokeAll();
+    await api().post('/api/llm/check').send({ provider: 'openai', model: 'gpt-test-large' }).expect(200);
+    expect((await status()).connected).toBe(false);
+    anthropic.reply(401, apiError('authentication_error', 'x'));
+    expect((await useClaude()).body.settings.lastCheck.problem).toMatchObject({ code: 'llm_invalid_credentials' });
   });
 
   it('pasar a ChatGPT borra la API key', async () => {

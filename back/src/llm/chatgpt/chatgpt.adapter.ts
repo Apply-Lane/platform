@@ -12,6 +12,8 @@ import { ChatGptSessions } from './chatgpt-sessions.js';
  * de 8 caracteres.
  */
 const MAX_CHARS_PER_TOKEN = 8;
+/** Lo que se recibe en total, también lo que no es texto. Cada pedazo de respuesta viene en un evento de unos 200 bytes. */
+const MAX_RECEIVED_BYTES = 8 * 2 ** 20;
 
 /** El modelo de `GET /v1/models` con el uso del plan: no es el de la API con una key. */
 interface PlanModel {
@@ -81,8 +83,23 @@ export class ChatGptAdapter implements ProviderAdapter {
       logLevel: 'off',
       maxRetries: 0,
       fetchOptions: { redirect: 'error' },
+      fetch: limitedFetch,
     });
   }
+}
+
+async function limitedFetch(...request: Parameters<typeof fetch>): Promise<Response> {
+  const response = await fetch(...request);
+  if (!response.body) return response;
+  let received = 0;
+  const limit = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      if (received > MAX_RECEIVED_BYTES) controller.error(new LlmError('output_truncated'));
+      else controller.enqueue(chunk);
+    },
+  });
+  return new Response(response.body.pipeThrough(limit), response);
 }
 
 async function streamed(client: OpenAI, request: CompletionRequest, signal: AbortSignal): Promise<Completion> {
@@ -113,6 +130,9 @@ async function streamed(client: OpenAI, request: CompletionRequest, signal: Abor
         refused = true;
         break;
       case 'response.completed':
+        if ((event.response.status ?? 'completed') !== 'completed') {
+          throw new LlmError('provider_error', { code: 'response_not_completed' });
+        }
         return { text, stopped: refused ? 'refused' : undefined, usage: usageOf(event.response.usage) };
       case 'response.incomplete': {
         const reason = event.response.incomplete_details?.reason;

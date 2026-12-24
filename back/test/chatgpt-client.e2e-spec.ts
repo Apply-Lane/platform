@@ -153,6 +153,11 @@ describe('Usar el LLM con el plan de ChatGPT', () => {
       ],
       'refused',
     ],
+    [
+      'dice que terminó con otro estado',
+      [text, { type: 'response.completed', response: { usage, status: 'incomplete' } }],
+      'provider_error',
+    ],
   ])('si la respuesta %s, no usa lo que llegó', async (_, events, code) => {
     openAi.replyStream(events);
 
@@ -167,6 +172,17 @@ describe('Usar el LLM con el plan de ChatGPT', () => {
     );
 
     expect(await failed()).toMatchObject({ code: 'output_truncated' });
+  });
+
+  const megabyte = 'x'.repeat(2 ** 20);
+  it.each([
+    ['un evento sin fin', 'data: ', megabyte],
+    ['eventos sin texto', '', `data: {"type":"response.reasoning.delta","delta":"${megabyte}"}\n\n`],
+  ])('corta %s antes de llenar la memoria', async (_, start, piece) => {
+    const sent = openAi.replyForever(start, piece);
+
+    expect(await failed({ timeoutMs: 4000 })).toMatchObject({ code: 'output_truncated' });
+    expect(sent()).toBeLessThan(40 * 2 ** 20);
   });
 
   it.each([
@@ -580,6 +596,62 @@ describe('Lo que se ve en Cuenta › LLM después de un pedido', () => {
     expect(await prompt()).toBe('consent');
     await login();
     expect(await prompt()).toBeNull();
+  });
+
+  describe.each([
+    ['la cuota agotada', 'subscription_sharing_usage_limit_exceeded', 'llm_plan_quota_exceeded'],
+    ['un plan que no sirve', 'subscription_sharing_user_not_eligible', 'llm_plan_not_eligible'],
+    ['el permiso rechazado', 'chatpass_v2_scope_not_authorized', 'llm_plan_permission_denied'],
+  ])('con %s', (_, error, problem) => {
+    const check = async (model?: string) =>
+      (await api().post('/api/llm/check').send({ provider: 'openai', model }).expect(200)).body.problem;
+    const save = async (model: string) =>
+      (await api().put('/api/llm/settings').send({ provider: 'openai', model }).expect(200)).body.settings;
+    const known = { code: problem };
+    beforeEach(async () => {
+      openAi.reply(openAi.paths.RESPONSES, 403, openAiError(error));
+      await failed();
+    });
+
+    it('traer los modelos no alcanza para decir que funciona, un pedido que sale bien sí', async () => {
+      expect(await check('gpt-test-large')).toMatchObject(known);
+      expect(await check()).toMatchObject(known);
+      expect((await save('gpt-test-small')).lastCheck.problem).toMatchObject(known);
+      expect((await saved()).lastCheck.problem).toMatchObject(known);
+
+      answer();
+      await generate();
+      expect(await check('gpt-test-small')).toBeNull();
+      expect((await saved()).lastCheck.problem).toBeNull();
+    });
+
+    it('otra falla al probar se dice, y no lo tapa', async () => {
+      openAi.reply(openAi.paths.MODELS, 503, {});
+
+      expect(await check('gpt-test-large')).toMatchObject({ code: 'llm_unavailable' });
+      expect((await saved()).lastCheck.problem).toMatchObject(known);
+    });
+
+    it('cambiar de cuenta lo saca', async () => {
+      const { body } = await api()
+        .post('/api/llm/chatgpt/login')
+        .send({ origin: 'http://localhost:3000', newAccount: true });
+      await callback(openAi.grant(body.authorizationUrl, { subject: 'user-test-2' }));
+
+      expect((await saved()).lastCheck.problem).toBeNull();
+    });
+  });
+
+  it('volver a entrar con la misma cuenta no renueva la cuota, y sí el permiso', async () => {
+    openAi.reply(openAi.paths.RESPONSES, 429, openAiError('subscription_sharing_usage_limit_exceeded'));
+    await failed();
+    await login();
+    expect((await saved()).lastCheck.problem).toMatchObject({ code: 'llm_plan_quota_exceeded' });
+
+    openAi.reply(openAi.paths.RESPONSES, 403, openAiError('chatpass_v2_scope_not_authorized'));
+    await failed();
+    await login();
+    expect((await saved()).lastCheck.problem).toBeNull();
   });
 
   it('una falla de ese pedido no: no dice nada de la conexión', async () => {

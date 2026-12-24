@@ -266,6 +266,21 @@ export async function startFakeOpenAi() {
     },
     /** Los eventos de la próxima respuesta del modelo. */
     replyStream: (events: object[], options?: { end: boolean }) => override(RESPONSES, stream(events, options)),
+    /** Un stream que no termina nunca, con el mismo pedazo una y otra vez. Devuelve cuántos bytes salieron. */
+    replyForever(start: string, piece: string) {
+      let sent = 0;
+      override(RESPONSES, (_, response) => {
+        response.writeHead(200, { 'content-type': 'text/event-stream' }).write(start);
+        const pump = () => {
+          while (!response.destroyed) {
+            sent += piece.length;
+            if (!response.write(piece)) return void response.once('drain', pump);
+          }
+        };
+        pump();
+      });
+      return () => sent;
+    },
     /** Contesta como siempre, pero recién cuando se llama a la función que devuelve. */
     hold(path: string) {
       const { promise, resolve } = deferred<void>();
