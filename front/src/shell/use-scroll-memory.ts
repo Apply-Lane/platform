@@ -33,7 +33,7 @@ export function useScrollMemory(scroller: RefObject<HTMLElement | null>) {
       if (new URL(from.url ?? '', window.location.href).pathname === window.location.pathname) return;
       target.current = navigationType === 'traverse' ? (offsets.current.get(keyOf()) ?? 0) : 0;
     };
-    const onScroll = () => {
+    const remember = () => {
       // Hasta volver, lo que se mueve es la página que se va o una que todavía carga.
       if (target.current === undefined) offsets.current.set(keyOf(), element.scrollTop);
     };
@@ -43,12 +43,15 @@ export function useScrollMemory(scroller: RefObject<HTMLElement | null>) {
     const growth = new ResizeObserver(restore);
 
     navigation.addEventListener('currententrychange', onEntry);
-    element.addEventListener('scroll', onScroll);
+    element.addEventListener('scroll', remember);
+    // El aviso de `scroll` llega con el cuadro siguiente: un clic en un link puede ganarle.
+    window.addEventListener('click', remember, { capture: true });
     for (const type of TAKES_OVER) element.addEventListener(type, takeOver, { passive: true });
     for (const child of element.children) growth.observe(child);
     return () => {
       navigation.removeEventListener('currententrychange', onEntry);
-      element.removeEventListener('scroll', onScroll);
+      element.removeEventListener('scroll', remember);
+      window.removeEventListener('click', remember, { capture: true });
       for (const type of TAKES_OVER) element.removeEventListener(type, takeOver);
       growth.disconnect();
     };

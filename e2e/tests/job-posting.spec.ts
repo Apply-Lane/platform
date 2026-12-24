@@ -71,6 +71,7 @@ test.describe('Ofertas', () => {
   });
 
   test('una página nueva empieza arriba, aunque se venga del final de otra', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 });
     const scroller = page.locator('main').locator('..');
     const offset = () => scroller.evaluate((element) => element.scrollTop);
     const role = unique('Backend junior');

@@ -189,9 +189,12 @@ test.describe('Análisis', () => {
     await expect(page.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toBeInViewport();
     expect(await offset()).toBe(0);
 
-    await scroller.evaluate((element) => element.scrollTo(0, 150));
-    await expect.poll(offset).toBe(150);
-    await openField();
+    // En el mismo instante: el aviso de que la página se movió llega recién con el cuadro siguiente.
+    await field.evaluate((link) => {
+      link.closest('main')!.parentElement!.scrollTo(0, 150);
+      (link as HTMLElement).click();
+    });
+    await expect.poll(offset).toBeGreaterThan(400);
     await page.goBack();
     await expect(field).toBeAttached();
     await expect.poll(offset).toBe(150);
