@@ -28,7 +28,7 @@ export function gapsOf(content: CvContentDto, today: string): GapDto[] {
   const jobs = likelyPeriods(content, today)
     .filter(({ from }) => from <= thisMonth)
     .sort((a, b) => a.from - b.from);
-  const uncertain = visibleJobs(content).flatMap(({ job }) => uncertainPeriod(job.dates, today) ?? []);
+  const uncertain = visibleJobs(content).flatMap(({ job, path }) => uncertainPeriod(job.dates, path, today) ?? []);
   const gaps: GapDto[] = [];
   let last = jobs[0];
   if (!last) return gaps;
@@ -36,13 +36,14 @@ export function gapsOf(content: CvContentDto, today: string): GapDto[] {
     const [from, to] = [last.to + 1, next.from - 1];
     const months = to - from + 1;
     if (months > LONGEST_UNNOTICED_GAP) {
+      const covering = uncertain.find((period) => period.from <= to && period.to >= from);
       gaps.push({
         from: formatMonth(from),
         to: formatMonth(to),
         months,
         untilToday: next.path === null,
-        mayBeCovered: uncertain.some((period) => period.from <= to && period.to >= from),
-        ...locate(content, `${last.path}.dates.end`),
+        mayBeCovered: covering !== undefined,
+        ...locate(content, covering?.path ?? `${last.path}.dates.end`),
       });
     }
     if (next.path !== null && next.to > last.to) last = next;
@@ -60,13 +61,17 @@ function monthsOf({ from, to }: Period, today: string): Month[] {
   return Array.from({ length: Math.min(to, toMonth(today)) - from + 1 }, (_, index) => from + index);
 }
 
-/** Entre qué meses pudo ser un puesto al que le falta una fecha o la tiene mal. `null` si se sabe cuándo fue. */
-function uncertainPeriod(dates: JobDates, today: string): Period | null {
+/**
+ * Entre qué meses pudo ser un puesto al que le falta una fecha o la tiene mal, con la ruta de esa fecha. `null` si se
+ * sabe cuándo fue.
+ */
+function uncertainPeriod(dates: JobDates, path: string, today: string): (Period & { path: string }) | null {
   const { start, end, inverted } = knownDates(dates, today);
   if (start && end && !inverted) return null;
   return {
     from: start && !inverted ? toMonth(firstMonth(start)) : -Infinity,
     to: end && !inverted ? toMonth(lastMonth(end)) : Infinity,
+    path: `${path}.dates.${start && !inverted ? 'end' : 'start'}`,
   };
 }
 

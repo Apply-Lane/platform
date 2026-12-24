@@ -751,7 +751,7 @@ export interface components {
             months: number;
             /** @description No hay un puesto posterior. */
             untilToday: boolean;
-            /** @description A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha. */
+            /** @description A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha. `field` apunta a la fecha a corregir de ese puesto. */
             mayBeCovered: boolean;
         };
         LanguageMatchDto: {

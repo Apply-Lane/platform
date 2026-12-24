@@ -186,6 +186,12 @@ describe('Pedidos que no se pueden analizar', () => {
     expect(await read(analyses(jobPostingId))).toEqual([]);
   });
 
+  it('acepta el día siguiente al del servidor: en otra zona ya es mañana', async () => {
+    const tomorrow = daysFromNow(1);
+
+    expect((await analyze(await createJobPosting(), await createCv(), tomorrow)).analyzedOn).toBe(tomorrow);
+  });
+
   it.each([
     ['sin CV', { cvId: undefined }, 'cvId', 'required'],
     ['con un CV que no es un id', { cvId: 'backend' }, 'cvId', 'invalid'],

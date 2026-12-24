@@ -95,6 +95,16 @@ describe('Parseo', () => {
         { phone: '555-1234 / 555-1235' },
         ['phone_repeated', 'content.contact.phone'],
       ],
+      [
+        'con dos teléfonos unidos por «y»',
+        { phone: '351 555-1234 y 351 555-1235' },
+        ['phone_repeated', 'content.contact.phone'],
+      ],
+      [
+        'con dos teléfonos separados por un guion',
+        { phone: '351 555-1234 - 351 555-1235' },
+        ['phone_repeated', 'content.contact.phone'],
+      ],
     ])('%s', (_, change, expected) => {
       const content = sample(COMPLETE);
       Object.assign(content.contact, change);
@@ -125,13 +135,73 @@ describe('Parseo', () => {
       ]);
     });
 
+    it('un guion adentro de un solo teléfono no lo parte en dos', () => {
+      const content = sample(COMPLETE);
+      content.contact.phone = '0351 155 - 555 1234';
+
+      expect(findings(content)).toEqual([]);
+    });
+
     it.each([
+      '+34.612.345.678',
+      '+54 9 351 555-1234',
+      '(011) 4555-1234',
+      '(2920) 42-1234',
+      'Tel. 612.345.678',
+      'Tel: 912.345.678',
+      'Teléfono 555-1234',
+      'Cel 099.123.456',
+      'Móvil: 11-2034-2019',
+      'Phone 351 555–1234',
+      'WhatsApp 54 9 351 555-1234 o por mail',
+      '351 555-1234 (WhatsApp)',
+    ])('«%s» es un teléfono: lleva una señal clara', (text) => {
+      const content = sample(COMPLETE);
+      content.contact.location = `Córdoba · ${text}`;
+
+      expect(findings(content)).toEqual([['phone_repeated', 'content.contact.location']]);
+    });
+
+    it.each([
+      // Pueden ser un teléfono, pero nada lo dice.
+      '612.345.678',
+      '912.345.678',
+      '099.123.456',
+      '11-2034-2019',
+      '351 555–1234',
+      'New York, NY 10001-1234',
+      'São Paulo 01310-100',
+      'Calle 50 1234 1900 La Plata',
+      'Av. Colón 1234 5000 Córdoba',
+      'C1425 Buenos Aires',
+      'DNI 40123456',
+      'DNI: 40 123 456',
+      'CUIT 20401234563',
+      'CUIT 20-40123456-3',
+      'RUT 12.345.678-9',
+      'Matrícula 1234567',
       'Backend · 2019 - 2024',
       'Backend, 2019-03 - 2024-05',
+      'Backend (2019 - 2024)',
+      'Backend 2019-2024 (5 años)',
+      'Backend (2019) 2020-2024',
+      '12-05-2019',
+      '03.2019 - 05.2024',
+      '1000000 usuarios',
+      'USD 1500000',
+      '100.000-500.000 usuarios',
       'Datos para 1.000.000 usuarios',
-      'CUIT 20-40123456-3',
-      'C1425 Buenos Aires',
-    ])('los números de «%s» no son un teléfono', (headline) => {
+      '+1.000.000 usuarios',
+      'Chrome 120.0.6099.109',
+      // La palabra está, y lo que sigue es otra cosa.
+      'Desarrollo móvil 2019 - 2024',
+      'Desarrollo mobile 03.2019 - 05.2024',
+      'App móvil: 1000000 usuarios',
+      'WhatsApp 10.000.000 de mensajes',
+      'WhatsApp 2.23.10.77',
+      'Windows Phone 10.0.15254.603',
+      'iPhone 12 1234567',
+    ])('«%s» no se marca como teléfono', (headline) => {
       const content = sample(COMPLETE);
       content.contact.headline = headline;
 
@@ -155,6 +225,8 @@ describe('Parseo', () => {
       'Capacitacion',
       'Licenses & Certifications',
       'Honors & Awards',
+      'Awards, honors, and achievements',
+      'Premios, reconocimientos y logros',
       'Awards and Honors',
       'Certificaciones y licencias',
       'Educación y formación',
@@ -293,6 +365,8 @@ describe('Parseo', () => {
       'Referencias laborales',
       'Referencias personales y laborales',
       'Referencias disponibles',
+      'Referencias laborales disponibles',
+      'Referencias a disposición',
       'References',
       'Professional references',
       'Personal and Professional References',
@@ -316,7 +390,13 @@ describe('Parseo', () => {
     it.each([
       'Se entregan referencias a pedido',
       'Puedo enviar referencias si se solicitan.',
+      'Envío referencias laborales a pedido',
       'Referencias disponibles',
+      'Referencias laborales disponibles',
+      'Referencias a disposición',
+      'Cuento con referencias laborales',
+      'Dispongo de referencias',
+      'Professional references available upon request',
     ])('el bullet «%s» también', (text) => {
       const content = sample(COMPLETE);
       content.experience[0].bullets[0].text = text;
@@ -327,6 +407,10 @@ describe('Parseo', () => {
     it.each([
       'Validé referencias cruzadas a pedido del equipo de datos.',
       'Entrego referencias de producto a pedido del equipo de ventas.',
+      'Documenté referencias a pedido',
+      'Presenté referencias a pedido',
+      'Cuento con referencias de rendimiento de cada servicio.',
+      'Referencias disponibles en la documentación de la API.',
     ])('«%s» no ofrece referencias', (text) => {
       const content = sample(COMPLETE);
       content.experience[0].bullets[0].text = text;
@@ -542,6 +626,26 @@ describe('Datos calculados', () => {
         ],
       ] as [string, Parameters<typeof withJobs>, [string, number]][])('%s: lo dice', (_, jobs, gap) => {
         expect(covered(withJobs(...jobs))).toContainEqual([...gap, true]);
+      });
+
+      it.each([
+        ['sin fechas', [null, null], 'start'],
+        ['sin fin', ['2016-02', null], 'end'],
+        ['actual sin inicio', [null, 'current'], 'start'],
+        ['actual que empieza en el futuro', ['2027-05', 'current'], 'start'],
+        ['con un fin imposible', ['2016-02', '2099-01'], 'end'],
+        ['con las fechas invertidas', ['2018-05', '2018-01'], 'start'],
+      ] as [string, [string | null, string | null], string][])('apunta a la fecha del puesto %s', (_, dates, bound) => {
+        const content = withJobs(['2015-01', '2015-12'], dates, ['2019-01', '2019-12']);
+
+        const covered = computed(content).gaps.filter(({ mayBeCovered }) => mayBeCovered);
+        expect(covered.length).toBeGreaterThan(0);
+        for (const gap of covered) {
+          expect(gap).toMatchObject({
+            field: `content.experience.1.dates.${bound}`,
+            elementId: content.experience[1].id,
+          });
+        }
       });
 
       it.each([

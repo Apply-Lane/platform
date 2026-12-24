@@ -116,7 +116,7 @@ export class ExperienceDto {
   notStartedJobs: number;
 }
 
-/** Más de seis meses sin ningún puesto. Apunta al fin del puesto anterior. */
+/** Más de seis meses sin ningún puesto. Apunta al fin del puesto anterior, salvo que otro pueda cubrirla. */
 export class GapDto extends CvLocationDto {
   @ApiProperty({ ...MONTH, description: 'Primer mes sin ningún puesto, `YYYY-MM`.' }) from: string;
   @ApiProperty({ ...MONTH, description: 'Último mes sin ningún puesto, `YYYY-MM`.' }) to: string;
@@ -125,7 +125,7 @@ export class GapDto extends CvLocationDto {
 
   @ApiProperty({
     description:
-      'A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha.',
+      'A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha. `field` apunta a la fecha a corregir de ese puesto.',
   })
   mayBeCovered: boolean;
 }
