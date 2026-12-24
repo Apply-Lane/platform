@@ -117,3 +117,10 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **Avisos.** La respuesta de leer el CV y la de guardarlo llevan `warnings: FieldProblemDto[]`, con la misma forma por campo que los errores de P09. Si fueran solo en el guardado, las marcas del editor desaparecerían al reabrirlo. Los avisos se calculan, no se guardan, y cubren solo problemas de formato de un campo, sin contexto de oferta (email, teléfono). Lo que depende de la oferta o del CV entero es del análisis (T12, #28).
 
 *Descartado: generar el PDF al registrar la postulación* (falla en el caso de D03: exportar, editar y registrar días después; además, si Chrome guarda la fecha de creación en el PDF, volver a exportar no reproduce el sha256, algo a confirmar en T08). *Descartado: una clase abstracta para guardar los PDFs* (sería una interfaz con una sola implementación, que el ADR-0006 descarta; en `bytea`, el PDF queda cubierto por el trigger, la transacción y el backup de la base, y el repositorio interno de `cv` ya es el punto de cambio si al desplegar pasa a un bucket).
+
+## Actualización (2026-12-24): las exportaciones construidas (T08)
+
+- **Una exportación por `revision` y versión del template**, con una restricción única. Exportar otra vez lo mismo devuelve la fila que ya está, con su PDF: un doble clic no deja dos exportaciones ni dos eventos.
+- **Quien exporta manda la `revision` que ve.** Si no es la última, 409: nadie se lleva un PDF distinto de lo que tenía en pantalla.
+- **Volver a imprimir no reproduce el sha256 del PDF.** Chrome escribe la fecha de creación en el archivo, como sospechaba la actualización anterior. El PDF guardado es la única copia exacta. El sha256 del contenido sí se puede repetir: se calcula con las claves en orden, porque `jsonb` no conserva el que tenían.
+- **Un CV con exportaciones no se borra** (la clave foránea lo impide). Qué pasa con ellas al borrar un CV lo decide el ticket que sume el borrado.
