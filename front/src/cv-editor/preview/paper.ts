@@ -15,6 +15,8 @@ export function showPaper(paper: Document, html: string, onSize: (size: PaperSiz
     if (current && paper.defaultView) onSize(measure(paper));
   };
   paper.body.innerHTML = html;
+  // El iframe redondea el tamaño del papel: por menos de un píxel saldrían barras adentro de la hoja.
+  paper.documentElement.style.overflow = 'hidden';
   // Un link seguido con el teclado abriría el sitio adentro del papel. En el PDF se quedan.
   paper.querySelectorAll('a').forEach((link) => link.removeAttribute('href'));
   update();

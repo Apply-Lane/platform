@@ -260,6 +260,7 @@
     background-color: var(--surface-base);
     color: var(--text-primary);
     font-family: var(--font);
+    scrollbar-color: var(--border-tertiary) transparent;
     transition:
       background-color var(--dur-color) var(--ease),
       color var(--dur-color) var(--ease);

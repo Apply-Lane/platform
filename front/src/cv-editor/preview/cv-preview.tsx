@@ -52,7 +52,8 @@ export function CvPreview() {
         role="group"
         aria-label="Papel del CV"
         tabIndex={0}
-        className="min-h-0 overflow-y-auto rounded-r8 border border-border-primary focus-ring"
+        // El lugar de la barra queda siempre: si no, aparecer achica el papel, deja de hacer falta, y vuelta a empezar.
+        className={`min-h-0 overflow-y-auto rounded-r8 border border-border-primary [scrollbar-gutter:stable] focus-ring ${scale ? 'bg-surface-paper' : ''}`}
       >
         <div
           ref={column}
