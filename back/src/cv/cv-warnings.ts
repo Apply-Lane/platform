@@ -6,18 +6,43 @@ import type { CvContentDto, CvDateRangeDto } from './cv-content.dto.js';
  * Lo que conviene corregir, no bloquea el guardado y se decide mirando un solo elemento (ADR-0005, actualización del
  * 2026-12-24, a confirmar). Se calcula, no se guarda.
  */
-export function cvWarnings({ contact, experience }: CvContentDto): FieldProblemDto[] {
+export function cvWarnings(content: CvContentDto): FieldProblemDto[] {
+  const { contact, experience, education, projects, languages, certifications } = content;
   return [
     ...format('content.contact.email', contact.email, emailHref),
     ...format('content.contact.phone', contact.phone, isPhone),
-    ...contact.links.flatMap(({ url }, index) => format(`content.contact.links.${index}.url`, url, linkHref)),
-    ...experience.flatMap(({ role, company, dates }, index) => [
-      ...required(`content.experience.${index}.role`, role),
-      ...required(`content.experience.${index}.company`, company),
-      ...required(`content.experience.${index}.dates.start`, dates.start),
-      ...dateRange(`content.experience.${index}.dates`, dates),
+    ...each('contact.links', contact.links, (path, { url }) => format(`${path}.url`, url, linkHref)),
+    ...each('experience', experience, (path, { role, company, dates }) => [
+      ...required(`${path}.role`, role),
+      ...required(`${path}.company`, company),
+      ...required(`${path}.dates.start`, dates.start),
+      ...dateRange(`${path}.dates`, dates),
+    ]),
+    // Sin fecha obligatoria: en educación es común poner solo el año en que se recibió, o nada.
+    ...each('education', education, (path, { degree, institution, dates }) => [
+      ...required(`${path}.degree`, degree),
+      ...required(`${path}.institution`, institution),
+      ...dateRange(`${path}.dates`, dates),
+    ]),
+    ...each('projects', projects, (path, { name, url, dates }) => [
+      ...required(`${path}.name`, name),
+      ...format(`${path}.url`, url, linkHref),
+      ...(dates ? dateRange(`${path}.dates`, dates) : []),
+    ]),
+    ...each('languages', languages, (path, { language, level }) => [
+      ...required(`${path}.language`, language),
+      ...required(`${path}.level`, level),
+    ]),
+    ...each('certifications', certifications, (path, { name, date, url }) => [
+      ...required(`${path}.name`, name),
+      ...year(`${path}.date`, date),
+      ...format(`${path}.url`, url, linkHref),
     ]),
   ];
+}
+
+function each<Item>(section: string, items: Item[], problems: (path: string, item: Item) => FieldProblemDto[]) {
+  return items.flatMap((item, index) => problems(`content.${section}.${index}`, item));
 }
 
 function format(field: string, value: string | undefined, valid: (value: string) => unknown): FieldProblemDto[] {
@@ -35,7 +60,7 @@ function dateRange(field: string, { start, end, current }: CvDateRangeDto): Fiel
 }
 
 /** Hasta diez años en el futuro: una fecha del CV puede ser la prevista. */
-function year(field: string, date: string | null): FieldProblemDto[] {
+function year(field: string, date: string | null | undefined): FieldProblemDto[] {
   if (!date) return [];
   const value = Number(date.slice(0, 4));
   return value >= 1900 && value <= new Date().getFullYear() + 10 ? [] : [problem(field, 'invalid')];

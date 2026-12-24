@@ -3,16 +3,21 @@ import type { Language } from '../../language/index.js';
 import type { CvContentDto } from '../cv-content.dto.js';
 import { escapeHtml } from './html.js';
 import { PAPER_TOKENS } from './paper-tokens.js';
+import { certifications } from './sections/certifications.js';
 import { renderContact } from './sections/contact.js';
+import { education } from './sections/education.js';
 import { experience } from './sections/experience.js';
+import { languages } from './sections/languages.js';
+import { projects } from './sections/projects.js';
 import { renderSection, type TemplateSection } from './sections/section.js';
+import { skills } from './sections/skills.js';
 import { summary } from './sections/summary.js';
 
 /** Sube con cada cambio en lo que se ve en el papel: cada exportación guarda con cuál se hizo (ADR-0007). */
-export const CV_TEMPLATE_VERSION = 2;
+export const CV_TEMPLATE_VERSION = 3;
 
-/** En el orden en que salen en el papel. */
-const SECTIONS: TemplateSection[] = [summary, experience];
+/** En el orden en que salen en el papel, que es el del esquema. Provisorio: ningún documento lo fija todavía. */
+const SECTIONS: TemplateSection[] = [summary, experience, education, projects, skills, languages, certifications];
 
 /** A4, en milímetros. */
 const PAGE = { width: 210, height: 297, marginY: 16, marginX: 18 };
