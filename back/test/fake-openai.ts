@@ -60,6 +60,8 @@ export interface Grant {
   /** La cuenta de ChatGPT que elige el usuario. */
   subject?: string;
   scope?: string;
+  /** El cliente que da en un registro nuevo. */
+  clientId?: string;
   /** Reemplaza datos del ID token, para probar uno inválido. */
   claims?: object;
 }
@@ -109,6 +111,7 @@ export async function startFakeOpenAi() {
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
   let models: object[] = CHATGPT_MODELS;
   let expiresIn = 3600;
+  let tokenChange: object = {};
   let origin = '';
 
   /** Con forma de token de verdad y un texto reconocible: el test de fugas lo busca. */
@@ -127,6 +130,7 @@ export async function startFakeOpenAi() {
     expires_in: expiresIn,
     scope,
     ...extra,
+    ...tokenChange,
   });
 
   async function exchange({ form }: OpenAiRequest, response: ServerResponse) {
@@ -236,11 +240,14 @@ export async function startFakeOpenAi() {
      * Lo que vuelve en el callback si el usuario acepta. A un cliente ya registrado le vuelve a preguntar solo con
      * `prompt=consent`: si no, le da lo mismo que la primera vez.
      */
-    grant(authorizationUrl: string, { subject = 'user-test-1', scope = PLAN_SCOPE, claims = {} }: Grant = {}) {
+    grant(
+      authorizationUrl: string,
+      { subject = 'user-test-1', scope = PLAN_SCOPE, clientId: issued, claims = {} }: Grant = {},
+    ) {
       const url = new URL(authorizationUrl).searchParams;
       const asked = url.get('client_id')!;
       const isNew = asked === 'dynamic_agent_client';
-      const clientId = isNew ? `oaiapp_${randomUUID().replaceAll('-', '')}` : asked;
+      const clientId = isNew ? (issued ?? `oaiapp_${randomUUID().replaceAll('-', '')}`) : asked;
       const asksAgain = isNew || url.get('prompt') === 'consent';
       const granted = asksAgain ? scope : (consents.get(clientId) ?? scope);
       consents.set(clientId, granted);
@@ -251,6 +258,12 @@ export async function startFakeOpenAi() {
     /** La próxima respuesta de esa ruta. */
     reply: (path: string, status: number, body: unknown) =>
       override(path, (_, response) => json(response, status, body)),
+    /** Lo mismo, recién cuando se llama a la función que devuelve. */
+    holdReply(path: string, status: number, body: unknown) {
+      const { promise, resolve } = deferred<void>();
+      override(path, (_, response) => void promise.then(() => json(response, status, body)));
+      return () => resolve();
+    },
     /** Los eventos de la próxima respuesta del modelo. */
     replyStream: (events: object[], options?: { end: boolean }) => override(RESPONSES, stream(events, options)),
     /** Contesta como siempre, pero recién cuando se llama a la función que devuelve. */
@@ -281,6 +294,8 @@ export async function startFakeOpenAi() {
         }),
       ),
     setModels: (next: object[]) => void (models = next),
+    /** Da tokens que valen, con otra forma: `undefined` saca un campo. */
+    changeTokenAnswer: (change: object) => void (tokenChange = change),
     expireTokensIn: (seconds: number) => void (expiresIn = seconds),
     /** Los tokens de acceso dejan de servir y el de renovación no, como cuando vencen antes de lo que dijeron. */
     rejectAccessTokens: () => {

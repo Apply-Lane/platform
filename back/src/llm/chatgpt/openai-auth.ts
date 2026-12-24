@@ -11,16 +11,20 @@ const RESOURCE = 'https://api.openai.com/v1';
 const PLAN_SCOPE = 'chatgpt.tokens.use.direct';
 const SCOPES = `openid profile email offline_access resource.invoke ${PLAN_SCOPE}`;
 
-/** La sesión renovada ya no tiene el permiso para usar el plan. */
-export const PLAN_SCOPE_MISSING = 'plan_scope_missing';
-
 const TIMEOUT_MS = 10_000;
 /** Si vence, no se sabe si OpenAI ya cambió el token de renovación: conviene esperar. */
 const REFRESH_TIMEOUT_MS = 30_000;
+/** En segundos, si OpenAI no lo dice. */
+const DEFAULT_EXPIRES_IN = 3600;
 const REVOKE_ATTEMPTS = 3;
 const REVOKE_WAIT_MS = 300;
 
-/** Los que dicen que el token de renovación ya no sirve. Cualquier otra falla puede ser pasajera. */
+/** La sesión renovada ya no tiene el permiso para usar el plan. */
+export const PLAN_SCOPE_MISSING = 'plan_scope_missing';
+/** OpenAI ya no conoce el registro: hay que hacer otro. */
+export const UNKNOWN_CLIENT = 'invalid_client';
+
+/** Los que dicen que la sesión terminó. Cualquier otra falla puede ser pasajera. */
 const TERMINAL = [
   'invalid_grant',
   'invalid_refresh_token',
@@ -28,6 +32,8 @@ const TERMINAL = [
   'refresh_token_expired',
   'refresh_token_invalidated',
   'refresh_token_reused',
+  UNKNOWN_CLIENT,
+  PLAN_SCOPE_MISSING,
 ];
 
 export interface ChatGptSession {
@@ -48,9 +54,15 @@ export interface AuthorizationRequest {
   codeVerifier: string;
 }
 
+/** Lo que hace falta para dar de baja una sesión. */
+export type SessionToken = Pick<ChatGptSession, 'clientId' | 'refreshToken'>;
+
 export interface NewSession {
-  session: ChatGptSession;
-  idToken: string;
+  /** `null` si la respuesta vino incompleta. */
+  session: ChatGptSession | null;
+  idToken: string | null;
+  /** Lo que hay que dar de baja si la sesión no se usa, aunque la respuesta haya venido incompleta. */
+  issued: SessionToken | null;
   sharesPlan: boolean;
 }
 
@@ -87,7 +99,15 @@ export class OpenAiAuth implements OnModuleInit {
     }
   }
 
-  authorizationUrl({ clientId, askConsent, hostId, redirectUri, state, nonce, codeVerifier }: AuthorizationRequest): string {
+  authorizationUrl({
+    clientId,
+    askConsent,
+    hostId,
+    redirectUri,
+    state,
+    nonce,
+    codeVerifier,
+  }: AuthorizationRequest): string {
     const query = new URLSearchParams({
       client_id: clientId ?? NEW_CLIENT,
       ...(clientId === null && { agent_name_hint: APP_NAME }),
@@ -106,7 +126,7 @@ export class OpenAiAuth implements OnModuleInit {
   }
 
   isIssuer(issuer: string): boolean {
-    return issuer === this.origin;
+    return URL.canParse(issuer) && new URL(issuer).origin === this.origin;
   }
 
   async exchange(
@@ -123,26 +143,35 @@ export class OpenAiAuth implements OnModuleInit {
       },
       TIMEOUT_MS,
     );
-    const { id_token: idToken } = tokens;
-    if (typeof idToken !== 'string') throw new LlmError('provider_error');
-    return { session: toSession(clientId, tokens), idToken, sharesPlan: sharesPlan(tokens.scope) };
+    const { id_token: idToken, refresh_token: refreshToken } = tokens;
+    return {
+      session: toSession(clientId, tokens),
+      idToken: typeof idToken === 'string' ? idToken : null,
+      issued: typeof refreshToken === 'string' ? { clientId, refreshToken } : null,
+      sharesPlan: sharesPlan(tokens.scope),
+    };
   }
 
-  /** Tira `session_expired` solo si hay que volver a entrar. */
+  /** Tira `session_expired` si hay que volver a entrar. `endsSession` dice si ya es seguro que terminó. */
   async refresh({ clientId, refreshToken }: ChatGptSession): Promise<ChatGptSession> {
     const tokens = await this.requestToken(
       { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken },
       REFRESH_TIMEOUT_MS,
     );
-    if (tokens.scope !== undefined && !sharesPlan(tokens.scope)) {
+    const session = toSession(clientId, { ...tokens, refresh_token: tokens.refresh_token ?? refreshToken });
+    if (!sharesPlan(tokens.scope)) {
+      if (session) void this.revoke(session);
       throw new LlmError('session_expired', { code: PLAN_SCOPE_MISSING });
     }
-    return toSession(clientId, { ...tokens, refresh_token: tokens.refresh_token ?? refreshToken });
+    if (!session) throw new LlmError('provider_error', { code: 'incomplete_session' });
+    return session;
   }
 
   /** Quién entró: el identificador de su cuenta de ChatGPT. No se guarda el email ni el nombre. */
   async verifyIdToken(idToken: string, { clientId, nonce }: { clientId: string; nonce: string }): Promise<string> {
-    const keys = (await this.send('/.well-known/jwks.json').then((response) => readJson(response))) as JSONWebKeySet;
+    const response = await this.send('/.well-known/jwks.json');
+    if (!response.ok) throw new LlmError('unavailable', { status: response.status });
+    const keys = (await readJson(response)) as JSONWebKeySet;
     try {
       const { payload } = await jwtVerify(idToken, createLocalJWKSet(keys), {
         issuer: this.origin,
@@ -159,7 +188,7 @@ export class OpenAiAuth implements OnModuleInit {
   }
 
   /** Le pide a OpenAI que dé de baja la sesión. Nunca tira: devuelve si lo confirmó. */
-  async revoke({ clientId, refreshToken }: ChatGptSession): Promise<boolean> {
+  async revoke({ clientId, refreshToken }: SessionToken): Promise<boolean> {
     for (let attempt = 1; ; attempt++) {
       try {
         const endpoint = await this.revocationEndpoint();
@@ -199,7 +228,9 @@ export class OpenAiAuth implements OnModuleInit {
     if (response.ok) return (await readJson(response)) as TokenResponse;
     const code = errorCodeOf(await readJson(response).catch(() => null));
     const detail = providerDetail(response.status, code);
-    if (code !== undefined && TERMINAL.includes(code)) throw new LlmError('session_expired', detail);
+    // Un rechazo sin motivo conocido también se resuelve volviendo a entrar.
+    const isRejected = response.status === 400 || response.status === 401 || TERMINAL.includes(code ?? '');
+    if (isRejected) throw new LlmError('session_expired', detail);
     throw new LlmError(response.status >= 500 || response.status === 429 ? 'unavailable' : 'provider_error', detail);
   }
 
@@ -231,19 +262,28 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-/** La documentación da los códigos y no la forma del cuerpo: se aceptan la de OAuth y la de la API de OpenAI. */
+/** Es seguro que la sesión terminó. Otro `session_expired` puede ser una falla que no se entendió. */
+export const endsSession = ({ code, provider }: LlmError) =>
+  code === 'session_expired' && TERMINAL.includes(provider.code ?? '');
+
+/** La documentación da los códigos y no la forma del cuerpo: se busca en todos los lugares donde puede venir. */
 function errorCodeOf(body: unknown): string | undefined {
-  const { error, code } = (body ?? {}) as { error?: unknown; code?: unknown };
-  const nested = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : error;
-  return [nested, code].find((each) => typeof each === 'string');
+  const { error, detail, code, error_code } = Object(body) as Record<string, unknown>;
+  const { code: errorCode, type } = Object(error) as Record<string, unknown>;
+  const { code: detailCode } = Object(detail) as Record<string, unknown>;
+  const found = [errorCode, error, code, error_code, detailCode, type].filter((each) => typeof each === 'string');
+  return found.find((each) => TERMINAL.includes(each)) ?? found[0];
 }
 
-const sharesPlan = (scope: unknown) => typeof scope === 'string' && scope.split(' ').includes(PLAN_SCOPE);
+/** Si no vienen, son los que se pidieron. La documentación no dice si es un texto o una lista. */
+function sharesPlan(scope: unknown): boolean {
+  if (scope === undefined || scope === null) return true;
+  return (Array.isArray(scope) ? scope : String(scope).split(/\s+/)).includes(PLAN_SCOPE);
+}
 
-function toSession(clientId: string, tokens: TokenResponse): ChatGptSession {
+function toSession(clientId: string, tokens: TokenResponse): ChatGptSession | null {
   const { access_token: accessToken, refresh_token: refreshToken, expires_in: expiresIn } = tokens;
-  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || typeof expiresIn !== 'number') {
-    throw new LlmError('provider_error');
-  }
-  return { clientId, accessToken, refreshToken, expiresAt: Date.now() + expiresIn * 1000 };
+  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') return null;
+  const seconds = Number(expiresIn) > 0 ? Number(expiresIn) : DEFAULT_EXPIRES_IN;
+  return { clientId, accessToken, refreshToken, expiresAt: Date.now() + seconds * 1000 };
 }

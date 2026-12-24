@@ -67,6 +67,7 @@ export class LlmSettingsService {
     const settings = checkedSettings(input, credential, checked, known);
     const { saved: isSaved } = await this.store.savePlan(accountId, revision, settings, connection.revision);
     if (!isSaved) throw new ProblemException('llm_settings_changed');
+    this.login.forget(accountId);
     return { settings: toDto(settings) };
   }
 

@@ -351,14 +351,78 @@ describe('Renovar la sesión de ChatGPT', () => {
   });
 
   it.each([
+    ['error.type', { error: { type: 'invalid_grant', message: 'x' } }],
+    ['error.code', { error: { type: 'invalid_request_error', code: 'refresh_token_expired' } }],
+    ['detail.code', { detail: { code: 'refresh_token_expired' } }],
+    ['error_code', { error_code: 'refresh_token_reused' }],
+    ['code', { code: 'invalid_refresh_token' }],
+  ])('entiende el rechazo si el código viene en `%s`', async (_, body) => {
+    later(HOUR);
+    openAi.reply(openAi.paths.TOKEN, 401, body);
+
+    expect(await failed()).toMatchObject({ code: 'session_expired' });
+    expect((await status()).connected).toBe(false);
+  });
+
+  it.each([
+    [401, { detail: 'Token expired' }],
+    [400, { error: 'otro' }],
+    [401, 'no es JSON de error'],
+  ])(
+    'un rechazo %i que no dice por qué (caso %#) ofrece volver a conectar, sin borrar la sesión',
+    async (code, body) => {
+      later(HOUR);
+      openAi.reply(openAi.paths.TOKEN, code, body);
+
+      expect(await failed()).toMatchObject({ code: 'session_expired' });
+      expect((await saved()).lastCheck.problem).toMatchObject({ code: 'llm_session_expired' });
+      expect((await status()).connected).toBe(true);
+
+      answer();
+      expect((await generate()).value).toEqual({ company: 'Nubix Pagos' });
+      expect((await saved()).lastCheck.problem).toBeNull();
+    },
+  );
+
+  it('si OpenAI ya no conoce el registro, pide volver a conectar con uno nuevo', async () => {
+    later(HOUR);
+    openAi.reply(openAi.paths.TOKEN, 401, { error: 'invalid_client' });
+
+    expect(await failed()).toMatchObject({ code: 'session_expired' });
+
+    expect((await status()).connected).toBe(false);
+    expect(await saved()).toMatchObject({
+      model: { id: 'gpt-test-large' },
+      lastCheck: { problem: { code: 'llm_session_expired' } },
+    });
+    expect(new URL(await startLogin()).searchParams.get('client_id')).toBe('dynamic_agent_client');
+  });
+
+  it.each([
+    ['definitiva', 400, { error: 'invalid_grant' }],
+    ['sin motivo', 401, { detail: 'x' }],
+    ['pasajera', 503, {}],
+  ])('una falla %s que llega después de volver a conectar no cuenta: usa la sesión nueva', async (_, code, body) => {
+    const granted = openAi.grant(await startLogin());
+    later(5 * 60);
+    openAi.rejectAccessTokens();
+    const release = openAi.holdReply(openAi.paths.TOKEN, code, body);
+    openAi.reply(openAi.paths.RESPONSES, 401, { detail: 'x' });
+    answer();
+    const pending = generate();
+    await vi.waitFor(() => expect(openAi.refreshes()).toHaveLength(1));
+    await callback(granted);
+    release();
+
+    expect((await pending).value).toEqual({ company: 'Nubix Pagos' });
+    expect((await status()).connected).toBe(true);
+    expect((await saved()).lastCheck.problem).toBeNull();
+  });
+
+  it.each([
     ['la red', () => openAi.cut(openAi.paths.TOKEN), 'unreachable'],
     ['un 503', () => openAi.reply(openAi.paths.TOKEN, 503, {}), 'unavailable'],
-    ['un error que no se conoce', () => openAi.reply(openAi.paths.TOKEN, 400, { error: 'otro' }), 'provider_error'],
-    [
-      'un problema con el cliente',
-      () => openAi.reply(openAi.paths.TOKEN, 401, { error: 'invalid_client' }),
-      'provider_error',
-    ],
+    ['un 403 de la red', () => openAi.reply(openAi.paths.TOKEN, 403, 'x'), 'provider_error'],
   ])('una falla por %s no desconecta: el pedido siguiente la renueva', async (_, fail, code) => {
     later(HOUR);
     fail();
@@ -370,9 +434,12 @@ describe('Renovar la sesión de ChatGPT', () => {
     expect((await generate()).value).toEqual({ company: 'Nubix Pagos' });
   });
 
-  it('si falla cuando al token le quedan minutos, usa el que hay', async () => {
+  it.each([
+    [503, {}],
+    [401, { detail: 'x' }],
+  ])('si falla con un %i cuando al token le quedan minutos, usa el que hay', async (code, body) => {
     later(HOUR - 120);
-    openAi.reply(openAi.paths.TOKEN, 503, {});
+    openAi.reply(openAi.paths.TOKEN, code, body);
     answer();
 
     expect((await generate()).value).toEqual({ company: 'Nubix Pagos' });
@@ -489,17 +556,15 @@ describe('Lo que se ve en Cuenta › LLM después de un pedido', () => {
   });
 
   it.each([
-    ['al usar el plan', () => openAi.reply(openAi.paths.RESPONSES, 403, openAiError('chatpass_v2_scope_not_authorized'))],
+    [
+      'al usar el plan',
+      () => openAi.reply(openAi.paths.RESPONSES, 403, openAiError('chatpass_v2_scope_not_authorized')),
+    ],
     [
       'al renovar la sesión',
       () => {
         later(HOUR);
-        openAi.reply(openAi.paths.TOKEN, 200, {
-          access_token: 'a',
-          refresh_token: 'r',
-          expires_in: 3600,
-          scope: 'openid profile',
-        });
+        openAi.changeTokenAnswer({ scope: 'openid profile' });
       },
     ],
   ])('si falta el permiso %s, volver a entrar lo pide de nuevo, también después de desconectar', async (_, deny) => {
@@ -507,9 +572,11 @@ describe('Lo que se ve en Cuenta › LLM después de un pedido', () => {
     expect(await prompt()).toBeNull();
     deny();
     await failed();
+    openAi.changeTokenAnswer({});
 
     expect(await prompt()).toBe('consent');
     await disconnect();
+    await vi.waitFor(() => expect(openAi.activeRefreshTokens()).toEqual([]));
     expect(await prompt()).toBe('consent');
     await login();
     expect(await prompt()).toBeNull();

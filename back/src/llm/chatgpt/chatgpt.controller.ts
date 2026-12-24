@@ -50,7 +50,10 @@ export class ChatGptController {
   @HttpCode(200)
   @ApiOperation({ operationId: 'finishChatGptLogin', summary: 'Termina el inicio de sesión con lo que mandó OpenAI' })
   @ApiOkResponse({ type: ChatGptCallbackOutcomeDto })
-  finish(@CurrentAccount() accountId: string, @Body() body: ChatGptCallbackDto): Promise<ChatGptCallbackOutcomeDto> {
-    return this.login.finish(accountId, body);
+  async finish(
+    @CurrentAccount() accountId: string,
+    @Body() body: ChatGptCallbackDto,
+  ): Promise<ChatGptCallbackOutcomeDto> {
+    return { outcome: await this.login.finish(accountId, body) };
   }
 }

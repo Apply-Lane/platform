@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { loadConfig } from '../src/config/index.js';
+import { ChatGptConnectionStore } from '../src/llm/chatgpt/chatgpt-connection.store.js';
 import { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 import { startFakeAnthropic, type FakeAnthropic } from './fake-anthropic.js';
+import { captureOutput } from './output.js';
 import { chatGptModel, startFakeOpenAi, type FakeOpenAi, type Grant } from './fake-openai.js';
 
 const KEY = 'sk-ant-test-0123456789-not-a-real-key-A1b2';
@@ -18,7 +20,7 @@ let anthropic: FakeAnthropic;
 let secretsDir: string;
 let account: AccountApp;
 
-const start = (accountId?: string) =>
+const start = (accountId?: string, logLevel = 'fatal') =>
   startAsNewAccount(
     undefined,
     loadConfig({
@@ -27,7 +29,7 @@ const start = (accountId?: string) =>
       OPENAI_API_URL: openAi.url,
       ANTHROPIC_API_URL: anthropic.url,
       SECRETS_DIR: secretsDir,
-      LOG_LEVEL: 'fatal',
+      LOG_LEVEL: logLevel,
     }),
     { accountId },
   );
@@ -49,7 +51,8 @@ const disconnect = async () => (await api().delete('/api/llm/chatgpt').expect(20
 const choose = (model = 'gpt-test-large') => api().put('/api/llm/settings').send({ provider: 'openai', model });
 const useClaude = () =>
   api().put('/api/llm/settings').send({ provider: 'anthropic', model: 'claude-test-large', apiKey: KEY }).expect(200);
-const connected = { outcome: 'connected', origin: ORIGIN };
+const connected = { outcome: 'connected' };
+const NO_PLAN = 'openid profile email offline_access';
 
 beforeEach(async () => {
   [openAi, anthropic] = await Promise.all([startFakeOpenAi(), startFakeAnthropic()]);
@@ -59,6 +62,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   await account.app.close();
   await Promise.all([openAi.close(), anthropic.close()]);
   rmSync(secretsDir, { recursive: true, force: true });
@@ -69,6 +73,7 @@ describe('Entrar con ChatGPT', () => {
     expect(await status()).toEqual({
       connected: false,
       waiting: false,
+      newAccount: false,
       registered: false,
       models: [],
       lastModel: null,
@@ -80,6 +85,7 @@ describe('Entrar con ChatGPT', () => {
     expect(await status()).toEqual({
       connected: true,
       waiting: false,
+      newAccount: false,
       registered: true,
       models: [
         { id: 'gpt-test-large', name: 'GPT Prueba Grande' },
@@ -159,21 +165,50 @@ describe('Entrar con ChatGPT', () => {
     const url = await startLogin({ origin });
 
     expect(new URL(url).searchParams.get('redirect_uri')).toBe(redirect);
-    expect(await callback(openAi.grant(url))).toEqual({ outcome: 'connected', origin });
+    expect(await callback(openAi.grant(url))).toEqual(connected);
   });
 
-  it.each(['https://otro.test', 'http://otro.test:3000', 'http://localhost.otro.test', 'http://localhost:3000/x'])(
-    'no vuelve a otro sitio: rechaza %s',
-    async (origin) => {
-      await api().post('/api/llm/chatgpt/login').send({ origin }).expect(400);
-    },
-  );
+  it.each([
+    'https://otro.test',
+    'http://otro.test:3000',
+    'http://localhost.otro.test',
+    'http://localhost:3000/x',
+    'http://localhost:99999',
+  ])('no vuelve a otro sitio: rechaza %s', async (origin) => {
+    const { body } = await api().post('/api/llm/chatgpt/login').send({ origin }).expect(400);
+
+    expect(body.errors).toMatchObject([{ field: 'origin', code: 'invalid' }]);
+  });
+
+  it.each([
+    ['los segundos como texto', { expires_in: '3600' }],
+    ['sin cuánto dura', { expires_in: undefined }],
+    ['sin los permisos, que entonces son los pedidos', { scope: undefined }],
+    ['los permisos en una lista', { scope: ['openid', 'chatgpt.tokens.use.direct'] }],
+  ])('conecta aunque OpenAI mande %s', async (_, change) => {
+    openAi.changeTokenAnswer(change);
+
+    expect(await login()).toEqual(connected);
+    await choose().expect(200);
+    expect(openAi.refreshes()).toEqual([]);
+  });
+
+  it.each([
+    ['un cliente con otra forma', { clientId: 'oaiapp:raro.1/2' }, {}],
+    ['el emisor con una barra al final', {}, { iss: () => `${openAi.url}/` }],
+  ])('conecta con %s', async (_, grant, { iss }: { iss?: () => string }) => {
+    const granted = openAi.grant(await startLogin(), grant);
+
+    expect(await callback({ ...granted, ...(iss && { iss: iss() }) })).toEqual(connected);
+  });
 
   it('mientras se espera, lo dice', async () => {
     await startLogin();
-    expect((await status()).waiting).toBe(true);
+    expect(await status()).toMatchObject({ waiting: true, newAccount: false });
     await cancelLogin();
     expect((await status()).waiting).toBe(false);
+    await startLogin({ newAccount: true });
+    expect(await status()).toMatchObject({ waiting: true, newAccount: true });
   });
 });
 
@@ -185,7 +220,7 @@ describe('Un inicio de sesión que no termina', () => {
     const settings = await saved();
     const { state } = openAi.grant(await startLogin());
 
-    expect(await callback({ state, error: 'access_denied' })).toEqual({ outcome: 'cancelled', origin: ORIGIN });
+    expect(await callback({ state, error: 'access_denied' })).toEqual({ outcome: 'cancelled' });
 
     expect(await saved()).toEqual(settings);
     expect(await status()).toMatchObject({ ...before, waiting: false });
@@ -195,7 +230,7 @@ describe('Un inicio de sesión que no termina', () => {
   it('un callback con otro `state` no cambia nada, ni corta el que se espera', async () => {
     const granted = openAi.grant(await startLogin());
 
-    const other = { outcome: 'expired', origin: null };
+    const other = { outcome: 'expired' };
     expect(await callback({ ...granted, state: 'otro' })).toEqual(other);
     expect(await callback({ state: 'otro', error: 'access_denied' })).toEqual(other);
     expect(await callback({})).toEqual(other);
@@ -239,6 +274,43 @@ describe('Un inicio de sesión que no termina', () => {
 
     expect((await callback(first)).outcome).toBe('expired');
     expect((await callback(second)).outcome).toBe('connected');
+  });
+
+  it('de dos que empiezan a la vez, sirve el último', async () => {
+    const store = account.app.get(ChatGptConnectionStore);
+    const startInDb = store.startLogin.bind(store);
+    vi.spyOn(store, 'startLogin').mockImplementationOnce(async (...args) => {
+      const registration = await startInDb(...args);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return registration;
+    });
+    const first = startLogin();
+    await vi.waitFor(() => expect(store.startLogin).toHaveBeenCalledOnce());
+
+    const urls = await Promise.all([first, startLogin()]);
+
+    expect((await callback(openAi.grant(urls[0]!))).outcome).toBe('expired');
+    expect((await callback(openAi.grant(urls[1]!))).outcome).toBe('connected');
+  });
+
+  it('desconectar mientras se traen los modelos no da por conectado', async () => {
+    const granted = openAi.grant(await startLogin());
+    const release = openAi.hold(openAi.paths.MODELS);
+    const pending = callback(granted);
+    await vi.waitFor(() => expect(openAi.to(openAi.paths.MODELS)).toHaveLength(1));
+    await disconnect();
+    release();
+
+    expect((await pending).outcome).toBe('expired');
+  });
+
+  it('elegir un modelo con otro inicio de sesión a medias lo deja sin efecto', async () => {
+    await login();
+    const granted = openAi.grant(await startLogin());
+    await choose().expect(200);
+
+    expect(await status()).toMatchObject({ connected: true, waiting: false });
+    expect((await callback(granted)).outcome).toBe('expired');
   });
 
   const interruptions: [string, () => Promise<unknown>][] = [
@@ -299,14 +371,14 @@ describe('Un inicio de sesión que no termina', () => {
   });
 
   it('un ID token válido sin permiso para usar el plan no conecta', async () => {
-    expect((await login({ scope: 'openid profile email offline_access' })).outcome).toBe('plan_not_shared');
+    expect((await login({ scope: NO_PLAN })).outcome).toBe('plan_not_shared');
 
     expect(await status()).toMatchObject(before);
     expect(openAi.activeRefreshTokens()).toEqual([]);
   });
 
   it('si no compartió el plan, el intento siguiente vuelve a pedir el permiso, y los de después no', async () => {
-    await login({ scope: 'openid profile email offline_access' });
+    await login({ scope: NO_PLAN });
     expect(await status()).toMatchObject({ connected: false, registered: true });
 
     const again = await startLogin();
@@ -319,7 +391,7 @@ describe('Un inicio de sesión que no termina', () => {
   });
 
   it('el permiso se sigue pidiendo hasta que lo da', async () => {
-    await login({ scope: 'openid profile email offline_access' });
+    await login({ scope: NO_PLAN });
     const { state } = openAi.grant(await startLogin());
     await callback({ state, error: 'access_denied' });
 
@@ -365,6 +437,24 @@ describe('Un inicio de sesión que no termina', () => {
     expect((await status()).connected).toBe(true);
   });
 
+  it('si OpenAI no da sus claves de firma, no dice que el inicio de sesión no vale', async () => {
+    openAi.reply('/.well-known/jwks.json', 503, {});
+
+    expect((await login()).outcome).toBe('unavailable');
+    expect(openAi.activeRefreshTokens()).toEqual([]);
+  });
+
+  it.each(['access_token', 'id_token'])(
+    'una respuesta sin `%s` no conecta, y da de baja lo que trajo',
+    async (field) => {
+      openAi.changeTokenAnswer({ [field]: undefined });
+
+      expect((await login()).outcome).toBe('failed');
+      expect(await status()).toMatchObject(before);
+      expect(openAi.activeRefreshTokens()).toEqual([]);
+    },
+  );
+
   it('si OpenAI no contesta, lo distingue de un rechazo', async () => {
     openAi.cut(openAi.paths.TOKEN);
 
@@ -379,6 +469,45 @@ describe('Un inicio de sesión que no termina', () => {
     expect(await login()).toEqual(connected);
 
     expect(await status()).toMatchObject({ connected: true, models: [], problem: { code: 'llm_plan_not_eligible' } });
+  });
+});
+
+describe('El log de un inicio de sesión que falla', () => {
+  let output: ReturnType<typeof captureOutput>;
+  beforeEach(async () => {
+    const { accountId } = account;
+    await account.app.close();
+    output = captureOutput();
+    account = await start(accountId, 'log');
+  });
+  const logged = () => output.records().find(({ message }) => message === 'No se pudo entrar con ChatGPT');
+
+  it.each([
+    ['un error de OpenAI', { code: undefined, error: 'invalid_scope' }, 'callback_error', 'invalid_scope'],
+    ['un error con otra forma', { code: undefined, error: 'El token abc no vale' }, 'callback_error', undefined],
+    ['otro emisor', { iss: 'https://otro.test' }, 'issuer_mismatch', undefined],
+    ['sin el código', { code: undefined }, 'code_missing', undefined],
+    ['sin el cliente', { clientId: undefined }, 'client_missing', undefined],
+    ['el cliente genérico', { clientId: 'dynamic_agent_client' }, 'client_missing', undefined],
+    ['un cliente que no es un identificador', { clientId: 'con espacios' }, 'client_format', undefined],
+    ['un cliente larguísimo', { clientId: 'x'.repeat(501) }, 'client_format', undefined],
+  ])('con %s dice por qué', async (_, change, reason, providerCode) => {
+    const granted = { ...openAi.grant(await startLogin()), ...change };
+
+    expect((await callback(granted)).outcome).toBe('failed');
+
+    expect(logged()).toMatchObject({ level: 'warn', reason });
+    expect(logged()?.providerCode).toBe(providerCode);
+    expect(output.all()).not.toContain('abc');
+    expect(openAi.requests).toEqual([]);
+  });
+
+  it('con otro cliente que el registrado dice por qué', async () => {
+    await login();
+
+    await callback({ ...openAi.grant(await startLogin()), clientId: 'oaiapp_otro' });
+
+    expect(logged()).toMatchObject({ reason: 'client_mismatch' });
   });
 });
 
@@ -409,12 +538,51 @@ describe('Volver a entrar', () => {
 
   it('con otra cuenta de ChatGPT no reemplaza la que había', async () => {
     await login({ subject: 'user-test-1' });
-    const active = openAi.activeRefreshTokens();
+    const [active] = openAi.activeRefreshTokens();
 
     expect((await login({ subject: 'user-test-2' })).outcome).toBe('other_account');
 
-    expect(openAi.activeRefreshTokens()).toEqual(active);
+    expect(openAi.activeRefreshTokens()).toContain(active);
     expect((await status()).connected).toBe(true);
+  });
+
+  it.each([
+    ['es de otra cuenta', () => login({ subject: 'user-test-2' })],
+    ['no se puede validar', () => login({ claims: { nonce: 'otro' } })],
+    [
+      'viene incompleto',
+      async () => {
+        openAi.changeTokenAnswer({ id_token: undefined });
+        await login();
+      },
+    ],
+  ])('si el nuevo %s, no pide ninguna baja: con el mismo cliente podría cerrar la que se usa', async (_, enter) => {
+    await login();
+
+    await enter();
+
+    expect(openAi.to(openAi.paths.REVOKE)).toEqual([]);
+    expect((await status()).connected).toBe(true);
+  });
+
+  it('sin una sesión abierta, la que se descarta se da de baja', async () => {
+    await login();
+    await disconnect();
+
+    expect((await login({ subject: 'user-test-2' })).outcome).toBe('other_account');
+    expect(openAi.activeRefreshTokens()).toEqual([]);
+  });
+
+  it('al cambiar de cuenta no quedan los modelos de la anterior, aunque no se puedan traer los nuevos', async () => {
+    await login();
+    openAi.reply(openAi.paths.MODELS, 503, {});
+    expect((await login()).outcome).toBe('connected');
+    expect((await status()).models).toHaveLength(2);
+
+    openAi.reply(openAi.paths.MODELS, 503, {});
+    await login({ subject: 'user-test-2' }, { newAccount: true });
+
+    expect(await status()).toMatchObject({ connected: true, models: [], problem: { code: 'llm_unavailable' } });
   });
 
   it('para cambiar de cuenta se hace otro registro, y se revoca la sesión anterior', async () => {

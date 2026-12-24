@@ -107,12 +107,14 @@ export class ChatGptConnectionStore {
     const encrypted = await this.cipher.encrypt(accountId, session);
     return this.prisma.$transaction(async (tx) => {
       const replaced = await this.lockSession(tx, accountId);
+      const previous = await tx.chatGptConnection.findUnique({ where: { accountId } });
       const { count } = await tx.chatGptConnection.updateMany({
         where: { accountId, loginId },
         data: {
           clientId: session.clientId,
           subjectHash,
           askConsent: false,
+          ...(previous?.subjectHash !== subjectHash && { models: [] }),
           session: encrypted,
           loginId: null,
           revision: randomUUID(),

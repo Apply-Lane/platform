@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, ValidateBy } from 'class-validator';
 import { ProblemDto } from '../../problem/index.js';
 import { LlmModelDto } from '../llm-settings.dto.js';
 
@@ -17,12 +17,23 @@ export type LoginOutcome = (typeof LOGIN_OUTCOMES)[number];
 /** Los nombres con los que se abre la app en esta máquina. */
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
 
+const isLocalOrigin = () =>
+  ValidateBy({
+    name: 'isLocalOrigin',
+    validator: {
+      validate: (value) => typeof value === 'string' && LOCAL_ORIGIN.test(value) && URL.canParse(value),
+    },
+  });
+
 export class ChatGptStatusDto {
   @ApiProperty({ description: 'Hay una sesión de ChatGPT guardada. Se usa recién cuando se elige un modelo.' })
   connected: boolean;
 
   @ApiProperty({ description: 'Hay un inicio de sesión empezado, que todavía no volvió.' })
   waiting: boolean;
+
+  @ApiProperty({ description: 'El que está empezado es para usar otra cuenta de ChatGPT.' })
+  newAccount: boolean;
 
   @ApiProperty({ description: 'La app ya se registró en ChatGPT: el próximo inicio de sesión usa ese registro.' })
   registered: boolean;
@@ -38,9 +49,11 @@ export class ChatGptStatusDto {
 }
 
 export class StartChatGptLoginDto {
-  @ApiProperty({ example: 'http://localhost:3000', description: 'Desde dónde se abrió la app, para volver ahí.' })
-  @IsString()
-  @Matches(LOCAL_ORIGIN)
+  @ApiProperty({
+    example: 'http://localhost:3000',
+    description: 'Desde dónde se abrió la app: OpenAI vuelve a ese puerto.',
+  })
+  @isLocalOrigin()
   origin: string;
 
   @ApiPropertyOptional({ description: 'Entra con una cuenta de ChatGPT distinta de la última.' })
@@ -54,45 +67,44 @@ export class ChatGptLoginDto {
   authorizationUrl: string;
 }
 
+const MAX_LENGTH = 8000;
+
 /** Todo es opcional: lo que falta deja el inicio de sesión sin efecto, no es un error del pedido. */
 export class ChatGptCallbackDto {
   @ApiPropertyOptional({ writeOnly: true })
   @IsOptional()
   @IsString()
-  @MaxLength(8000)
+  @MaxLength(MAX_LENGTH)
   code?: string;
 
   @ApiPropertyOptional({ writeOnly: true })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(MAX_LENGTH)
   state?: string;
 
   @ApiPropertyOptional({ description: 'El cliente que OpenAI le dio a esta instalación, la primera vez.' })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(MAX_LENGTH)
   clientId?: string;
 
   @ApiPropertyOptional({ description: 'Quién contesta.' })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(MAX_LENGTH)
   iss?: string;
 
   @ApiPropertyOptional({ example: 'access_denied' })
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(MAX_LENGTH)
   error?: string;
 }
 
 export class ChatGptCallbackOutcomeDto {
   @ApiProperty({ enum: LOGIN_OUTCOMES, enumName: 'ChatGptLoginOutcome' })
   outcome: LoginOutcome;
-
-  @ApiProperty({ type: String, nullable: true, description: 'A dónde volver. `null` si no se sabe.' })
-  origin: string | null;
 }
 
 export class ChatGptDisconnectedDto {
