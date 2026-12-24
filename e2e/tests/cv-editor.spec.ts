@@ -161,7 +161,8 @@ test.describe('Editor de CV', () => {
         };
       });
 
-    await page.goto('/base-cvs');
+    // El esqueleto llega con la precarga del link: sin ella, el clic espera sin mostrar nada.
+    await page.goto('/base-cvs', { waitUntil: 'networkidle' });
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route('**/base-cvs/*', async (route) => {
@@ -391,6 +392,7 @@ test.describe('Editor de CV', () => {
       await expect(notice).toBeHidden();
       await nav(page, 'CVs base').click();
       await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
+      await expect(summary(page)).toHaveValue('Importante');
       await page.reload();
       await expect(summary(page)).toHaveValue('Importante');
     });
