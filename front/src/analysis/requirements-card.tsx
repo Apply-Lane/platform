@@ -44,7 +44,7 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
                     <li key={gap.from} className="flex flex-col">
                       <span>
                         {durationText(gap.months)} sin un puesto, de <CalendarMonth value={gap.from} /> a{' '}
-                        <CalendarMonth value={gap.to} />. {gap.untilToday && 'Si empezaste algo después, agregalo. '}
+                        <CalendarMonth value={gap.to} />. {gap.untilToday && 'Si ya empezaste otra cosa, agregala. '}
                         Si en ese tiempo estudiaste o hiciste algún proyecto, mostralo en el CV con sus fechas.
                       </span>
                       <CvLocationLink analysis={analysis} location={gap} />

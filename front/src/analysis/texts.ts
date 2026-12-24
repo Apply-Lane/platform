@@ -58,7 +58,7 @@ const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding)
   },
   dates_inverted: { problem: 'La fecha de fin es anterior a la de inicio.', fix: 'Revisá las dos fechas.' },
   odd_characters: {
-    problem: ({ excerpt }) => `Hay caracteres que no todos los programas reconocen: ${excerpt}`,
+    problem: ({ excerpt }) => `Hay caracteres que no todos los programas reconocen: «${excerpt}».`,
     fix: 'Borralos o reemplazalos por palabras.',
   },
   spaced_letters: {
