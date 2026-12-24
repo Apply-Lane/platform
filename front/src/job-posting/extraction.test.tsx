@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobPosting, JobPostingExtraction, LlmProvider } from '@/api/client';
 import { ApiError, type ProblemCode } from '@/api/problem';
@@ -132,6 +133,13 @@ describe('Completar los datos al pegar una oferta', () => {
     expect(company()).toHaveValue('Nubix Pagos SA');
     expect(company()).not.toHaveAccessibleDescription();
     expect(role()).toHaveAccessibleDescription('completado');
+  });
+
+  it('hasta hidratar, el botón no se puede tocar: no haría nada', () => {
+    const page = document.createElement('div');
+    page.innerHTML = renderToString(<CreateJobPostingForm action={never} provider="anthropic" />);
+
+    expect(within(page).getByText('Completar con Claude')).toBeDisabled();
   });
 
   it('escribir a mano no llama al LLM', async () => {

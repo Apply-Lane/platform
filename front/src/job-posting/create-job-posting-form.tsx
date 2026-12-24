@@ -5,6 +5,7 @@ import type { JobPosting, LlmProvider } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { TextAreaField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
+import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 import { ExtractionStatus } from './extraction-status';
@@ -23,6 +24,7 @@ export function CreateJobPostingForm({
 }) {
   const element = useRef<HTMLFormElement>(null);
   const form = useActionForm(action);
+  const hydrated = useHydrated();
   const { extraction, start, edited, cancel } = useExtraction();
 
   function onChange({ target, nativeEvent }: FormEvent<HTMLFormElement>) {
@@ -46,7 +48,12 @@ export function CreateJobPostingForm({
   return (
     <form ref={element} onSubmit={onSubmit} onChange={onChange} noValidate className="flex flex-col gap-200 card">
       <JobPostingFields form={form} extraction={extraction} />
-      <ExtractionStatus provider={provider} extraction={extraction} disabled={form.pending} onStart={complete} />
+      <ExtractionStatus
+        provider={provider}
+        extraction={extraction}
+        disabled={!hydrated || form.pending}
+        onStart={complete}
+      />
       <TextAreaField
         form={form}
         name="text"
