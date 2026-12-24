@@ -6,9 +6,9 @@ import type { CvDocument } from './document';
 export interface SaveState {
   /**
    * `retrying`: falló y se reintenta solo. `rejected`: el back no acepta el documento hasta que se corrija.
-   * `conflict`: el CV cambió en otra pestaña y ya no se guarda.
+   * `conflict`: el CV cambió en otra pestaña y ya no se guarda. `deleted`: el CV se borró.
    */
-  status: 'saved' | 'saving' | 'retrying' | 'rejected' | 'conflict';
+  status: 'saved' | 'saving' | 'retrying' | 'rejected' | 'conflict' | 'deleted';
   message?: string;
   /** El documento al que se refieren `warnings` y `errors`. */
   checked: CvContent;
@@ -50,13 +50,15 @@ export interface Autosave {
   discard: () => void;
   draft: () => Draft | undefined;
   resume: (draft: Draft) => void;
+  /** No manda ni avisa nada más, tampoco lo que ya viajaba. */
+  stop: () => void;
 }
 
 const PAUSE_MS = 800;
 const RETRY_MS = [2_000, 5_000, 10_000];
 
 /** Mandar lo mismo otra vez daría el mismo error: se espera a que el documento cambie. */
-const REJECTIONS: (ProblemCode | null)[] = ['validation_failed', 'bad_request', 'payload_too_large', 'not_found'];
+const REJECTIONS: (ProblemCode | null)[] = ['validation_failed', 'bad_request', 'payload_too_large'];
 
 /** Sigue al documento mientras exista: no depende de que el editor esté en pantalla. */
 export function createAutosave({
@@ -77,16 +79,20 @@ export function createAutosave({
   /** Lo que se mandó y no se sabe si entró. Se repite igual hasta saberlo: el back reconoce la repetición. */
   let sent: Sent | undefined;
   let inFlight = false;
+  let stopped = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let state: SaveState = { status: 'saved', checked: saved.content, warnings, errors: {} };
   const listeners = new Set<() => void>();
 
   function publish(change: Partial<SaveState>) {
+    if (stopped) return;
     state = { ...state, message: undefined, ...change };
     listeners.forEach((listener) => listener());
   }
 
+  /** El CV del back ya no es el de esta sesión: no se guarda más. */
+  const ended = () => stopped || state.status === 'conflict' || state.status === 'deleted';
   const unsaved = () => document.current() !== settled;
   const pending = () => sent !== undefined || document.current() !== saved.content;
 
@@ -109,12 +115,13 @@ export function createAutosave({
   }
 
   async function send() {
-    if (inFlight || state.status === 'conflict' || !pending()) return;
+    if (inFlight || ended() || !pending()) return;
     cancelTimer();
     const current = (sent ??= { content: document.current(), discarded: false });
     inFlight = true;
     const result = await save({ revision, content: current.content });
     inFlight = false;
+    if (stopped) return;
     if (result.ok) confirm(current, result.data);
     else fail(current, result.error);
   }
@@ -130,12 +137,12 @@ export function createAutosave({
   }
 
   function fail({ content }: Sent, error: ActionError) {
-    if (error.code === 'conflict') {
+    if (error.code === 'conflict' || error.code === 'not_found') {
       cancelTimer();
       sent = undefined;
       // Lo que tiene el back ya no es de esta sesión: lo único que puede faltar es lo que escribió el usuario.
       saved = { content: settled, warnings: [] };
-      publish({ status: 'conflict' });
+      publish({ status: error.code === 'conflict' ? 'conflict' : 'deleted' });
     } else if (REJECTIONS.includes(error.code)) {
       sent = undefined;
       if (document.current() === content) {
@@ -157,7 +164,7 @@ export function createAutosave({
   }
 
   document.subscribe(() => {
-    if (state.status === 'conflict') return publish({});
+    if (ended()) return publish({});
     if (state.status === 'retrying') publish({ message: state.message });
     else if (pending()) publish({ status: 'saving' });
     // Deshacer puede volver justo a lo guardado: valen sus avisos, no los del documento que se rechazó.
@@ -200,7 +207,7 @@ export function createAutosave({
       if (sent) sent.discarded = true;
       document.change(() => settled);
       cancelTimer();
-      if (state.status === 'conflict') return;
+      if (ended()) return;
       publishProgress();
       void send();
     },
@@ -215,6 +222,10 @@ export function createAutosave({
       document.change(() => content);
       publishProgress();
       void send();
+    },
+    stop() {
+      stopped = true;
+      cancelTimer();
     },
   };
 }

@@ -165,6 +165,20 @@ describe('Exportar PDF', () => {
     expect(requested).toEqual([4]);
   });
 
+  it.each([
+    ['sin nada por guardar', false],
+    ['con cambios sin guardar', true],
+  ])('si el CV se borró, lo dice (%s)', async (_, edited) => {
+    answerExport = () => Response.json(problem('not_found'));
+    open(async () => problem('not_found'));
+    if (edited) await edit();
+
+    await userEvent.click(button());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se exportó: este CV se borró.');
+    expect(requested).toEqual(edited ? [] : [4]);
+  });
+
   it('con algo sin guardar, recargar la página no alcanza: manda a «Recargar CV» y avisa qué se pierde', async () => {
     const message =
       'No se exportó: este CV cambió en otra pestaña. Copiá lo que quieras conservar, porque se pierde lo que no se guardó, tocá «Recargar CV» y volvé a exportar.';

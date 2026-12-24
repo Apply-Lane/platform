@@ -193,6 +193,22 @@ describe('Guardado automático', () => {
     expect(autosave.unsaved()).toBe(true);
   });
 
+  it('si el CV se borró, avisa y deja de guardar', async () => {
+    const { requests, autosave, type } = setUp();
+    type('Ana');
+    await pause();
+    await requests[0]!.answer(problem('not_found'));
+
+    expect(autosave.state().status).toBe('deleted');
+    type('Ana Sofía');
+    autosave.retry();
+    await aLongWait();
+
+    expect(requests).toHaveLength(1);
+    expect(autosave.state().status).toBe('deleted');
+    expect(autosave.unsaved()).toBe(true);
+  });
+
   it('si el back rechaza un campo, lo marca y no insiste hasta que se corrige', async () => {
     const { requests, autosave, type, saved } = setUp();
     type('Ana'.repeat(100));

@@ -16,6 +16,7 @@ afterEach(() => {
 
 const unreachable = failure(new TypeError('fetch failed'));
 const conflict = failure(new ApiError(409, { status: 409, code: 'conflict', title: '', detail: '' }));
+const notFound = failure(new ApiError(404, { status: 404, code: 'not_found', title: '', detail: '' }));
 const ok = (revision: number): ActionResult<SavedCvContent> => ({
   ok: true,
   data: { revision, updatedAt: '2026-12-23T12:00:00.000Z', warnings: [] },
@@ -32,7 +33,7 @@ function setUp() {
     revision: 1,
     content: named('Original'),
     /** `lost`: entra y se pierde la respuesta. */
-    mode: 'up' as 'up' | 'down' | 'lost',
+    mode: 'up' as 'up' | 'down' | 'lost' | 'deleted',
     delay: 0,
     sent: [] as string[],
   };
@@ -40,6 +41,7 @@ function setUp() {
     const { mode, delay } = back;
     await new Promise((resolve) => setTimeout(resolve, delay));
     if (mode === 'down') return unreachable;
+    if (mode === 'deleted') return notFound;
     back.sent.push(content.contact.fullName);
     const same = JSON.stringify(back.content) === JSON.stringify(content);
     if (revision !== back.revision && !same) return conflict;
@@ -129,6 +131,146 @@ describe('Sesiones del editor', () => {
     expect(statusOf(sessions.open(stale))).toBe('conflict');
     const fresh = sessions.open(loaded());
     expect([statusOf(fresh), nameIn(fresh)]).toEqual(['saved', 'De otra pestaña']);
+  });
+});
+
+describe('Al borrar un CV desde la lista', () => {
+  const deleted = async () => ({ ok: true as const, data: undefined });
+
+  it('descarta lo que faltaba guardar, sin avisar ni volver a mandarlo', async () => {
+    const { back, sessions, session, leave, load } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    leave();
+    expect(sessions.notices().stranded).toHaveLength(1);
+
+    await sessions.remove(baseCv.id, deleted);
+
+    back.mode = 'up';
+    await pass(60_000);
+    expect(back.sent).toEqual([]);
+    expect(sessions.notices().stranded).toEqual([]);
+    expect(sessions.pending()).toBe(false);
+    expect(sessionStorage).toHaveLength(0);
+    const after = load();
+    after.restore();
+    expect(after.pending()).toBe(false);
+  });
+
+  it('un guardado en vuelo que llega después del borrado no avisa nada, conteste antes o después', async () => {
+    for (const [saveTakes, deleteTakes] of [
+      [100, 500],
+      [500, 100],
+    ] as const) {
+      const { back, sessions, session, leave } = setUp();
+      const heard: number[] = [];
+      Object.assign(back, { mode: 'deleted', delay: saveTakes });
+      type(session, 'Ana');
+      leave();
+      sessions.subscribe(() => heard.push(sessions.notices().stranded.length));
+
+      const removing = sessions.remove(baseCv.id, async () => {
+        await new Promise((resolve) => setTimeout(resolve, deleteTakes));
+        return deleted();
+      });
+      await pass(5000);
+      await removing;
+
+      expect(heard.filter((count) => count > 0)).toEqual([]);
+      expect(sessionStorage).toHaveLength(0);
+    }
+  });
+
+  it.each([
+    ['responde un error', async () => unreachable],
+    ['no llega a responder', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('si el borrado %s, lo escrito sigue ahí y se sigue guardando', async (_, request) => {
+    const { back, sessions, session, leave } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    leave();
+
+    await sessions.remove(baseCv.id, request).catch(() => {});
+
+    expect(sessions.notices().stranded).toHaveLength(1);
+    back.mode = 'up';
+    await pass(30_000);
+    expect(back.content).toEqual(named('Ana'));
+  });
+
+  it('un borrador que no se sabe leer también se olvida', async () => {
+    const { load } = setUp();
+    sessionStorage.setItem(`cv-draft:${baseCv.id}`, '{roto');
+    const sessions = load();
+    sessions.restore();
+    expect(sessions.notices().unreadable).toHaveLength(1);
+
+    await sessions.remove(baseCv.id, deleted);
+
+    expect(sessions.notices().unreadable).toEqual([]);
+    expect(sessionStorage).toHaveLength(0);
+  });
+});
+
+describe('Al cambiar el nombre o el idioma desde la lista', () => {
+  const nameSent = (name: string) => async () => ({ ok: true as const, data: { ...baseCv, name } });
+
+  it('el aviso de lo que falta guardar pasa a decir el nombre nuevo, también al recargar', async () => {
+    const { back, sessions, session, leave, load } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    leave();
+
+    await sessions.rename(baseCv.id, nameSent('Semi senior'));
+
+    expect(sessions.notices().stranded).toMatchObject([{ name: 'Semi senior' }]);
+    const after = load();
+    after.restore();
+    await pass(0);
+    expect(after.notices().stranded).toMatchObject([{ name: 'Semi senior' }]);
+  });
+
+  it('antes de cambiar el idioma guarda lo que falta, y después el CV se abre con la revisión nueva', async () => {
+    const { back, loaded, sessions, session, leave } = setUp();
+    back.delay = 300;
+    type(session, 'Ana');
+    leave();
+
+    const changing = sessions.changeLanguage(baseCv.id, async () => {
+      expect(back.content).toEqual(named('Ana'));
+      back.revision++;
+      return { ok: true, data: baseCv };
+    });
+    await pass(1000);
+    expect(await changing).toMatchObject({ ok: true });
+
+    const reopened = sessions.open(loaded());
+    type(reopened, 'Ana Sofía');
+    await pass(2000);
+    expect(statusOf(reopened)).toBe('saved');
+    expect(back.content).toEqual(named('Ana Sofía'));
+  });
+
+  it('si no se puede guardar lo que falta, no cambia el idioma y dice qué hacer', async () => {
+    const { back, sessions, session, leave } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    leave();
+    const request = vi.fn();
+
+    const changing = sessions.changeLanguage(baseCv.id, request);
+    await pass(0);
+
+    expect(await changing).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('cambios sin guardar') },
+    });
+    expect(request).not.toHaveBeenCalled();
+    expect(sessions.pending()).toBe(true);
   });
 });
 
