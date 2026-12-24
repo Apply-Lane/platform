@@ -1,0 +1,84 @@
+import type { Page } from '@playwright/test';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { expect, test } from '../fixtures';
+import { generateCvs } from '../generated-cvs';
+
+const SEED = 20261223;
+
+/** La primera palabra de cada página desde la segunda, según las marcas de la vista previa. */
+function firstWordsInPreview(page: Page) {
+  return page.getByRole('group', { name: 'Papel del CV' }).evaluate((group) => {
+    const frame = group.querySelector('iframe')!;
+    const paper = frame.contentDocument!;
+    const scale = frame.getBoundingClientRect().width / frame.offsetWidth;
+    const top = paper.querySelector('main')!.getBoundingClientRect().top;
+    const starts = [...group.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].map(
+      (mark) => Number.parseFloat(mark.style.top) / scale + top,
+    );
+    const texts = paper.createTreeWalker(paper.body, NodeFilter.SHOW_TEXT);
+    const words: { word: string; middle: number }[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      for (const match of text.data.matchAll(/[^\s·]+/g)) {
+        const range = paper.createRange();
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        const rect = range.getBoundingClientRect();
+        words.push({ word: match[0], middle: (rect.top + rect.bottom) / 2 });
+      }
+    }
+    return starts.map((start) => words.find(({ middle }) => middle > start)?.word.toUpperCase());
+  });
+}
+
+async function firstWordsInPdf(pdf: Buffer) {
+  const document = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
+  const words: (string | undefined)[] = [];
+  for (let number = 2; number <= document.numPages; number++) {
+    const { items } = await (await document.getPage(number)).getTextContent();
+    const text = items.map((item) => ('str' in item ? item.str + (item.hasEOL ? ' ' : '') : '')).join('');
+    words.push(/[^\s·]+/.exec(text)?.[0].toUpperCase());
+  }
+  return words;
+}
+
+// ADR-0007, decisión 8. Imprime el Chromium de Playwright, con las mismas opciones que el contenedor `pdf`.
+test('la vista previa corta las páginas donde las corta el PDF', async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== 'notebook-dark', 'El papel es igual en todos los tamaños y modos.');
+  test.setTimeout(180_000);
+  await page.goto('/base-cvs/new');
+  await page.getByLabel('Nombre').fill('Saltos de página');
+  await page.getByRole('button', { name: 'Crear CV base' }).click();
+  await expect(page.getByLabel('Nombre completo')).toBeEditable();
+
+  const shell = await (await page.request.get('/cv-preview')).text();
+  const printer = await context.newPage();
+  let generated: ReturnType<typeof generateCvs>[number];
+  await page.route('/cv-preview', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const { language, content } = route.request().postDataJSON();
+    await route.continue({ postData: JSON.stringify({ language, content: { ...content, ...generated } }) });
+  });
+
+  const wrong: unknown[] = [];
+  let pages = 0;
+  for (const [index, cv] of generateCvs(60, SEED).entries()) {
+    generated = cv;
+    const answer = page.waitForResponse(
+      (response) => response.request().method() === 'POST' && response.url().endsWith('/cv-preview'),
+    );
+    await page.getByLabel('Título').fill(`CV ${index}`);
+    const { html } = await (await answer).json();
+    await expect(page.frameLocator('iframe').locator('main')).toContainText(cv.contact.headline);
+    const preview = await firstWordsInPreview(page);
+
+    await printer.setContent(shell.replace('<body></body>', `<body>${html}</body>`));
+    await printer.evaluate(() => document.fonts.ready.then(() => undefined));
+    const pdf = await firstWordsInPdf(await printer.pdf({ preferCSSPageSize: true, printBackground: true }));
+    pages += pdf.length;
+    if (JSON.stringify(preview) !== JSON.stringify(pdf)) wrong.push({ index, preview, pdf });
+  }
+
+  expect(wrong).toEqual([]);
+  expect(pages, 'los CVs generados tienen que ocupar varias páginas').toBeGreaterThan(60);
+});

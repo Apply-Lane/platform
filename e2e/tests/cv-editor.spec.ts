@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
 const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
@@ -15,13 +15,51 @@ async function openNewCv(page: Page) {
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
 }
 
-/** Corta los guardados, que son acciones de Next, y deja pasar la vista previa. Devuelve cómo restablecerlos. */
-async function cutSaves(page: Page) {
-  const isPage = (url: URL) => url.pathname.startsWith('/base-cvs/');
-  await page.route(isPage, (route) =>
-    route.request().method() === 'POST' ? route.abort('connectionrefused') : route.fallback(),
-  );
-  return () => page.unroute(isPage);
+/** Los guardados son acciones de Next, que salen desde la pantalla en la que se esté. */
+async function onSave(page: Page, handler: (route: Route) => unknown) {
+  await page.route('**/*', (route) => (route.request().headers()['next-action'] ? handler(route) : route.fallback()));
+  return () => page.unroute('**/*');
+}
+
+const cutSaves = (page: Page) => onSave(page, (route) => route.abort('connectionrefused'));
+
+/**
+ * Los botones del navegador. Todo va por CDP: un `history.back()` o un `expect` cuentan como un gesto del usuario en la
+ * página, y con uno de más Chrome deja frenar también el segundo «Atrás».
+ */
+async function browserButtons(page: Page) {
+  const browser = await page.context().newCDPSession(page);
+  const holds = async (expression: string) => (await browser.send('Runtime.evaluate', { expression })).result.value;
+  const go = async (steps: number) => {
+    const { currentIndex, entries } = await browser.send('Page.getNavigationHistory');
+    await browser.send('Page.navigateToHistoryEntry', { entryId: entries[currentIndex + steps]!.id });
+  };
+  return {
+    forward: () => go(1),
+    /** El primero se frena para preguntar y el segundo ya no se puede frenar. */
+    async backTwice() {
+      await go(-1);
+      await expect
+        .poll(() => holds(`document.querySelector('dialog[aria-labelledby="leave-title"]')?.open`))
+        .toBe(true);
+      await go(-1);
+      await expect.poll(() => holds('location.pathname')).toBe('/base-cvs');
+    },
+  };
+}
+
+const nav = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name });
+
+/** Llega al editor por la lista, para que haya a dónde volver con «Atrás». */
+async function openFromList(page: Page) {
+  await openNewCv(page);
+  const name = await page.getByRole('heading', { level: 1 }).innerText();
+  await page.goto('/job-postings');
+  await nav(page, 'CVs base').click();
+  await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
+  await expect(page.getByLabel('Nombre completo')).toBeEditable();
+  return name;
 }
 
 test.describe('Editor de CV', () => {
@@ -83,6 +121,62 @@ test.describe('Editor de CV', () => {
     expect(paperBox.width).toBeGreaterThan(column.width * 0.9);
   });
 
+  test('un link del papel no se puede seguir con el teclado', async ({ page }) => {
+    await openNewCv(page);
+    await page.getByRole('button', { name: 'Agregar link' }).click();
+    await page.keyboard.type('example.com/a');
+    await expect(paper(page)).toContainText('example.com/a');
+    await expect(status(page, 'Guardado')).toBeVisible();
+
+    await paper(page).getByText('example.com/a').click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+
+    // El fixture falla si salió un pedido a otro sitio.
+    await expect(paper(page).getByRole('link')).toHaveCount(0);
+    await expect(paper(page)).toContainText('example.com/a');
+  });
+
+  test('mientras carga, el esqueleto ocupa el lugar del editor', async ({ page }) => {
+    await openNewCv(page);
+    const name = await page.getByRole('heading', { level: 1 }).innerText();
+    const boxes = () =>
+      page.evaluate(() => {
+        const main = document.querySelector('main')!;
+        const [toolbar] = main.querySelectorAll('.glass');
+        const [contact, summary] = main.querySelectorAll('.card');
+        const fields = [...contact!.querySelectorAll('.grid > *')].map((field) => field.lastElementChild!);
+        const paper = main.querySelector('iframe')?.parentElement ?? main.querySelector('.h-\\[680px\\]')!;
+        const place = (element: Element) => {
+          const { x, y, width } = element.getBoundingClientRect();
+          return [x, y, width].map((value) => Math.round(value / 4));
+        };
+        return {
+          toolbar: place(toolbar!),
+          contact: place(contact!),
+          fields: contact!.querySelectorAll('.grid > *').length,
+          firstField: place(fields[0]!.previousElementSibling ?? fields[0]!).slice(0, 1),
+          summary: [summary!.getBoundingClientRect().x, summary!.getBoundingClientRect().width].map(Math.round),
+          paper: place(paper).slice(0, 1),
+        };
+      });
+
+    await page.goto('/base-cvs');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/base-cvs/*', async (route) => {
+      if (!route.request().headers()['next-router-prefetch']) await held;
+      await route.fallback();
+    });
+    await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
+    await expect(page.getByRole('status', { name: 'Cargando el CV' })).toBeVisible();
+    const skeleton = await boxes();
+
+    release();
+    await expect(page.getByLabel('Nombre completo')).toBeEditable();
+    expect(skeleton).toEqual(await boxes());
+  });
+
   test('un CV largo muestra dónde empieza cada página', async ({ page }) => {
     await openNewCv(page);
     await summary(page).fill(Array.from({ length: 130 }, (_, index) => `Línea ${index + 1}`).join('\n'));
@@ -116,8 +210,7 @@ test.describe('Editor de CV', () => {
     await openNewCv(page);
     const name = await page.getByRole('heading', { level: 1 }).innerText();
     await summary(page).fill('Recién escrito.');
-    const nav = page.getByRole('navigation', { name: 'Principal' });
-    await nav.getByRole('link', { name: 'CVs base' }).click();
+    await nav(page, 'CVs base').click();
     await expect(page).toHaveURL('/base-cvs');
 
     await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
@@ -125,10 +218,123 @@ test.describe('Editor de CV', () => {
 
     await summary(page).fill('Escrito al volver.');
     await expect(status(page, 'Guardado')).toBeVisible();
-    await nav.getByRole('link', { name: 'Ofertas' }).click();
+    await nav(page, 'Ofertas').click();
     await expect(page).toHaveURL('/job-postings');
     await page.goBack();
     await expect(summary(page)).toHaveValue('Escrito al volver.');
+  });
+
+  test('al salir con «Atrás» y volver enseguida se retoma lo escrito, sin un conflicto falso', async ({ page }) => {
+    await openFromList(page);
+    const { backTwice, forward } = await browserButtons(page);
+    await onSave(page, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await summary(page).pressSequentially('Texto');
+    await backTwice();
+    await forward();
+    await expect(summary(page)).toHaveValue('Texto');
+    await expect(status(page, 'Guardado')).toBeVisible();
+    await summary(page).fill('Texto nuevo');
+    await expect(status(page, 'Guardando')).toBeVisible();
+    await expect(status(page, 'Guardado')).toBeVisible();
+  });
+
+  test('recargar antes de que se guarde no pierde lo último que se escribió', async ({ page }) => {
+    await openNewCv(page);
+    page.on('dialog', (dialog) => dialog.accept());
+    await summary(page).pressSequentially('Recién escrito');
+    await page.reload();
+
+    await expect(summary(page)).toHaveValue('Recién escrito');
+    await expect(status(page, 'Guardado')).toBeVisible();
+    await page.reload();
+    await expect(summary(page)).toHaveValue('Recién escrito');
+  });
+
+  test('un texto gigante no traba el guardado de lo que se escribe después', async ({ page }) => {
+    await openNewCv(page);
+    await page.route('/cv-preview', (route) => route.fulfill({ json: { html: '<main></main>' } }));
+    const paste = (length: number) =>
+      page.locator('textarea').evaluate((field: HTMLTextAreaElement, size) => {
+        // Dibujar un texto así tarda más que todo el resto del test.
+        field.style.display = size ? 'none' : '';
+        const value = size ? 'x'.repeat(size) : 'Texto corto';
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }, length);
+    await paste(6 * 1024 * 1024);
+    await expect(status(page, 'El contenido es demasiado grande')).toBeVisible();
+
+    await paste(0);
+    await expect(status(page, 'Guardado')).toBeVisible();
+    await page.reload();
+    await expect(summary(page)).toHaveValue('Texto corto');
+  });
+
+  test.describe('cuando el guardado se rechaza', () => {
+    test.use({ expectedErrors: /status of 4\d\d|ERR_FAILED/ });
+
+    test('un texto demasiado largo dice qué corregir, también en la vista previa', async ({ page }) => {
+      await openNewCv(page);
+      await summary(page).fill('Bien.');
+      await expect(paper(page)).toContainText('Bien.');
+      await summary(page).fill('a'.repeat(2001));
+
+      await expect(summary(page)).toHaveAccessibleDescription(/Es demasiado largo/);
+      await expect(status(page, 'hay un texto demasiado largo. Acortá el campo marcado.')).toBeVisible();
+      await expect(paper(page)).toContainText('Bien.');
+      await expectScreenOk(page);
+
+      await summary(page).fill('Corto.');
+      await expect(paper(page)).toContainText('Corto.');
+      await expect(status(page, 'Guardado')).toBeVisible();
+    });
+
+    test('después de «Salir sin guardar», lo que se escribe mientras carga la otra pantalla se guarda', async ({
+      page,
+    }) => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await openNewCv(page);
+      const name = await page.getByRole('heading', { level: 1 }).innerText();
+      await page.route('**/job-postings?*', async (route) => {
+        if (route.request().headers()['next-router-prefetch']) return route.abort();
+        await held;
+        await route.fallback();
+      });
+      await page.reload();
+      await expect(summary(page)).toBeEditable();
+      await summary(page).fill('a'.repeat(2001));
+      await expect(status(page, 'Sin guardar.')).toBeVisible();
+      await nav(page, 'Ofertas').click();
+      await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+      await expect(summary(page)).toHaveValue('');
+
+      await summary(page).pressSequentially('Lo acorté');
+      await expect(status(page, 'Guardando')).toBeVisible();
+      release();
+      await expect(page).toHaveURL('/job-postings');
+
+      await page.goto('/base-cvs');
+      await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
+      await expect(summary(page)).toHaveValue('Lo acorté');
+    });
+
+    test('si la app se actualizó con el editor abierto, pide recargar y conserva lo escrito', async ({ page }) => {
+      await openNewCv(page);
+      const restore = await onSave(page, (route) =>
+        route.continue({ headers: { ...route.request().headers(), 'next-action': `40${'0'.repeat(40)}` } }),
+      );
+      await summary(page).fill('Antes de actualizar.');
+      await expect(status(page, 'Apply Lane se actualizó.')).toBeVisible();
+
+      await restore();
+      await page.getByRole('button', { name: 'Recargar página' }).click();
+      await expect(status(page, 'Guardado')).toBeVisible();
+      await expect(summary(page)).toHaveValue('Antes de actualizar.');
+    });
   });
 
   test.describe('sin conexión para guardar', () => {
@@ -159,6 +365,34 @@ test.describe('Editor de CV', () => {
 
       await restore();
       await expect(status(page, 'Guardado')).toBeVisible({ timeout: 15_000 });
+    });
+
+    test('con «Atrás» dos veces no pierde lo escrito: avisa en la otra pantalla y lo guarda desde ahí', async ({
+      page,
+    }) => {
+      const name = await openFromList(page);
+      const { backTwice, forward } = await browserButtons(page);
+      const restore = await cutSaves(page);
+      await summary(page).pressSequentially('Importante');
+      await expect(status(page, 'Sin guardar.')).toBeVisible();
+
+      await backTwice();
+      const notice = page.getByRole('main').getByText(`Hay cambios sin guardar en «${name}».`);
+      await expect(notice).toBeVisible();
+      await expectScreenOk(page);
+
+      await forward();
+      await expect(summary(page)).toHaveValue('Importante');
+      await backTwice();
+      await expect(notice).toBeVisible();
+
+      await restore();
+      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await expect(notice).toBeHidden();
+      await nav(page, 'CVs base').click();
+      await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
+      await page.reload();
+      await expect(summary(page)).toHaveValue('Importante');
     });
 
     test('si la vista previa se cae avisa, conserva el último papel y se recupera sola', async ({ page }) => {
