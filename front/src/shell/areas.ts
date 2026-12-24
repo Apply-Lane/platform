@@ -80,7 +80,7 @@ export const areas = [
     description: 'Tu cuenta local y el proveedor de LLM.',
     empty: {
       title: 'El LLM no está configurado',
-      text: 'Cargá tu API key de Claude y elegí un modelo. Sin LLM, el resto de la app funciona igual.',
+      text: 'Conectá tu cuenta de ChatGPT o cargá una API key de Claude, y elegí un modelo. Sin LLM, el resto de la app funciona igual.',
     },
   },
 ] as const satisfies readonly Area[];

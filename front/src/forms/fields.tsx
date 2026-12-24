@@ -8,6 +8,8 @@ import type { ActionForm } from './use-action-form';
 interface FieldOptions {
   form: ActionForm;
   name: string;
+  /** Si no es el `name`: cuando otro formulario de la pantalla tiene un campo que se llama igual. */
+  id?: string;
   label: string;
   optional?: boolean;
   help?: ReactNode;
@@ -15,12 +17,13 @@ interface FieldOptions {
   mark?: string;
 }
 
-type ControlProps<Tag extends 'input' | 'textarea' | 'select'> = Omit<ComponentProps<Tag>, 'form' | 'name'>;
+type ControlProps<Tag extends 'input' | 'textarea' | 'select'> = Omit<ComponentProps<Tag>, 'form' | 'name' | 'id'>;
 
 /** Con `filling` muestra un skeleton en lugar del valor, y se puede escribir igual. */
 export function TextField({
   form,
   name,
+  id = name,
   label,
   optional,
   help,
@@ -29,13 +32,13 @@ export function TextField({
   ...props
 }: FieldOptions & { filling?: boolean } & ControlProps<'input'>) {
   return (
-    <Field {...{ form, name, label, optional, help, mark }}>
+    <Field {...{ form, name, id, label, optional, help, mark }}>
       <span className="relative block">
         <input
-          id={name}
+          id={id}
           className={`peer ${control} h-500 ${filling ? 'not-focus:text-transparent' : ''}`}
           {...props}
-          {...controlProps(form, name, help, mark)}
+          {...controlProps(form, name, id, help, mark)}
         />
         {filling && (
           <Skeleton className="pointer-events-none absolute top-1/2 left-100 h-[12px] w-[56%] -translate-y-1/2 rounded-r4 peer-focus:hidden" />
@@ -48,27 +51,36 @@ export function TextField({
 export function TextAreaField({
   form,
   name,
+  id = name,
   label,
   optional,
   help,
   ...props
 }: FieldOptions & ControlProps<'textarea'>) {
   return (
-    <Field {...{ form, name, label, optional, help }}>
-      <textarea id={name} className={`${control} resize-y`} {...props} {...controlProps(form, name, help)} />
+    <Field {...{ form, name, id, label, optional, help }}>
+      <textarea id={id} className={`${control} resize-y`} {...props} {...controlProps(form, name, id, help)} />
     </Field>
   );
 }
 
-export function SelectField({ form, name, label, optional, help, ...props }: FieldOptions & ControlProps<'select'>) {
+export function SelectField({
+  form,
+  name,
+  id = name,
+  label,
+  optional,
+  help,
+  ...props
+}: FieldOptions & ControlProps<'select'>) {
   return (
-    <Field {...{ form, name, label, optional, help }}>
+    <Field {...{ form, name, id, label, optional, help }}>
       <span className="relative block">
         <select
-          id={name}
+          id={id}
           className={`${control} h-500 cursor-pointer appearance-none pr-500`}
           {...props}
-          {...controlProps(form, name, help)}
+          {...controlProps(form, name, id, help)}
         />
         <Icon
           name="caret"
@@ -80,16 +92,25 @@ export function SelectField({ form, name, label, optional, help, ...props }: Fie
   );
 }
 
-function Field({ form, name, label, optional, help, mark, children }: FieldOptions & { children: ReactNode }) {
+function Field({
+  form,
+  name,
+  id = name,
+  label,
+  optional,
+  help,
+  mark,
+  children,
+}: FieldOptions & { children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-50">
       <div className="flex items-center justify-between gap-75">
-        <FieldLabel htmlFor={name} optional={optional}>
+        <FieldLabel htmlFor={id} optional={optional}>
           {label}
         </FieldLabel>
         {mark && (
           <span
-            id={markId(name)}
+            id={markId(id)}
             className="rounded-full bg-surface-accent-subtle px-75 py-25 caption-4 text-text-primary"
           >
             {mark}
@@ -98,7 +119,7 @@ function Field({ form, name, label, optional, help, mark, children }: FieldOptio
       </div>
       {children}
       {help && (
-        <p id={helpId(name)} className="caption-5 text-text-tertiary">
+        <p id={helpId(id)} className="caption-5 text-text-tertiary">
           {help}
         </p>
       )}
@@ -107,12 +128,12 @@ function Field({ form, name, label, optional, help, mark, children }: FieldOptio
   );
 }
 
-const markId = (name: string) => `${name}-mark`;
-const helpId = (name: string) => `${name}-help`;
+const markId = (id: string) => `${id}-mark`;
+const helpId = (id: string) => `${id}-help`;
 
-function controlProps(form: ActionForm, name: string, help: ReactNode, mark?: string) {
+function controlProps(form: ActionForm, name: string, id: string, help: ReactNode, mark?: string) {
   const field = form.field(name);
-  const describedBy = [mark ? markId(name) : undefined, help ? helpId(name) : undefined, field['aria-describedby']]
+  const describedBy = [mark ? markId(id) : undefined, help ? helpId(id) : undefined, field['aria-describedby']]
     .filter(Boolean)
     .join(' ');
   return { ...field, 'aria-describedby': describedBy || undefined };

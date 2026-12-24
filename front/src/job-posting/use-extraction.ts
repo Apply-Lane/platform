@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { JobPostingExtraction } from '@/api/client';
+import type { ProblemCode } from '@/api/problem';
 import { failure, type ActionResult } from '@/api/result';
 import { localToday } from '@/forms/local-today';
 
@@ -13,7 +14,7 @@ export type ExtractedField = (typeof EXTRACTED_FIELDS)[number];
 
 export type ExtractionOutcome =
   | { type: 'completed'; found: ExtractedField[]; missing: ExtractedField[] }
-  | { type: 'failed'; message: string }
+  | { type: 'failed'; message: string; code: ProblemCode | null }
   | { type: 'nothing_to_fill' };
 
 export interface Extraction {
@@ -100,8 +101,8 @@ export function useExtraction() {
     if (controller.signal.aborted) return;
     if (result.ok) return fill(form, result.data);
     restore(form);
-    const { message, fields: errors } = result.error;
-    update({ filling: [], outcome: { type: 'failed', message: errors.text ?? message } });
+    const { message, code, fields: errors } = result.error;
+    update({ filling: [], outcome: { type: 'failed', message: errors.text ?? message, code } });
   }
 
   function fill(form: HTMLFormElement, { publishedOnEstimatedFrom, ...values }: JobPostingExtraction) {
