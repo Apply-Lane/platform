@@ -86,7 +86,7 @@ El módulo que lo necesita importa `LlmModule` y pide `LlmClient` en el construc
 - **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy son la credencial y el texto de la oferta.
 - **Lo que contesta el modelo se comprueba en `parse`**, no solo en el prompt. El texto que escribió otra persona va en `input`, en un bloque que no puede cerrar, y nunca en `instructions`. `src/job-posting/job-posting.extractor.ts` es el ejemplo: el modelo copia fragmentos y el código descarta los que no están en la oferta.
 - **Un pedido que alguien espera se cancela si se va**: `@ClientSignal()` (`src/client-signal/`) da el `signal`.
-- **La sesión de ChatGPT** es de `src/llm/chatgpt/` (ADR-0008, actualización del 2026-12-24). Los tokens salen de ahí solo por `ChatGptSessions`, que los renueva: ningún otro código los lee, los guarda ni los loguea. `test/fake-openai.ts` contesta como OpenAI y rechaza lo que OpenAI rechazaría.
+- **La sesión de ChatGPT** es de `src/llm/chatgpt/` (ADR-0008, actualización del 2026-12-24). Para usar el plan, el token de acceso se pide siempre a `ChatGptSessions`, que lo renueva. Fuera de esa carpeta, `LlmSettingsService` recibe la sesión que se cerró al guardar una API key, solo para darla de baja. Ningún otro código tiene los tokens, y nadie los loguea. `test/fake-openai.ts` contesta como OpenAI y rechaza lo que OpenAI rechazaría.
 - En los tests: `startAsNewAccount(undefined, undefined, { llm: new FakeLlmClient().reply('<task>', valor) })`. `test/llm-client.e2e-spec.ts` tiene el ejemplo.
 
 ## Tests

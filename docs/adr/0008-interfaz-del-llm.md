@@ -27,7 +27,7 @@ Cada adaptador traduce lo que tira su SDK a `LlmError`, con un `code` de una lis
 - Anthropic: el 400 por contexto excedido, el 400 por falta de saldo y el 429 por tope de gasto;
 - Ollama: el contexto excedido, y el modelo inexistente cuando el error llega sin el status 404.
 
-El mensaje crudo del proveedor no se loguea ni se muestra: el de OpenAI repite parte de la key. Tampoco se copia, ni recortado, a otro campo del error: al log van el status y el código, y si el proveedor no da un código, ese campo queda vacío.
+El mensaje crudo del proveedor no se loguea ni se muestra: el de OpenAI repite parte de la key. Tampoco se copia, ni recortado, a otro campo del error: al log van el status y el código, y si el proveedor no da un código, ese campo queda vacío (ver la actualización del 2026-12-24).
 
 ## 3. El análisis corre como trabajo
 
@@ -73,7 +73,7 @@ Fuente: Anthropic, «Rate limits», secciones «Reaching your spend cap» y «Se
 
 Al construir T30 (#167). Donde §2, §4 o las consecuencias dicen otra cosa, manda esta actualización. El contrato es el de OpenAI, «Sign in with ChatGPT», https://developers.openai.com/siwc/token-sharing-open-source y sus páginas, consultadas el 2026-12-24.
 
-**El callback lo recibe el front, en `http://127.0.0.1:<WEB_PORT>/auth/chatgpt/callback`.** OpenAI fija el esquema, el host y la ruta con el primer registro y deja cambiar solo el puerto: **esa ruta no se puede mover**. El puerto sale del `Host` con el que se abrió la app, así que no hay un puerto ni una variable más. La ruta le pasa lo que llegó al back por POST y redirige con 303 a Cuenta › LLM: el código no queda en la pantalla ni en un log. *Descartado: recibirlo en el back* (el navegador hablaría con el back, que hoy no pasa nunca, y el back no conoce el puerto que publica Compose). *Descartado: un puerto propio, como el 1455 de Codex* (uno más para publicar, y choca con otras apps que lo usan).
+**El callback lo recibe el front, en `http://127.0.0.1:<WEB_PORT>/auth/chatgpt/callback`.** OpenAI fija el esquema, el host y la ruta con el primer registro y deja cambiar solo el puerto: **esa ruta no se puede mover**. El puerto sale del `Host` con el que se abrió la app, así que no hay un puerto ni una variable más. La ruta le pasa lo que llegó al back por POST y redirige con 303 a Cuenta › LLM: el código no queda en la pantalla ni en un log. Redirige siempre a `http://localhost`, con el mismo puerto, aunque la app se haya abierto en `127.0.0.1`: para el navegador son dos sitios, y así se sigue en el de siempre. Si OpenAI rechaza la vuelta, el log dice por qué con un motivo fijo (`issuer_mismatch`, `client_missing`…) y el código de OpenAI. *Descartado: recibirlo en el back* (el navegador hablaría con el back, que hoy no pasa nunca, y el back no conoce el puerto que publica Compose). *Descartado: un puerto propio, como el 1455 de Codex* (uno más para publicar, y choca con otras apps que lo usan).
 
 **La sesión vive en su propia tabla, `chatgpt_connections`, y no en la credencial de `llm_settings`.** `llm_settings` dice qué se usa (`credential_type`) y con el plan no guarda ninguna credencial. Así:
 
@@ -83,17 +83,23 @@ Al construir T30 (#167). Donde §2, §4 o las consecuencias dicen otra cosa, man
 
 La sesión (los dos tokens, el vencimiento y el cliente) va cifrada con la misma clave maestra. Al desconectar quedan el `client_id` y el `ext_agent_host_id`, que OpenAI pide reutilizar y no son secretos, y un hash del `sub`, para avisar si se vuelve con otra cuenta. El ID token se valida (firma, `iss`, `aud`, `exp` y `nonce`) y se descarta. El email y el nombre, que vienen con los scopes que pide OpenAI, no se guardan.
 
-**Un inicio de sesión por cuenta, que sirve una vez y vence a los 10 minutos.** `state`, `nonce` y verificador viven solo en la memoria del back; en la base queda un id del intento. Abrir la sesión exige que ese id siga ahí, y cancelar, desconectar, empezar otro o guardar una API key lo borran. El `state` y el `nonce` salen del back una sola vez, dentro de la URL de autorización: el protocolo los pone ahí.
+**Si falta el permiso para usar el plan, el próximo inicio de sesión manda `prompt=consent`.** A un cliente ya registrado OpenAI no le vuelve a mostrar los permisos si no se lo piden, y pide no forzarlo en cada entrada: por eso queda anotado (`ask_consent`) hasta que se abre una sesión con el permiso.
 
-**Se renueva una vez por cuenta aunque haya varios pedidos, y se guarda antes de usar.** La renovación no se corta si se cancela el pedido que la empezó, el back la espera al apagarse, y si la base falla al guardar, insiste. Si el proceso muere entre la respuesta de OpenAI y el guardado, el token se pierde y hay que volver a entrar: no hay forma de evitarlo con un token que rota. Una falla pasajera no desconecta. Lo renovado se guarda solo si la conexión sigue siendo la misma; si no, se da de baja.
+**Un inicio de sesión por cuenta, que sirve una vez y vence a los 10 minutos.** `state`, `nonce` y verificador viven solo en la memoria del back; en la base queda un id del intento. Abrir la sesión exige que ese id siga ahí, y cancelar, desconectar, empezar otro, elegir un modelo o guardar una API key lo borran. El `state` y el `nonce` salen del back una sola vez, dentro de la URL de autorización: el protocolo los pone ahí.
+
+**Se renueva una vez por cuenta aunque haya varios pedidos, y se guarda antes de usar.** La renovación no se corta si se cancela el pedido que la empezó, el back la espera al apagarse, y si la base falla al guardar, insiste. Si la respuesta de OpenAI no llega (se corta la red, vence el tiempo de espera) o el proceso muere antes de guardarla, OpenAI ya cambió el token y el que quedó no sirve: el pedido siguiente lo rechaza y hay que volver a entrar. No hay forma de evitarlo con un token que rota. Una falla pasajera no desconecta. Un rechazo sin un motivo conocido ofrece volver a conectar, pero no borra la sesión. Si OpenAI ya no conoce el cliente, se olvida el registro y el próximo inicio de sesión hace otro. Lo renovado se guarda solo si la conexión sigue siendo la misma; si no, se da de baja.
 
 Vale para un solo proceso del back, que es como corre la app. Con varios, la renovación necesita un bloqueo en la base.
 
-**Al desconectar se borra primero y después se le pide la baja a OpenAI.** Si no la confirma, la pantalla dice cómo terminarla desde ChatGPT.
+**Al desconectar se borra primero y después se le pide la baja a OpenAI.** Si no la confirma, la pantalla dice cómo terminarla desde ChatGPT. Una sesión nueva que se descarta (otra cuenta, sin permiso) también se da de baja, salvo que haya una abierta con el mismo cliente: la documentación no dice si la baja alcanza a las dos.
 
-**Códigos nuevos de `LlmError`:** `session_expired`, `plan_quota_exceeded`, `plan_not_eligible` y `plan_permission_denied`. Hablan de la cuenta y no de un pedido, y probar la conexión no los ve: `generate` los deja anotados como última prueba, y los saca cuando un pedido sale bien.
+**Hay una sola conexión activa, y una prueba que falla no la reemplaza.** Vale en los dos sentidos: con ChatGPT conectado, una API key que no anda no se guarda, y con una API key guardada, tampoco un modelo de ChatGPT que no se pudo probar. Sin otra conexión que perder se guarda igual, como en T10.
 
-**El adaptador** no puede mandar `max_output_tokens`, que el plan no admite: corta por su cuenta una respuesta que pasa de 8 caracteres por token pedido. `text.format` con un esquema estricto y `reasoning.effort` no figuran en la documentación de este flujo, ni entre lo no soportado; el primero lo probó el equipo el 2026-12-23.
+**Códigos nuevos de `LlmError`:** `session_expired`, `plan_quota_exceeded`, `plan_not_eligible` y `plan_permission_denied`. Hablan de la cuenta y no de un pedido, y probar la conexión, que solo trae los modelos, no ve los tres últimos: `generate` los deja anotados como última prueba y los saca cuando un pedido sale bien. Mientras haya uno, probar o guardar un modelo no dice que funciona. También lo sacan entrar con otra cuenta y, si era el permiso, volver a darlo. Nada impide pedir mientras tanto: es la forma de saber si la cuota se renovó.
+
+**El log de §2 suma dos cosas.** `providerCode` puede ser un código propio cuando OpenAI no dio ninguno y hace falta distinguir el caso (`stream_ended`, `response_not_completed`, `invalid_id_token`, `incomplete_session`, `plan_scope_missing`), y `providerParam` es el campo del pedido que rechazó. Los dos se guardan solo si tienen forma de código.
+
+**El adaptador** no puede mandar `max_output_tokens`, que el plan no admite: corta por su cuenta una respuesta que pasa de 8 caracteres por token pedido, o de 8 MB contando los eventos que no son texto. `text.format` con un esquema estricto y `reasoning.effort` no figuran en la documentación de este flujo, ni entre lo no soportado; el primero lo probó el equipo el 2026-12-23.
 
 **`OPENAI_AUTH_URL` y `OPENAI_API_URL`** existen para los tests, como `ANTHROPIC_API_URL`: aceptan `http` solo hacia la propia máquina y avisan en el log.
 

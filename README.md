@@ -70,14 +70,14 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 
 ## Configurar el LLM
 
-Es opcional: sin LLM funciona todo lo que no usa IA. Hay dos formas de conectarlo, y se usa una sola a la vez. Al cambiar, la anterior sigue andando hasta que guardás un modelo con la nueva.
+Es opcional: sin LLM funciona todo lo que no usa IA. Hay dos formas de conectarlo, y se usa una sola a la vez. Al cambiar, la anterior sigue andando hasta que guardás un modelo con la nueva y la prueba sale bien.
 
 **Con tu plan de ChatGPT** (Plus o Pro), sin API key. Lo que pide Apply Lane cuenta para el límite de uso de tu plan.
 
 1. En Cuenta › LLM, tocá «Continuar con ChatGPT». Se abre la página de OpenAI: entrá con tu cuenta y aceptá que Apply Lane use tu plan.
 2. De vuelta en la app, elegí un modelo y tocá «Guardar modelo».
 
-OpenAI vuelve siempre a `http://127.0.0.1:<WEB_PORT>/auth/chatgpt/callback`, así que el navegador tiene que estar en la misma máquina que la app. Cambiar `WEB_PORT` no pide configurar nada. Por ahora es para el uso propio del equipo: antes de abrir la app a otras personas hay que confirmar con OpenAI que Apply Lane califica ([ADR-0008](docs/adr/0008-interfaz-del-llm.md)).
+OpenAI vuelve siempre a `http://127.0.0.1:<WEB_PORT>/auth/chatgpt/callback`, así que el navegador tiene que estar en la misma máquina que la app. De ahí la app sigue en `http://localhost:<WEB_PORT>`. Cambiar `WEB_PORT` no pide configurar nada. Por ahora es para el uso propio del equipo: antes de abrir la app a otras personas hay que confirmar con OpenAI que Apply Lane califica ([ADR-0008](docs/adr/0008-interfaz-del-llm.md)).
 
 **Con una API key de Claude:**
 
