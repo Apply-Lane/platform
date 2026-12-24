@@ -56,7 +56,7 @@ export function BulletList({
                 if (event.key !== 'Backspace' || event.nativeEvent.isComposing || start || end || !previous) return;
                 event.preventDefault();
                 joinPrevious(
-                  { ...(previous.text ? previous : bullet), text: previous.text + bullet.text },
+                  { ...(previous.text.trim() ? previous : bullet), text: previous.text + bullet.text },
                   previous.text.length,
                 );
               }}
