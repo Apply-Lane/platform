@@ -28,6 +28,7 @@ export class JobPostingService {
         accountId,
         company,
         role,
+        location: input.location ?? null,
         text,
         publishedOn: toDate(input.publishedOn ?? null),
         language: input.language ?? detectLanguage(text),
@@ -53,10 +54,10 @@ export class JobPostingService {
   }
 
   async update(accountId: string, id: string, input: UpdateJobPostingDto): Promise<JobPostingDto> {
-    const { company, role, language } = input;
+    const { company, role, location, language } = input;
     const row = await this.prisma.jobPosting.update({
       where: { id, accountId },
-      data: { company, role, language, publishedOn: toDate(input.publishedOn) },
+      data: { company, role, location, language, publishedOn: toDate(input.publishedOn) },
     });
     return toDto(row);
   }
@@ -67,9 +68,9 @@ export class JobPostingService {
 
   /** `false` si la oferta cambió desde que se leyó `read`: no se borra. */
   async deleteIfUnchanged(accountId: string, read: JobPostingDto): Promise<boolean> {
-    const { id, company, role, text, language, publishedOn } = read;
+    const { id, company, role, location, text, language, publishedOn } = read;
     const { count } = await this.prisma.jobPosting.deleteMany({
-      where: { id, accountId, company, role, text, language, publishedOn: toDate(publishedOn) },
+      where: { id, accountId, company, role, location, text, language, publishedOn: toDate(publishedOn) },
     });
     return count > 0;
   }
@@ -95,8 +96,8 @@ function toSummary({ id, company, role, publishedOn, language, createdAt }: Summ
   };
 }
 
-function toDto(row: SummaryRow & { text: string }): JobPostingDto {
-  return { ...toSummary(row), text: row.text };
+function toDto(row: SummaryRow & { location: string | null; text: string }): JobPostingDto {
+  return { ...toSummary(row), location: row.location, text: row.text };
 }
 
 function toDate(calendarDate: string | null): Date | null {

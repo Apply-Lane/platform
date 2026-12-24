@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 import { test as llmTest } from '../llm';
 
+const RELATIVE_DATE = readFileSync(
+  new URL('../../back/test/fixtures/job-posting/relative-date.txt', import.meta.url),
+  'utf8',
+);
 const paths = [
   '/',
   '/base-cvs',
@@ -27,6 +32,15 @@ test.describe('Anchos', () => {
     await llm.configure();
     await page.goto('/account/llm');
     await expect(page.getByRole('heading', { name: 'LLM configurado' })).toBeVisible();
+    await expectToFit(page);
+  });
+
+  llmTest('/job-postings/new con los datos completados entra en todos los anchos', async ({ page, llm }) => {
+    await llm.configure();
+    await page.goto('/job-postings/new');
+    await page.getByLabel('Texto de la oferta').fill(RELATIVE_DATE);
+    await page.getByRole('button', { name: 'Completar datos con Claude' }).click();
+    await expect(page.getByText('revisar', { exact: true })).toBeVisible();
     await expectToFit(page);
   });
 

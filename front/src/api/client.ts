@@ -7,6 +7,7 @@ export type Account = components['schemas']['AccountDto'];
 export type BaseCv = components['schemas']['BaseCvDto'];
 export type BaseCvSummary = components['schemas']['BaseCvSummaryDto'];
 export type JobPosting = components['schemas']['JobPostingDto'];
+export type JobPostingExtraction = components['schemas']['JobPostingExtractionDto'];
 export type JobPostingSummary = components['schemas']['JobPostingSummaryDto'];
 export type Language = components['schemas']['Language'];
 export type LlmProvider = components['schemas']['LlmProvider'];
