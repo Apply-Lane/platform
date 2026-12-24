@@ -14,6 +14,8 @@ const EXTRACTION = {
   publishedOnEstimatedFrom: null,
 };
 const sent: Request[] = [];
+/** La señal del pedido y no la de `sent`: en Node 24, la de una copia deja de avisar cuando pasa el recolector. */
+let signal: AbortSignal;
 let answer: (request: Request) => Promise<Response>;
 
 beforeEach(() => {
@@ -22,6 +24,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (input: Request | string, init?: RequestInit) => {
     const request = new Request(input, init);
     sent.push(request);
+    signal = init!.signal!;
     return answer(request);
   });
 });
@@ -91,8 +94,7 @@ describe('Ruta que completa los datos de una oferta', () => {
 
   it('si el navegador corta, corta el pedido al back y no lo registra como una falla', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    answer = (request) =>
-      new Promise((_, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
+    answer = () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
     const leave = new AbortController();
     const pending = post({}, { signal: leave.signal });
     await vi.waitFor(() => expect(sent).toHaveLength(1));
@@ -101,7 +103,7 @@ describe('Ruta que completa los datos de una oferta', () => {
     leave.abort(Object.assign(new Error(), { name: 'ResponseAborted' }));
     await pending;
 
-    expect(sent[0]!.signal.aborted).toBe(true);
+    expect(signal.aborted).toBe(true);
     expect(log).not.toHaveBeenCalled();
   });
 
