@@ -9,5 +9,6 @@ import { JobPostingService } from './job-posting.service.js';
   imports: [LlmModule, MetricsModule],
   controllers: [JobPostingController],
   providers: [JobPostingExtractor, JobPostingService],
+  exports: [JobPostingService],
 })
 export class JobPostingModule {}

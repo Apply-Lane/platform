@@ -15,6 +15,7 @@ export abstract class AppConfig {
   declare readonly anthropicUrl: string;
   /** La URL del servicio `pdf`, o `FAKE_PDF`. */
   declare readonly pdfUrl: string;
+  declare readonly isProduction: boolean;
 }
 
 export const DEFAULT_ANTHROPIC_URL = 'https://api.anthropic.com';
@@ -78,6 +79,11 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       description: `la URL del servicio pdf, http://pdf:3002 en Compose y http://localhost:3002 fuera, o «${FAKE_PDF}» para no usarlo`,
       parse: (raw) => (raw === FAKE_PDF || /^https?:$/.test(urlProtocol(raw) ?? '') ? raw : undefined),
     },
+  ],
+  // La define la imagen de producción (Dockerfile), no compose.yaml.
+  isProduction: [
+    'NODE_ENV',
+    { description: 'production en producción', fallback: false, parse: (raw) => raw === 'production' },
   ],
 };
 
