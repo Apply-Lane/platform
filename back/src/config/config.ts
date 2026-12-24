@@ -8,6 +8,8 @@ export abstract class AppConfig {
   declare readonly databaseUrl: string;
   declare readonly port: number;
   declare readonly logLevel: LogLevel;
+  declare readonly secretsDir: string;
+  declare readonly anthropicUrl: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -44,6 +46,23 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       description: `uno de ${LOG_LEVELS.join(', ')}`,
       fallback: 'log',
       parse: (raw) => LOG_LEVELS.find((level) => level === raw),
+    },
+  ],
+  secretsDir: [
+    'SECRETS_DIR',
+    {
+      description: 'la carpeta donde el back guarda su clave maestra',
+      fallback: '.secrets',
+      parse: (raw) => raw,
+    },
+  ],
+  // Existe para los tests: con otra dirección, la API key del usuario va a otro lado.
+  anthropicUrl: [
+    'ANTHROPIC_API_URL',
+    {
+      description: 'la URL de la API de Claude',
+      fallback: 'https://api.anthropic.com',
+      parse: (raw) => (/^https?:$/.test(urlProtocol(raw) ?? '') ? raw : undefined),
     },
   ],
 };

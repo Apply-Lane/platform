@@ -20,11 +20,12 @@ describe('Configuración del back', () => {
     vi.stubEnv('DATABASE_URL', 'mysql://localhost/applylane');
     vi.stubEnv('PORT', 'tres mil');
     vi.stubEnv('LOG_LEVEL', 'info');
+    vi.stubEnv('ANTHROPIC_API_URL', 'api.anthropic.com');
 
     const failure = await createApp().catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(ConfigError);
-    expect((failure as ConfigError).variables).toEqual(['DATABASE_URL', 'PORT', 'LOG_LEVEL']);
+    expect((failure as ConfigError).variables).toEqual(['DATABASE_URL', 'PORT', 'LOG_LEVEL', 'ANTHROPIC_API_URL']);
     expect((failure as ConfigError).message).toMatch(
       /LOG_LEVEL no es válida: tiene que ser uno de verbose, debug, log, warn, error, fatal/,
     );

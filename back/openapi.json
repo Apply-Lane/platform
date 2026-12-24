@@ -229,6 +229,143 @@
           "job-postings"
         ]
       }
+    },
+    "/api/llm/settings": {
+      "get": {
+        "operationId": "getLlmSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmStatusDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "El LLM configurado, con la API key enmascarada",
+        "tags": [
+          "llm"
+        ]
+      },
+      "put": {
+        "operationId": "saveLlmSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveLlmSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmStatusDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Guarda la configuración del LLM y la prueba",
+        "tags": [
+          "llm"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteLlmSettings",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Borra la configuración del LLM y su API key",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/check": {
+      "post": {
+        "operationId": "checkLlm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckLlmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LlmCheckDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Prueba una configuración sin guardarla",
+        "tags": [
+          "llm"
+        ]
+      }
     }
   },
   "info": {
@@ -432,6 +569,28 @@
           "language"
         ]
       },
+      "LlmProvider": {
+        "type": "string",
+        "enum": [
+          "anthropic"
+        ]
+      },
+      "LlmModelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Nombre para mostrar."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "ProblemCode": {
         "type": "string",
         "enum": [
@@ -441,7 +600,22 @@
           "conflict",
           "payload_too_large",
           "internal_error",
-          "service_unavailable"
+          "service_unavailable",
+          "llm_not_configured",
+          "llm_invalid_credentials",
+          "llm_permission_denied",
+          "llm_quota_exceeded",
+          "llm_model_not_found",
+          "llm_rate_limited",
+          "llm_unavailable",
+          "llm_unreachable",
+          "llm_timeout",
+          "llm_cancelled",
+          "llm_context_exceeded",
+          "llm_output_truncated",
+          "llm_refused",
+          "llm_invalid_output",
+          "llm_provider_error"
         ],
         "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
       },
@@ -517,6 +691,170 @@
           "code",
           "title",
           "detail"
+        ]
+      },
+      "LlmCheckOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Qué falló. `null` si la conexión funciona.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "checkedAt",
+          "problem"
+        ]
+      },
+      "LlmSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "model": {
+            "$ref": "#/components/schemas/LlmModelDto"
+          },
+          "apiKeyHint": {
+            "type": "string",
+            "description": "Los últimos 4 caracteres de la API key."
+          },
+          "lastCheck": {
+            "description": "Última prueba de esta configuración.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmCheckOutcomeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "apiKeyHint",
+          "lastCheck"
+        ]
+      },
+      "LlmStatusDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "nullable": true,
+            "description": "`null` si no hay un LLM configurado.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "SaveLlmSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "apiKey": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 500,
+            "writeOnly": true,
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Id de un modelo de la lista del proveedor."
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "CheckLlmDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "apiKey": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 500,
+            "writeOnly": true,
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Si falta, se prueba solo la API key."
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "LlmCheckDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Qué falló. `null` si la conexión funciona.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            ]
+          },
+          "models": {
+            "description": "Modelos que se pueden elegir con esa API key.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LlmModelDto"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "problem",
+          "models"
         ]
       },
       "CvLinkDto": {

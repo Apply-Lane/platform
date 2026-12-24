@@ -35,6 +35,81 @@ export const PROBLEMS = {
     title: 'Servicio no disponible',
     detail: 'El back no puede atender el pedido ahora.',
   },
+  llm_not_configured: {
+    status: 409,
+    title: 'LLM no configurado',
+    detail: 'La cuenta no tiene un LLM configurado.',
+  },
+  llm_invalid_credentials: {
+    status: 502,
+    title: 'Credencial rechazada',
+    detail: 'El proveedor del LLM rechazó la API key.',
+  },
+  llm_permission_denied: {
+    status: 502,
+    title: 'Sin permiso en el proveedor',
+    detail: 'La API key no tiene permiso para este pedido.',
+  },
+  llm_quota_exceeded: {
+    status: 502,
+    title: 'Sin saldo en el proveedor',
+    detail: 'La cuenta del proveedor no tiene saldo o llegó a su tope de gasto.',
+  },
+  llm_model_not_found: {
+    status: 502,
+    title: 'Modelo no encontrado',
+    detail: 'El proveedor no ofrece ese modelo para esta cuenta.',
+  },
+  llm_rate_limited: {
+    status: 503,
+    title: 'Demasiados pedidos al proveedor',
+    detail: 'El proveedor está limitando los pedidos de la cuenta.',
+  },
+  llm_unavailable: {
+    status: 503,
+    title: 'Proveedor no disponible',
+    detail: 'El proveedor del LLM está caído o sobrecargado.',
+  },
+  llm_unreachable: {
+    status: 504,
+    title: 'Sin conexión con el proveedor',
+    detail: 'El back no pudo conectarse con el proveedor del LLM.',
+  },
+  llm_timeout: {
+    status: 504,
+    title: 'El proveedor no respondió a tiempo',
+    detail: 'El proveedor del LLM tardó más que el tiempo máximo.',
+  },
+  llm_cancelled: {
+    status: 503,
+    title: 'Pedido cancelado',
+    detail: 'El pedido al LLM se canceló.',
+  },
+  llm_context_exceeded: {
+    status: 422,
+    title: 'El pedido no entra en el modelo',
+    detail: 'El texto supera el contexto del modelo.',
+  },
+  llm_output_truncated: {
+    status: 502,
+    title: 'Respuesta cortada',
+    detail: 'La respuesta del modelo quedó cortada.',
+  },
+  llm_refused: {
+    status: 422,
+    title: 'El modelo no respondió',
+    detail: 'El modelo se negó a responder el pedido.',
+  },
+  llm_invalid_output: {
+    status: 502,
+    title: 'Respuesta inválida del modelo',
+    detail: 'La respuesta del modelo no tiene el formato pedido.',
+  },
+  llm_provider_error: {
+    status: 502,
+    title: 'Error del proveedor',
+    detail: 'El proveedor del LLM devolvió un error inesperado.',
+  },
 } as const satisfies Record<string, { status: number; title: string; detail: string }>;
 
 export type ProblemCode = keyof typeof PROBLEMS;

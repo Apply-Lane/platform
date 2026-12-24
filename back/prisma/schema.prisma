@@ -16,6 +16,7 @@ model Account {
 
   metricEvents MetricEvent[]
   jobPostings  JobPosting[]
+  llmSettings  LlmSettings?
 
   @@map("accounts")
 }
@@ -59,4 +60,25 @@ model JobPosting {
 
   @@index([accountId, createdAt])
   @@map("job_postings")
+}
+
+enum LlmProvider {
+  anthropic
+}
+
+/// Una por cuenta. `checked_at` y `check_problem` son la última prueba de conexión de esta configuración.
+/// @module llm
+model LlmSettings {
+  accountId    String      @id @map("account_id") @db.Uuid
+  account      Account     @relation(fields: [accountId], references: [id])
+  provider     LlmProvider
+  model        String
+  modelName    String      @map("model_name")
+  /// Cifrada con la clave maestra, que no está en la base (ADR-0008).
+  credential   Bytes
+  checkedAt    DateTime    @map("checked_at")
+  checkProblem String?     @map("check_problem")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@map("llm_settings")
 }
