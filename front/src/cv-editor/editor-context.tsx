@@ -22,6 +22,17 @@ const EditorContext = createContext<Editor | null>(null);
 
 const never = () => () => {};
 
+const visited = new Set<string>();
+
+/** Con «Atrás» o «Adelante» no: ahí la página vuelve a donde estaba (`use-scroll-memory.ts`). Al recargar, sí. */
+function isFirstVisit() {
+  const entry = 'navigation' in window ? window.navigation.currentEntry?.key : undefined;
+  if (!entry) return true;
+  const first = !visited.has(entry);
+  visited.add(entry);
+  return first;
+}
+
 export function EditorProvider({
   session,
   cv,
@@ -52,7 +63,7 @@ export function EditorProvider({
   useEffect(() => enter(session), [enter, session]);
   // Un link puede llevar a un elemento: `/base-cvs/<id>#experience.0.role`. Hasta hidratar puede faltar un borrador.
   useEffect(() => {
-    if (ready) reveal(window.location.hash.slice(1));
+    if (ready && isFirstVisit()) reveal(window.location.hash.slice(1));
   }, [ready]);
 
   const editor = useMemo(

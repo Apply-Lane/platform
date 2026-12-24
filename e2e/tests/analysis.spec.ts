@@ -203,6 +203,39 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('«Atrás» a un editor abierto desde un hallazgo lo deja donde estaba; recargar vuelve al campo', async ({
+    page,
+  }) => {
+    const [cvName, role] = [unique('Con hallazgos'), unique('Backend con hallazgos')];
+    const cv = await createCv(page, cvName, GAP_AND_OPEN_JOB);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    await page
+      .getByRole('link', { name: 'Experiencia: Desarrolladora backend · Almendra Software, fecha de fin' })
+      .click();
+    const field = page.getByRole('listitem', { name: 'Puesto 1' }).getByLabel('Mes de fin');
+    await expect(field).toBeFocused();
+
+    const scroller = page.locator('main').locator('..');
+    const offset = () => scroller.evaluate((element) => element.scrollTop);
+    await scroller.evaluate((element) => element.scrollTo(0, 120));
+    await expect.poll(offset).toBe(120);
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ofertas');
+    await page.goBack();
+    await expect(page).toHaveURL(`${cv.url}#experience.0.dates.end`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(cvName);
+    await expect(page.getByLabel('Nombre completo')).toBeEditable();
+    await expect.poll(offset).toBe(120);
+    await expect(field).not.toBeFocused();
+
+    await page.reload();
+    await expect(field).toBeFocused();
+    await page.goto('/job-postings');
+    await page.getByRole('link', { name: role, exact: true }).click();
+    await removeJobPosting(page, role);
+  });
+
   test.describe('con algo del CV sin guardar', () => {
     test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|Failed to fetch|status of 404/ });
 
