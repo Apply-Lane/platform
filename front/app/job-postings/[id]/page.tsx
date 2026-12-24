@@ -1,7 +1,9 @@
 import { createAnalysis } from '@/analysis/actions';
 import { loadAnalyses } from '@/analysis/load';
 import { pageTitle } from '@/api/page-title';
+import { requestedAt } from '@/api/requested-at';
 import { loadBaseCvs } from '@/base-cv/load';
+import { RefreshAfterEdits } from '@/cv-editor/refresh-after-edits';
 import { deleteJobPosting, updateJobPosting } from '@/job-posting/actions';
 import { DeleteJobPosting } from '@/job-posting/delete-job-posting';
 import { JobPostingDetail } from '@/job-posting/job-posting-detail';
@@ -23,10 +25,12 @@ export const generateMetadata = ({ params }: Props) =>
 
 export default async function JobPostingPage({ params }: Props) {
   const { id } = await params;
+  const loadedAt = requestedAt();
   const [jobPosting, baseCvs, analyses] = await Promise.all([loadJobPosting(id), loadBaseCvs(), loadAnalyses(id)]);
 
   return (
     <>
+      <RefreshAfterEdits loadedAt={loadedAt} />
       <PageHeader
         title={jobPosting.role}
         description={

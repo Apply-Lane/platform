@@ -138,6 +138,28 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('al volver a la oferta con «Atrás», el CV recién editado encabeza la lista para analizar', async ({ page }) => {
+    const [older, newer, role] = [unique('Editado al final'), unique('Editado antes'), unique('Backend de vuelta')];
+    const cv = await createCv(page, older, []);
+    await createCv(page, newer, []);
+    await createJobPosting(page, role, SPANISH);
+    const names = async () =>
+      (await page.getByLabel('CV base').locator('option').allTextContents()).filter(
+        (name) => name.startsWith(older) || name.startsWith(newer),
+      );
+    expect(await names()).toEqual([`${newer} (español)`, `${older} (español)`]);
+
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'CVs base' }).click();
+    await page.locator(`main a[href="${cv.url}"]`).click();
+    await page.getByLabel('Nombre completo').fill('Ana Ejemplo Editada');
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    // De un salto, como con el menú del botón «Atrás»: pasando por la lista de CVs, la que refresca es ella.
+    await page.evaluate(() => window.history.go(-2));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(role);
+    await expect.poll(names).toEqual([`${older} (español)`, `${newer} (español)`]);
+    await removeJobPosting(page, role);
+  });
+
   test('«Atrás» deja la página donde estaba, con el aviso de que el CV cambió a la vista', async ({ page }) => {
     const [cvName, role] = [unique('Para volver'), unique('Backend de vuelta')];
     await createCv(page, cvName, [
