@@ -67,7 +67,10 @@ export function ChatGptCard({
               {fix
                 ? 'Tu cuenta está conectada, pero Apply Lane no puede usar su plan.'
                 : 'Tu cuenta está conectada. Apply Lane empieza a usar tu plan cuando guardás un modelo.'}
-              {usesKey && ' Hasta entonces sigue con Claude; al guardar, la API key se borra.'}
+              {usesKey &&
+                (fix
+                  ? ' Mientras tanto sigue con Claude.'
+                  : ' Hasta entonces sigue con Claude; al guardar, la API key se borra.')}
             </p>
           )
         }

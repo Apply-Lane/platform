@@ -308,6 +308,12 @@ describe('Si la cuenta entró pero su plan no se puede usar', () => {
     expect(button('Desconectar ChatGPT')).toBeInTheDocument();
   });
 
+  it('con una API key en uso dice que sigue con Claude, y no que se borra', () => {
+    show(withKey, { ...connected, problem: problem('llm_plan_not_eligible') });
+
+    expect(screen.getByText(/no puede usar su plan\. Mientras tanto sigue con Claude\.$/)).toBeInTheDocument();
+  });
+
   it('con el modelo ya elegido tampoco dice que quedó conectado', () => {
     show(failing('llm_plan_quota_exceeded'), connected, 'connected');
 
