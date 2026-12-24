@@ -202,6 +202,52 @@ test.describe('Deshacer y rehacer en el editor', () => {
     await expectScreenOk(page);
   });
 
+  test('en una ventana angosta, el campo al que vuelve no queda debajo de la barra', async ({ page }) => {
+    await openNewCv(page);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await addJob(page, 'Backend');
+    await saved(page);
+    const role = job(page, 1).getByLabel('Título del puesto');
+    await role.evaluate((field) => {
+      let scroller = field.parentElement!;
+      while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement!;
+      scroller.scrollTop += field.getBoundingClientRect().top - 145;
+    });
+
+    await page.keyboard.press(UNDO);
+
+    await expect(role).toHaveValue('');
+    await expect(role).toBeFocused();
+    const bar = (await page.getByRole('main').locator('.glass').first().boundingBox())!;
+    expect((await role.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  });
+
+  test('con el foco en la vista previa el atajo también deshace, aunque se vuelva a cargar', async ({ page }) => {
+    await openNewCv(page);
+    await name(page).click();
+    await page.keyboard.type('Ana Ejemplo');
+    await summary(page).click();
+    await page.keyboard.type('Backend.');
+    await paper(page).getByText('Backend.').click();
+    await expect(page.locator('iframe[title="Vista previa del CV"]')).toBeFocused();
+
+    await page.keyboard.press(UNDO);
+    await expect(summary(page)).toHaveValue('');
+    await expect(summary(page)).toBeFocused();
+    await expect(name(page)).toHaveValue('Ana Ejemplo');
+
+    const frame = page.locator('iframe[title="Vista previa del CV"]');
+    const reloaded = frame.evaluate(
+      (element) => new Promise((done) => element.addEventListener('load', done, { once: true })),
+    );
+    await frame.evaluate((element: HTMLIFrameElement) => element.contentWindow!.location.reload());
+    await reloaded;
+    await paper(page).getByRole('heading', { name: 'Ana Ejemplo' }).click();
+    await page.keyboard.press(UNDO);
+    await expect(name(page)).toHaveValue('');
+    await expect(name(page)).toBeFocused();
+  });
+
   test('un link abre el editor con el foco en un elemento', async ({ page }) => {
     await openNewCv(page);
     for (const role of ['Segundo', 'Primero']) await addJob(page, role);
