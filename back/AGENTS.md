@@ -46,6 +46,7 @@ Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja ca
 
 ## Configuración y logs
 
+- **Quién puede llamar a la API** (`src/request-guard.ts`): solo JSON, desde el mismo origen o sin navegador, y con un `Host` conocido. Un contenedor nuevo que le hable al back por otro nombre, o una ruta que reciba archivos, se suma ahí.
 - **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`. `ANTHROPIC_API_URL` queda afuera de los dos a propósito: solo la cambian los tests.
 - **Logs**: `new Logger('Contexto')`, con los datos como parámetro: `this.logger.log('Análisis terminado', { analysisId, durationMs })`.
 - **Se loguean ids, conteos, duraciones y resultados, nunca contenido**: ni cuerpos de pedidos, ni texto de un CV o una oferta, ni API keys (§5.8). El nombre de una credencial nueva se suma a la lista de `src/logging/json-logger.ts`.

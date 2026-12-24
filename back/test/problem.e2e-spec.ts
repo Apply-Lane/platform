@@ -203,8 +203,41 @@ describe('Errores de la API', () => {
       await crossSite(api().get('/api/account')).expect(403);
     });
 
+    it.each(['localhost:3001', 'LOCALHOST', '127.0.0.1:3226', '[::1]:3001', 'backend:3001'])(
+      'atiende con el Host %s',
+      async (host) => {
+        await api().get('/api/account').set('Host', host).expect(200);
+      },
+    );
+
+    // Con DNS rebinding, el navegador cree que es el mismo origen: el nombre del Host es lo único que lo delata.
+    it.each(['evil.test', 'evil.test:3001', 'localhost.evil.test', '127.0.0.1.evil.test', 'evil.test@localhost'])(
+      'no atiende con el Host %s',
+      async (host) => {
+        const response = await api().get('/api/account').set('Host', host).expect(403);
+
+        expect(response.body.code).toBe('cross_site_request');
+        await api().get('/api/docs').set('Host', host).set('Sec-Fetch-Mode', 'navigate').expect(403);
+      },
+    );
+
+    it('rechaza un POST sin cuerpo desde otro puerto de esta máquina', async () => {
+      await api().post('/api/probe/duplicate').set('Sec-Fetch-Site', 'same-site').expect(403);
+    });
+
+    it.each([
+      ['http://localhost:5173', 403],
+      ['http://evil.test', 403],
+      ['null', 403],
+      ['http://localhost:3001', 409],
+    ])('en un navegador sin Sec-Fetch-Site mira el Origin: %s responde %i', async (origin, status) => {
+      await api().post('/api/probe/duplicate').set('Host', 'localhost:3001').set('Origin', origin).expect(status);
+    });
+
     it('un link desde otro sitio a la documentación funciona', async () => {
-      await api().get('/api/docs').set('Sec-Fetch-Site', 'cross-site').set('Sec-Fetch-Mode', 'navigate').expect(200);
+      for (const site of ['cross-site', 'same-site']) {
+        await api().get('/api/docs').set('Sec-Fetch-Site', site).set('Sec-Fetch-Mode', 'navigate').expect(200);
+      }
     });
   });
 });
