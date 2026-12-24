@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AnalysisSection } from '@/analysis/analysis-section';
 import type { Analysis, AnalysisSummary, BaseCvSummary, JobPosting, JobPostingChange } from '@/api/client';
-import type { ActionResult, FormAction } from '@/api/result';
+import type { ActionError, ActionResult, FormAction } from '@/api/result';
 import { LoadError } from '@/ui/load-error';
 import { EditJobPostingForm, type JobPostingDraft } from './edit-job-posting-form';
 
@@ -28,6 +28,15 @@ export function JobPostingDetail({
   updateAction: (change: JobPostingChange) => Promise<ActionResult<JobPosting>>;
 }) {
   const draft = useRef<JobPostingDraft>(null);
+  const blocked = useRef<ActionError>(undefined);
+  const [solved, setSolved] = useState<ActionError>();
+
+  async function analyze(form: FormData): Promise<ActionResult<Analysis>> {
+    if (!draft.current?.unsaved()) return analyzeAction(form);
+    // Uno nuevo cada vez: si se repite después de guardar, se tiene que volver a ver.
+    blocked.current = { ...UNSAVED };
+    return { ok: false, error: blocked.current };
+  }
 
   return (
     <>
@@ -36,12 +45,18 @@ export function JobPostingDetail({
           baseCvs={baseCvs.data}
           analyses={analyses.data}
           hasText={jobPosting.text.trim() !== ''}
-          action={async (form) => (draft.current?.unsaved() ? { ok: false, error: UNSAVED } : analyzeAction(form))}
+          solved={solved}
+          action={analyze}
         />
       ) : (
         <LoadError message="No pudimos cargar el análisis. Probá de nuevo en unos segundos." />
       )}
-      <EditJobPostingForm ref={draft} jobPosting={jobPosting} action={updateAction} />
+      <EditJobPostingForm
+        ref={draft}
+        jobPosting={jobPosting}
+        action={updateAction}
+        onSaved={() => setSolved(blocked.current)}
+      />
     </>
   );
 }

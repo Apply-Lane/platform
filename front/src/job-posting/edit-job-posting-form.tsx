@@ -18,10 +18,13 @@ export interface JobPostingDraft {
 export function EditJobPostingForm({
   jobPosting,
   action,
+  onSaved,
   ref,
 }: {
   jobPosting: JobPosting;
   action: (change: JobPostingChange) => Promise<ActionResult<JobPosting>>;
+  /** No queda nada sin guardar. */
+  onSaved?: () => void;
   ref?: Ref<JobPostingDraft>;
 }) {
   const element = useRef<HTMLFormElement>(null);
@@ -48,7 +51,9 @@ export function EditJobPostingForm({
           (element.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement).value =
             known.current[name];
         }
-        setSaved(!unsaved());
+        const complete = !unsaved();
+        setSaved(complete);
+        if (complete) onSaved?.();
       },
     },
   );

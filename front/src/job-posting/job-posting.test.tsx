@@ -308,8 +308,11 @@ describe('Analizar con cambios de la oferta sin guardar', () => {
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
 
     await userEvent.selectOptions(screen.getByLabelText('Idioma'), 'Inglés');
+    await analyze();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Guardá los cambios de la oferta antes de analizar');
     await save();
     await screen.findByText('Cambios guardados.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await analyze();
     await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
   });

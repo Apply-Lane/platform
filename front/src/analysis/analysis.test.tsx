@@ -186,6 +186,23 @@ describe('Pedir un análisis desde la oferta', () => {
     expect(button).toHaveAccessibleDescription(/Esta oferta no tiene texto/);
   });
 
+  it('mientras analiza, el botón no pierde el foco y no manda otra vez', async () => {
+    let finish = () => {};
+    const action = vi.fn<FormAction<Analysis>>(
+      () => new Promise((resolve) => (finish = () => resolve({ ok: true, data: analysis }))),
+    );
+    showSection({ action });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
+
+    const button = screen.getByRole('button', { name: 'Analizando oferta' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(action).toHaveBeenCalledOnce();
+    await act(async () => finish());
+  });
+
   it('si el back lo rechaza, dice por qué', async () => {
     const problem = { status: 422, code: 'job_posting_without_text', title: 'Sin texto', detail: 'No tiene texto.' };
     showSection({ action: async () => failure(new ApiError(404, problem)) });
@@ -278,7 +295,9 @@ describe('Pedir un análisis desde la oferta', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
         expect(await screen.findByRole('heading', OUTDATED)).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Analizando' })).toBeDisabled();
+        const button = screen.getByRole('button', { name: 'Analizando' });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toBeEnabled();
 
         await act(async () => finish());
         expect(await screen.findByRole('alert')).not.toBeEmptyDOMElement();

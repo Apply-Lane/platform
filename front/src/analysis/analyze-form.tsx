@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import type { Analysis, BaseCvSummary } from '@/api/client';
-import type { FormAction } from '@/api/result';
+import type { ActionError, FormAction } from '@/api/result';
 import { SelectField } from '@/forms/fields';
 import { LANGUAGE_NAMES } from '@/forms/language';
 import { Button } from '@/ui/button';
@@ -12,11 +12,14 @@ import { useAnalysisForm } from './use-analysis-form';
 export function AnalyzeForm({
   baseCvs,
   hasText,
+  solved,
   action,
 }: {
   baseCvs: BaseCvSummary[];
   /** Una oferta sin texto no se puede analizar. */
   hasText: boolean;
+  /** Un error que ya se corrigió en otra parte de la pantalla: deja de mostrarse. */
+  solved?: ActionError;
   action: FormAction<Analysis>;
 }) {
   const form = useAnalysisForm(action);
@@ -49,7 +52,12 @@ export function AnalyzeForm({
         </SelectField>
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-        <Button type="submit" disabled={!hasText || form.pending} aria-describedby={hasText ? undefined : reasonId}>
+        <Button
+          type="submit"
+          disabled={!hasText}
+          aria-disabled={form.pending}
+          aria-describedby={hasText ? undefined : reasonId}
+        >
           {form.pending ? 'Analizando oferta' : 'Analizar oferta'}
         </Button>
         {!hasText && (
@@ -57,7 +65,7 @@ export function AnalyzeForm({
             Esta oferta no tiene texto. Para analizarla, cargala de nuevo con el texto.
           </p>
         )}
-        <InlineError>{form.error?.message}</InlineError>
+        <InlineError>{form.error !== solved && form.error?.message}</InlineError>
       </div>
     </form>
   );
