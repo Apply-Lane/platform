@@ -41,7 +41,24 @@ export function generateCvs(count: number, seed: number) {
     const length = between(300, 1300);
     let text = paragraph();
     while (text.length < length) text += `\n${paragraph()}`;
+    const phrase = (words: number) => Array.from({ length: words }, word).join(' ');
+    const job = (index: number, bullets: number) => ({
+      id: uuid(1000 * (index + 1)),
+      role: phrase(between(1, 4)),
+      company: phrase(between(1, 12)),
+      ...(random() < 0.6 && { location: phrase(2) }),
+      dates: { start: '2020-03', end: random() < 0.5 ? '2021' : null, current: false },
+      bullets: Array.from({ length: bullets }, (_, bullet) => ({
+        id: uuid(1000 * (index + 1) + bullet + 1),
+        text: phrase(between(1, 45)),
+      })),
+    });
+    // Uno de cada diez es más alto que una página: ahí sí se parte.
+    const experience = Array.from({ length: random() < 0.3 ? 0 : between(1, 14) }, (_, index) =>
+      job(index, random() < 0.1 ? between(30, 60) : between(0, 8)),
+    );
     return {
+      experience,
       contact: { fullName: 'Ana Ejemplo', headline: `Backend ${word()}`, email: 'ana@example.com', links },
       summary: { id: uuid(0), text },
     };

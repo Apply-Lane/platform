@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import type { BaseCv, CvContent, Language } from '@/api/client';
 import type { SaveState } from './autosave';
 import { useCvSessions } from './cv-sessions';
+import { useFresh } from './items/fresh-context';
 import type { EditorSession } from './sessions';
 
 interface Editor {
@@ -37,7 +38,7 @@ export function EditorProvider({
   const [initial] = useState<SaveState>(() => ({
     status: 'saved',
     checked: cv.content,
-    warnings: cv.warnings.map(({ field }) => field),
+    warnings: cv.warnings,
     errors: {},
   }));
   const content = useSyncExternalStore(document.subscribe, document.current, () => initial.checked);
@@ -70,15 +71,31 @@ export function useSection<Key extends keyof CvContent>(key: Key) {
   return [content[key], update] as const;
 }
 
+interface FieldMessages {
+  /** Qué decir si el back avisa que el valor no es válido. */
+  warning?: string;
+  /** Qué decir si el back avisa que falta. En un elemento recién agregado espera a que se salga de él. */
+  missing?: string;
+  /** De qué dato depende el aviso, si no es solo del campo. */
+  comparing?: string;
+}
+
 /**
- * El problema de un campo, si lo hay: `contact.email`, `contact.links.0.url`. `warning` es el texto para cuando el
- * formato no es válido. Si el campo cambió desde el último guardado, no se sabe todavía y no se marca.
+ * El problema de un campo, si lo hay: `contact.email`, `contact.links.0.url`. Si cambió desde el último guardado, no se
+ * sabe todavía y no se marca.
  */
-export function useFieldProblem(path: string, warning?: string): string | undefined {
+export function useFieldProblem(
+  path: string,
+  { warning, missing, comparing = path }: FieldMessages,
+): string | undefined {
   const { content, save } = useEditor();
-  if (valueAt(content, path) !== valueAt(save.checked, path)) return undefined;
+  const fresh = useFresh();
+  if (valueAt(content, comparing) !== valueAt(save.checked, comparing)) return undefined;
   const field = `content.${path}`;
-  return save.errors[field] ?? (save.warnings.includes(field) ? warning : undefined);
+  if (save.errors[field]) return save.errors[field];
+  const code = save.warnings.find((candidate) => candidate.field === field)?.code;
+  if (code === 'required') return fresh ? undefined : missing;
+  return code && warning;
 }
 
 function valueAt(content: CvContent, path: string): unknown {

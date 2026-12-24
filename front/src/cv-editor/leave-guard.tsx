@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef } from 'react';
-import { Button } from '@/ui/button';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ConfirmDialog } from '@/ui/confirm-dialog';
 import type { Autosave } from './autosave';
 import { useEditor } from './editor-context';
 
@@ -13,7 +13,7 @@ const GRACE_MS = 500;
 export function LeaveGuard() {
   const { autosave } = useEditor().session;
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [asking, setAsking] = useState(false);
   const leaving = useRef<() => void>(undefined);
 
   const attempt = useCallback(
@@ -21,7 +21,7 @@ export function LeaveGuard() {
       leaving.current = leave;
       autosave.flush();
       const ask = () => {
-        if (leaving.current === leave && !dialog.current?.open) dialog.current?.showModal();
+        if (leaving.current === leave) setAsking(true);
       };
       if (hasFailed(autosave)) ask();
       else setTimeout(ask, GRACE_MS);
@@ -32,7 +32,7 @@ export function LeaveGuard() {
   const leaveNow = useCallback(() => {
     const leave = leaving.current;
     leaving.current = undefined;
-    dialog.current?.close();
+    setAsking(false);
     leave?.();
   }, []);
 
@@ -72,36 +72,19 @@ export function LeaveGuard() {
     };
   }, [autosave, attempt, router]);
 
+  if (!asking) return null;
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="leave-title"
-      aria-describedby="leave-text"
-      onClose={() => {
+    <ConfirmDialog
+      title="Hay cambios sin guardar"
+      text="Si salís ahora, se pierde lo último que escribiste en este CV."
+      action="Salir sin guardar"
+      cancel="Seguir editando"
+      onConfirm={autosave.discard}
+      onCancel={() => {
         leaving.current = undefined;
+        setAsking(false);
       }}
-      className="m-auto w-[calc(100%-2*var(--space-200))] max-w-[560px] rounded-r24 p-300 text-text-primary glass backdrop:bg-surface-base/60"
-    >
-      <div className="flex flex-col gap-300">
-        <div className="flex flex-col gap-75">
-          <h2 id="leave-title" className="heading-6">
-            Hay cambios sin guardar
-          </h2>
-          <p id="leave-text" className="body-6 text-text-secondary">
-            Si salís ahora, se pierde lo último que escribiste en este CV.
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-75">
-          {/* Primero, para que el diálogo le dé el foco al abrirse. */}
-          <Button variant="secondary" onClick={() => dialog.current?.close()}>
-            Seguir editando
-          </Button>
-          <Button variant="danger" onClick={autosave.discard}>
-            Salir sin guardar
-          </Button>
-        </div>
-      </div>
-    </dialog>
+    />
   );
 }
 

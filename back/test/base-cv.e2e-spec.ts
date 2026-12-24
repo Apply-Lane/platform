@@ -179,6 +179,49 @@ describe('Guardar el contenido de un CV base', () => {
     expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
   });
 
+  it('lo que le falta a un puesto y un fin anterior al inicio se guardan igual y se avisan', async () => {
+    const id = await create();
+    const content = sample();
+    const [first, second, third, fourth] = content.experience;
+    Object.assign(first, { role: ' ', company: '' });
+    first.dates.start = null;
+    second.dates = { start: '2024-03', end: '2024-02', current: false };
+    third.dates = { start: '2024', end: '2023-12', current: false };
+    // No se sabe si es anterior: puede ser más tarde ese mismo año.
+    fourth.dates = { start: '2024-03', end: '2024', current: false };
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings.map(({ field, code }: { field: string; code: string }) => [field, code])).toEqual([
+      ['content.experience.0.role', 'required'],
+      ['content.experience.0.company', 'required'],
+      ['content.experience.0.dates.start', 'required'],
+      ['content.experience.1.dates', 'invalid'],
+      ['content.experience.2.dates', 'invalid'],
+    ]);
+    expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
+  });
+
+  it('un año imposible se guarda igual y se avisa en su fecha', async () => {
+    const id = await create();
+    const content = sample();
+    const nextDecade = new Date().getFullYear() + 10;
+    const [first, second, third, fourth] = content.experience;
+    first.dates = { start: '0000', end: '9999-12', current: false };
+    second.dates = { start: '1899-12', end: null, current: true };
+    third.dates = { start: '2024', end: String(nextDecade + 1), current: false };
+    fourth.dates = { start: '1900', end: String(nextDecade), current: false };
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings.map(({ field, code }: { field: string; code: string }) => [field, code])).toEqual([
+      ['content.experience.0.dates.start', 'invalid'],
+      ['content.experience.0.dates.end', 'invalid'],
+      ['content.experience.1.dates.start', 'invalid'],
+      ['content.experience.2.dates.end', 'invalid'],
+    ]);
+  });
+
   it.each([
     ['un campo que el esquema no tiene', (cv: Sample) => (cv.contact.age = 30), 'content.contact.age', 'unknown'],
     ['un resumen larguísimo', (cv: Sample) => (cv.summary.text = 'a'.repeat(2001)), 'content.summary.text', 'too_long'],

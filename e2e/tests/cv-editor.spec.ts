@@ -46,8 +46,8 @@ async function browserButtons(page: Page) {
     async backTwice() {
       await go(-1);
       await expect
-        .poll(() => holds(`document.querySelector('dialog[aria-labelledby="leave-title"]')?.open`))
-        .toBe(true);
+        .poll(() => holds(`document.querySelector('dialog[open] h2')?.textContent`))
+        .toBe('Hay cambios sin guardar');
       await go(-1);
       await expect.poll(() => holds('location.pathname')).toBe('/base-cvs');
     },

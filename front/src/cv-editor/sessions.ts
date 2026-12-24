@@ -62,7 +62,7 @@ export function createSessions(save: SaveContent): Sessions {
     const autosave = createAutosave({
       document,
       revision,
-      warnings: warnings.map(({ field }) => field),
+      warnings,
       save: (input) => save(id, input),
     });
     autosave.subscribe(() => {

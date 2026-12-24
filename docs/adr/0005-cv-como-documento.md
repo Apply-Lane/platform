@@ -117,3 +117,14 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **Avisos.** La respuesta de leer el CV y la de guardarlo llevan `warnings: FieldProblemDto[]`, con la misma forma por campo que los errores de P09. Si fueran solo en el guardado, las marcas del editor desaparecerían al reabrirlo. Los avisos se calculan, no se guardan, y cubren solo problemas de formato de un campo, sin contexto de oferta (email, teléfono). Lo que depende de la oferta o del CV entero es del análisis (T12, #28).
 
 *Descartado: generar el PDF al registrar la postulación* (falla en el caso de D03: exportar, editar y registrar días después; además, si Chrome guarda la fecha de creación en el PDF, volver a exportar no reproduce el sha256, algo a confirmar en T08). *Descartado: una clase abstracta para guardar los PDFs* (sería una interfaz con una sola implementación, que el ADR-0006 descarta; en `bytea`, el PDF queda cubierto por el trigger, la transacción y el backup de la base, y el repositorio interno de `cv` ya es el punto de cambio si al desplegar pasa a un bucket).
+
+## Actualización (2026-12-24): qué avisos trae el CV
+
+**Propuesta, a confirmar por el equipo.** La actualización anterior dice que los avisos cubren solo el formato de un campo. Al hacer editable la experiencia (T05, #21) hicieron falta otros dos, que el back ya devuelve. Si se confirma, este punto reemplaza al de «Avisos» de esa actualización.
+
+- **Un aviso cubre lo que se decide mirando un solo elemento del CV**, sea el contacto o un puesto:
+  - el formato de un campo, que incluye un año imposible;
+  - un campo obligatorio vacío;
+  - el orden de sus fechas: un fin anterior al inicio.
+- **Lo que depende de la oferta o del CV entero sigue siendo del análisis** (T12, #28): por ejemplo, puestos que se superponen, huecos entre fechas o una sección que falta.
+- Lo demás no cambia: se calculan, no se guardan y no bloquean el guardado.

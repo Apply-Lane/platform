@@ -1,8 +1,10 @@
 'use client';
 
-import { useId, type ComponentProps } from 'react';
+import { useId, type ClipboardEvent, type ComponentProps, type KeyboardEvent } from 'react';
 import { control, FieldLabel } from '@/ui/field';
 import { useEditor, useFieldProblem } from './editor-context';
+
+type Field = HTMLInputElement | HTMLTextAreaElement;
 
 interface CvTextFieldProps extends Pick<
   ComponentProps<'input'>,
@@ -13,11 +15,20 @@ interface CvTextFieldProps extends Pick<
   label: string;
   hideLabel?: boolean;
   value: string | undefined;
-  onChange: (value: string) => void;
+  onChange: (value: string, field: Field) => void;
+  onPaste?: (event: ClipboardEvent<Field>) => void;
+  onKeyDown?: (event: KeyboardEvent<Field>) => void;
   /** Qué decir si el back avisa que el formato no es válido. */
   warning?: string;
-  multiline?: boolean;
+  /** Qué decir si el campo es obligatorio y está vacío. */
+  missing?: string;
+  /** `paragraph` es un solo párrafo: arranca en un renglón y crece con el texto. */
+  multiline?: boolean | 'paragraph';
 }
+
+/** Sin `field-sizing` no crece solo: arranca más alto y se agranda a mano. */
+const PARAGRAPH =
+  'min-h-500 resize-none not-supports-[field-sizing:content]:min-h-900 not-supports-[field-sizing:content]:resize-y';
 
 /** Todo texto del CV se edita acá, sin formato (ADR-0005, decisión 3). Es provisorio hasta que cierre S3 (#9). */
 export function CvTextField({
@@ -27,17 +38,19 @@ export function CvTextField({
   value = '',
   onChange,
   warning,
+  missing,
   multiline,
   ...props
 }: CvTextFieldProps) {
   const id = useId();
   const { language, ready } = useEditor();
-  const problem = useFieldProblem(path, warning);
+  const problem = useFieldProblem(path, { warning, missing });
   const shared = {
     id,
     value,
     readOnly: !ready,
     lang: language,
+    'aria-required': missing ? true : undefined,
     'aria-invalid': problem ? true : undefined,
     'aria-describedby': problem ? `${id}-problem` : undefined,
     ...props,
@@ -51,14 +64,15 @@ export function CvTextField({
       {multiline ? (
         <textarea
           {...shared}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${control} field-sizing-content min-h-[144px] resize-y`}
+          rows={multiline === 'paragraph' ? 1 : undefined}
+          onChange={(event) => onChange(event.target.value, event.target)}
+          className={`${control} field-sizing-content ${multiline === 'paragraph' ? PARAGRAPH : 'min-h-[144px] resize-y'}`}
         />
       ) : (
         <input
           {...shared}
           type="text"
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => onChange(event.target.value, event.target)}
           className={`${control} h-500`}
         />
       )}

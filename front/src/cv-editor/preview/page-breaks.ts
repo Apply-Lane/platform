@@ -11,6 +11,8 @@ export interface Block extends Line {
   orphans: number;
   widows: number;
   keepWithNext: boolean;
+  /** Dónde termina el elemento que empieza acá, si pide no partirse y es más alto que una página. */
+  wholeUntil?: number;
 }
 
 /** La posición donde empieza cada página, desde la segunda. */
@@ -20,11 +22,17 @@ export function pageStarts(blocks: Block[], pageHeight: number): number[] {
 
   for (let index = 0; index < blocks.length; index++) {
     const block = blocks[index]!;
-    if (block.bottom - start <= pageHeight) continue;
-
     let first = index;
     while (first > 0 && blocks[first - 1]!.keepWithNext) first--;
     const canMove = blocks[first]!.top > start;
+
+    // Como Chrome: aunque igual se vaya a partir, primero lo pasa a una página nueva.
+    if (canMove && block.wholeUntil !== undefined && block.wholeUntil - start > pageHeight) {
+      starts.push((start = blocks[first]!.top));
+      index = first - 1;
+      continue;
+    }
+    if (block.bottom - start <= pageHeight) continue;
 
     const next = splitAt(block, start + pageHeight, canMove) ?? (canMove ? blocks[first]!.top : undefined);
     if (next === undefined) {
@@ -61,10 +69,13 @@ export function readBlocks(root: HTMLElement, pageHeight: number): Block[] {
     const style = view.getComputedStyle(element);
     const rect = element.getBoundingClientRect();
     const children = [...element.children].filter((child) => isBlock(view.getComputedStyle(child)));
-    const whole = style.breakInside.startsWith('avoid') && rect.height <= pageHeight;
+    const avoidsBreak = style.breakInside.startsWith('avoid');
+    const whole = avoidsBreak && rect.height <= pageHeight;
 
     if (children.length > 0 && !whole) {
+      const first = blocks.length;
       children.forEach(visit);
+      if (avoidsBreak && blocks[first]) blocks[first].wholeUntil = rect.bottom - origin;
     } else if (rect.height > 0) {
       const box = { top: rect.top - origin, bottom: rect.bottom - origin };
       blocks.push({
