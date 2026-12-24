@@ -178,6 +178,22 @@ describe('Template del CV', () => {
     expect(visibleText(withContent({ projects: [{ ...empty, url: 'https://', technologies: [''] }] }))).toBe('');
   });
 
+  it('sin nombre, el link ocupa su lugar y no queda suelto abajo', () => {
+    const project = { id: id(), name: ' ', url: 'https://github.com/ana/turnero', technologies: [], bullets: [] };
+    const html = withContent({
+      projects: [project, { ...project, id: id(), dates: { start: '2024', end: null, current: false } }],
+      certifications: [{ id: id(), name: '', issuer: 'CNCF', url: 'https://example.com/ckad' }],
+    });
+
+    expect(lines(html)).toEqual([
+      'github.com/ana/turnero',
+      'github.com/ana/turnero | 2024',
+      'CNCF',
+      'example.com/ckad',
+    ]);
+    expect(html).toContain('<p class="line"><span class="name"><span class="nowrap"><a href="https://github.com');
+  });
+
   it('las skills van como texto plano, un renglón por grupo, y el nombre del grupo es opcional', () => {
     const group = (name: string, ...names: string[]) => ({
       id: id(),
@@ -373,6 +389,17 @@ describe('Template del CV', () => {
   it('no corta la línea en un guion, salvo que la palabra no entre en el papel', () => {
     expect(withSummary('Un rol semi-senior acá')).toContain('Un rol <span class="nowrap">semi-senior</span> acá');
     expect(withSummary(`semi-${'a'.repeat(200)}`)).not.toContain('nowrap');
+  });
+
+  it('un link que entra en un renglón no se parte; uno de letras anchas o en el nombre, que va más grande, sí', () => {
+    const usual = `github.com/ana-ejemplo/${'turnos-online-'.repeat(4)}`;
+    const wide = `EXAMPLE.COM/${'WM'.repeat(30)}`;
+
+    expect(withContact({ links: [link(usual)] })).toContain('nowrap');
+    expect(withContact({ links: [link(wide)] })).not.toContain('nowrap');
+    expect(withContact({ links: [link('李'.repeat(60))] })).not.toContain('nowrap');
+    expect(withContact({ fullName: 'Ana García-Ejemplo' })).toContain('nowrap');
+    expect(withContact({ fullName: `Ana ${'García-Ejemplo-'.repeat(4)}` })).not.toContain('nowrap');
   });
 
   it('publica el área útil de la página en píxeles enteros, como la redondea Chrome al imprimir', () => {
