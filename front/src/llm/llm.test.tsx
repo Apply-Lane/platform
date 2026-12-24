@@ -38,6 +38,7 @@ const failing: LlmSettings = { ...settings, lastCheck: { checkedAt, problem: inv
 const notConnected: ChatGptStatus = {
   connected: false,
   waiting: false,
+  newAccount: false,
   registered: false,
   models: [],
   lastModel: null,

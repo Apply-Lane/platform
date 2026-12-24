@@ -1,5 +1,5 @@
 import { serverApi, toResult } from '@/api/server';
-import { leaveTo, loginResultUrl } from '@/llm/chatgpt-login';
+import { leaveTo, loginResultPath } from '@/llm/chatgpt-login';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       },
     }),
   );
-  if (!result.ok) return leaveTo(loginResultUrl('unavailable'));
-  const { outcome, origin } = result.data;
-  return leaveTo(loginResultUrl(outcome, origin ?? undefined));
+  // OpenAI vuelve a `127.0.0.1`, y la app se usa en `localhost`: para el navegador son dos sitios.
+  const port = /:\d+$/.exec(request.headers.get('host') ?? '')?.[0] ?? '';
+  return leaveTo(`http://localhost${port}${loginResultPath(result.ok ? result.data.outcome : 'unavailable')}`);
 }

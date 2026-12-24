@@ -1840,9 +1840,13 @@
             "type": "boolean",
             "description": "Hay un inicio de sesión empezado, que todavía no volvió."
           },
+          "newAccount": {
+            "type": "boolean",
+            "description": "El que está empezado es para usar otra cuenta de ChatGPT."
+          },
           "registered": {
             "type": "boolean",
-            "description": "Ya se entró alguna vez: el próximo inicio de sesión pide la misma cuenta."
+            "description": "La app ya se registró en ChatGPT: el próximo inicio de sesión usa ese registro."
           },
           "models": {
             "description": "Los modelos del plan en la última prueba.",
@@ -1870,6 +1874,7 @@
         "required": [
           "connected",
           "waiting",
+          "newAccount",
           "registered",
           "models",
           "lastModel",
@@ -1894,7 +1899,7 @@
           "origin": {
             "type": "string",
             "example": "http://localhost:3000",
-            "description": "Desde dónde se abrió la app, para volver ahí."
+            "description": "Desde dónde se abrió la app: OpenAI vuelve a ese puerto."
           },
           "newAccount": {
             "type": "boolean",
@@ -1963,16 +1968,10 @@
                 "$ref": "#/components/schemas/ChatGptLoginOutcome"
               }
             ]
-          },
-          "origin": {
-            "type": "string",
-            "nullable": true,
-            "description": "A dónde volver. `null` si no se sabe."
           }
         },
         "required": [
-          "outcome",
-          "origin"
+          "outcome"
         ]
       },
       "CreateBaseCvDto": {

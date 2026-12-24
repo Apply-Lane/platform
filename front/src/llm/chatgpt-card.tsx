@@ -10,6 +10,7 @@ import { InlineError } from '@/ui/inline-error';
 import { ChatGptLoginButton } from './chatgpt-login-button';
 import { ChatGptModelForm } from './chatgpt-model-form';
 import { DisconnectChatGpt } from './disconnect-chatgpt';
+import { planFix } from './provider';
 
 const REFRESH_MS = 3000;
 const paragraph = 'body-6 max-w-[640px] text-pretty text-text-tertiary';
@@ -30,6 +31,7 @@ export function ChatGptCard({
   onSaved,
   onDisconnected,
   onCancelled,
+  onExpired,
 }: {
   settings: LlmSettings | null;
   chatGpt: ChatGptStatus;
@@ -38,21 +40,33 @@ export function ChatGptCard({
   onSaved: () => void;
   onDisconnected: (result: ChatGptDisconnected) => void;
   onCancelled: () => void;
+  onExpired: () => void;
 }) {
   const inUse = settings?.credentialType === 'chatgpt_plan';
   const usesKey = settings?.credentialType === 'api_key';
 
   if (chatGpt.waiting)
-    return <WaitingForLogin variant={variant} cancelAction={actions.cancelLogin} onCancelled={onCancelled} />;
+    return (
+      <WaitingForLogin
+        variant={variant}
+        newAccount={chatGpt.newAccount}
+        cancelAction={actions.cancelLogin}
+        onCancelled={onCancelled}
+      />
+    );
 
   if (chatGpt.connected) {
+    // Con un modelo elegido, el problema y cómo resolverlo están en la configuración guardada.
+    const fix = inUse ? undefined : planFix(chatGpt.problem?.code);
     return (
       <Card
         title={inUse ? 'Cambiar el modelo' : 'Elegir el modelo de ChatGPT'}
         description={
           !inUse && (
             <p className={paragraph}>
-              Tu cuenta está conectada. Apply Lane empieza a usar tu plan cuando guardás un modelo.
+              {fix
+                ? 'Tu cuenta está conectada, pero Apply Lane no puede usar su plan.'
+                : 'Tu cuenta está conectada. Apply Lane empieza a usar tu plan cuando guardás un modelo.'}
               {usesKey && ' Hasta entonces sigue con Claude; al guardar, la API key se borra.'}
             </p>
           )
@@ -61,13 +75,22 @@ export function ChatGptCard({
         <ChatGptModelForm
           current={inUse ? settings.model : null}
           chatGpt={chatGpt}
-          variant={variant}
+          variant={fix ? 'secondary' : variant}
           checkAction={actions.check}
           saveAction={actions.save}
           onSaved={onSaved}
+          onExpired={onExpired}
         />
         {!inUse && (
-          <div>
+          <div className="flex flex-wrap gap-100">
+            {fix === 'reconnect' && (
+              <ChatGptLoginButton variant={variant}>Volver a conectar ChatGPT</ChatGptLoginButton>
+            )}
+            {fix && (
+              <ChatGptLoginButton variant={fix === 'change_account' ? variant : 'secondary'} newAccount>
+                Usar otra cuenta de ChatGPT
+              </ChatGptLoginButton>
+            )}
             <DisconnectChatGpt action={actions.disconnect} onDisconnected={onDisconnected} />
           </div>
         )}
@@ -104,10 +127,12 @@ export function ChatGptCard({
 /** Se ve al volver con «Atrás», o en otra pestaña. */
 function WaitingForLogin({
   variant,
+  newAccount,
   cancelAction,
   onCancelled,
 }: {
   variant: 'primary' | 'secondary';
+  newAccount: boolean;
   cancelAction: FormAction<unknown>;
   onCancelled: () => void;
 }) {
@@ -130,7 +155,9 @@ function WaitingForLogin({
       }
     >
       <div className="flex flex-wrap items-center gap-100">
-        <ChatGptLoginButton variant={variant}>Volver a abrir ChatGPT</ChatGptLoginButton>
+        <ChatGptLoginButton variant={variant} newAccount={newAccount}>
+          Volver a abrir ChatGPT
+        </ChatGptLoginButton>
         <form onSubmit={cancel.onSubmit} className="flex">
           <Button type="submit" variant="secondary" busy={cancel.pending}>
             {cancel.pending ? 'Cancelando' : 'Cancelar'}

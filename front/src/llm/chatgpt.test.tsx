@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatGptStatus, LlmSettings, SavedLlmSettings } from '@/api/client';
@@ -20,6 +20,7 @@ const models = [
 const none: ChatGptStatus = {
   connected: false,
   waiting: false,
+  newAccount: false,
   registered: false,
   models: [],
   lastModel: null,
@@ -169,6 +170,30 @@ describe('Mientras se entra', () => {
     expect(button('Continuar con ChatGPT')).toBeInTheDocument();
     expect(await screen.findByText(/el inicio de sesión se canceló/)).toHaveFocus();
   });
+
+  it('volver a abrir sigue con la otra cuenta, si era lo que se había pedido', () => {
+    show(null, { ...none, waiting: true, newAccount: true });
+
+    expect(sentBy('Volver a abrir ChatGPT')).toEqual({ newAccount: 'true' });
+  });
+
+  it('si se termina de entrar en otra pestaña, lo dice', () => {
+    const { update } = show(null, { ...none, waiting: true });
+
+    update(null, connected);
+
+    expect(screen.getByText('ChatGPT quedó conectado. Elegí un modelo y guardalo.')).toHaveFocus();
+  });
+
+  it('si se cancela en otra pestaña, no dice que quedó conectado', () => {
+    const { update } = show(withPlan, { ...connected, waiting: true });
+    update(withPlan, connected);
+    expect(screen.queryByText(/quedó conectado/)).not.toBeInTheDocument();
+    cleanup();
+
+    show(null, { ...none, waiting: true }).update(null, none);
+    expect(screen.queryByText(/quedó conectado/)).not.toBeInTheDocument();
+  });
 });
 
 describe('Con la cuenta conectada', () => {
@@ -241,6 +266,99 @@ describe('Con la cuenta conectada', () => {
   });
 });
 
+describe('Si la sesión se venció sin que se vea', () => {
+  const expired = { ...none, registered: true };
+  const expiredError = failure(new ApiError(409, problem('llm_session_expired')));
+
+  async function press(name: string, view: ReturnType<typeof show>, after: LlmSettings | null) {
+    const form = within(screen.getByRole('region', { name: /modelo/ }));
+    await view.user.click(form.getByRole('button', { name }));
+    view.update(after, expired);
+  }
+
+  it.each([
+    ['sin haber elegido un modelo', null, null],
+    ['con el modelo en uso', withPlan, failing('llm_session_expired')],
+  ])('%s, probar o guardar lo dice en lugar de «quedó conectado»', async (_, before, after) => {
+    const ready = { ...connected, lastModel: 'gpt-test-large' };
+    actions.check.mockResolvedValueOnce(ok({ checkedAt, problem: problem('llm_session_expired'), models: [] }));
+    await press('Probar conexión', show(before, ready, 'connected'), after);
+    expect(await screen.findByText(/Se cortó la conexión con ChatGPT/)).toHaveFocus();
+    expect(screen.queryByText(/quedó conectado/)).not.toBeInTheDocument();
+    cleanup();
+
+    actions.save.mockResolvedValueOnce(expiredError);
+    await press('Guardar modelo', show(before, ready, 'connected'), after);
+    expect(await screen.findByText(/Se cortó la conexión con ChatGPT/)).toHaveFocus();
+  });
+});
+
+describe('Si la cuenta entró pero su plan no se puede usar', () => {
+  it.each([
+    ['llm_plan_not_eligible', 'Usar otra cuenta de ChatGPT', { newAccount: 'true' }],
+    ['llm_plan_permission_denied', 'Volver a conectar ChatGPT', {}],
+    ['llm_session_expired', 'Volver a conectar ChatGPT', {}],
+  ] as const)('con %s ofrece resolverlo ahí, y no pide elegir un modelo', (code, name, sent) => {
+    show(null, { ...connected, models: [], problem: problem(code) }, 'connected');
+
+    expect(screen.queryByText(/quedó conectado/)).not.toBeInTheDocument();
+    expect(screen.getByText(/todavía no se puede usar tu plan/)).toHaveFocus();
+    expect(primaryButtons()).toEqual([name]);
+    expect(sentBy(name)).toEqual(sent);
+    expect(button('Desconectar ChatGPT')).toBeInTheDocument();
+  });
+
+  it('con el modelo ya elegido tampoco dice que quedó conectado', () => {
+    show(failing('llm_plan_quota_exceeded'), connected, 'connected');
+
+    expect(screen.queryByText(/quedó conectado/)).not.toBeInTheDocument();
+    expect(screen.getByText(/todavía no se puede usar tu plan/)).toHaveFocus();
+  });
+});
+
+describe('Si la otra conexión no anda', () => {
+  const down = failure(new ApiError(503, problem('llm_unavailable')));
+
+  it('guardar un modelo de ChatGPT dice que se sigue con la que había', async () => {
+    actions.save.mockResolvedValueOnce(down);
+    const { user } = show(withKey, { ...connected, lastModel: 'gpt-test-large' });
+
+    await user.click(button('Guardar modelo'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se guardó: sigue la conexión que había. El proveedor está caído o sobrecargado.',
+    );
+  });
+
+  it('guardar una API key también', async () => {
+    actions.save.mockResolvedValueOnce(down);
+    const { user } = show(withPlan, connected);
+    const form = within(screen.getByRole('form', { name: 'Usar una API key de Claude' }));
+    await user.type(form.getByLabelText('API key'), 'sk-ant-test-0123456789');
+    await user.click(form.getByRole('button', { name: 'Probar conexión' }));
+    await user.selectOptions(await form.findByRole('combobox', { name: 'Modelo' }), 'gpt-test-large');
+    await user.click(form.getByRole('button', { name: 'Guardar' }));
+
+    expect(await form.findByRole('alert')).toHaveTextContent('No se guardó: sigue la conexión que había.');
+  });
+});
+
+it('«Configuración borrada» no vuelve después de haber elegido ChatGPT', async () => {
+  const { user, update } = show(withKey, connected);
+  await user.click(button('Borrar configuración'));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar configuración' }));
+  update(null, connected);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Usar una API key de Claude' })).toHaveFocus());
+
+  await user.selectOptions(model(), 'GPT Prueba Grande');
+  await user.click(button('Guardar modelo'));
+  update(withPlan, connected);
+  await screen.findByText(/Modelo guardado/);
+  update(null, none);
+
+  expect(screen.getByRole('heading', { name: 'Usar una API key de Claude' })).not.toHaveFocus();
+});
+
 describe('Desconectar', () => {
   async function disconnect({ user, update }: ReturnType<typeof show>) {
     await user.click(button('Desconectar ChatGPT'));
@@ -306,6 +424,16 @@ describe('Cuando el plan no se puede usar', () => {
 
     expect(screen.getByText(/Llegaste al límite de uso de tu plan/)).toBeInTheDocument();
     expect(primaryButtons()).toEqual(['Administrar uso en ChatGPT']);
+    expect(screen.getByText(/se va cuando un pedido sale bien/)).toBeInTheDocument();
+  });
+
+  it('guardar otro modelo con la cuota agotada no dice que la prueba falló', async () => {
+    actions.save.mockResolvedValueOnce(ok({ settings: failing('llm_plan_quota_exceeded') }));
+    const { user } = show(failing('llm_plan_quota_exceeded'), connected);
+
+    await user.click(button('Guardar modelo'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Modelo guardado\. Llegaste al límite/);
   });
 
   it('con un plan que no sirve no pide entrar de nuevo con la misma cuenta', () => {
@@ -313,7 +441,7 @@ describe('Cuando el plan no se puede usar', () => {
 
     expect(screen.getByText(/no se puede usar en Apply Lane/)).toBeInTheDocument();
     noButton('Volver a conectar ChatGPT');
-    expect(button('Usar otra cuenta de ChatGPT')).toBeInTheDocument();
+    expect(primaryButtons()).toEqual(['Usar otra cuenta de ChatGPT']);
   });
 });
 
@@ -326,6 +454,9 @@ it.each<[string, LlmSettings | null, ChatGptStatus]>([
   ['con una API key', withKey, none],
   ['con una API key y la cuenta conectada', withKey, connected],
   ['con el permiso rechazado', failing('llm_plan_permission_denied'), connected],
+  ['con un plan que no sirve', failing('llm_plan_not_eligible'), connected],
+  ['con un plan que no sirve, entrando con otra', failing('llm_plan_not_eligible'), { ...connected, waiting: true }],
+  ['con una API key y un plan que no sirve', withKey, { ...connected, problem: problem('llm_plan_not_eligible') }],
 ])('hay un solo botón principal %s', (_, settings, chatGpt) => {
   show(settings, chatGpt);
 
@@ -369,6 +500,8 @@ describe('Donde se usa el LLM', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/No pudimos completar los datos\..*Podés completarlos a mano/);
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+    // En esta pestaña se perdería lo que se escribió de la oferta.
+    expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank');
   });
 
   it('con otra falla no hay a dónde ir: se vuelve a intentar', () => {

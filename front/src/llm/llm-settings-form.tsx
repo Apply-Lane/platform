@@ -7,7 +7,7 @@ import { SelectField, TextField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
 import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
-import { CheckOutcome, type Outcome } from './check-outcome';
+import { CheckOutcome, notSaved, type Outcome } from './check-outcome';
 
 const PROVIDER: LlmProvider = 'anthropic';
 
@@ -170,7 +170,7 @@ export function LlmSettingsForm({
             {save.pending ? 'Guardando' : 'Guardar'}
           </Button>
         </div>
-        <CheckOutcome outcome={outcome} error={form.error} />
+        <CheckOutcome outcome={outcome} error={submitted === 'save' ? notSaved(save.error) : check.error} />
       </div>
     </form>
   );

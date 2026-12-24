@@ -544,7 +544,9 @@ export interface components {
             connected: boolean;
             /** @description Hay un inicio de sesión empezado, que todavía no volvió. */
             waiting: boolean;
-            /** @description Ya se entró alguna vez: el próximo inicio de sesión pide la misma cuenta. */
+            /** @description El que está empezado es para usar otra cuenta de ChatGPT. */
+            newAccount: boolean;
+            /** @description La app ya se registró en ChatGPT: el próximo inicio de sesión usa ese registro. */
             registered: boolean;
             /** @description Los modelos del plan en la última prueba. */
             models: components["schemas"]["LlmModelDto"][];
@@ -559,7 +561,7 @@ export interface components {
         };
         StartChatGptLoginDto: {
             /**
-             * @description Desde dónde se abrió la app, para volver ahí.
+             * @description Desde dónde se abrió la app: OpenAI vuelve a ese puerto.
              * @example http://localhost:3000
              */
             origin: string;
@@ -584,8 +586,6 @@ export interface components {
         ChatGptLoginOutcome: "connected" | "cancelled" | "plan_not_shared" | "other_account" | "expired" | "unavailable" | "failed";
         ChatGptCallbackOutcomeDto: {
             outcome: components["schemas"]["ChatGptLoginOutcome"];
-            /** @description A dónde volver. `null` si no se sabe. */
-            origin: string | null;
         };
         CreateBaseCvDto: {
             /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */

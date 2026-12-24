@@ -1,6 +1,6 @@
 import { isForeignRequest, rejectForeign } from '@/api/request-guard';
 import { serverApi, toResult } from '@/api/server';
-import { leaveTo, loginResultUrl } from '@/llm/chatgpt-login';
+import { leaveTo, loginResultPath } from '@/llm/chatgpt-login';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,5 +15,5 @@ export async function POST(request: Request) {
       body: { origin: `http://${request.headers.get('host')}`, newAccount: form.get('newAccount') === 'true' },
     }),
   );
-  return leaveTo(result.ok ? result.data.authorizationUrl : loginResultUrl('not_started'));
+  return leaveTo(result.ok ? result.data.authorizationUrl : loginResultPath('not_started'));
 }

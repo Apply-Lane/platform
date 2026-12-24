@@ -16,7 +16,8 @@ export function PlanFixLink({ code }: { code: ProblemCode | null }) {
     );
   }
   return (
-    <Link href={LLM_SETTINGS_PATH} className={link}>
+    // En otra pestaña: en esta puede haber una oferta sin guardar.
+    <Link href={LLM_SETTINGS_PATH} target="_blank" className={link}>
       {fix === 'reconnect' ? 'Volver a conectar ChatGPT' : 'Cambiar la conexión'}
     </Link>
   );

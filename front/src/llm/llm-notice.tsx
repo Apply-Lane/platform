@@ -34,13 +34,20 @@ const LOGIN_NOTICES: Record<Exclude<LoginResult, 'connected'>, Notice> = {
   },
 };
 
+export function connectedNotice({ hasModel, isUsable }: { hasModel: boolean; isUsable: boolean }): Notice {
+  if (!isUsable) return { text: 'Entraste a ChatGPT, pero todavía no se puede usar tu plan.', isError: true };
+  return { text: hasModel ? 'ChatGPT quedó conectado.' : 'ChatGPT quedó conectado. Elegí un modelo y guardalo.' };
+}
+
 /** Lo que llega en `?login=` lo puede escribir cualquiera: algo que no se conoce no dice nada. */
-export function loginNotice(result: string | undefined, hasModel: boolean): Notice | undefined {
-  if (result === 'connected') {
-    return { text: hasModel ? 'ChatGPT quedó conectado.' : 'ChatGPT quedó conectado. Elegí un modelo y guardalo.' };
-  }
+export function failedLoginNotice(result: string | undefined): Notice | undefined {
   return result && Object.hasOwn(LOGIN_NOTICES, result) ? LOGIN_NOTICES[result as 'failed'] : undefined;
 }
+
+export const expiredNotice = (): Notice => ({
+  text: 'Se cortó la conexión con ChatGPT: la sesión venció. Volvé a conectar tu cuenta para seguir.',
+  isError: true,
+});
 
 const NOT_REVOKED =
   'OpenAI no confirmó la baja: para terminarla, entrá a ChatGPT y quitá Apply Lane desde los ajustes de tu cuenta.';

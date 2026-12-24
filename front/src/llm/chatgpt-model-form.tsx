@@ -7,7 +7,10 @@ import { SelectField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
 import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
-import { CheckOutcome, type Outcome } from './check-outcome';
+import { CheckOutcome, notSaved, type Outcome } from './check-outcome';
+import { planFix } from './provider';
+
+const EXPIRED = 'llm_session_expired';
 
 /** Con la cuenta conectada: elegir uno de los modelos del plan, probarlo y guardarlo. */
 export function ChatGptModelForm({
@@ -17,6 +20,7 @@ export function ChatGptModelForm({
   checkAction,
   saveAction,
   onSaved,
+  onExpired,
 }: {
   /** El modelo en uso, si ya se usa el plan. */
   current: LlmSettings['model'] | null;
@@ -25,6 +29,8 @@ export function ChatGptModelForm({
   checkAction: FormAction<LlmCheck>;
   saveAction: FormAction<SavedLlmSettings>;
   onSaved: () => void;
+  /** Hay que volver a entrar: lo dice la pantalla, porque el formulario se puede ir. */
+  onExpired: () => void;
 }) {
   const hydrated = useHydrated();
   // Si no se pudo traer la lista, por lo menos está el que se usa.
@@ -43,23 +49,31 @@ export function ChatGptModelForm({
   const [submitted, setSubmitted] = useState<'check' | 'save'>('check');
 
   const check = useActionForm(checkAction, {
-    onSuccess: ({ problem }) =>
+    onSuccess: ({ problem }) => {
+      if (problem?.code === EXPIRED) return onExpired();
       setOutcome({
         problem,
         works: model ? 'La conexión funciona.' : 'La conexión funciona. Elegí un modelo y guardá.',
-      }),
+      });
+    },
   });
   const save = useActionForm(saveAction, {
     onSuccess: ({ settings }) => {
       onSaved();
+      const problem = settings?.lastCheck.problem ?? null;
       setOutcome({
-        problem: settings?.lastCheck.problem ?? null,
+        problem,
         works: 'Modelo guardado. La conexión funciona.',
-        failed: 'Modelo guardado, pero la prueba falló.',
+        // Si el plan no se puede usar, ya se sabía: la prueba no lo ve.
+        failed: planFix(problem?.code) ? 'Modelo guardado.' : 'Modelo guardado, pero la prueba falló.',
       });
+    },
+    onFailure: ({ code }) => {
+      if (code === EXPIRED) onExpired();
     },
   });
   const form = submitted === 'save' ? save : check;
+  const error = submitted === 'save' ? notSaved(save.error) : check.error;
   const pending = check.pending || save.pending;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -113,7 +127,7 @@ export function ChatGptModelForm({
             {save.pending ? 'Guardando modelo' : 'Guardar modelo'}
           </Button>
         </div>
-        <CheckOutcome outcome={outcome} error={form.error} />
+        <CheckOutcome outcome={outcome} error={form.error?.code === EXPIRED ? undefined : error} />
       </div>
     </form>
   );

@@ -59,6 +59,12 @@ export function SavedLlmSettings({
           )}
         </Row>
       </dl>
+      {(fix === 'manage_usage' || fix === 'change_account') && (
+        <p className="body-6 max-w-[640px] text-pretty text-text-tertiary">
+          Este aviso se va cuando un pedido sale bien. Si algo cambió en tu plan, probá con «Completar datos con
+          ChatGPT» en una oferta.
+        </p>
+      )}
       <div className="flex flex-wrap gap-100">
         {usesPlan ? (
           <>
@@ -66,7 +72,7 @@ export function SavedLlmSettings({
               <ChatGptLoginButton variant="primary">Volver a conectar ChatGPT</ChatGptLoginButton>
             )}
             {(fix === 'reconnect' || fix === 'change_account') && !waitingForLogin && (
-              <ChatGptLoginButton variant="secondary" newAccount>
+              <ChatGptLoginButton variant={fix === 'change_account' ? 'primary' : 'secondary'} newAccount>
                 Usar otra cuenta de ChatGPT
               </ChatGptLoginButton>
             )}
