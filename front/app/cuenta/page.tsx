@@ -6,7 +6,7 @@ import { AreaPage } from '@/ui/area-page';
 
 export const metadata = { title: 'Cuenta · Apply Lane' };
 
-// Lee la cuenta del back en cada pedido: nada se resuelve en el build.
+// `next build` no tiene back.
 export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {

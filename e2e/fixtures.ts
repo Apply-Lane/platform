@@ -45,7 +45,16 @@ export const test = base.extend<Options & { guards: void }>({
 
 export { expect };
 
-// Lo que se revisa en cada pantalla recorrida: sin scroll horizontal y sin fallas de accesibilidad graves.
+// A mitad de una transición de color, axe mide un contraste que el usuario no llega a leer.
+async function settleAnimations(page: Page) {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+      .every((animation) => animation.playState !== 'running'),
+  );
+}
+
 export async function expectScreenOk(page: Page) {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme-switching');
 
@@ -60,6 +69,7 @@ export async function expectScreenOk(page: Page) {
   );
   expect(overflowing, 'elementos con scroll horizontal').toEqual([]);
 
+  await settleAnimations(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   const severe = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

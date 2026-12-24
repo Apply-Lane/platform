@@ -7,3 +7,51 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# front/: cómo se leen y se cambian datos
+
+**El navegador nunca llama al back.** Lee y escribe a través del servidor de Next, que habla con `backend` por la red interna de Compose. Todo lo de abajo sale de esa regla.
+
+Guías, para leer solo cuando toca:
+
+- [Formularios y archivos](../docs/guias/formularios-y-archivos.md): antes de hacer un formulario o una acción, o de subir o bajar un archivo.
+- [Guardado automático](../docs/guias/guardado-automatico.md): antes de tocar cómo guarda o previsualiza el editor de CV.
+
+## Dónde va cada cosa
+
+```text
+app/<ruta>/
+├── page.tsx         servidor: lee y arma la pantalla
+├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
+└── route.ts         solo para bajar archivos y la vista previa del editor
+src/<área>/          una por área, con el nombre en inglés de su entidad: base-cv, job-posting,
+│                    application, cv-version, account
+├── load.ts          lecturas: load*() = read(serverApi().GET(...))
+├── actions.ts       'use server': las acciones del área
+└── *.tsx            componentes del área con datos
+src/ui/              componentes sin datos: de src/api importan solo tipos
+src/api/             el contrato con el back
+```
+
+`src/account-summary.tsx` y `loadLocalAccount` son anteriores a esta convención: pasan a `src/account/` cuando un ticket toque Cuenta.
+
+## Reglas
+
+- **Servidor por defecto.** `'use client'` va en el componente más chico que necesita estado, eventos o APIs del navegador, y recibe los datos por props. De `@/api/client`, `@/api/server` y `@/config` importa solo tipos; lo verifican `apply-lane/client-boundary` y `server-only`.
+- **Leer**: `await loadX()` en `page.tsx`, con `export const dynamic = 'force-dynamic'`, porque `next build` no tiene back. Si falla se ve `app/error.tsx`; con un 404, `app/not-found.tsx`.
+- **Carga**: skeleton dentro del shell, nunca spinner. Una parte que tarda más que el resto va en `<Suspense>` con `Skeleton`.
+- **Cambiar datos**: una sola vía, una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
+- **Validar** lo hace el back; los errores vuelven por campo.
+- **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
+- **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
+
+## Sumar una pantalla
+
+1. **Endpoint** en el back, con `npm run api:sync` (`back/AGENTS.md`, «Agregar un endpoint»).
+2. **Lectura**: `loadX()` en `src/<área>/load.ts`.
+3. **Página**: `app/<ruta>/page.tsx`, y su `loading.tsx` si el skeleton genérico no calca el layout.
+4. **Acción** en `src/<área>/actions.ts` y **formulario** en `src/<área>/`, como el de `src/forms/use-action-form.test.tsx`.
+5. **Tests** del componente con una acción falsa que devuelve un `ActionResult`. El pedido al back lo cubre el chequeo de tipos.
+6. **Evidencia** visual en el PR (`docs/product/tickets/README.md`).
+
+Terminado cuando `npm run check` y `npm run build` pasan en `front/`.

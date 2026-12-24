@@ -109,6 +109,7 @@ Fracasos aunque el producto funcione:
 ### 5.9 LLM
 
 - La app corre en la máquina de cada usuario. Cada uno configura su proveedor y API key: Claude, OpenAI u Ollama para modelos locales, detrás de una única interfaz intercambiable ([ADR-0003](../adr/0003-llm-intercambiable-local-first.md)).
+- Con OpenAI hay dos formas de conectar: una API key o «Continuar con ChatGPT», que usa la cuota del plan del usuario ([T30 (#167)](https://github.com/Apply-Lane/platform/issues/167); antes de abrir la app a otras personas hay que confirmar la elegibilidad con OpenAI).
 - Los prompts y formatos de respuesta funcionan con más de un proveedor.
 
 ### 5.10 Métricas (registradas localmente desde el primer uso)

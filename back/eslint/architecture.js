@@ -1,10 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-/** Al final de cada mensaje: la regla y dónde se explica. */
 const ruleSuffix = (reference) => `Regla apply-lane/{{rule}} (${reference}).`;
 
-/** `root` y `schema` pueden venir absolutos (recomendado) o relativos a donde corre ESLint. */
 function resolveOption(context, value, fallback) {
   return path.resolve(context.cwd, value ?? fallback);
 }
@@ -18,7 +16,6 @@ function moduleOf(root, file) {
   return path.extname(segments[0]) === '' ? segments[0] : '';
 }
 
-/** Lo común a las dos reglas: opciones resueltas y el módulo del archivo que se lintea. */
 function setup(context, { schemaFallback } = {}) {
   const options = context.options[0] ?? {};
   const root = resolveOption(context, options.root, 'src');
@@ -41,7 +38,6 @@ function toPosix(p) {
   return p.split(path.sep).join('/');
 }
 
-/** El texto fijo de un import: un literal, o un template literal sin expresiones. */
 function staticSource(node) {
   if (!node) return null;
   if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
@@ -103,7 +99,6 @@ const moduleBoundaries = {
 
 const schemaCache = new Map();
 
-/** Tablas y vistas del esquema: delegado de Prisma (`account`) → { model, module }. */
 function readSchema(schemaPath) {
   const mtime = statSync(schemaPath).mtimeMs;
   const cached = schemaCache.get(schemaPath);
@@ -204,7 +199,6 @@ const tableOwner = {
   },
 };
 
-/** `process.env`, `process['env']` y `globalThis.process.env`. */
 function isProcessEnv(node) {
   const property = node.computed
     ? staticSource(node.property)

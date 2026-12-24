@@ -13,7 +13,6 @@ permissions:
   contents: read
 
 jobs:
-  # Decide qué jobs corren. En un PR mira los archivos que cambia; en main corre todo.
   changes:
     name: Qué cambió
     runs-on: ubuntu-latest
@@ -76,7 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -84,8 +83,7 @@ jobs:
       - name: Instalar dependencias
         id: install
         run: npm ci
-      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
-      # Mismos scripts que `npm run check`.
+      # Corren aunque falle uno anterior, para ver todos los rojos de una vez.
       - name: Tipos
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
@@ -128,7 +126,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -146,8 +144,7 @@ jobs:
         run: |
           npm run tokens:sync
           git diff --exit-code src/styles/tokens.css || (echo "::error::front/src/styles/tokens.css no coincide con docs/design/mocks/tokens.css: correr 'npm run tokens:sync' en front/ y commitear" && exit 1)
-      # Los chequeos corren aunque falle uno anterior, para ver todos los rojos de una vez.
-      # Mismos scripts que `npm run check`.
+      # Corren aunque falle uno anterior, para ver todos los rojos de una vez.
       - name: Tipos
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
@@ -170,7 +167,6 @@ jobs:
             exit 1
           }
 
-  # Construye las imágenes de producción, levanta el stack y corre la prueba de humo y los recorridos de navegador.
   docker:
     name: Stack de producción
     needs: changes
@@ -186,10 +182,10 @@ jobs:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       # La caché type=gha necesita ACTIONS_RESULTS_URL y ACTIONS_RUNTIME_TOKEN, que un `run` no ve.
-      - uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: Construir las imágenes
         run: docker compose build
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -202,13 +198,11 @@ jobs:
       - name: Tipos y formato de e2e
         working-directory: e2e
         run: npm run check
-      # Mismo comando que en local: levanta, prueba de humo, recorridos, logs si falla y `down --volumes` siempre.
       - name: Levantar el stack, probarlo y bajarlo
         working-directory: e2e
         env:
           E2E_NO_BUILD: "1"
         run: npm run stack
-      # El reporte HTML ya trae capturas, videos y, si un test falla, su traza.
       - name: Reporte de los recorridos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

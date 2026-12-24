@@ -1,22 +1,15 @@
 import type { components } from './schema';
 
-/** El error de la API, con la forma única que define el back (`ProblemDto`). */
 export type Problem = components['schemas']['ProblemDto'];
-type ProblemCode = components['schemas']['ProblemCode'];
+export type ProblemCode = components['schemas']['ProblemCode'];
 type FieldProblemCode = components['schemas']['FieldProblemCode'];
 
-/** Lo que se le muestra al usuario: un texto general y, si los hay, uno por campo. */
 export interface ErrorText {
   message: string;
   /** Texto por campo, con el nombre que usa la API (`name`, `items.0.title`). */
   fields: Record<string, string>;
 }
 
-/**
- * Un texto por cada `code` del back, con el tono de la dirección de diseño
- * (§13): qué pasó y qué hacer, sin culpar. El tipo obliga a sumar el texto
- * cuando el back suma un `code` (después de `npm run api:sync`).
- */
 const messages: Record<ProblemCode, string> = {
   bad_request: 'No pudimos procesar el pedido. Recargá la página y volvé a intentar.',
   validation_failed: 'Hay datos para revisar. Corregí los campos marcados y volvé a intentar.',
@@ -37,11 +30,10 @@ const fieldMessages: Record<FieldProblemCode, string> = {
 
 const UNREACHABLE = 'No se pudo conectar con Apply Lane. Revisá que la app esté levantada y volvé a intentar.';
 
-function isProblem(value: unknown): value is Problem {
+export function isProblem(value: unknown): value is Problem {
   return typeof value === 'object' && value !== null && 'code' in value && typeof value.code === 'string';
 }
 
-/** Un pedido a la API que el back respondió con error. Lleva el cuerpo tal como llegó. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -52,15 +44,15 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * La única forma de convertir un error en texto para la pantalla. Recibe lo
- * que haya fallado en un pedido a la API: el error tipado del back, un
- * `ApiError` o lo que tiró `fetch` cuando el back no respondió.
- */
-export function describeError(error: unknown): ErrorText {
+export function problemOf(error: unknown): Problem | undefined {
   const problem = error instanceof ApiError ? error.body : error;
+  return isProblem(problem) ? problem : undefined;
+}
 
-  if (!isProblem(problem)) {
+export function describeError(error: unknown): ErrorText {
+  const problem = problemOf(error);
+
+  if (!problem) {
     // `fetch` tira un TypeError cuando no llega a conectarse.
     return { message: error instanceof TypeError ? UNREACHABLE : messages.internal_error, fields: {} };
   }

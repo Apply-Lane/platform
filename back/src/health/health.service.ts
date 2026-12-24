@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/index.js';
 import { ProblemException } from '../problem/index.js';
 
-/** Cuánto se espera a la base antes de darla por caída. Menos que el `timeout` del healthcheck de Compose. */
+/** Menos que el `timeout` del healthcheck de Compose. */
 const DATABASE_TIMEOUT_MS = 2000;
 
 @Injectable()
@@ -11,7 +11,6 @@ export class HealthService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Falla con `service_unavailable` si la base no responde a tiempo. */
   async checkDatabase(): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {

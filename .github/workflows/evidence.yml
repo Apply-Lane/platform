@@ -1,10 +1,5 @@
-# Hace cumplir la regla de evidencia visual: un PR que cambia la interfaz trae
-# capturas o video en la descripción. La regla está en
-# docs/product/tickets/README.md, «Evidencia visual en los PRs».
-#
-# Corre solo si el PR cambia archivos de front/app o front/src que no son tests
-# (filtro `paths`). Corre también al editar la descripción, así que sumar la
-# captura alcanza para que pase sin empujar commits.
+# Regla: docs/product/tickets/README.md, «Evidencia visual en los PRs».
+# Corre también al editar la descripción: sumar la captura alcanza, sin empujar commits.
 name: Evidencia visual
 
 on:

@@ -5,7 +5,6 @@ import { loadConfig } from '../src/config/index.js';
 import { HealthModule } from '../src/health/index.js';
 import { PrismaModule } from '../src/prisma/index.js';
 
-/** Un puerto donde no escucha nadie: la base «está caída». */
 const UNREACHABLE_DATABASE = 'postgresql://applylane:applylane@127.0.0.1:1/applylane';
 
 describe('Salud del back', () => {

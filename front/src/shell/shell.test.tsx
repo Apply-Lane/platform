@@ -72,6 +72,17 @@ describe('Sidebar', () => {
     expect(document.cookie).toContain('sidebar=expanded');
   });
 
+  it('al colapsar, el tooltip es un elemento nuevo y no el texto visible desvaneciéndose', async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const link = screen.getByRole('link', { name: 'Ofertas' });
+    const label = within(link).getByText('Ofertas');
+
+    await user.click(screen.getByRole('button', { name: 'Colapsar navegación' }));
+
+    expect(within(link).getByRole('tooltip')).not.toBe(label);
+  });
+
   it('en rail, cada ícono conserva su nombre y muestra un tooltip', () => {
     renderShell({ collapsed: true });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
@@ -86,6 +97,15 @@ describe('Topbar', () => {
     renderShell({ path: '/postulaciones' });
 
     expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
+  });
+
+  it('la acción de Ofertas lleva a la pantalla de carga, y ahí no se repite', () => {
+    renderShell({ path: '/ofertas' });
+    expect(screen.getByRole('link', { name: 'Nueva oferta' })).toHaveAttribute('href', '/ofertas/nueva');
+    cleanup();
+
+    renderShell({ path: '/ofertas/nueva' });
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Nueva oferta');
   });
 });
 

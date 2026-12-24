@@ -111,3 +111,10 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)). Donde este ADR dice otra 
 
 - **`cv` es dueño del template y de las exportaciones** (`cv_export`, ADR-0005). **`pdf` solo convierte HTML en PDF:** no conoce el CV, sus tipos ni sus tablas. Así `cv` usa a `pdf` y `pdf` no usa a `cv` (decisión 6).
 - **La CI del template es la única excepción a la decisión 7.** Exporta con el contenedor `pdf` real, en un job propio que no es parte de `npm run check`. Los tests del back siguen usando la implementación falsa.
+
+## Actualización (2026-12-23): el proveedor de LLM se elige en cada llamada
+
+Al cerrar S5 ([ADR-0008](0008-interfaz-del-llm.md)). Donde la decisión 5 dice otra cosa, manda esta actualización.
+
+- **`LlmClient` tiene una sola implementación real,** que elige el adaptador (Claude, OpenAI u Ollama) en cada llamada, según la configuración de la cuenta del pedido. Los proveedores son adaptadores internos de `llm`, no implementaciones de `LlmClient`.
+- **Al armar el módulo solo se elige entre la real y la falsa.** Para el contenedor `pdf` no cambia nada.

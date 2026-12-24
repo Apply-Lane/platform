@@ -1,4 +1,3 @@
-/** Título de página (heading-3) con su bajada (Figma: Title block). */
 export function PageHeader({ title, description }: { title: string; description: string }) {
   return (
     <div className="flex flex-col gap-50">

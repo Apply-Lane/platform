@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Fragment, type ReactNode } from 'react';
 import { Icon, Logo } from './icons';
 import { LocalAccountName } from './local-account';
 import { areaForPath, areas } from './areas';
@@ -9,8 +10,7 @@ import { useShell } from './shell-context';
 
 export const SIDEBAR_ID = 'sidebar';
 
-/** Sidebar (Figma: Shell/Sidebar y Nav item). 240 px expandida, rail de 72 px colapsada. */
-export function Sidebar() {
+export function Sidebar({ counts = {} }: { counts?: Record<string, ReactNode> }) {
   const { layout } = useShell();
   const current = areaForPath(usePathname());
   const rail = layout === 'rail';
@@ -50,13 +50,17 @@ export function Sidebar() {
                   <Icon name={area.icon} className="shrink-0" />
                   {rail ? (
                     <span
+                      key="tooltip"
                       role="tooltip"
                       className="pointer-events-none absolute left-full z-20 ml-100 rounded-full bg-surface-inverted px-75 py-25 caption-4 whitespace-nowrap text-text-inverted opacity-0 transition-opacity duration-[var(--dur-color)] ease-brand group-hover:opacity-100 group-focus-visible:opacity-100"
                     >
                       {area.label}
                     </span>
                   ) : (
-                    <span className="min-w-0 flex-1">{area.label}</span>
+                    <Fragment key="label">
+                      <span className="min-w-0 flex-1">{area.label}</span>
+                      {counts[area.href]}
+                    </Fragment>
                   )}
                 </Link>
               </li>

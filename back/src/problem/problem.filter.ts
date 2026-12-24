@@ -10,18 +10,13 @@ const PRISMA_CODES: Record<string, ProblemCode> = {
   P2002: 'conflict',
 };
 
-/** Errores HTTP de Nest y de Express (ruta inexistente, JSON roto, cuerpo muy grande). */
 const HTTP_CODES: Record<number, ProblemCode> = {
   404: 'not_found',
   409: 'conflict',
   413: 'payload_too_large',
 };
 
-/**
- * Convierte cualquier error en la forma única de la API (`ProblemDto`). Los
- * detalles internos (traza, SQL, nombres de tablas) quedan en el log y nunca
- * salen en la respuesta.
- */
+/** Los detalles internos (traza, SQL, tablas) quedan en el log y nunca salen en la respuesta. */
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
   private readonly logger = new Logger('ProblemFilter');
@@ -43,7 +38,6 @@ export class ProblemFilter implements ExceptionFilter {
       return new ProblemException(HTTP_CODES[exception.getStatus()] ?? 'bad_request');
     }
 
-    // Con un Error, el registro JSON lleva `error` con nombre, mensaje y traza.
     this.logger.error(exception instanceof Error ? exception : new Error(String(exception)));
     return new ProblemException('internal_error');
   }

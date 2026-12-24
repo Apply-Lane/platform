@@ -4,7 +4,6 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/app.js';
 
-/** Lo que nunca puede quedar en un log: el texto de un CV y una API key. */
 const CV_TEXT = 'Ana Pérez, desarrolladora backend con ocho años en Mendoza';
 const FAKE_KEY = 'sk-test-9f8e7d6c5b4a3210-no-es-real';
 
@@ -16,11 +15,7 @@ class AnalyzeBody {
   apiKey: string;
 }
 
-/**
- * Endpoints que solo existen en este test. `analyze` hace lo que no hay que
- * hacer: loguea la API key como parámetro, para comprobar que el logger la
- * tapa igual.
- */
+/** `analyze` loguea la API key a propósito: el logger la tiene que tapar igual. */
 @Controller('probe')
 class ProbeController {
   private readonly logger = new Logger('Probe');
@@ -40,7 +35,6 @@ class ProbeController {
 @Module({ imports: [AppModule], controllers: [ProbeController] })
 class ProbeModule {}
 
-/** Captura todo lo que el back escribe en stdout y stderr mientras dura el test. */
 function captureOutput() {
   const stdout: string[] = [];
   const stderr: string[] = [];
@@ -58,7 +52,6 @@ function captureOutput() {
       .split('\n')
       .filter((line) => line.trim() !== '');
   return {
-    /** Descarta lo capturado hasta ahora (el arranque de la app). */
     clear: () => {
       stdout.length = 0;
       stderr.length = 0;

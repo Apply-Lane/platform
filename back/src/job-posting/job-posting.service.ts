@@ -1,0 +1,90 @@
+import { Injectable } from '@nestjs/common';
+import { MetricsService } from '../metrics/index.js';
+import { PrismaService } from '../prisma/index.js';
+import type {
+  CreateJobPostingDto,
+  JobPostingDto,
+  JobPostingSummaryDto,
+  UpdateJobPostingDto,
+} from './job-posting.dto.js';
+import { detectLanguage, type Language } from './language.js';
+
+const SUMMARY = { id: true, company: true, role: true, publishedOn: true, language: true, createdAt: true } as const;
+
+@Injectable()
+export class JobPostingService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly metrics: MetricsService,
+  ) {}
+
+  async create(accountId: string, input: CreateJobPostingDto): Promise<JobPostingDto> {
+    const { company, role, text } = input;
+    const row = await this.prisma.jobPosting.create({
+      data: {
+        accountId,
+        company,
+        role,
+        text,
+        publishedOn: toDate(input.publishedOn ?? null),
+        language: input.language ?? detectLanguage(text),
+      },
+    });
+    await this.metrics.record(accountId, { type: 'job_posting.loaded', jobPostingId: row.id, data: {} });
+    return toDto(row);
+  }
+
+  async list(accountId: string): Promise<JobPostingSummaryDto[]> {
+    const rows = await this.prisma.jobPosting.findMany({
+      where: { accountId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      select: SUMMARY,
+    });
+    return rows.map(toSummary);
+  }
+
+  async find(accountId: string, id: string): Promise<JobPostingDto> {
+    return toDto(await this.prisma.jobPosting.findUniqueOrThrow({ where: { id, accountId } }));
+  }
+
+  async update(accountId: string, id: string, input: UpdateJobPostingDto): Promise<JobPostingDto> {
+    const { company, role, language } = input;
+    const row = await this.prisma.jobPosting.update({
+      where: { id, accountId },
+      data: { company, role, language, publishedOn: toDate(input.publishedOn) },
+    });
+    return toDto(row);
+  }
+
+  async delete(accountId: string, id: string): Promise<void> {
+    await this.prisma.jobPosting.delete({ where: { id, accountId } });
+  }
+}
+
+interface SummaryRow {
+  id: string;
+  company: string;
+  role: string;
+  publishedOn: Date | null;
+  language: Language;
+  createdAt: Date;
+}
+
+function toSummary({ id, company, role, publishedOn, language, createdAt }: SummaryRow): JobPostingSummaryDto {
+  return {
+    id,
+    company,
+    role,
+    publishedOn: publishedOn?.toISOString().slice(0, 10) ?? null,
+    language,
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+function toDto(row: SummaryRow & { text: string }): JobPostingDto {
+  return { ...toSummary(row), text: row.text };
+}
+
+function toDate(calendarDate: string | null): Date | null {
+  return calendarDate === null ? null : new Date(`${calendarDate}T00:00:00Z`);
+}

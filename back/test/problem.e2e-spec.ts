@@ -15,10 +15,6 @@ class ProbeBody {
   name: string;
 }
 
-/**
- * Endpoints que solo existen en este test: cada uno provoca un tipo de error
- * por el mismo camino que lo haría un endpoint de producto.
- */
 @Controller('probe')
 class ProbeController {
   constructor(private readonly prisma: PrismaService) {}

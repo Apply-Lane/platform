@@ -1,12 +1,6 @@
 import { defineConfig } from 'prisma/config';
 
-/**
- * Configuración de la CLI de Prisma. Corre en otro proceso que el back, así
- * que no usa `src/config`: lee `DATABASE_URL` del entorno. La URL se pide recién
- * cuando un comando la necesita (`migrate`), porque `prisma generate` corre sin
- * base, en el build de la imagen. Sin ella, migrar falla nombrando la variable,
- * igual que el back.
- */
+/** `DATABASE_URL` se pide recién al migrar: `prisma generate` corre sin base, en el build de la imagen. */
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: { path: 'prisma/migrations' },

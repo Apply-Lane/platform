@@ -9,11 +9,54 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Cuenta (Account): dueña de todo dato (§5.8). En el MVP hay una sola, la local.
 /// @module account
 model Account {
   id        String   @id @default(uuid()) @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
 
+  metricEvents MetricEvent[]
+  jobPostings  JobPosting[]
+
   @@map("accounts")
+}
+
+/// Solo se agrega. Las referencias van sin clave foránea: un evento no impide borrar lo que nombra.
+/// @module metrics
+model MetricEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  account       Account  @relation(fields: [accountId], references: [id])
+  type          String
+  /// clock_timestamp() y no now(): el orden por hora tiene que ser el orden de registro.
+  occurredAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("occurred_at") @db.Timestamptz(6)
+  cvId          String?  @map("cv_id") @db.Uuid
+  jobPostingId  String?  @map("job_posting_id") @db.Uuid
+  analysisId    String?  @map("analysis_id") @db.Uuid
+  suggestionId  String?  @map("suggestion_id") @db.Uuid
+  applicationId String?  @map("application_id") @db.Uuid
+  data          Json
+
+  @@index([accountId, occurredAt])
+  @@map("metric_events")
+}
+
+enum Language {
+  es
+  en
+}
+
+/// @module job-posting
+model JobPosting {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @map("account_id") @db.Uuid
+  account     Account   @relation(fields: [accountId], references: [id])
+  company     String
+  role        String
+  text        String
+  language    Language
+  publishedOn DateTime? @map("published_on") @db.Date
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([accountId, createdAt])
+  @@map("job_postings")
 }
