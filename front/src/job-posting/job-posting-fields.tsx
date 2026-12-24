@@ -35,7 +35,7 @@ export function JobPostingFields({
       />
       <TextField
         {...extracted('publishedOn')}
-        {...(estimatedFrom && { mark: 'revisar', help: `Calculada desde «${extraction.estimatedFrom}».` })}
+        {...(estimatedFrom && { mark: 'revisar', help: `La oferta dice «${extraction.estimatedFrom}».` })}
         label="Publicada el"
         optional
         type="date"

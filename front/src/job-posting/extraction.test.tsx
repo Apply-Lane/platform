@@ -137,7 +137,7 @@ describe('Completar los datos al pegar una oferta', () => {
     await paste();
     await requests[0]!.reply({ ok: true, data: { ...FOUND, publishedOnEstimatedFrom: 'hace 3 días' } });
 
-    expect(publishedOn()).toHaveAccessibleDescription('revisar Calculada desde «hace 3 días».');
+    expect(publishedOn()).toHaveAccessibleDescription('revisar La oferta dice «hace 3 días».');
   });
 
   it('la marca se va cuando el usuario edita el campo', async () => {
@@ -178,7 +178,7 @@ describe('Completar los datos al pegar una oferta', () => {
     });
 
     expect(company()).toHaveValue(markup);
-    expect(screen.getByText(`Calculada desde «${markup}».`)).toBeInTheDocument();
+    expect(screen.getByText(`La oferta dice «${markup}».`)).toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
   });
 });
@@ -295,6 +295,9 @@ describe('Pegar otra oferta', () => {
 });
 
 describe('Cambiar el texto de la oferta', () => {
+  /** `userEvent` no sabe deshacer. */
+  const undo = (value: string) => fireEvent.input(text(), { target: { value }, inputType: 'historyUndo' });
+
   it('pegar un pedazo más completa lo que falta y deja lo que ya estaba', async () => {
     renderForm();
     await paste('Nubix Pagos busca Backend junior.');
@@ -321,7 +324,7 @@ describe('Cambiar el texto de la oferta', () => {
 
     expect(company()).toHaveValue('Nubix Pagos');
     expect(company()).toHaveAccessibleDescription('completado');
-    expect(publishedOn()).toHaveAccessibleDescription('revisar Calculada desde «hace 3 días».');
+    expect(publishedOn()).toHaveAccessibleDescription('revisar La oferta dice «hace 3 días».');
   });
 
   it.each([
@@ -340,7 +343,7 @@ describe('Cambiar el texto de la oferta', () => {
     expect(company()).toHaveValue('Nubix Pagos');
     expect(company()).toHaveAccessibleDescription('completado');
     expect(publishedOn()).toHaveValue('2026-12-01');
-    expect(publishedOn()).toHaveAccessibleDescription('revisar Calculada desde «hace 3 días».');
+    expect(publishedOn()).toHaveAccessibleDescription('revisar La oferta dice «hace 3 días».');
   });
 
   it('deshacer el pegado cancela y vuelve a lo de antes', async () => {
@@ -350,8 +353,7 @@ describe('Cambiar el texto de la oferta', () => {
     await paste('Otra oferta');
     expect(company()).toHaveValue('');
 
-    // `userEvent` no sabe deshacer.
-    fireEvent.input(text(), { target: { value: POSTING }, inputType: 'historyUndo' });
+    undo(POSTING);
 
     expect(requests[1]!.signal.aborted).toBe(true);
     expect(company()).toHaveValue('Nubix Pagos');
@@ -359,12 +361,63 @@ describe('Cambiar el texto de la oferta', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('Completando');
   });
 
+  it.each([
+    ['distinta', 'Tramontana Software busca QA en Montevideo.'],
+    ['casi igual, de la misma empresa', POSTING.replace('Backend', 'QA')],
+  ])('deshacer o rehacer con otra oferta %s ya completada no deja los datos de la otra', async (_, other) => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+    await paste(other);
+    await requests[1]!.reply({ ok: true, data: { ...FOUND, publishedOnEstimatedFrom: 'hace 3 días' } });
+    await userEvent.type(location(), ' capital');
+
+    undo(POSTING);
+
+    for (const field of [company(), role(), publishedOn()]) {
+      expect(field).toHaveValue('');
+      expect(field).not.toHaveAccessibleDescription();
+    }
+    expect(location()).toHaveValue('Córdoba capital');
+    expect(screen.getByRole('status')).toHaveTextContent('Al pegar la oferta, Claude completa estos datos.');
+
+    await userEvent.click(complete());
+    await settle();
+    await requests[2]!.reply({ ok: true, data: FOUND });
+    expect(company()).toHaveValue('Nubix Pagos');
+    fireEvent.input(text(), { target: { value: other }, inputType: 'historyRedo' });
+    expect(company()).toHaveValue('');
+  });
+
+  it('borrar todo el texto también vacía lo que completó Claude', async () => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+
+    await userEvent.clear(text());
+
+    expect(company()).toHaveValue('');
+  });
+
+  it('corregir el texto, o deshacer la corrección, deja lo que completó Claude', async () => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+
+    await userEvent.type(text(), ' Más datos por mail.');
+    undo(POSTING);
+    undo(POSTING.replace('busca Backend', 'busca un Backend'));
+
+    expect(company()).toHaveValue('Nubix Pagos');
+    expect(company()).toHaveAccessibleDescription('completado');
+  });
+
   it('deshacer enseguida ni siquiera llama al LLM', async () => {
     renderForm();
     await userEvent.click(text());
     await userEvent.paste(POSTING);
 
-    fireEvent.input(text(), { target: { value: '' }, inputType: 'historyUndo' });
+    undo('');
     await settle();
 
     expect(requests).toEqual([]);

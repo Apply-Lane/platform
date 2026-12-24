@@ -25,7 +25,7 @@ export function CreateJobPostingForm({
   const element = useRef<HTMLFormElement>(null);
   const form = useActionForm(action);
   const hydrated = useHydrated();
-  const { extraction, start, edited, cancel } = useExtraction();
+  const { extraction, start, edited, textEdited, cancel } = useExtraction();
 
   /** El texto que había antes de pegar, si lo pegado lo reemplaza entero. */
   const replacedText = useRef<string>(undefined);
@@ -49,8 +49,7 @@ export function CreateJobPostingForm({
     if (provider && pasted && value.trim() !== '') {
       void start(element.current!, { replacedText: replacedText.current, delayMs: PASTE_SETTLE_MS });
     } else {
-      // Deshacer el pegado o corregir el texto: lo que llegue sería de otro texto.
-      cancel(element.current!);
+      textEdited(element.current!);
     }
   }
 

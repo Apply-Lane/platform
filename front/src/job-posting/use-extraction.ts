@@ -20,7 +20,7 @@ export interface Extraction {
   filling: readonly ExtractedField[];
   /** Campos que completó el LLM y el usuario todavía no tocó. */
   completed: readonly ExtractedField[];
-  /** El fragmento del que se calculó la fecha, si la oferta no la da exacta. */
+  /** El fragmento del que salió la fecha, si hay que revisarla. */
   estimatedFrom: string | null;
   outcome: ExtractionOutcome | null;
 }
@@ -56,6 +56,9 @@ export function useExtraction() {
   /** Lo que la respuesta puede escribir: un campo sale apenas el usuario lo toca. */
   const open = useRef(new Set<ExtractedField>());
   const previous = useRef<Previous>(null);
+  const lastText = useRef('');
+  /** Cada vez que se pegó una oferta sobre otra: el texto de antes y el de después. */
+  const replacements = useRef<[string, string][]>([]);
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -66,6 +69,8 @@ export function useExtraction() {
 
   async function start(form: HTMLFormElement, { replacedText, refill, delayMs = 0 }: StartOptions) {
     cancel(form);
+    lastText.current = control(form, 'text').value;
+    if (replacedText !== undefined) replacements.current.push([replacedText, lastText.current]);
     const { completed, estimatedFrom } = latest.current;
     const again = refill || replacedText !== undefined ? completed : [];
     const fields = EXTRACTED_FIELDS.filter((field) => {
@@ -141,6 +146,19 @@ export function useExtraction() {
     if (latest.current.filling.length === 0) request.current?.abort();
   }
 
+  /** Escribir, borrar, deshacer o rehacer: lo que llegue sería de otro texto, y lo completado puede ser de otra oferta. */
+  function textEdited(form: HTMLFormElement) {
+    const before = lastText.current;
+    const text = control(form, 'text').value;
+    lastText.current = text;
+    const isBack = latest.current.filling.length > 0 && previous.current?.replacedText === text;
+    cancel(form);
+    const isUndone = replacements.current.some((pair) => pair.includes(before) && pair.includes(text));
+    if (isBack || before === text || !(isUndone || isAnotherText(before, text))) return;
+    for (const field of latest.current.completed) write(form, field, '');
+    update({ completed: [], estimatedFrom: null, outcome: null });
+  }
+
   function cancel(form: HTMLFormElement) {
     if (latest.current.filling.length === 0) return;
     request.current?.abort();
@@ -148,7 +166,18 @@ export function useExtraction() {
     update({ filling: [] });
   }
 
-  return { extraction, start, edited, cancel };
+  return { extraction, start, edited, textEdited, cancel };
+}
+
+/** Una corrección deja igual casi todo lo que hay antes y después de ella. */
+function isAnotherText(before: string, after: string): boolean {
+  const shortest = Math.min(before.length, after.length);
+  if (after.trim() === '') return true;
+  let start = 0;
+  while (start < shortest && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < shortest - start && before.at(-1 - end) === after.at(-1 - end)) end++;
+  return start + end < shortest / 2;
 }
 
 /** Asignar un valor borra una fecha a medio escribir, aunque sea el mismo. */

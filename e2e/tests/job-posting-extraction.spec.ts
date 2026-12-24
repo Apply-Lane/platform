@@ -103,7 +103,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
 
     const { publishedOn } = fields(page);
     await expect(publishedOn).toHaveValue(daysAgo(3));
-    await expect(publishedOn).toHaveAccessibleDescription('revisar Calculada desde «Hace 3 días».');
+    await expect(publishedOn).toHaveAccessibleDescription('revisar La oferta dice «Hace 3 días».');
     await expectScreenOk(page);
   });
 
@@ -171,6 +171,30 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await expect(text).toHaveValue('');
     await expect.poll(() => llm.statusOf(id)).toBe('cancelled');
     await expect(page.getByRole('status')).toHaveText('Al pegar la oferta, Claude completa estos datos.');
+    await expect(company).toHaveValue('');
+  });
+
+  test('deshacer y rehacer entre dos ofertas completadas no mezcla sus datos', async ({ page, llm }) => {
+    await llm.configure();
+    await open(page);
+    const { company, text } = fields(page);
+    await paste(page, posting('spanish'));
+    await expect(company).toHaveValue('Nubix Pagos');
+    await paste(page, posting('english'));
+    await expect(company).toHaveValue('Harborline Logistics');
+
+    await page.keyboard.press('ControlOrMeta+Z');
+    await expect(text).toHaveValue(posting('spanish'));
+    await expect(company).toHaveValue('');
+    await expect(company).not.toHaveAccessibleDescription('completado');
+    await expectScreenOk(page);
+
+    await page.getByRole('button', { name: 'Completar datos con Claude' }).click();
+    await expect(company).toHaveValue('Nubix Pagos');
+    await text.focus();
+    await page.keyboard.press('ControlOrMeta+Shift+Z');
+    // Al rehacer un pegado de varias líneas, Chromium puede dejar el campo vacío, también en una página en blanco.
+    await expect(text).not.toHaveValue(posting('spanish'));
     await expect(company).toHaveValue('');
   });
 
