@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import type { Language } from '@/api/client';
 import { Icon } from '@/shell/icons';
 import { control } from '@/ui/field';
@@ -64,12 +64,17 @@ export function DateField({
   problem?: string;
 }) {
   const id = useId();
-  const { language, ready } = useEditor();
+  const { language, ready, session } = useEditor();
   const [typed, setTyped] = useState<{ draft: Draft; over: typeof value; left: boolean }>();
   // El documento también cambia por otro lado, como al descartar: lo que estaba a medio escribir ya no vale.
   if (typed && typed.over !== value) setTyped(undefined);
   const draft = typed?.draft ?? parse(value);
   const unfinished = incomplete(draft);
+  const isUnfinished = unfinished !== undefined;
+  // El documento no la tiene: sin esto, «Deshacer» la saltearía.
+  const trackUnfinished = useEffectEvent(() => session.history.unfinished(path, () => setTyped(undefined)));
+  useEffect(() => (isUnfinished ? trackUnfinished() : undefined), [isUnfinished]);
+
   const kept = value ? ` Mientras tanto queda ${written(value, language)}.` : '';
   // Mientras se escribe por primera vez no se avisa. Desde que se sale del campo, hasta que la fecha esté completa.
   const message = unfinished ? (typed?.left ? unfinished + kept : undefined) : problem;

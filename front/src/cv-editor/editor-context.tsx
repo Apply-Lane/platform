@@ -32,7 +32,7 @@ export function EditorProvider({
   cv: BaseCv;
   children: ReactNode;
 }) {
-  const { document, autosave } = session;
+  const { document, history, autosave } = session;
   const { enter } = useCvSessions();
   const { language } = cv;
   // Al hidratar se muestra lo mismo que el HTML del servidor, aunque la sesión ya haya retomado un borrador.
@@ -56,8 +56,8 @@ export function EditorProvider({
   }, [ready]);
 
   const editor = useMemo(
-    () => ({ content, change: document.change, language, session, save, ready }),
-    [content, document, language, session, save, ready],
+    () => ({ content, change: history.change, language, session, save, ready }),
+    [content, history, language, session, save, ready],
   );
   return <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>;
 }

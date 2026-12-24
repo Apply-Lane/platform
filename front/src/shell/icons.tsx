@@ -1,4 +1,4 @@
-/** Trazos del archivo de Figma. sun, moon, user, warning, compass, check, close, plus, plug, arrow-up, arrow-down, trash y drag no están ahí: siguen la misma grilla. */
+/** Trazos del archivo de Figma. sun, moon, user, warning, compass, check, close, plus, plug, arrow-up, arrow-down, trash, drag, undo y redo no están ahí: siguen la misma grilla. */
 import type { SVGProps } from 'react';
 
 const glyphs = {
@@ -24,6 +24,8 @@ const glyphs = {
   'arrow-down': 'M9 3.75V14.25M4.5 9.75L9 14.25L13.5 9.75',
   trash:
     'M3 4.5H15M7.5 7.5V11.25M10.5 7.5V11.25M4.5 4.5V14.25C4.5 14.66 4.84 15 5.25 15H12.75C13.16 15 13.5 14.66 13.5 14.25V4.5M6.75 4.5V3C6.75 2.59 7.09 2.25 7.5 2.25H10.5C10.91 2.25 11.25 2.59 11.25 3V4.5',
+  undo: 'M6 9.75L2.25 6L6 2.25M2.25 6H11.25C13.5282 6 15.375 7.84683 15.375 10.125C15.375 12.4032 13.5282 14.25 11.25 14.25H6',
+  redo: 'M12 9.75L15.75 6L12 2.25M15.75 6H6.75C4.47183 6 2.625 7.84683 2.625 10.125C2.625 12.4032 4.47183 14.25 6.75 14.25H12',
   // Seis puntos: un trazo mínimo con punta redonda.
   drag: 'M6.75 4.5V4.51M11.25 4.5V4.51M6.75 9V9.01M11.25 9V9.01M6.75 13.5V13.51M11.25 13.5V13.51',
   plug: 'M6.75 2.25V5.25M11.25 2.25V5.25M4.5 5.25H13.5V8.25C13.5 10.7353 11.4853 12.75 9 12.75C6.51472 12.75 4.5 10.7353 4.5 8.25V5.25ZM9 12.75V15.75',

@@ -319,3 +319,78 @@ describe('Al recargar la página', () => {
     expect(back.sent).toEqual([]);
   });
 });
+
+describe('El historial de cada sesión', () => {
+  const edit = ({ history }: EditorSession, fullName: string) => history.change(() => named(fullName));
+
+  it('deshacer en un CV no toca otro', () => {
+    const { sessions, session, loaded } = setUp();
+    const other = sessions.open(loaded({ id: 'other' }));
+    edit(session, 'Ana');
+    edit(other, 'Beto');
+
+    session.history.undo();
+
+    expect(nameIn(session)).toBe('Original');
+    expect(nameIn(other)).toBe('Beto');
+    expect(other.history.state()).toEqual({ canUndo: true, canRedo: false });
+  });
+
+  it('lo deshecho se guarda, y al recargar enseguida se ve así, sin nada para deshacer', async () => {
+    const { back, session, reload } = setUp();
+    edit(session, 'Ana Ejemplo');
+    await pass(1000);
+    expect(back.content).toEqual(named('Ana Ejemplo'));
+    session.history.undo();
+
+    const { session: reloaded } = reload();
+    expect(nameIn(reloaded)).toBe('Original');
+    expect(reloaded.history.state()).toEqual({ canUndo: false, canRedo: false });
+    await pass(1000);
+    expect(back.content).toEqual(named('Original'));
+    expect(statusOf(reloaded)).toBe('saved');
+  });
+
+  it('deshacer mientras viaja un guardado termina guardando lo deshecho', async () => {
+    const { back, session } = setUp();
+    back.delay = 2000;
+    edit(session, 'Ana Ejemplo');
+    await pass(1000);
+    session.history.undo();
+    await pass(10_000);
+
+    expect(back.sent).toEqual(['Ana Ejemplo', 'Original']);
+    expect(statusOf(session)).toBe('saved');
+    session.history.redo();
+    await pass(10_000);
+    expect(back.content).toEqual(named('Ana Ejemplo'));
+  });
+
+  it('descartar lo vacía: lo descartado no vuelve', async () => {
+    const { back, session } = setUp();
+    back.mode = 'down';
+    edit(session, 'Ana Ejemplo');
+    await pass(1000);
+
+    session.autosave.discard();
+
+    session.history.undo();
+    expect(nameIn(session)).toBe('Original');
+    expect(session.history.state()).toEqual({ canUndo: false, canRedo: false });
+  });
+
+  it('después de un conflicto se puede deshacer, pero no se guarda', async () => {
+    const { back, session } = setUp();
+    back.revision = 5;
+    edit(session, 'Ana Ejemplo');
+    await pass(1000);
+    expect(statusOf(session)).toBe('conflict');
+
+    session.history.undo();
+    await pass(10_000);
+
+    expect(nameIn(session)).toBe('Original');
+    expect(statusOf(session)).toBe('conflict');
+    expect(back.sent).toHaveLength(1);
+  });
+});

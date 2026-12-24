@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/shell/icons';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { afterPress } from '../after-press';
+import { useEditor } from '../editor-context';
 import { FreshContext } from './fresh-context';
 import { scrollerOf } from './scroller';
 import { positionsOf, slideFrom } from './slide';
@@ -49,6 +50,7 @@ export function ItemList<Item extends { id: string }>({
   inline,
   children,
 }: ItemListProps<Item>) {
+  const { history } = useEditor().session;
   const list = useRef<HTMLOListElement>(null);
   const addButton = useRef<HTMLDivElement>(null);
   const labelId = useId();
@@ -93,6 +95,7 @@ export function ItemList<Item extends { id: string }>({
       const item = current.find((candidate) => candidate.id === id);
       return item ? current.filter((candidate) => candidate !== item).toSpliced(to, 0, item) : current;
     });
+    history.moved(id);
   }
 
   function remove({ id }: Item, number: number) {

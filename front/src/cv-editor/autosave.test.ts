@@ -212,6 +212,29 @@ describe('Guardado automático', () => {
     expect(autosave.state()).toMatchObject({ status: 'saved', errors: {} });
   });
 
+  it('deshacer lo que el back rechazó vuelve a lo guardado, con sus avisos y sin mandar nada', async () => {
+    const { requests, document, autosave, type, saved } = setUp();
+    type('Ana');
+    await pause();
+    await requests[0]!.answer(saved(2, ['content.contact.email']));
+    const accepted = document.current();
+    type('Ana'.repeat(100));
+    await pause();
+    await requests[1]!.answer(problem('validation_failed', ['content.contact.fullName']));
+
+    document.change(() => accepted);
+
+    expect(autosave.state()).toMatchObject({
+      status: 'saved',
+      checked: accepted,
+      errors: {},
+      warnings: [{ field: 'content.contact.email', code: 'invalid' }],
+    });
+    expect(autosave.unsaved()).toBe(false);
+    await aLongWait();
+    expect(requests).toHaveLength(2);
+  });
+
   it('un aviso de formato no frena el guardado ni los que siguen', async () => {
     const { requests, autosave, type, saved } = setUp();
     type('Ana');

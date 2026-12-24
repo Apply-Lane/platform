@@ -159,7 +159,9 @@ export function createAutosave({
   document.subscribe(() => {
     if (state.status === 'conflict') return publish({});
     if (state.status === 'retrying') publish({ message: state.message });
-    else publish({ status: pending() ? 'saving' : 'saved' });
+    else if (pending()) publish({ status: 'saving' });
+    // Deshacer puede volver justo a lo guardado: valen sus avisos, no los del documento que se rechazó.
+    else publishProgress();
     sendAfter(PAUSE_MS);
   });
 
