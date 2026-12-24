@@ -228,7 +228,7 @@ jobs:
     timeout-minutes: 20
     env:
       # compose.ci.yaml agrega la caché de BuildKit; para sumar una imagen, agregar su scope ahí.
-      COMPOSE_FILE: compose.yaml:compose.prod.yaml:compose.ci.yaml
+      COMPOSE_FILE: compose.yaml:compose.prod.yaml:e2e/compose.yaml:compose.ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

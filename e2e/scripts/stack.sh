@@ -4,7 +4,8 @@
 set -u
 cd "$(dirname "$0")/../.."
 
-export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml:compose.prod.yaml}:e2e/compose.yaml"
+# La CI define el suyo, con la caché de cada imagen.
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml:compose.prod.yaml:e2e/compose.yaml}"
 web="http://127.0.0.1:${WEB_PORT:-3000}"
 api="http://127.0.0.1:${API_PORT:-3001}"
 build=--build
@@ -33,6 +34,12 @@ echo
 
 echo '--- Red del servicio pdf'
 if ! sh e2e/scripts/pdf-network.sh; then
+  logs
+  exit 1
+fi
+
+echo '--- Exportar con el servicio pdf detenido'
+if ! sh e2e/scripts/pdf-down.sh; then
   logs
   exit 1
 fi

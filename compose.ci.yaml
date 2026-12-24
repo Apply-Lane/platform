@@ -20,3 +20,11 @@ services:
         - type=gha,scope=frontend
       cache_to:
         - type=gha,scope=frontend,mode=max,ignore-error=true
+
+  # De los recorridos (e2e/compose.yaml).
+  text-extractors:
+    build:
+      cache_from:
+        - type=gha,scope=text-extractors
+      cache_to:
+        - type=gha,scope=text-extractors,mode=max,ignore-error=true
