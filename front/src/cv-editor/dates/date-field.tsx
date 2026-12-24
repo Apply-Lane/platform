@@ -79,7 +79,8 @@ export function DateField({
   function change(next: Draft) {
     if (incomplete(next)) return setTyped({ draft: next, over: value, left: typed?.left ?? false });
     setTyped(undefined);
-    onChange(format(next));
+    const date = format(next);
+    if (date !== (value || undefined)) onChange(date);
   }
 
   return (

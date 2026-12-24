@@ -87,6 +87,18 @@ describe('Skills', () => {
     ]);
   });
 
+  it('una coma de más se deshace con Backspace, sin perder el espacio ni el id', async () => {
+    const { saved } = openEditor({ skills: [group('Web', 'React Native')] });
+    await userEvent.click(fields()[0]!);
+    fields()[0]!.setSelectionRange(5, 5);
+
+    await userEvent.keyboard(',');
+    expect(names()).toEqual(['React ', 'Native']);
+    await userEvent.keyboard('{Backspace}');
+
+    expect((await saved()).skills[0]!.skills).toEqual([{ id: 'skill-React Native', name: 'React Native' }]);
+  });
+
   it('Backspace en una vacía la saca y vuelve a la anterior', async () => {
     openEditor({ skills: [group('Web', 'Go', '')] });
     await userEvent.click(fields()[1]!);

@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CvContent } from '@/api/client';
-import { mockEditorPage, openEditor } from '../test-editor';
+import { mockEditorPage, openEditor, renderInEditor } from '../test-editor';
+import { ProjectsSection } from './projects-section';
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
@@ -70,6 +71,29 @@ describe('Proyectos', () => {
 
     await userEvent.clear(technologies());
     expect((await saved()).projects[0]!.technologies).toEqual([]);
+  });
+
+  it('si se sale con el mouse, se ordenan recién al soltarlo: antes correrían la página y se perdería el clic', async () => {
+    openEditor({ projects: [project('A')] });
+    await userEvent.type(technologies(), 'Go,, SQL');
+    const pressed = vi.spyOn(document, 'querySelector').mockReturnValue(document.body);
+
+    fireEvent.blur(technologies());
+    expect(technologies()).toHaveValue('Go,, SQL');
+    pressed.mockRestore();
+    fireEvent.pointerUp(window);
+
+    await waitFor(() => expect(technologies()).toHaveValue('Go, SQL'));
+  });
+
+  it('elegir un mes y volver a «Sin mes» no cambia el documento', async () => {
+    const { content } = renderInEditor(<ProjectsSection />, { projects: [project('A')] });
+    const before = content();
+
+    await userEvent.selectOptions(screen.getByLabelText('Mes de inicio'), 'mar');
+    await userEvent.selectOptions(screen.getByLabelText('Mes de inicio'), 'Sin mes');
+
+    expect(content()).toBe(before);
   });
 
   it('se pueden pegar en renglones', async () => {

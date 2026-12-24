@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { afterPress } from './after-press';
 import { CvTextField } from './cv-text-field';
 import { splitNames } from './items/skill-text';
 
@@ -34,7 +35,7 @@ export function CvNamesField({
   if (typed && typed.names !== value) setTyped(undefined);
 
   return (
-    <div onBlur={() => setTyped(undefined)} className="contents">
+    <div onBlur={() => afterPress(() => setTyped(undefined))} className="contents">
       <CvTextField
         path={path}
         label={label}

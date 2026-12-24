@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CvContent } from '@/api/client';
-import { mockEditorPage, openEditor } from '../test-editor';
+import { mockEditorPage, openEditor, renderInEditor } from '../test-editor';
+import { CertificationsSection } from './certifications-section';
 
 vi.mock('next/navigation', async (original) => ({
   ...(await original<object>()),
@@ -39,6 +40,20 @@ describe('Certificaciones', () => {
     await userEvent.clear(screen.getByLabelText('Año de emisión'));
 
     expect((await saved()).certifications[0]).toEqual({ ...ckad, date: undefined });
+  });
+
+  it('dejar la fecha como estaba no cambia el documento', async () => {
+    const { content } = renderInEditor(<CertificationsSection />, {
+      certifications: [ckad, { id: 'certification-2', name: 'Otra' }],
+    });
+    const before = content();
+    const [year, noYear] = screen.getAllByLabelText('Año de emisión');
+
+    await userEvent.type(year!, '{Backspace}3');
+    await userEvent.type(noYear!, '2{Backspace}');
+
+    expect(year).toHaveValue('2023');
+    expect(content()).toBe(before);
   });
 
   it('la nueva va primero, y se reordenan y se borran con el teclado', async () => {
