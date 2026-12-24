@@ -32,8 +32,13 @@ export function checkParsing(content: CvContentDto, today: string): ParsingDto {
   return { checks: [...evaluated, ...guaranteed] };
 }
 
+/** El usuario de una dirección, como `postgresql://app@` o `mongodb://app:clave@`. */
+const URL_USER = String.raw`(?<!:\/\/(?:[^\s@/:]{1,64}:)?)`;
 /** Un email en medio de un texto. No lo son `git@github.com:equipo/repo` ni la dirección `medium.com/@ana.dev`. */
-const EMAIL = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?![\p{L}\p{N}-]|[:/]\S)/u;
+const EMAIL = new RegExp(
+  String.raw`(?<![\p{L}\p{N}._%+-])${URL_USER}[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?![\p{L}\p{N}-]|\.[\p{L}\p{N}]|[:/]\S)`,
+  'u',
+);
 /** El email, el teléfono y los links tienen su propia regla. */
 const OWN_RULE = /^contact\.(?:email|phone)$|\.url$/;
 

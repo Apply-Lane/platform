@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLeaveInterceptor } from '@/forms/use-leave-interceptor';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import type { Autosave } from './autosave';
 import { useEditor } from './editor-context';
@@ -49,32 +50,8 @@ export function LeaveGuard() {
     [autosave, wouldLose, leaveNow],
   );
 
-  useEffect(() => {
-    function onClick(event: MouseEvent) {
-      const url = navigationUrl(event);
-      if (!url || !wouldLose()) return;
-      event.preventDefault();
-      event.stopPropagation();
-      attempt(() => router.push(url));
-    }
-
-    // «Atrás» y «Adelante». Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
-    const navigation = 'navigation' in window ? window.navigation : undefined;
-    function onNavigate(event: NavigateEvent) {
-      if (event.navigationType !== 'traverse' || !event.cancelable || !wouldLose()) return;
-      const { key } = event.destination;
-      event.preventDefault();
-      attempt(() => navigation?.traverseTo(key));
-    }
-
-    // En la captura, para llegar antes que el <Link> de cualquier parte de la app.
-    window.addEventListener('click', onClick, { capture: true });
-    navigation?.addEventListener('navigate', onNavigate);
-    return () => {
-      window.removeEventListener('click', onClick, { capture: true });
-      navigation?.removeEventListener('navigate', onNavigate);
-    };
-  }, [wouldLose, attempt, router]);
+  // Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
+  useLeaveInterceptor(wouldLose, attempt);
 
   // La barra lateral sigue contando un CV que se borró. Con el editor abierto no se puede: la página pasaría a ser «no
   // encontrada» y se perdería lo escrito.
@@ -113,14 +90,4 @@ export function LeaveGuard() {
 function hasFailed(autosave: Autosave) {
   const { status } = autosave.state();
   return status !== 'saved' && status !== 'saving';
-}
-
-/** A dónde va un clic, si es un link que cambia de pantalla en esta misma pestaña. */
-function navigationUrl(event: MouseEvent): string | undefined {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
-  const anchor = event.target instanceof Element ? event.target.closest('a') : null;
-  if (!anchor?.href || anchor.target || anchor.hasAttribute('download')) return undefined;
-  const { origin, pathname, search, hash } = new URL(anchor.href);
-  if (origin !== window.location.origin || pathname === window.location.pathname) return undefined;
-  return `${pathname}${search}${hash}`;
 }

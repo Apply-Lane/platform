@@ -147,7 +147,17 @@ describe('Parseo', () => {
     it.each([
       'Publiqué en https://medium.com/@ana.dev sobre Node',
       'Cloné git@github.com:almendra/pagos.git',
+      'Cloné git@gitlab.empresa.com:equipo/repo.git',
+      'Migré git@ssh.dev.azure.com:v3/org/repo',
+      'Conecté postgresql://app@db.empresa.com/app',
+      'Conecté postgresql://app@db.empresa.com y mongodb://app:clave@db.empresa.com',
       'Migré de @nestjs/core@10.4.1 a la 12',
+      'Presupuesto de +12.500.000.000 COP',
+      'Ventas por +12.540.300.000 COP',
+      'Ventas por +12.540.300.000 € en 2024',
+      'Llevé la facturación a +12.500.000.000',
+      'Mobile: 100 000 000 MAU',
+      'Mobile: 125.400.300 MAU',
       'Bajé de 100.000 a 20.000 pedidos entre 2019 y 2024',
     ])('«%s» no es otro email ni otro teléfono', (text) => {
       const content = sample(COMPLETE);
@@ -155,6 +165,16 @@ describe('Parseo', () => {
 
       expect(findings(content)).toEqual([]);
     });
+
+    it.each(['ana@example.com.', 'ana@example.com.ar', 'Mail:ana@example.com', 'ana@example.com, Rosario'])(
+      '«%s» sí es otro email',
+      (text) => {
+        const content = sample(COMPLETE);
+        content.summary!.text = text;
+
+        expect(findings(content)).toEqual([['email_repeated', 'content.summary.text']]);
+      },
+    );
 
     it('un guion adentro de un solo teléfono no lo parte en dos', () => {
       const content = sample(COMPLETE);
@@ -171,6 +191,8 @@ describe('Parseo', () => {
       'Tel. 612.345.678',
       'Tel: 912.345.678',
       'Teléfono 555-1234',
+      'Tel: 612 345 678 Madrid',
+      '+34.612.345.678 Madrid',
       'Cel 099.123.456',
       'Móvil: 11-2034-2019',
       'Phone 351 555–1234',
@@ -508,6 +530,9 @@ describe('Textos largos', () => {
     'a.',
     '12 - ',
     '2019-',
+    '://a',
+    'a:',
+    '100 000 000 ',
     ', ',
     '. ',
   ])(

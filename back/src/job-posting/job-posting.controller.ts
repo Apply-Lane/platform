@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentAccount } from '../account/index.js';
 import { IdParam } from '../validation/index.js';
@@ -58,8 +58,11 @@ export class JobPostingController {
     return this.jobPostings.find(accountId, id);
   }
 
-  @Put(':id')
-  @ApiOperation({ operationId: 'updateJobPosting', summary: 'Corrige los datos de una oferta; el texto no cambia' })
+  @Patch(':id')
+  @ApiOperation({
+    operationId: 'updateJobPosting',
+    summary: 'Corrige los datos de una oferta que se mandan; los demás y el texto no cambian',
+  })
   @ApiOkResponse({ type: JobPostingDto })
   update(
     @CurrentAccount() accountId: string,

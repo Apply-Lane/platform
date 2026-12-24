@@ -2,7 +2,7 @@
 
 Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con inteligencia artificial: adaptar el CV a cada oferta con control total del usuario, centralizar versiones y postulaciones en un solo lugar, y aprender de los resultados.
 
-**Estado:** MVP en construcción, etapa 1 (CV base, editor y PDF). Están hechos el esqueleto de la app ([T01, #17](https://github.com/Apply-Lane/platform/issues/17)), el shell con la navegación ([T02, #18](https://github.com/Apply-Lane/platform/issues/18)), parte de las reglas de base del back (módulos, formato de errores, configuración y logs), las imágenes de Docker y la CI, y los spikes S1, S2 y S4, que dejaron los ADR 0005 a 0007. Qué está en curso y qué sigue: el [plan maestro del MVP (#76)](https://github.com/Apply-Lane/platform/issues/76) y el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1).
+**Estado:** MVP en construcción, etapa 1. Qué está hecho, qué está en curso y qué sigue: el [plan maestro del MVP (#76)](https://github.com/Apply-Lane/platform/issues/76) y el [Project «Apply Lane: MVP»](https://github.com/orgs/Apply-Lane/projects/1).
 
 ## Documentación
 
@@ -179,8 +179,8 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada 
 | Job | Cuándo corre en un PR | Qué hace |
 |---|---|---|
 | Qué cambió | Siempre | Mira los archivos del PR y decide qué jobs corren. |
-| Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
-| Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
+| Back | Cambió `back/`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
+| Front | Cambió `front/`, `back/openapi.json`, `back/test/fixtures/cv/`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
 | Servicio pdf | Cambió `pdf/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests con Chrome real y `npm audit`. |
 | Stack de producción | Cambió `back/`, `front/`, `pdf/`, `e2e/`, un `compose*.yaml`, `.nvmrc` o el workflow | Construye las tres imágenes de producción, levanta el stack, comprueba la red del servicio `pdf` y corre los recorridos de navegador. |
 | Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |

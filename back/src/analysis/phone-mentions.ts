@@ -3,15 +3,27 @@
  * paréntesis, o una palabra como «Tel» al lado. Un número suelto puede ser un documento, un código postal o una fecha.
  */
 export function mentionsPhone(text: string): boolean {
+  const normalized = text.normalize('NFC');
   return SIGNS.some(({ pattern, minDigits }) =>
-    [...text.normalize('NFC').matchAll(pattern)].some(({ groups }) => {
+    [...normalized.matchAll(pattern)].some(({ 0: match, index, groups }) => {
       const number = groups!.number!;
       const digits = number.replace(/\D/g, '').length;
-      return digits >= minDigits && digits <= MAX_DIGITS && !DATES.test(number);
+      return (
+        digits >= minDigits &&
+        digits <= MAX_DIGITS &&
+        !DATES.test(number) &&
+        !isAmount(number, normalized.slice(index + match.length))
+      );
     }),
   );
 }
 
+/** «+12.500.000.000 COP»: va de a miles, y termina en ceros o la sigue una sigla o una moneda. */
+function isAmount(number: string, after: string): boolean {
+  return THOUSANDS.test(number) && (/000.000$/.test(number) || /^\s*(?:\p{Lu}{2}|[\p{Sc}%])/u.test(after));
+}
+
+const THOUSANDS = /^\+?\d{1,3}([.\s])\d{3}(?:\1\d{3})+$/;
 /** E.164. */
 const MAX_DIGITS = 15;
 const YEAR = String.raw`(?:19\d|20[0-2])\d`;

@@ -190,7 +190,7 @@
           "job-postings"
         ]
       },
-      "put": {
+      "patch": {
         "operationId": "updateJobPosting",
         "parameters": [
           {
@@ -234,7 +234,7 @@
             }
           }
         },
-        "summary": "Corrige los datos de una oferta; el texto no cambia",
+        "summary": "Corrige los datos de una oferta que se mandan; los demás y el texto no cambian",
         "tags": [
           "job-postings"
         ]
@@ -1318,14 +1318,7 @@
               }
             ]
           }
-        },
-        "required": [
-          "company",
-          "role",
-          "location",
-          "publishedOn",
-          "language"
-        ]
+        }
       },
       "LlmProvider": {
         "type": "string",

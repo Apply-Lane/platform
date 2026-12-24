@@ -57,7 +57,7 @@ export class JobPostingService {
     const { company, role, location, language } = input;
     const row = await this.prisma.jobPosting.update({
       where: { id, accountId },
-      data: { company, role, location, language, publishedOn: toDate(input.publishedOn) },
+      data: { company, role, location, language, publishedOn: input.publishedOn && toDate(input.publishedOn) },
     });
     return toDto(row);
   }

@@ -97,7 +97,7 @@ describe('Ofertas', () => {
       language: 'en',
     };
 
-    const { body } = await api().put(`/api/job-postings/${before.id}`).send(changes).expect(200);
+    const { body } = await api().patch(`/api/job-postings/${before.id}`).send(changes).expect(200);
 
     expect(body).toEqual({ ...before, ...changes });
     expect((await api().get(`/api/job-postings/${before.id}`)).body).toEqual(body);
@@ -115,7 +115,7 @@ describe('Ofertas', () => {
   it('cargar una oferta registra el evento de la métrica 1; editarla y borrarla no lo cambian', async () => {
     const id = await create();
     await api()
-      .put(`/api/job-postings/${id}`)
+      .patch(`/api/job-postings/${id}`)
       .send({ company: 'Nubix', role: 'Backend', location: null, publishedOn: null, language: 'es' })
       .expect(200);
     await api().delete(`/api/job-postings/${id}`).expect(204);
@@ -154,18 +154,31 @@ describe('Validación de una oferta', () => {
     expect((await api().get(`/api/job-postings/${id}`)).body.text).toBe('Node y SQL');
   });
 
-  it('al editar, faltar un dato es un error y no lo borra', async () => {
-    const id = await create();
+  it('al editar, un dato que falta no cambia: una pestaña vieja no revierte lo que corrigió otra', async () => {
+    const before = (await api().post('/api/job-postings').send(spanish)).body;
+
+    await api().patch(`/api/job-postings/${before.id}`).send({ company: 'Nubix' }).expect(200);
+    const { body } = await api().patch(`/api/job-postings/${before.id}`).send({ location: 'Rosario' }).expect(200);
+
+    expect(body).toEqual({ ...before, company: 'Nubix', location: 'Rosario' });
+  });
+
+  it.each([
+    ['company', null, 'required'],
+    ['role', '  ', 'required'],
+    ['language', null, 'invalid'],
+    ['publishedOn', '2026-02-30', 'invalid'],
+    ['text', 'Otro texto', 'unknown'],
+  ])('al editar, «%s» con %j es un error y no cambia nada', async (field, value, code) => {
+    const before = (await api().post('/api/job-postings').send(spanish)).body;
 
     const { body } = await api()
-      .put(`/api/job-postings/${id}`)
-      .send({ company: 'Nubix', role: 'Backend', language: 'es' })
+      .patch(`/api/job-postings/${before.id}`)
+      .send({ location: 'Rosario', [field]: value })
       .expect(400);
 
-    expect(body.errors).toMatchObject([
-      { field: 'location', code: 'required' },
-      { field: 'publishedOn', code: 'required' },
-    ]);
+    expect(body.errors).toMatchObject([{ field, code }]);
+    expect((await api().get(`/api/job-postings/${before.id}`)).body).toEqual(before);
   });
 });
 
@@ -187,7 +200,7 @@ describe('Una oferta de otra cuenta', () => {
     expect((await api(other).get('/api/job-postings').expect(200)).body).toEqual([]);
     for (const attempt of [
       api(other).get(`/api/job-postings/${id}`),
-      api(other).put(`/api/job-postings/${id}`).send(changes),
+      api(other).patch(`/api/job-postings/${id}`).send(changes),
       api(other).delete(`/api/job-postings/${id}`),
     ]) {
       expect((await attempt.expect(404)).body).toMatchObject({ code: 'not_found' });

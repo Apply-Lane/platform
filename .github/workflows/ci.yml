@@ -229,6 +229,8 @@ jobs:
     env:
       # compose.ci.yaml agrega la caché de BuildKit; para sumar una imagen, agregar su scope ahí.
       COMPOSE_FILE: compose.yaml:compose.prod.yaml:e2e/compose.yaml:compose.ci.yaml
+      # El de `e2e/scripts/stack.sh`: el nombre de cada imagen sale del proyecto.
+      COMPOSE_PROJECT_NAME: apply-lane-e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

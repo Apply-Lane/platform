@@ -17,6 +17,8 @@ export interface SampleDataOptions {
 
 export interface SampleSetResult {
   entity: string;
+  /** Los que borró `reset`. */
+  deleted: number;
   created: number;
   existing: number;
   /** Las claves de los ejemplos que `reset` conservó porque estaban editados o exportados. */
@@ -49,14 +51,14 @@ export class SampleDataService {
   }
 
   private async run(accountId: string, { reset = false, discardEdits = false }: SampleDataOptions) {
-    const edited = new Map<string, string[]>();
+    const cleared = new Map<string, Pick<SampleSetResult, 'deleted' | 'edited'>>();
     if (reset) {
-      for (const set of this.sets.toReversed()) edited.set(set.entity, await set.clear(accountId, discardEdits));
+      for (const set of this.sets.toReversed()) cleared.set(set.entity, await set.clear(accountId, discardEdits));
     }
     const results: SampleSetResult[] = [];
     for (const set of this.sets) {
       const { entity } = set;
-      results.push({ entity, ...(await set.load(accountId)), edited: edited.get(entity) ?? [] });
+      results.push({ entity, deleted: 0, edited: [], ...cleared.get(entity), ...(await set.load(accountId)) });
     }
     return results;
   }

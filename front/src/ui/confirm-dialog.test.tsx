@@ -69,7 +69,10 @@ it('mientras todavía no se mandó nada, se puede cancelar', async () => {
 it('mientras se hace no se confirma otra vez, y si falla lo dice', () => {
   const props = { ...texts, pending: 'Borrando oferta', onConfirm: vi.fn(), onCancel: vi.fn() };
   const { rerender } = render(<ConfirmDialog {...props} form={sent} />);
-  expect(screen.getByRole('button', { name: 'Borrando oferta' })).toBeDisabled();
+  const button = screen.getByRole('button', { name: 'Borrando oferta' });
+  expect(button).toHaveAttribute('aria-disabled', 'true');
+  // Deshabilitado perdería el foco.
+  expect(button).toBeEnabled();
 
   rerender(<ConfirmDialog {...props} form={failed} />);
   expect(screen.getByRole('alert')).toHaveTextContent('No se pudo borrar.');

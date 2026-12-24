@@ -103,11 +103,7 @@ describe('Cargar los datos de ejemplo', () => {
 });
 
 async function editPosting({ id }: { id: string }, changes: Record<string, string> = { role: 'Puesto corregido' }) {
-  const { company, role, location, publishedOn, language } = (await api().get(`/api/job-postings/${id}`)).body;
-  await api()
-    .put(`/api/job-postings/${id}`)
-    .send({ company, role, location, publishedOn, language, ...changes })
-    .expect(200);
+  await api().patch(`/api/job-postings/${id}`).send(changes).expect(200);
 }
 
 /** Mete una edición entre la lectura del ejemplo y su borrado. */
@@ -347,6 +343,25 @@ describe('El comando', () => {
     const counts = [await count('base-cvs'), await count('job-postings')];
     await local.close();
     expect(counts).toEqual([4, 5]);
+  });
+
+  it('con --reset dice cuántos borró', async () => {
+    const prisma = account.app.get(PrismaService);
+    await prisma.cv.deleteMany({ where: { accountId: LOCAL_ACCOUNT_ID } });
+    await prisma.jobPosting.deleteMany({ where: { accountId: LOCAL_ACCOUNT_ID } });
+    await run([]);
+    await prisma.jobPosting.updateMany({
+      where: { accountId: LOCAL_ACCOUNT_ID, language: 'en' },
+      data: { role: 'Corregido' },
+    });
+    const kept = await prisma.jobPosting.count({ where: { accountId: LOCAL_ACCOUNT_ID, language: 'en' } });
+    expect(kept).toBeGreaterThan(0);
+
+    const summary = (await run(['--reset'])).join('\n');
+
+    expect(summary).toContain('base-cv: 4 borrados, 4 nuevos, 0 ya estaban');
+    expect(summary).toContain(`job-posting: ${5 - kept} borrados, ${5 - kept} nuevos, ${kept} ya estaban`);
+    expect((await run([])).join('\n')).not.toContain('borrados');
   });
 
   it('en producción se niega antes de abrir la base', async () => {

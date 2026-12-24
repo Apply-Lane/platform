@@ -79,11 +79,7 @@ describe('Analizar una oferta contra un CV base', () => {
     const analysis = await analyze(jobPostingId, cvId);
     expect(await read(`${analyses(jobPostingId)}/${analysis.id}`)).toEqual(analysis);
 
-    const { company, role, location, publishedOn } = SPANISH;
-    await api()
-      .put(`/api/job-postings/${jobPostingId}`)
-      .send({ company, role, location, publishedOn, language: 'en' })
-      .expect(200);
+    await api().patch(`/api/job-postings/${jobPostingId}`).send({ language: 'en' }).expect(200);
     await saveContent(cvId, 2, { ...WITH_GAP.content, experience: [] });
 
     const after = await read(`${analyses(jobPostingId)}/${analysis.id}`);
@@ -123,12 +119,8 @@ describe('Analizar una oferta contra un CV base', () => {
   it('corregir otro dato de la oferta no deja viejo el análisis: no lo mira', async () => {
     const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
     const { id } = await analyze(jobPostingId, cvId);
-    const { role, location, publishedOn } = SPANISH;
 
-    await api()
-      .put(`/api/job-postings/${jobPostingId}`)
-      .send({ company: 'Otra empresa', role, location, publishedOn, language: 'es' })
-      .expect(200);
+    await api().patch(`/api/job-postings/${jobPostingId}`).send({ company: 'Otra empresa' }).expect(200);
 
     expect(await read(`${analyses(jobPostingId)}/${id}`)).toMatchObject({ jobPostingChanged: false });
   });

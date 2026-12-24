@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import type { Analysis } from '@/api/client';
 import type { ActionError, FormAction } from '@/api/result';
 import { useCvSessions } from '@/cv-editor/cv-sessions';
@@ -12,13 +13,21 @@ const WRONG_CLOCK = 'La fecha de tu dispositivo no es correcta. Corregila y volv
 /** Pide un análisis con el CV del formulario, con todo guardado, y el día del usuario. */
 export function useAnalysisForm(action: FormAction<Analysis>) {
   const sessions = useCvSessions();
+  const router = useRouter();
   return useActionForm<Analysis>(
     async (form) => {
       form.set('today', localToday());
       const result = await action(form);
       return result.ok ? result : { ok: false, error: explain(result.error) };
     },
-    { before: (form) => sessions.whenSaved(String(form.get('cvId'))) },
+    {
+      before: (form) =>
+        sessions.whenSaved(String(form.get('cvId')))?.then((error) => {
+          // La acción, que es la que refresca, no se llega a mandar.
+          if (error?.code === 'not_found') router.refresh();
+          return error && explain(error);
+        }),
+    },
   );
 }
 

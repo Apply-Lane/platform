@@ -19,7 +19,7 @@ export function EditorBar({ children }: { children: ReactNode }) {
     <div
       ref={bar}
       data-editor-bar
-      className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass"
+      className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass-bar [--bar-gap:var(--space-300)]"
     >
       {children}
     </div>

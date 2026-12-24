@@ -37,7 +37,7 @@ export async function runSeed(args: string[], config: AppConfig, print: (line: s
     abortOnError: false,
   });
   try {
-    print(describe(await app.get(SampleDataService).load(LOCAL_ACCOUNT_ID, options)));
+    print(describe(await app.get(SampleDataService).load(LOCAL_ACCOUNT_ID, options), options));
   } finally {
     await app.close();
   }
@@ -68,9 +68,10 @@ function parseOptions(args: string[]): SampleDataOptions {
   return { reset: values.reset, discardEdits: values['discard-edits'] };
 }
 
-function describe(results: SampleSetResult[]): string {
+function describe(results: SampleSetResult[], { reset }: SampleDataOptions): string {
   const lines = results.map(
-    ({ entity, created, existing }) => `  ${entity}: ${created} nuevos, ${existing} ya estaban`,
+    ({ entity, deleted, created, existing }) =>
+      `  ${entity}: ${reset ? `${deleted} borrados, ` : ''}${created} nuevos, ${existing} ya estaban`,
   );
   const edited = results.flatMap(({ entity, edited }) => edited.map((key) => `  ${entity}: ${key}`));
   const notice = [

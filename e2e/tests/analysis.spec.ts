@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB, job, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 
@@ -11,6 +11,16 @@ const CURRENT_SINCE_2019 = { start: '2019-01', end: null, current: true };
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const row = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 4, name: title }) });
+
+async function deleteInAnotherTab(context: BrowserContext, cvName: string) {
+  const other = await context.newPage();
+  await other.goto('/base-cvs');
+  await other.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
+  await other.getByRole('menuitem', { name: 'Borrar' }).click();
+  await other.getByRole('dialog').getByRole('button', { name: 'Borrar CV base' }).click();
+  await expect(other.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
+  await other.close();
+}
 
 test.describe('Análisis', () => {
   test('analiza una oferta, va de un hallazgo al editor, corrige el CV y vuelve a analizar', async ({ page }) => {
@@ -128,6 +138,74 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test.describe('con algo del CV sin guardar', () => {
+    test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|Failed to fetch|status of 404/ });
+
+    /** Edita el CV con el guardado frenado y sale del editor. Devuelve cómo dejarlo seguir. */
+    async function leaveUnsaved(page: Page, cv: string) {
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      await page.route('**/base-cvs/*/content', async (route) => {
+        await released;
+        await route.continue();
+      });
+      await page.goto(cv);
+      await page.getByRole('textbox', { name: 'Resumen' }).fill('Algo que todavía no se guardó.');
+      await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).click();
+      await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+      return release;
+    }
+
+    test('si volver a analizar lo guarda y después falla, dice por qué y deja reintentar', async ({ page }) => {
+      const [cvName, role] = [unique('Sin guardar'), unique('Backend que falla')];
+      const cv = await createCv(page, cvName, []);
+      await createJobPosting(page, role, SPANISH);
+      await analyze(page, cvName, role);
+      const release = await leaveUnsaved(page, cv.url);
+      await page.getByRole('link', { name: role, exact: true }).click();
+      await page.getByRole('list', { name: 'Análisis guardados' }).getByRole('link').click();
+
+      let fail = () => {};
+      const failed = new Promise<void>((resolve) => (fail = resolve));
+      const isAnalysis = (url: URL) => url.pathname.includes('/analyses/');
+      await page.route(isAnalysis, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        await failed;
+        await route.abort('connectionrefused');
+      });
+      await page.getByRole('button', { name: 'Volver a analizar' }).click();
+      release();
+      const outdated = page.getByRole('heading', { name: 'El CV cambió después de este análisis' });
+      fail();
+      await expect(outdated).toBeVisible();
+      await expect(page.locator('main').getByRole('alert')).toBeVisible();
+      await expectScreenOk(page);
+
+      await page.unroute(isAnalysis);
+      await page.getByRole('button', { name: 'Volver a analizar' }).click();
+      await expect(page.getByText('Análisis actualizado.')).toBeAttached();
+      await expect(outdated).toHaveCount(0);
+    });
+
+    test('si ese CV se borró en otra pestaña, lo dice y lo saca de la lista', async ({ page, context }) => {
+      const [cvName, role] = [unique('Borrado sin guardar'), unique('Backend sin CV')];
+      const cv = await createCv(page, cvName, []);
+      await createCv(page, unique('Queda'), []);
+      await createCv(page, unique('También queda'), []);
+      await createJobPosting(page, role, SPANISH);
+      const release = await leaveUnsaved(page, cv.url);
+      await page.getByRole('link', { name: role, exact: true }).click();
+      await page.getByLabel('CV base').selectOption({ label: `${cvName} (español)` });
+      await deleteInAnotherTab(context, cvName);
+
+      await page.getByRole('button', { name: 'Analizar oferta' }).click();
+      release();
+      await expect(page.getByText('Este CV ya no existe: se borró en otra pestaña. Elegí otro.')).toBeVisible();
+      await expect(page.getByLabel('CV base').getByRole('option', { name: cvName })).toHaveCount(0);
+      await expect(page.getByLabel('CV base')).toHaveValue('');
+    });
+  });
+
   test('con el CV elegido borrado en otra pestaña, lo dice y lo saca de la lista', async ({ page, context }) => {
     const [cvName, role] = [unique('Para borrar'), unique('Backend sin CV')];
     await createCv(page, cvName, []);
@@ -136,13 +214,7 @@ test.describe('Análisis', () => {
     await createJobPosting(page, role, SPANISH);
     await page.getByLabel('CV base').selectOption({ label: `${cvName} (español)` });
 
-    const other = await context.newPage();
-    await other.goto('/base-cvs');
-    await other.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
-    await other.getByRole('menuitem', { name: 'Borrar' }).click();
-    await other.getByRole('dialog').getByRole('button', { name: 'Borrar CV base' }).click();
-    await expect(other.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
-    await other.close();
+    await deleteInAnotherTab(context, cvName);
 
     await page.getByRole('button', { name: 'Analizar oferta' }).click();
     await expect(page.getByText('Este CV ya no existe: se borró en otra pestaña. Elegí otro.')).toBeVisible();

@@ -14,6 +14,7 @@ npm run stack      # levanta el stack, prueba de humo, recorridos y lo baja con 
 
 `npm run stack` construye las imágenes, levanta el stack desde cero (sin volúmenes previos), espera a que esté sano, pide la home del front y `/api/health/ready`, comprueba quién llega al servicio `pdf` y a dónde llega él (`scripts/pdf-network.sh`), comprueba que con ese servicio detenido exportar da su error y la app sigue (`scripts/pdf-down.sh`), comprueba que el comando de datos de ejemplo se niega, corre los recorridos y baja todo con `docker compose down --volumes`, pase o falle. Si algo falla, muestra el estado y los logs de los contenedores. Es el mismo comando que corre la CI, en el job «Stack de producción».
 
+- Usa su propio proyecto de Compose, `apply-lane-e2e`: no toca la base de la app ni sus volúmenes. Con `COMPOSE_PROJECT_NAME` usa ese, **y al terminar borra sus volúmenes**. Los puertos son los de siempre: con la app levantada, van otros, `WEB_PORT=3100 API_PORT=3101 DB_PORT=5433 npm run stack`.
 - Argumentos para Playwright después de `--`: `npm run stack -- tests/shell.spec.ts --project notebook-dark`.
 - `E2E_NO_BUILD=1 npm run stack` usa las imágenes ya construidas.
 - Con el stack ya levantado (por ejemplo, el de desarrollo), `npm test` corre solo los recorridos. `E2E_BASE_URL` cambia la dirección de la app (por defecto `http://127.0.0.1:3000`, o el `WEB_PORT` de `.env`).
@@ -49,4 +50,5 @@ Cada ticket con pantalla suma o amplía su recorrido.
 - **En cada pantalla nueva o estado nuevo** (vacío, error, cargando), `await expectScreenOk(page)`.
 - **Base limpia:** cada test arranca con un navegador nuevo, sin cookies ni almacenamiento, y no depende de lo que haya hecho otro: los tests corren en paralelo y en cualquier orden. Lo que necesita (un CV base, una oferta) lo crea el propio test, por la interfaz o por la API, con un nombre único, y busca solo lo suyo; nunca cuenta los elementos de una lista ni da por vacía una pantalla que otro test puede llenar. Si un recorrido necesita la base vacía, lo plantea su ticket. `npm run stack` arranca siempre sin volúmenes previos.
 - **Limpieza:** al terminar cada test, `fixtures.ts` borra por la API los CVs base y las ofertas que ese test abrió en el navegador. Lo que se crea sin abrirlo se anota en la fixture `created` (`created.add('base-cvs/<id>')`). Con `E2E_BASE_URL` hace falta también `E2E_API_URL`: sin ella no se borra nada.
+- **Esperar a las listas:** `page.goto` vuelve con el skeleton todavía en pantalla. Antes de revisar una pantalla con una lista, `await expectLoaded(page)`.
 - **Sin esperas fijas** (`waitForTimeout`): esperar con `expect(...)`, que reintenta hasta que se cumple.

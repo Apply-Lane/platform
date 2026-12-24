@@ -74,3 +74,21 @@ it('una página cargada después de guardar no se vuelve a pedir', async () => {
   rerender(app(LOADED));
   expect(router.refresh).not.toHaveBeenCalled();
 });
+
+it('si el reloj del back adelanta y la página nueva sigue pareciendo vieja, no la pide sin parar', async () => {
+  const { rerender } = render(app(LOADED));
+  await edit();
+  expect(router.refresh).toHaveBeenCalledOnce();
+
+  rerender(app(LOADED + 1_000));
+  rerender(app(LOADED + 2_000));
+  expect(router.refresh).toHaveBeenCalledOnce();
+
+  updatedAt = '2026-12-24T12:02:00.000Z';
+  await act(async () => {
+    const { document, autosave } = sessions.open(baseCv);
+    document.change((content) => ({ ...content, summary: null }));
+    await autosave.finish();
+  });
+  expect(router.refresh).toHaveBeenCalledTimes(2);
+});
