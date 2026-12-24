@@ -76,3 +76,9 @@ Lo que hoy alcanza porque cada uno corre su propia app, y cambia con el desplieg
 - Falta probar en una Mac con Apple Silicon la imagen arm64 de punta a punta y la vista previa en su Chrome. Es parte de T08, con los pasos del README del banco de pruebas.
 - Con imágenes de Docker Hub y Chrome for Testing, el contenedor no depende de `ghcr.io`, que falló en Docker Desktop.
 - La foto del CV sigue en S4 (#10). Si se admite, se reescala antes de embeberla, porque una foto lleva el PDF de 61 KB a 838 KB.
+
+## Actualización (2026-12-23): el servicio `pdf` construido (T08, primera parte)
+
+- **La imagen arm64 anda de punta a punta en una Mac con Apple Silicon**, con los mismos tests que corren en la CI sobre amd64. Falta la vista previa en el Chrome de esa Mac, que necesita el template de T04.
+- **Bloquear los pedidos en Puppeteer no alcanza.** Un `<link rel="prefetch">` sale a la red sin pasar por la intercepción. Chrome corre además con `--host-resolver-rules=MAP * ~NOTFOUND`, que no lo deja abrir conexiones, y la red `internal` queda como tercera barrera.
+- **El máximo de 15 s por pedido incluye la espera en la cola**, para que el usuario nunca espere más que eso. El banco de pruebas no la contaba.

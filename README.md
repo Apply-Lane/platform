@@ -56,12 +56,13 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 | `frontend` | Next (`front/`) | 3000 |
 | `backend` | Nest (`back/`), rutas bajo `/api` | 3001 |
 | `db` | PostgreSQL 17 | 5432 |
+| `pdf` | Chrome headless (`pdf/`), imprime HTML en PDF para `backend` | ninguno: red interna, sin salida a internet |
 
-- `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
+- `--watch` sincroniza el código de `front/`, `back/` y `pdf/` con los contenedores: recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
-- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
+- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`, `pdf`; sin nombre, todos). Los del back y los de `pdf` son JSON, una línea por registro (en el back, con su `requestId`), y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
 - Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
 
@@ -97,6 +98,8 @@ Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.g
 |---|---|
 | `back/` | Nest 12: todo el dominio, un módulo por área con reglas que verifica el lint ([ADR-0006](docs/adr/0006-modulos-del-back.md), [`back/AGENTS.md`](back/AGENTS.md)). Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
 | `front/` | Next 16 con Tailwind v4: solo interfaz. Los estilos usan solo los tokens de `front/src/styles/tokens.css`, copia de `docs/design/mocks/tokens.css` (`npm run tokens:sync`; la CI falla si difieren). Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
+
+`pdf/` es un tercer proyecto, más chico: el servicio que convierte HTML en PDF ([ADR-0007](docs/adr/0007-pdf-y-vista-previa.md), [`pdf/AGENTS.md`](pdf/AGENTS.md)). No conoce el CV, y solo le habla `backend`.
 
 ### Cómo se conectan
 
@@ -143,6 +146,8 @@ npm run check
 
 En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). `npm run audit` (en la raíz o en cada carpeta) busca vulnerabilidades altas o críticas en las dependencias de producción; queda fuera de `check` porque necesita red y puede fallar por un aviso nuevo sin que cambie el código.
 
+`pdf/` se chequea aparte, porque sus tests necesitan un Chrome propio: `npm ci`, `npm run browser` y `npm run check` dentro de `pdf/`.
+
 ### Formato
 
 El código de `back/` y `front/` lo formatea Prettier, con una sola configuración para los dos (`.prettierrc.yaml` en la raíz). Lo que no se formatea está en `.prettierignore`: los archivos generados (`openapi.json`, `schema.d.ts`, el cliente de Prisma), la copia de `tokens.css`, los lockfiles y el Markdown. `.editorconfig` fija lo básico (UTF-8, LF, dos espacios) para cualquier editor.
@@ -162,7 +167,8 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada 
 | Qué cambió | Siempre | Mira los archivos del PR y decide qué jobs corren. |
 | Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
 | Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
-| Imágenes de producción | Cambió `back/`, `front/`, un `compose*.yaml` o el workflow | Construye las dos imágenes de producción. |
+| Servicio pdf | Cambió `pdf/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests con Chrome real y `npm audit`. |
+| Stack de producción | Cambió `back/`, `front/`, `pdf/`, `e2e/`, un `compose*.yaml`, `.nvmrc` o el workflow | Construye las tres imágenes de producción, levanta el stack, comprueba la red del servicio `pdf` y corre los recorridos de navegador. |
 | Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |
 | Resultado | Siempre | Falla si algún job falló o se canceló; pasa si los demás pasaron o se saltearon. Es el chequeo a mirar. |
 
