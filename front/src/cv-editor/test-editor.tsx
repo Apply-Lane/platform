@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { BaseCv, CvContent } from '@/api/client';
-import type { SaveContent } from './autosave';
+import type { SaveContent } from './save-content';
 import { CvEditor } from './cv-editor';
 import { CvSessionsProvider } from './cv-sessions';
 import { EditorProvider } from './editor-context';
@@ -49,12 +49,15 @@ const newCv = (content: Partial<CvContent>, change: Partial<BaseCv> = {}): BaseC
 
 /** Una pieza suelta del editor, sobre un CV nuevo. */
 export function renderInEditor(piece: ReactNode, content: Partial<CvContent> = {}) {
-  const session = createSessions().open(newCv(content), () => new Promise(() => {}));
+  const save: SaveContent = () => new Promise(() => {});
+  const cv = newCv(content);
+  const session = createSessions(save).open(cv);
   render(
-    <EditorProvider session={session} language="es">
-      {piece}
-    </EditorProvider>,
-    { wrapper: CvSessionsProvider },
+    <CvSessionsProvider save={save}>
+      <EditorProvider session={session} cv={cv}>
+        {piece}
+      </EditorProvider>
+    </CvSessionsProvider>,
   );
   return { content: session.document.current };
 }
@@ -62,11 +65,15 @@ export function renderInEditor(piece: ReactNode, content: Partial<CvContent> = {
 /** Abre el editor de un CV nuevo. `warnings` son los avisos que devuelve cada guardado. */
 export function openEditor(content: Partial<CvContent> = {}, { warnings = [], ...change }: Partial<BaseCv> = {}) {
   const sent: CvContent[] = [];
-  const save: SaveContent = async (input) => {
+  const save: SaveContent = async (_id, input) => {
     sent.push(structuredClone(input.content));
     return { ok: true, data: { revision: input.revision + 1, updatedAt: '2026-12-23T12:00:00.000Z', warnings } };
   };
-  render(<CvEditor cv={newCv(content, { warnings, ...change })} save={save} />, { wrapper: CvSessionsProvider });
+  render(
+    <CvSessionsProvider save={save}>
+      <CvEditor cv={newCv(content, { warnings, ...change })} />
+    </CvSessionsProvider>,
+  );
 
   return {
     /** Espera a que se guarde y devuelve lo que se guardó. */

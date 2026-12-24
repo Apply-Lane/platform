@@ -2,13 +2,11 @@
 
 import { Icon } from '@/shell/icons';
 import { Button } from '@/ui/button';
-import { useCvSessions } from './cv-sessions';
 import { useEditor } from './editor-context';
 import { saveProblem } from './save-problem';
 
 export function SaveStatus() {
   const { save, session } = useEditor();
-  const { discard, reload } = useCvSessions();
   const { status } = save;
   const problem = saveProblem(save);
 
@@ -29,16 +27,11 @@ export function SaveStatus() {
         <Button
           variant="secondary"
           onClick={() => {
-            discard(session);
-            reload();
+            session.autosave.discard();
+            window.location.reload();
           }}
         >
           Recargar CV
-        </Button>
-      )}
-      {status === 'outdated' && (
-        <Button variant="secondary" onClick={reload}>
-          Recargar página
         </Button>
       )}
     </div>

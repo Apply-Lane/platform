@@ -1,0 +1,29 @@
+Skip to content
+Careers at Harborline Logistics
+
+Junior Platform Engineer
+Remote (Latin America)
+Full-time · Engineering
+Posted on December 14, 2026
+
+About Harborline Logistics
+We build the software that ports use to schedule trucks. Our team is spread across six countries.
+
+What you will do
+- Run our Kubernetes clusters together with two senior engineers.
+- Automate releases with GitHub Actions.
+- Be part of the on-call rotation after your first 90 days.
+
+What we are looking for
+- 1+ years of experience with Linux and one scripting language. Internships count.
+- Good written English.
+
+Benefits
+- Paid time off and a yearly budget of USD 800 for courses.
+
+Applications close on January 22, 2027.
+
+Similar jobs
+Senior Data Engineer, Remote
+Support Specialist, Lisbon
+Apply now

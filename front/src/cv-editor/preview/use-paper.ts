@@ -6,6 +6,8 @@ import { problemOf } from '@/api/problem';
 
 export const PREVIEW_URL = '/cv-preview';
 const RETRY_MS = 3_000;
+/** Un pedido que nadie contesta no falla nunca por su cuenta. */
+const TIMEOUT_MS = 10_000;
 
 interface Paper {
   /** El cuerpo del papel. Falta hasta la primera respuesta. */
@@ -29,7 +31,7 @@ export function usePaper(content: CvContent, language: Language): Paper {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ language, content }),
-          signal: controller.signal,
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TIMEOUT_MS)]),
         });
         if (response.status >= 400 && response.status < 500) problem = rejection(await response.json());
         if (!response.ok) throw new Error(`La vista previa respondió ${response.status}`);

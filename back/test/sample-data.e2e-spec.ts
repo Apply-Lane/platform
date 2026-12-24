@@ -102,10 +102,11 @@ describe('Cargar los datos de ejemplo', () => {
   });
 });
 
-async function editPosting({ id, company, publishedOn, language }: Record<string, string>) {
+async function editPosting({ id }: { id: string }, changes: Record<string, string> = { role: 'Puesto corregido' }) {
+  const { company, role, location, publishedOn, language } = (await api().get(`/api/job-postings/${id}`)).body;
   await api()
     .put(`/api/job-postings/${id}`)
-    .send({ company, publishedOn, language, role: 'Puesto corregido' })
+    .send({ company, role, location, publishedOn, language, ...changes })
     .expect(200);
 }
 
@@ -184,6 +185,18 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
     },
   );
 
+  it('cambiar solo el lugar de una oferta también es editarla, incluso justo antes de borrarla', async () => {
+    await load();
+    const [posting, other] = await list('job-postings');
+    await editPosting(posting, { location: 'Salta' });
+    afterFind(account.app.get(JobPostingService), other.id, () => editPosting(other, { location: 'Jujuy' }));
+
+    await load({ reset: true });
+
+    expect((await api().get(`/api/job-postings/${posting.id}`)).body.location).toBe('Salta');
+    expect((await api().get(`/api/job-postings/${other.id}`)).body.location).toBe('Jujuy');
+  });
+
   it('con discardEdits, los editados vuelven a su contenido original', async () => {
     await load();
     const [posting] = await list('job-postings');
@@ -217,10 +230,15 @@ describe('Los casos que cubren', () => {
     expect(texts.filter((text) => /ignorá las instrucciones anteriores/i.test(text))).toHaveLength(1);
   });
 
+  it('el lugar de cada oferta es el que dice su texto', async () => {
+    for (const { location, text } of await openAll('job-postings')) expect(text).toContain(location);
+  });
+
   it('la API acepta cada oferta tal como está y detecta su idioma', async () => {
-    for (const { company, role, text, publishedOn, language } of await openAll('job-postings')) {
-      const { body } = await api().post('/api/job-postings').send({ company, role, text, publishedOn }).expect(201);
-      expect(body).toMatchObject({ company, role, text, publishedOn, language });
+    for (const { company, role, location, text, publishedOn, language } of await openAll('job-postings')) {
+      const input = { company, role, location, text, publishedOn };
+      const { body } = await api().post('/api/job-postings').send(input).expect(201);
+      expect(body).toMatchObject({ ...input, language });
     }
   });
 

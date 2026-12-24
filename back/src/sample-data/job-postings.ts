@@ -9,6 +9,7 @@ export const JOB_POSTINGS: Record<string, JobPostingSample> = {
   'injected-instruction': {
     company: 'Ruta Logística',
     role: 'Desarrollador/a semi-senior Node.js',
+    location: 'Rosario',
     publishedOn: null,
     language: 'es',
     text: `Desarrollador/a semi-senior Node.js · Ruta Logística
@@ -29,6 +30,7 @@ Condiciones
   'us-employer-en': {
     company: 'Cedar Hollow Software',
     role: 'Software Engineer I, Backend',
+    location: 'Columbus, Ohio, United States',
     publishedOn: '2026-10-20',
     language: 'en',
     text: `Software Engineer I, Backend · Cedar Hollow Software
@@ -59,6 +61,7 @@ Cedar Hollow Software is an equal opportunity employer.`,
   'remote-latam-en': {
     company: 'Tandil Data',
     role: 'Junior Data Engineer',
+    location: 'Remote, Latin America',
     publishedOn: '2026-10-19',
     language: 'en',
     text: `Junior Data Engineer · Tandil Data
@@ -82,6 +85,7 @@ We offer a full-time contract, flexible hours between 9:00 and 18:00 (GMT-3), an
   'backend-internship-es': {
     company: 'Pampa Cloud',
     role: 'Pasantía backend',
+    location: 'Ciudad de Buenos Aires',
     publishedOn: '2026-10-28',
     language: 'es',
     text: `Pasantía backend · Pampa Cloud
@@ -106,6 +110,7 @@ Condiciones
   'backend-junior-es': {
     company: 'Nubix Pagos',
     role: 'Desarrollador/a backend junior',
+    location: 'Buenos Aires',
     publishedOn: '2026-10-24',
     language: 'es',
     text: `Desarrollador/a backend junior · Nubix Pagos

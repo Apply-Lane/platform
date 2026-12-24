@@ -9,6 +9,7 @@ export function ConfirmDialog({
   title,
   text,
   action,
+  cancel = 'Cancelar',
   onConfirm,
   onCancel,
   pending,
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   title: string;
   text: string;
   action: string;
+  cancel?: string;
   /** Es el envío de un formulario: acepta el `onSubmit` de `useActionForm`. */
   onConfirm: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
@@ -57,7 +59,7 @@ export function ConfirmDialog({
         <div className="flex flex-wrap justify-end gap-75">
           {/* Primero, para que el diálogo le dé el foco al abrirse. */}
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
-            Cancelar
+            {cancel}
           </Button>
           <Button type="submit" variant="danger" disabled={Boolean(pending)}>
             {pending || action}

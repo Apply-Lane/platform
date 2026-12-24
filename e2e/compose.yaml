@@ -8,6 +8,7 @@ services:
     network_mode: service:backend
     volumes:
       - ./e2e/fake-anthropic.mjs:/fake-anthropic.mjs:ro
+      - ./back/test/fixtures/job-posting:/job-postings:ro
 
   backend:
     environment:

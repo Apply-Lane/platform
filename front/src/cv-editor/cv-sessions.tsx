@@ -1,35 +1,22 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Icon } from '@/shell/icons';
 import { Button, ButtonLink } from '@/ui/button';
+import { editorPath, saveContent, type SaveContent } from './save-content';
 import { saveProblem } from './save-problem';
-import { createSessions, type EditorSession, type Sessions } from './sessions';
+import { createSessions, NO_NOTICES, type EditorSession, type Sessions } from './sessions';
 
-interface CvSessions extends Sessions {
-  /** Recarga sin preguntar: lo que falta guardar se retoma después. */
-  reload: () => void;
-}
-
-const SessionsContext = createContext<CvSessions | null>(null);
-
-const NONE: readonly EditorSession[] = [];
+const SessionsContext = createContext<Sessions | null>(null);
 
 /** Va en el layout, que no se desmonta al cambiar de pantalla. */
-export function CvSessionsProvider({ children }: { children: ReactNode }) {
-  const [sessions] = useState(createSessions);
-  const reloading = useRef(false);
-  const [value] = useState<CvSessions>(() => ({
-    ...sessions,
-    reload() {
-      reloading.current = true;
-      window.location.reload();
-    },
-  }));
+export function CvSessionsProvider({ save = saveContent, children }: { save?: SaveContent; children: ReactNode }) {
+  const [sessions] = useState(() => createSessions(save));
 
   useEffect(() => {
+    sessions.restore();
     function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (reloading.current || !sessions.unsaved()) return;
+      if (!sessions.pending()) return;
       event.preventDefault();
       sessions.flush();
     }
@@ -38,56 +25,87 @@ export function CvSessionsProvider({ children }: { children: ReactNode }) {
   }, [sessions]);
 
   return (
-    <SessionsContext.Provider value={value}>
-      <StrandedChanges />
+    <SessionsContext.Provider value={sessions}>
+      <PendingNotices />
       {children}
     </SessionsContext.Provider>
   );
 }
 
-export function useCvSessions(): CvSessions {
+export function useCvSessions(): Sessions {
   const sessions = useContext(SessionsContext);
   if (!sessions) throw new Error('useCvSessions va dentro de <CvSessionsProvider>');
   return sessions;
 }
 
-/** Avisa de lo que no se pudo guardar después de salir del editor. */
-function StrandedChanges() {
+/** Avisa de lo que no se pudo guardar después de salir del editor o de recargar. */
+function PendingNotices() {
   const sessions = useCvSessions();
-  const stranded = useSyncExternalStore(sessions.subscribe, sessions.stranded, () => NONE);
+  const { stranded, unreadable } = useSyncExternalStore(sessions.subscribe, sessions.notices, () => NO_NOTICES);
 
   return (
     <div role="status" className="flex flex-col gap-100 empty:-mb-300">
       {stranded.map((session) => (
-        <StrandedSession key={session.id} session={session} onDiscard={() => sessions.discard(session)} />
+        <StrandedSession key={session.id} session={session} />
+      ))}
+      {unreadable.map(({ id, name }) => (
+        <Notice
+          key={id}
+          text={`No pudimos recuperar los cambios sin guardar de ${name ? `«${name}»` : 'un CV'}: se escribieron con otra versión de Apply Lane.`}
+          discardLabel="Entendido"
+          onDiscard={() => sessions.forgetUnreadable(id)}
+        >
+          <ButtonLink variant="secondary" href={editorPath(id)}>
+            Ver el CV
+          </ButtonLink>
+        </Notice>
       ))}
     </div>
   );
 }
 
-function StrandedSession({ session, onDiscard }: { session: EditorSession; onDiscard: () => void }) {
-  const { name, path, autosave } = session;
+function StrandedSession({ session: { id, name, autosave } }: { session: EditorSession }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
 
+  return (
+    <Notice
+      text={`Hay cambios sin guardar en «${name}». ${saveProblem(state) ?? ''}`}
+      discardLabel="Descartar cambios"
+      onDiscard={autosave.discard}
+    >
+      {state.status === 'retrying' && (
+        <Button variant="secondary" onClick={autosave.retry}>
+          Reintentar
+        </Button>
+      )}
+      <ButtonLink variant="secondary" href={editorPath(id)}>
+        Volver al CV
+      </ButtonLink>
+    </Notice>
+  );
+}
+
+function Notice({
+  text,
+  discardLabel,
+  onDiscard,
+  children,
+}: {
+  text: string;
+  discardLabel: string;
+  onDiscard: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100 card">
       <div className="flex min-w-0 flex-1 basis-[320px] items-center gap-75 body-6 text-text-error">
         <Icon name="warning" size={16} className="shrink-0" />
-        <p className="min-w-0 wrap-break-word">
-          Hay cambios sin guardar en «{name}». {saveProblem(state)}
-        </p>
+        <p className="min-w-0 wrap-break-word">{text}</p>
       </div>
       <div className="flex flex-wrap gap-75">
-        {state.status === 'retrying' && (
-          <Button variant="secondary" onClick={autosave.retry}>
-            Reintentar
-          </Button>
-        )}
-        <ButtonLink variant="secondary" href={path!}>
-          Volver al CV
-        </ButtonLink>
+        {children}
         <Button variant="danger" onClick={onDiscard}>
-          Descartar cambios
+          {discardLabel}
         </Button>
       </div>
     </div>

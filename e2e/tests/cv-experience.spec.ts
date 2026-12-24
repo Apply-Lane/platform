@@ -151,7 +151,7 @@ test.describe('Experiencia', () => {
       const { x, y } = (await target.boundingBox())!;
       await page.mouse.move(x + 20, y + 8);
       await page.mouse.down();
-      await page.waitForTimeout(100);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
       await page.mouse.up();
     };
 

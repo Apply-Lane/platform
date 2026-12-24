@@ -7,7 +7,9 @@ type ButtonVariant = Variant | 'danger';
 const base =
   'inline-flex items-center justify-center gap-75 rounded-full px-100 py-75 button-md whitespace-nowrap focus-ring ' +
   'transition-[background-color,scale] duration-[var(--dur-color)] ease-brand enabled:active:scale-[.98] ' +
-  'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-tertiary disabled:text-text-disabled';
+  'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-tertiary disabled:text-text-disabled ' +
+  'aria-disabled:pointer-events-none aria-disabled:border-transparent aria-disabled:bg-surface-tertiary ' +
+  'aria-disabled:text-text-disabled';
 
 const variants: Record<ButtonVariant, string> = {
   primary:
