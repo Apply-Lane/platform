@@ -15,10 +15,9 @@ async function openNewCv(page: Page) {
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
 }
 
-/** Los guardados son acciones de Next, que salen desde la pantalla en la que se esté. */
 async function onSave(page: Page, handler: (route: Route) => unknown) {
-  await page.route('**/*', (route) => (route.request().headers()['next-action'] ? handler(route) : route.fallback()));
-  return () => page.unroute('**/*');
+  await page.route('**/base-cvs/*/content', handler);
+  return () => page.unroute('**/base-cvs/*/content');
 }
 
 const cutSaves = (page: Page) => onSave(page, (route) => route.abort('connectionrefused'));
@@ -156,7 +155,7 @@ test.describe('Editor de CV', () => {
           contact: place(contact!),
           fields: contact!.querySelectorAll('.grid > *').length,
           firstField: place(fields[0]!.previousElementSibling ?? fields[0]!).slice(0, 1),
-          summary: [summary!.getBoundingClientRect().x, summary!.getBoundingClientRect().width].map(Math.round),
+          summary: place(summary!),
           paper: place(paper).slice(0, 1),
         };
       });
@@ -254,28 +253,59 @@ test.describe('Editor de CV', () => {
     await expect(summary(page)).toHaveValue('Recién escrito');
   });
 
-  test('un texto gigante no traba el guardado de lo que se escribe después', async ({ page }) => {
+  test('«Salir sin guardar» no pierde lo que ya estaba guardado, aunque se recargue enseguida', async ({ page }) => {
     await openNewCv(page);
-    await page.route('/cv-preview', (route) => route.fulfill({ json: { html: '<main></main>' } }));
-    const paste = (length: number) =>
-      page.locator('textarea').evaluate((field: HTMLTextAreaElement, size) => {
-        // Dibujar un texto así tarda más que todo el resto del test.
-        field.style.display = size ? 'none' : '';
-        const value = size ? 'x'.repeat(size) : 'Texto corto';
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
-        field.dispatchEvent(new Event('input', { bubbles: true }));
-      }, length);
-    await paste(6 * 1024 * 1024);
-    await expect(status(page, 'El contenido es demasiado grande')).toBeVisible();
+    page.on('dialog', (dialog) => dialog.accept());
+    await summary(page).fill('Original');
+    await expect(status(page, 'Guardado')).toBeVisible();
+    // Entra en el back, pero la respuesta tarda más que lo que el usuario espera.
+    let arrived = () => {};
+    const entered = new Promise<void>((resolve) => (arrived = resolve));
+    const restore = await onSave(page, async (route) => {
+      const response = await route.fetch();
+      arrived();
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      await route.fulfill({ response }).catch(() => {});
+    });
+    await summary(page).fill('Sin querer');
+    await entered;
+    await nav(page, 'Ofertas').click();
+    await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page).toHaveURL('/job-postings');
+    await restore();
+    const editor = page.waitForResponse((response) => response.request().method() === 'PUT' && response.ok());
+    await page.reload();
+    await editor;
 
-    await paste(0);
+    await page.goBack();
+    await expect(summary(page)).toHaveValue('Original');
     await expect(status(page, 'Guardado')).toBeVisible();
     await page.reload();
-    await expect(summary(page)).toHaveValue('Texto corto');
+    await expect(summary(page)).toHaveValue('Original');
   });
 
   test.describe('cuando el guardado se rechaza', () => {
     test.use({ expectedErrors: /status of 4\d\d|ERR_FAILED/ });
+
+    test('un texto gigante no traba el guardado de lo que se escribe después', async ({ page }) => {
+      await openNewCv(page);
+      await page.route('/cv-preview', (route) => route.fulfill({ json: { html: '<main></main>' } }));
+      const paste = (length: number) =>
+        page.locator('textarea').evaluate((field: HTMLTextAreaElement, size) => {
+          // Dibujar un texto así tarda más que todo el resto del test.
+          field.style.display = size ? 'none' : '';
+          const value = size ? 'x'.repeat(size) : 'Texto corto';
+          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        }, length);
+      await paste(6 * 1024 * 1024);
+      await expect(status(page, 'El contenido es demasiado grande')).toBeVisible();
+
+      await paste(0);
+      await expect(status(page, 'Guardado')).toBeVisible();
+      await page.reload();
+      await expect(summary(page)).toHaveValue('Texto corto');
+    });
 
     test('un texto demasiado largo dice qué corregir, también en la vista previa', async ({ page }) => {
       await openNewCv(page);
@@ -321,20 +351,6 @@ test.describe('Editor de CV', () => {
       await page.goto('/base-cvs');
       await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
       await expect(summary(page)).toHaveValue('Lo acorté');
-    });
-
-    test('si la app se actualizó con el editor abierto, pide recargar y conserva lo escrito', async ({ page }) => {
-      await openNewCv(page);
-      const restore = await onSave(page, (route) =>
-        route.continue({ headers: { ...route.request().headers(), 'next-action': `40${'0'.repeat(40)}` } }),
-      );
-      await summary(page).fill('Antes de actualizar.');
-      await expect(status(page, 'Apply Lane se actualizó.')).toBeVisible();
-
-      await restore();
-      await page.getByRole('button', { name: 'Recargar página' }).click();
-      await expect(status(page, 'Guardado')).toBeVisible();
-      await expect(summary(page)).toHaveValue('Antes de actualizar.');
     });
   });
 
@@ -394,6 +410,35 @@ test.describe('Editor de CV', () => {
       await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
       await expect(summary(page)).toHaveValue('Importante');
       await page.reload();
+      await expect(summary(page)).toHaveValue('Importante');
+    });
+
+    test('después de recargar otra pantalla sigue avisando, pregunta al cerrar y lo guarda desde ahí', async ({
+      page,
+    }) => {
+      const name = await openFromList(page);
+      const { backTwice } = await browserButtons(page);
+      const restore = await cutSaves(page);
+      await summary(page).pressSequentially('Importante');
+      await expect(status(page, 'Sin guardar.')).toBeVisible();
+      await backTwice();
+      const notice = page.getByRole('main').getByText(`Hay cambios sin guardar en «${name}».`);
+      await expect(notice).toBeVisible();
+
+      const reloading = page.waitForEvent('dialog');
+      const reloaded = page.reload();
+      await (await reloading).accept();
+      await reloaded;
+      await expect(notice).toBeVisible();
+
+      const closing = page.waitForEvent('dialog');
+      await page.close({ runBeforeUnload: true });
+      await (await closing).dismiss();
+
+      await restore();
+      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await expect(notice).toBeHidden();
+      await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
       await expect(summary(page)).toHaveValue('Importante');
     });
 

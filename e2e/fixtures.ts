@@ -10,7 +10,7 @@ export interface Options {
 }
 
 // La traza y axe se inyectan en todos los marcos, y el del papel del CV no deja correr scripts. La app no lo provoca.
-const FROM_TOOLS = /^Blocked script execution in '[^']*\/cv-preview'/;
+const FROM_TOOLS = /^Blocked script execution in '(about:blank|[^']*\/cv-preview)'/;
 
 // Cada test arranca en el modo de su proyecto y falla si hubo errores de consola o pedidos fuera de la app.
 export const test = base.extend<Options & { guards: void }>({
