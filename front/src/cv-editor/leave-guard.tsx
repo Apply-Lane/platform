@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLeaveInterceptor } from '@/forms/use-leave-interceptor';
-import { UnsavedChangesDialog } from '@/ui/unsaved-changes-dialog';
+import { ConfirmDialog } from '@/ui/confirm-dialog';
 import type { Autosave } from './autosave';
 import { useEditor } from './editor-context';
 
@@ -49,10 +49,13 @@ export function LeaveGuard() {
 
   if (!asking) return null;
   return (
-    <UnsavedChangesDialog
+    <ConfirmDialog
+      title="Hay cambios sin guardar"
       text="Si salís ahora, se pierde lo último que escribiste en este CV."
-      onLeave={autosave.discard}
-      onStay={() => {
+      action="Salir sin guardar"
+      cancel="Seguir editando"
+      onConfirm={autosave.discard}
+      onCancel={() => {
         leaving.current = undefined;
         setAsking(false);
       }}

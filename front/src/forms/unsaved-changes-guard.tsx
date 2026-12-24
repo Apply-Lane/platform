@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { UnsavedChangesDialog } from '@/ui/unsaved-changes-dialog';
+import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { useLeaveInterceptor } from './use-leave-interceptor';
 
 /** Pregunta antes de salir, cerrar o recargar si `unsaved`. Va afuera del `<form>`: el diálogo tiene el suyo. */
@@ -22,14 +22,17 @@ export function UnsavedChangesGuard({ unsaved, text }: { unsaved: () => boolean;
 
   if (!asked) return null;
   return (
-    <UnsavedChangesDialog
+    <ConfirmDialog
+      title="Hay cambios sin guardar"
       text={text}
-      onLeave={() => {
+      action="Salir sin guardar"
+      cancel="Seguir editando"
+      onConfirm={() => {
         leaving.current = true;
         setAsked(undefined);
         asked.leave();
       }}
-      onStay={() => setAsked(undefined)}
+      onCancel={() => setAsked(undefined)}
     />
   );
 }
