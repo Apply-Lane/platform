@@ -23,7 +23,6 @@ export type LlmProvider = components['schemas']['LlmProvider'];
 export type LlmSettings = components['schemas']['LlmSettingsDto'];
 export type LlmStatus = components['schemas']['LlmStatusDto'];
 export type LlmCheck = components['schemas']['LlmCheckDto'];
-export type LlmModel = components['schemas']['LlmModelDto'];
 export type SavedCvContent = components['schemas']['SavedCvContentDto'];
 export type CvExport = components['schemas']['CvExportDto'];
 export type ApiClient = ReturnType<typeof createApiClient>;
