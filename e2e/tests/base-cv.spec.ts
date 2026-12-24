@@ -1,5 +1,40 @@
 import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
+
+const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'CVs base' });
+const cards = (page: Page) => page.getByRole('list', { name: 'CVs base' }).getByRole('listitem');
+const card = (page: Page, name: string) => cards(page).filter({ has: page.getByRole('link', { name, exact: true }) });
+const menu = (page: Page, name: string) => page.getByRole('button', { name: `Más acciones de «${name}»`, exact: true });
+const summary = (page: Page) => page.getByRole('textbox', { name: 'Resumen' });
+const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
+const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+// La app tiene otro, vacío, que anuncia los cambios de ruta.
+const alert = (page: Page) => page.getByRole('main').getByRole('alert');
+
+/** Crea un CV base con un resumen y deja abierto su editor. */
+async function createCv(page: Page, name: string, text = 'Backend con Node.') {
+  await page.goto('/base-cvs/new');
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByRole('button', { name: 'Crear CV base' }).click();
+  await expect(page.getByLabel('Nombre completo')).toBeEditable();
+  await summary(page).fill(text);
+  await saved(page);
+}
+
+async function choose(page: Page, name: string, action: string) {
+  await menu(page, name).click();
+  await page.getByRole('menuitem', { name: action }).click();
+  return page.getByRole('dialog');
+}
+
+/** El contador sale del mismo pedido que la lista: dicen lo mismo, haya lo que haya de otros tests. */
+const expectCountToMatch = (page: Page) =>
+  expect(async () => {
+    const count = await cards(page).count();
+    await expect(nav(page)).toHaveAccessibleName(count ? `CVs base ${count} creados` : 'CVs base', { timeout: 500 });
+  }).toPass({ timeout: 5000 });
 
 test.describe('CVs base', () => {
   test('crea un CV base, lo abre y lo encuentra en la lista después de recargar', async ({ page }) => {
@@ -43,5 +78,174 @@ test.describe('CVs base', () => {
     await page.goto(`/base-cvs/${randomUUID()}`);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
+  });
+
+  test('duplica un CV, edita el duplicado y el original queda igual', async ({ page }) => {
+    const name = unique('Original');
+    const copy = `${name} (duplicado)`;
+    await createCv(page, name, 'Texto del original.');
+    await nav(page).click();
+    await menu(page, name).click();
+    await expectScreenOk(page);
+    await page.getByRole('menuitem', { name: 'Duplicar' }).click();
+    const dialog = page.getByRole('dialog', { name: `Duplicar «${name}»` });
+    await expect(dialog.getByLabel('Nombre')).toHaveValue(copy);
+    await expect(dialog.getByLabel('Nombre')).toBeFocused();
+    await expectScreenOk(page);
+
+    await dialog.getByRole('button', { name: 'Duplicar CV base' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('link', { name: copy })).toBeFocused();
+    await expectCountToMatch(page);
+    await expectScreenOk(page);
+    await page.keyboard.press('Enter');
+    await expect(summary(page)).toHaveValue('Texto del original.');
+    await summary(page).fill('Texto del duplicado.');
+    await saved(page);
+    await nav(page).click();
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(summary(page)).toHaveValue('Texto del original.');
+  });
+
+  test('cambia el nombre y el idioma: cambian los títulos del papel, y el CV se sigue editando', async ({ page }) => {
+    const name = unique('Idioma');
+    const renamed = unique('Language');
+    await createCv(page, name);
+    await expect(paper(page).getByRole('heading', { name: 'Resumen' })).toBeVisible();
+    await nav(page).click();
+    const dialog = await choose(page, name, 'Cambiar nombre o idioma');
+    await expectScreenOk(page);
+
+    await dialog.getByLabel('Nombre').fill('  ');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(dialog.getByLabel('Nombre')).toHaveAccessibleDescription('Completá este campo.');
+    await expect(card(page, name)).toHaveCount(1);
+    await expectScreenOk(page);
+
+    await dialog.getByLabel('Nombre').fill(renamed);
+    await dialog.getByLabel('Idioma del CV').selectOption('Inglés');
+    await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(card(page, renamed)).toContainText('Inglés');
+    await expect(card(page, name)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: renamed })).toBeFocused();
+    await expectCountToMatch(page);
+
+    // «Atrás» vuelve al editor que se abrió antes del cambio.
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
+    await expect(paper(page).getByRole('heading', { name: 'Summary' })).toBeVisible();
+    await summary(page).fill('Backend with Node.');
+    await saved(page);
+    await expectScreenOk(page);
+  });
+
+  test('borra un CV solo con el teclado, y el foco queda en la lista', async ({ page }) => {
+    const name = unique('Para borrar');
+    await createCv(page, name);
+    await nav(page).click();
+    await page.getByRole('link', { name }).focus();
+
+    await page.keyboard.press('Tab');
+    await expect(menu(page, name)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Cambiar nombre o idioma' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: `¿Borrar «${name}»?` });
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await expectScreenOk(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(menu(page, name)).toBeFocused();
+    await expect(card(page, name)).toHaveCount(1);
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Borrar CV base' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(card(page, name)).toHaveCount(0);
+    await expect(page.getByRole('main').locator('a:focus')).toHaveCount(1);
+    await expectCountToMatch(page);
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
+  });
+
+  test('un CV borrado en otra pestaña deja copiar lo escrito y lleva a la lista', async ({ page, context }) => {
+    const name = unique('Dos pestañas');
+    await createCv(page, name);
+    const other = await context.newPage();
+    await other.goto('/base-cvs');
+    await (await choose(other, name, 'Borrar')).getByRole('button', { name: 'Borrar CV base' }).click();
+    await expect(card(other, name)).toHaveCount(0);
+
+    await summary(page).fill('Lo último que escribí.');
+
+    await expect(page.getByRole('status').filter({ hasText: 'Este CV se borró y ya no se guarda.' })).toBeVisible();
+    await expect(summary(page)).toHaveValue('Lo último que escribí.');
+    await expectScreenOk(page);
+    await page.getByRole('button', { name: 'Exportar PDF' }).click();
+    await expect(alert(page)).toHaveText('No se exportó: este CV se borró.');
+    await page.getByRole('button', { name: 'Ir a CVs base' }).click();
+    await expect(page).toHaveURL('/base-cvs');
+    await expect(card(page, name)).toHaveCount(0);
+    await expectCountToMatch(page);
+    await expect(page.getByText('no se guardaron')).toHaveCount(0);
+  });
+
+  test.describe('sin conexión con el back', () => {
+    test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|Failed to fetch/ });
+
+    test('un error se dice en el diálogo, la lista queda igual y se puede reintentar', async ({ page }) => {
+      const name = unique('Con error');
+      await createCv(page, name);
+      await nav(page).click();
+      await expect(card(page, name)).toHaveCount(1);
+      // Las acciones son un `POST` a la misma pantalla.
+      const cut = (url: URL) => url.pathname === '/base-cvs';
+      await page.route(cut, (route) =>
+        route.request().method() === 'POST' ? route.abort('connectionrefused') : route.continue(),
+      );
+      for (const [action, submit] of [
+        ['Cambiar nombre o idioma', 'Guardar cambios'],
+        ['Duplicar', 'Duplicar CV base'],
+        ['Borrar', 'Borrar CV base'],
+      ] as const) {
+        const dialog = await choose(page, name, action);
+        await dialog.getByRole('button', { name: submit }).click();
+        await expect(dialog.getByRole('alert')).toContainText('No se pudo conectar con Apply Lane.');
+        await expectScreenOk(page);
+        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+        await expect(menu(page, name)).toBeFocused();
+        await expect(card(page, name)).toHaveCount(1);
+      }
+
+      await page.unroute(cut);
+      await (await choose(page, name, 'Borrar')).getByRole('button', { name: 'Borrar CV base' }).click();
+      await expect(card(page, name)).toHaveCount(0);
+    });
+
+    test('borrar un CV con cambios sin guardar se lleva el aviso y no los manda más', async ({ page }) => {
+      const name = unique('Sin guardar');
+      await createCv(page, name);
+      await page.route('**/base-cvs/*/content', (route) => route.abort('connectionrefused'));
+      await summary(page).fill('Esto no se guarda.');
+      await expect(page.getByRole('status').filter({ hasText: /^Sin guardar\./ })).toBeVisible();
+      await nav(page).click();
+      await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+      await expect(page).toHaveURL('/base-cvs');
+      await (await choose(page, name, 'Borrar')).getByRole('button', { name: 'Borrar CV base' }).click();
+      await expect(card(page, name)).toHaveCount(0);
+      await page.unroute('**/base-cvs/*/content');
+
+      await page.reload();
+      await expect(page.getByText(`«${name}»`)).toHaveCount(0);
+      expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
+    });
   });
 });
