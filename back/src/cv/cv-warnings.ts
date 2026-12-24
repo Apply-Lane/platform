@@ -7,7 +7,7 @@ import type { CvContentDto, CvDateRangeDto } from './cv-content.dto.js';
  * 2026-12-24, a confirmar). Se calcula, no se guarda.
  */
 export function cvWarnings(content: CvContentDto): FieldProblemDto[] {
-  const { contact, experience, education, projects, languages, certifications } = content;
+  const { contact, experience, education, projects, languages, certifications, customSections } = content;
   return [
     ...format('content.contact.email', contact.email, emailHref),
     ...format('content.contact.phone', contact.phone, isPhone),
@@ -38,11 +38,22 @@ export function cvWarnings(content: CvContentDto): FieldProblemDto[] {
       ...year(`${path}.date`, date),
       ...format(`${path}.url`, url, linkHref),
     ]),
+    ...each('customSections', customSections, (path, { title, items }, index) => [
+      ...required(`${path}.title`, title),
+      ...each(`customSections.${index}.items`, items, (path, { title, dates }) => [
+        ...required(`${path}.title`, title),
+        ...(dates ? dateRange(`${path}.dates`, dates) : []),
+      ]),
+    ]),
   ];
 }
 
-function each<Item>(section: string, items: Item[], problems: (path: string, item: Item) => FieldProblemDto[]) {
-  return items.flatMap((item, index) => problems(`content.${section}.${index}`, item));
+function each<Item>(
+  section: string,
+  items: Item[],
+  problems: (path: string, item: Item, index: number) => FieldProblemDto[],
+) {
+  return items.flatMap((item, index) => problems(`content.${section}.${index}`, item, index));
 }
 
 function format(field: string, value: string | undefined, valid: (value: string) => unknown): FieldProblemDto[] {
