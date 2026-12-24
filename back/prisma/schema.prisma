@@ -103,6 +103,8 @@ model LlmSettings {
   credential   Bytes
   checkedAt    DateTime    @map("checked_at")
   checkProblem String?     @map("check_problem")
+  /// Cambia en cada guardado: quien esperó al proveedor sabe si la fila sigue siendo la que leyó.
+  revision     String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   updatedAt    DateTime    @updatedAt @map("updated_at")
 
   @@map("llm_settings")

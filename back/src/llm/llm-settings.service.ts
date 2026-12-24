@@ -21,7 +21,7 @@ export class LlmSettingsService {
 
   /** Prueba antes de guardar, y guarda igual si falla: así la última prueba siempre es de lo guardado. */
   async save(accountId: string, input: SaveLlmSettingsDto): Promise<LlmSettingsDto> {
-    const saved = await this.store.find(accountId);
+    const { revision, settings: saved } = await this.store.read(accountId);
     const credential = credentialOf(input, saved);
     const { provider, model } = input;
     const { models, error } = await this.llm.check({ provider, credential, model });
@@ -32,19 +32,21 @@ export class LlmSettingsService {
       credential,
       lastCheck: { checkedAt: new Date(), problem: error?.code ?? null },
     };
-    await this.store.save(accountId, settings);
+    const written = await this.store.save(accountId, revision, settings, input.apiKey ? credential : undefined);
+    // Mientras se esperaba al proveedor, otra pestaña la borró o la cambió.
+    if (!written) throw new ProblemException('llm_settings_changed');
     return toDto(settings);
   }
 
   async check(accountId: string, input: CheckLlmDto): Promise<LlmCheckDto> {
-    const saved = await this.store.find(accountId);
+    const { revision, settings: saved } = await this.store.read(accountId);
     const credential = credentialOf(input, saved);
     const { provider, model = null } = input;
     const { models, error } = await this.llm.check({ provider, credential, model });
     const outcome: CheckOutcome = { checkedAt: new Date(), problem: error?.code ?? null };
     const isSaved =
       saved?.provider === provider && saved.model.id === model && saved.credential.apiKey === credential.apiKey;
-    if (isSaved) await this.store.recordCheck(accountId, outcome);
+    if (isSaved) await this.store.recordCheck(accountId, revision, outcome);
     return { ...toCheckDto(outcome), models };
   }
 

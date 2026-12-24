@@ -1,6 +1,6 @@
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { chown, link, mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
+import { chown, link, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { AppConfig } from '../config/index.js';
 
@@ -12,6 +12,7 @@ const FILE_NAME = 'master.key';
 export class MasterKey implements OnModuleInit {
   private readonly logger = new Logger('MasterKey');
   private readonly file: string;
+  private reading?: Promise<Buffer>;
 
   constructor(config: AppConfig) {
     this.file = path.resolve(config.secretsDir, FILE_NAME);
@@ -26,11 +27,28 @@ export class MasterKey implements OnModuleInit {
     }
   }
 
-  async read(): Promise<Buffer> {
-    const key = (await this.readFile()) ?? (await this.create());
-    // Un archivo dañado no se pisa: puede ser la única copia de la clave.
-    if (key.length !== KEY_BYTES) throw new Error(`La clave maestra no mide ${KEY_BYTES} bytes`);
-    return key;
+  /** De a una lectura: dos que encuentran el archivo dañado apartarían también el nuevo. */
+  read(): Promise<Buffer> {
+    this.reading ??= this.readOrCreate().finally(() => (this.reading = undefined));
+    return this.reading;
+  }
+
+  private async readOrCreate(): Promise<Buffer> {
+    const key = await this.readFile();
+    if (key?.length === KEY_BYTES) return key;
+    if (key) await this.setAside(key.length);
+    return this.create();
+  }
+
+  /** Lo que se cifró con ella no se recupera, pero el archivo se conserva por si alguien tiene cómo repararlo. */
+  private async setAside(bytes: number): Promise<void> {
+    const aside = `${FILE_NAME}.damaged-${randomUUID()}`;
+    await rename(this.file, path.join(path.dirname(this.file), aside));
+    this.logger.error('La clave maestra está dañada: se genera otra y hay que volver a cargar la API key', {
+      aside,
+      bytes,
+      expectedBytes: KEY_BYTES,
+    });
   }
 
   private async readFile(): Promise<Buffer | null> {
@@ -47,7 +65,7 @@ export class MasterKey implements OnModuleInit {
     const folder = path.dirname(this.file);
     await mkdir(folder, { recursive: true, mode: 0o700 });
     const draft = `${this.file}.${randomUUID()}`;
-    await writeFile(draft, randomBytes(KEY_BYTES), { mode: 0o600, flag: 'wx' });
+    await writeFile(draft, randomBytes(KEY_BYTES), { mode: 0o600, flag: 'wx', flush: true });
     try {
       // La imagen de desarrollo corre como root y la de producción no: las dos comparten el volumen.
       if (process.getuid?.() === 0) {

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
@@ -7,6 +7,7 @@ import { LlmClient } from '../src/llm/index.js';
 import { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 import { apiError, model, startFakeAnthropic, type FakeAnthropic } from './fake-anthropic.js';
+import { captureOutput } from './output.js';
 
 const KEY = 'sk-ant-test-0123456789-not-a-real-key-A1b2';
 const OTHER_KEY = 'sk-ant-test-9876543210-not-a-real-key-Z9y8';
@@ -36,6 +37,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   await account.app.close();
   await provider.close();
   rmSync(secretsDir, { recursive: true, force: true });
@@ -130,6 +133,67 @@ describe('Configuración del LLM', () => {
   });
 });
 
+describe('Cambios mientras el proveedor contesta', () => {
+  const later = { provider: 'anthropic', model: 'claude-test-small' };
+  const remove = () => api().delete('/api/llm/settings').expect(204);
+  const replace = () => save({ ...settings, apiKey: OTHER_KEY }).expect(200);
+
+  /** Deja un pedido esperando al proveedor, hace `meanwhile` y recién ahí lo deja terminar. */
+  async function during(pending: request.Test, release: () => void, meanwhile: () => Promise<unknown>) {
+    const waiting = provider.requests.length + 1;
+    const response = pending.then((each) => each);
+    await vi.waitFor(() => expect(provider.requests).toHaveLength(waiting));
+    await meanwhile();
+    release();
+    return response;
+  }
+
+  // Con el reloj quieto, todas las escrituras tienen la misma fecha: no alcanza para saber si algo cambió.
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T15:00:00Z') }));
+
+  it.each([
+    ['se borró', remove, null],
+    ['se cargó otra key', replace, 'Z9y8'],
+    ['se borró y se cargó otra key', () => remove().then(replace), 'Z9y8'],
+  ])('si %s, guardar no la pisa', async (_, meanwhile, hint) => {
+    await save().expect(200);
+
+    const response = await during(save(later), provider.hold(), meanwhile);
+
+    expect(response.body).toMatchObject({ status: 409, code: 'llm_settings_changed' });
+    expect((await saved())?.apiKeyHint ?? null).toBe(hint);
+  });
+
+  it('entre dos primeras configuraciones a la vez queda la que se guardó antes', async () => {
+    const response = await during(save(), provider.hold(), replace);
+
+    expect(response.status).toBe(409);
+    expect((await saved()).apiKeyHint).toBe('Z9y8');
+  });
+
+  it('la prueba de una key no queda anotada en la que la reemplazó', async () => {
+    await save().expect(200);
+    const release = provider.hold(401, apiError('authentication_error', 'invalid x-api-key'));
+
+    const { body } = await during(check({ provider: 'anthropic', model: settings.model }), release, replace);
+
+    expect(body.problem).toMatchObject({ code: 'llm_invalid_credentials' });
+    expect((await saved()).lastCheck.problem).toBeNull();
+  });
+
+  it('cambiar solo el modelo no reescribe la credencial', async () => {
+    const credential = async () =>
+      (await account.app.get(PrismaService).llmSettings.findUniqueOrThrow({ where: { accountId: account.accountId } }))
+        .credential;
+    await save().expect(200);
+    const before = await credential();
+
+    await save(later).expect(200);
+
+    expect(await credential()).toEqual(before);
+  });
+});
+
 describe('Probar conexión', () => {
   it('prueba los valores del formulario sin guardarlos, y trae los modelos', async () => {
     const { body } = await check(settings).expect(200);
@@ -204,6 +268,15 @@ describe('Probar conexión', () => {
 
     expect(body).toMatchObject({ problem: { code }, models: [] });
     expect(provider.requests).toHaveLength(1);
+  });
+
+  it('los encabezados del entorno no reemplazan la key del usuario', async () => {
+    vi.stubEnv('ANTHROPIC_CUSTOM_HEADERS', 'Authorization: Bearer del-entorno\nX-Api-Key: del-entorno');
+
+    await check(settings).expect(200);
+
+    expect(provider.requests[0].headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(JSON.stringify(provider.requests[0].headers)).not.toContain('del-entorno');
   });
 
   it('si no llega al proveedor, informa «sin conexión»', async () => {
@@ -289,6 +362,27 @@ describe('Guardado de la API key', () => {
     } finally {
       await restarted.app.close();
     }
+  });
+
+  it.each([
+    ['vacía', Buffer.alloc(0)],
+    ['cortada', Buffer.from('media clave')],
+  ])('con la clave maestra %s se puede volver a cargar la key, y el archivo dañado se conserva', async (_, damaged) => {
+    await save().expect(200);
+    writeFileSync(path.join(secretsDir, 'master.key'), damaged);
+    const output = captureOutput();
+
+    expect(await saved()).toBeNull();
+    await save().expect(200);
+
+    expect((await saved()).apiKeyHint).toBe('A1b2');
+    expect(readFileSync(path.join(secretsDir, 'master.key'))).toHaveLength(32);
+    const [aside, ...others] = readdirSync(secretsDir).filter((file) => file !== 'master.key');
+    expect(others).toEqual([]);
+    expect(readFileSync(path.join(secretsDir, aside))).toEqual(damaged);
+    expect(output.records()).toContainEqual(
+      expect.objectContaining({ context: 'MasterKey', message: expect.stringContaining('dañada'), aside }),
+    );
   });
 
   it('la credencial cifrada de una cuenta no sirve en otra', async () => {

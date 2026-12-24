@@ -1,5 +1,6 @@
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { deferred } from './deferred.js';
 
 export interface ProviderRequest {
   method: string;
@@ -8,7 +9,15 @@ export interface ProviderRequest {
   body: Record<string, unknown>;
 }
 
-type Reply = { status: number; body: unknown } | 'hang';
+interface Reply {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+  /** La respuesta espera a que se cumpla. */
+  after?: Promise<void>;
+  /** Manda los encabezados y la mitad del cuerpo, y no termina. */
+  cut?: boolean;
+}
 
 const supported = { supported: true };
 const CAPABILITIES = { structured_outputs: supported, effort: { ...supported, low: supported, medium: supported } };
@@ -43,19 +52,23 @@ export function apiError(type: string, text: string, details?: object) {
 /** Un servidor HTTP local que contesta como la API de Claude: el SDK de verdad le habla por la red. */
 export async function startFakeAnthropic() {
   const requests: ProviderRequest[] = [];
-  const queue: Reply[] = [];
+  const queue: (Reply | 'hang')[] = [];
 
   const server = createServer(async (request, response) => {
     let raw = '';
     for await (const chunk of request) raw += chunk;
     const [path] = (request.url ?? '').split('?');
     requests.push({ method: request.method ?? '', path, headers: request.headers, body: raw ? JSON.parse(raw) : {} });
-    const reply = queue.shift() ?? {
+    const reply: Reply | 'hang' = queue.shift() ?? {
       status: 200,
       body: { data: MODELS, has_more: false, first_id: null, last_id: null },
     };
     if (reply === 'hang') return;
-    response.writeHead(reply.status, { 'content-type': 'application/json' }).end(JSON.stringify(reply.body));
+    await reply.after;
+    const body = JSON.stringify(reply.body);
+    response.writeHead(reply.status, { 'content-type': 'application/json', ...reply.headers });
+    if (reply.cut) response.write(body.slice(0, body.length / 2));
+    else response.end(body);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
@@ -65,7 +78,14 @@ export async function startFakeAnthropic() {
     url: `http://127.0.0.1:${port}`,
     requests,
     /** Sin respuestas en la cola, contesta la lista de modelos. */
-    reply: (status: number, body: unknown) => void queue.push({ status, body }),
+    reply: (status: number, body: unknown, options: Pick<Reply, 'headers' | 'cut'> = {}) =>
+      void queue.push({ status, body, ...options }),
+    /** Como `reply`, pero contesta recién cuando se llama a la función que devuelve. */
+    hold(status = 200, body: unknown = { data: MODELS, has_more: false, first_id: null, last_id: null }) {
+      const { promise, resolve } = deferred<void>();
+      queue.push({ status, body, after: promise });
+      return () => resolve();
+    },
     hang: () => void queue.push('hang'),
     close: () =>
       new Promise<void>((resolve) => {
