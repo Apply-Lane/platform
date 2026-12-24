@@ -202,7 +202,7 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
   it('conserva un ejemplo renombrado o en otro idioma, y con discardEdits vuelve a ser el original', async () => {
     await load();
     const [first, second] = await list('base-cvs');
-    const update = (id: string, body: object) => api().put(`/api/base-cvs/${id}`).send(body).expect(200);
+    const update = (id: string, body: object) => api().patch(`/api/base-cvs/${id}`).send(body).expect(200);
     await update(first.id, { name: 'Mío', language: first.language });
     await update(second.id, { name: second.name, language: second.language === 'es' ? 'en' : 'es' });
     const touched = async () =>

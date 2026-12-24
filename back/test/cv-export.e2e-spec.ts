@@ -208,7 +208,7 @@ describe('Exportar un CV base', () => {
 });
 
 describe('Exportar después de cambiar el nombre o el idioma', () => {
-  const update = (id: string, body: object) => api().put(`/api/base-cvs/${id}`).send(body).expect(200);
+  const update = (id: string, body: object) => api().patch(`/api/base-cvs/${id}`).send(body).expect(200);
 
   it('con otro nombre devuelve la misma exportación, y el archivo baja con el nombre nuevo', async () => {
     const id = await createCv();
