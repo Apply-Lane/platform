@@ -2,19 +2,46 @@ import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/comm
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentAccount } from '../account/index.js';
 import { IdParam } from '../validation/index.js';
-import { CreateJobPostingDto, JobPostingDto, JobPostingSummaryDto, UpdateJobPostingDto } from './job-posting.dto.js';
+import { ClientSignal } from './client-signal.js';
+import {
+  CreateJobPostingDto,
+  ExtractJobPostingDto,
+  JobPostingDto,
+  JobPostingExtractionDto,
+  JobPostingSummaryDto,
+  UpdateJobPostingDto,
+} from './job-posting.dto.js';
+import { JobPostingExtractor } from './job-posting.extractor.js';
 import { JobPostingService } from './job-posting.service.js';
 
 @ApiTags('job-postings')
 @Controller('job-postings')
 export class JobPostingController {
-  constructor(private readonly jobPostings: JobPostingService) {}
+  constructor(
+    private readonly jobPostings: JobPostingService,
+    private readonly extractor: JobPostingExtractor,
+  ) {}
 
   @Post()
   @ApiOperation({ operationId: 'createJobPosting', summary: 'Guarda una oferta' })
   @ApiCreatedResponse({ type: JobPostingDto })
   create(@CurrentAccount() accountId: string, @Body() body: CreateJobPostingDto): Promise<JobPostingDto> {
     return this.jobPostings.create(accountId, body);
+  }
+
+  @Post('extraction')
+  @HttpCode(200)
+  @ApiOperation({
+    operationId: 'extractJobPosting',
+    summary: 'Saca los datos de una oferta de su texto, con el LLM. No guarda nada',
+  })
+  @ApiOkResponse({ type: JobPostingExtractionDto })
+  extract(
+    @CurrentAccount() accountId: string,
+    @Body() body: ExtractJobPostingDto,
+    @ClientSignal() signal: AbortSignal,
+  ): Promise<JobPostingExtractionDto> {
+    return this.extractor.extract(accountId, body, signal);
   }
 
   @Get()

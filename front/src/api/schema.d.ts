@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/job-postings/extraction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saca los datos de una oferta de su texto, con el LLM. No guarda nada */
+        post: operations["extractJobPosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/job-postings/{id}": {
         parameters: {
             query?: never;
@@ -53,41 +70,6 @@ export interface paths {
         post?: never;
         /** Borra una oferta */
         delete: operations["deleteJobPosting"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/base-cvs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** CVs base, del último editado al primero */
-        get: operations["listBaseCvs"];
-        put?: never;
-        /** Crea un CV base con el contenido vacío */
-        post: operations["createBaseCv"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/base-cvs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Un CV base con su contenido */
-        get: operations["getBaseCv"];
-        put?: never;
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -129,6 +111,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/base-cvs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CVs base, del último editado al primero */
+        get: operations["listBaseCvs"];
+        put?: never;
+        /** Crea un CV base con el contenido vacío */
+        post: operations["createBaseCv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/base-cvs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un CV base con su contenido */
+        get: operations["getBaseCv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -152,6 +169,8 @@ export interface components {
             company: string;
             /** @description Puesto que se ofrece. */
             role: string;
+            /** @description Lugar del puesto, como lo dice la oferta. `null` si no se conoce. */
+            location?: string | null;
             /** @description Texto original de la oferta. Es texto plano, nunca HTML. */
             text: string;
             /**
@@ -178,8 +197,32 @@ export interface components {
              * @description Fecha y hora de carga, ISO 8601 en UTC.
              */
             createdAt: string;
+            /** @description Lugar del puesto, como lo dice la oferta. `null` si no se conoce. */
+            location: string | null;
             /** @description Texto original de la oferta. Es texto plano, nunca HTML. */
             text: string;
+        };
+        ExtractJobPostingDto: {
+            /** @description Texto de la oferta, como se pegó. */
+            text: string;
+            /**
+             * Format: date
+             * @description Hoy en la zona horaria del usuario, `YYYY-MM-DD`. Desde ese día se calcula una fecha relativa.
+             */
+            today: string;
+        };
+        JobPostingExtractionDto: {
+            company: string | null;
+            role: string | null;
+            /** @description Lugar del puesto, como lo dice la oferta. `null` si no se conoce. */
+            location: string | null;
+            /**
+             * Format: date
+             * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
+             */
+            publishedOn: string | null;
+            /** @description El fragmento del que se calculó `publishedOn`, si la oferta no da la fecha exacta («hace 3 días»). Hay que revisarla. */
+            publishedOnEstimatedFrom: string | null;
         };
         JobPostingSummaryDto: {
             /** Format: uuid */
@@ -203,12 +246,96 @@ export interface components {
             company: string;
             /** @description Puesto que se ofrece. */
             role: string;
+            /** @description Lugar del puesto, como lo dice la oferta. `null` si no se conoce. */
+            location: string | null;
             /**
              * Format: date
              * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
              */
             publishedOn: string | null;
             language: components["schemas"]["Language"];
+        };
+        /** @enum {string} */
+        LlmProvider: "anthropic";
+        LlmModelDto: {
+            id: string;
+            /** @description Nombre para mostrar. */
+            name: string;
+        };
+        /**
+         * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
+         * @enum {string}
+         */
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
+        /** @enum {string} */
+        FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
+        FieldProblemDto: {
+            /** @description Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`. */
+            field: string;
+            code: components["schemas"]["FieldProblemCode"];
+            /** @description Explicación para quien lee la respuesta cruda. */
+            detail: string;
+        };
+        ProblemDto: {
+            /**
+             * @description Estado HTTP de la respuesta.
+             * @example 404
+             */
+            status: number;
+            /** @description Identificador estable del error. El front elige el texto a mostrar según este valor. */
+            code: components["schemas"]["ProblemCode"];
+            /** @description Resumen corto, igual para todos los errores con el mismo `code`. */
+            title: string;
+            /** @description Qué pasó en este pedido. Nunca incluye detalles internos. */
+            detail: string;
+            /** @description Solo en `validation_failed`: los campos con problemas. */
+            errors?: components["schemas"]["FieldProblemDto"][];
+        };
+        LlmCheckOutcomeDto: {
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
+             */
+            checkedAt: string;
+            /** @description Qué falló. `null` si la conexión funciona. */
+            problem: components["schemas"]["ProblemDto"] | null;
+        };
+        LlmSettingsDto: {
+            provider: components["schemas"]["LlmProvider"];
+            model: components["schemas"]["LlmModelDto"];
+            /** @description Los últimos 4 caracteres de la API key. */
+            apiKeyHint: string;
+            /** @description Última prueba de esta configuración. */
+            lastCheck: components["schemas"]["LlmCheckOutcomeDto"];
+        };
+        LlmStatusDto: {
+            /** @description `null` si no hay un LLM configurado. */
+            settings: components["schemas"]["LlmSettingsDto"] | null;
+        };
+        SaveLlmSettingsDto: {
+            provider: components["schemas"]["LlmProvider"];
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            apiKey?: string;
+            /** @description Id de un modelo de la lista del proveedor. */
+            model: string;
+        };
+        CheckLlmDto: {
+            provider: components["schemas"]["LlmProvider"];
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            apiKey?: string;
+            /** @description Si falta, se prueba solo la API key. */
+            model?: string;
+        };
+        LlmCheckDto: {
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
+             */
+            checkedAt: string;
+            /** @description Qué falló. `null` si la conexión funciona. */
+            problem: components["schemas"]["ProblemDto"] | null;
+            /** @description Modelos que se pueden elegir con esa API key. */
+            models: components["schemas"]["LlmModelDto"][];
         };
         CreateBaseCvDto: {
             /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */
@@ -394,88 +521,6 @@ export interface components {
              */
             updatedAt: string;
         };
-        /** @enum {string} */
-        LlmProvider: "anthropic";
-        LlmModelDto: {
-            id: string;
-            /** @description Nombre para mostrar. */
-            name: string;
-        };
-        /**
-         * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
-         * @enum {string}
-         */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
-        /** @enum {string} */
-        FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
-        FieldProblemDto: {
-            /** @description Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`. */
-            field: string;
-            code: components["schemas"]["FieldProblemCode"];
-            /** @description Explicación para quien lee la respuesta cruda. */
-            detail: string;
-        };
-        ProblemDto: {
-            /**
-             * @description Estado HTTP de la respuesta.
-             * @example 404
-             */
-            status: number;
-            /** @description Identificador estable del error. El front elige el texto a mostrar según este valor. */
-            code: components["schemas"]["ProblemCode"];
-            /** @description Resumen corto, igual para todos los errores con el mismo `code`. */
-            title: string;
-            /** @description Qué pasó en este pedido. Nunca incluye detalles internos. */
-            detail: string;
-            /** @description Solo en `validation_failed`: los campos con problemas. */
-            errors?: components["schemas"]["FieldProblemDto"][];
-        };
-        LlmCheckOutcomeDto: {
-            /**
-             * Format: date-time
-             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
-             */
-            checkedAt: string;
-            /** @description Qué falló. `null` si la conexión funciona. */
-            problem: components["schemas"]["ProblemDto"] | null;
-        };
-        LlmSettingsDto: {
-            provider: components["schemas"]["LlmProvider"];
-            model: components["schemas"]["LlmModelDto"];
-            /** @description Los últimos 4 caracteres de la API key. */
-            apiKeyHint: string;
-            /** @description Última prueba de esta configuración. */
-            lastCheck: components["schemas"]["LlmCheckOutcomeDto"];
-        };
-        LlmStatusDto: {
-            /** @description `null` si no hay un LLM configurado. */
-            settings: components["schemas"]["LlmSettingsDto"] | null;
-        };
-        SaveLlmSettingsDto: {
-            provider: components["schemas"]["LlmProvider"];
-            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
-            apiKey?: string;
-            /** @description Id de un modelo de la lista del proveedor. */
-            model: string;
-        };
-        CheckLlmDto: {
-            provider: components["schemas"]["LlmProvider"];
-            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
-            apiKey?: string;
-            /** @description Si falta, se prueba solo la API key. */
-            model?: string;
-        };
-        LlmCheckDto: {
-            /**
-             * Format: date-time
-             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
-             */
-            checkedAt: string;
-            /** @description Qué falló. `null` si la conexión funciona. */
-            problem: components["schemas"]["ProblemDto"] | null;
-            /** @description Modelos que se pueden elegir con esa API key. */
-            models: components["schemas"]["LlmModelDto"][];
-        };
     };
     responses: never;
     parameters: never;
@@ -573,6 +618,38 @@ export interface operations {
             };
         };
     };
+    extractJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractJobPostingDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPostingExtractionDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     getJobPosting: {
         parameters: {
             query?: never;
@@ -653,96 +730,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Cualquier error. El `code` dice cuál. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    listBaseCvs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BaseCvSummaryDto"][];
-                };
-            };
-            /** @description Cualquier error. El `code` dice cuál. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    createBaseCv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateBaseCvDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BaseCvDto"];
-                };
-            };
-            /** @description Cualquier error. El `code` dice cuál. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    getBaseCv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BaseCvDto"];
-                };
             };
             /** @description Cualquier error. El `code` dice cuál. */
             default: {
@@ -860,6 +847,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LlmCheckDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    listBaseCvs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvSummaryDto"][];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    createBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBaseCvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

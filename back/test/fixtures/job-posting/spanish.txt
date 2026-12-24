@@ -1,0 +1,28 @@
+Inicio  Empleos  Empresas  Ingresar
+
+Desarrollador/a Backend Junior
+Nubix Pagos · Córdoba, Argentina · Modalidad híbrida
+Publicada el 30 de noviembre de 2026
+
+Sobre nosotros
+En Nubix Pagos hacemos que los comercios chicos cobren con cualquier medio. Empezamos en 2017 y hoy somos 85 personas.
+
+Qué vas a hacer
+- Mantener la API de cobros en Node y PostgreSQL.
+- Escribir tests y participar de las revisiones de código.
+- Acompañar las salidas a producción, que hacemos los martes.
+
+Qué buscamos
+- 1 año de experiencia con JavaScript o TypeScript. Las pasantías cuentan.
+- SQL básico.
+- Inglés para leer documentación.
+
+Qué ofrecemos
+- Horario flexible y 3 días por semana desde tu casa.
+- Prepaga para vos y tu grupo familiar.
+
+La búsqueda cierra el 31 de enero de 2027.
+
+Otras búsquedas
+Analista de Datos Semi Senior · Rosario
+Diseñador/a de Producto · Remoto

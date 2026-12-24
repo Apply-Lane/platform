@@ -108,6 +108,48 @@
         ]
       }
     },
+    "/api/job-postings/extraction": {
+      "post": {
+        "operationId": "extractJobPosting",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractJobPostingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPostingExtractionDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Saca los datos de una oferta de su texto, con el LLM. No guarda nada",
+        "tags": [
+          "job-postings"
+        ]
+      }
+    },
     "/api/job-postings/{id}": {
       "get": {
         "operationId": "getJobPosting",
@@ -227,122 +269,6 @@
         "summary": "Borra una oferta",
         "tags": [
           "job-postings"
-        ]
-      }
-    },
-    "/api/base-cvs": {
-      "post": {
-        "operationId": "createBaseCv",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBaseCvDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseCvDto"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Cualquier error. El `code` dice cuál.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Crea un CV base con el contenido vacío",
-        "tags": [
-          "base-cvs"
-        ]
-      },
-      "get": {
-        "operationId": "listBaseCvs",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BaseCvSummaryDto"
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Cualquier error. El `code` dice cuál.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "CVs base, del último editado al primero",
-        "tags": [
-          "base-cvs"
-        ]
-      }
-    },
-    "/api/base-cvs/{id}": {
-      "get": {
-        "operationId": "getBaseCv",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BaseCvDto"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Cualquier error. El `code` dice cuál.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Un CV base con su contenido",
-        "tags": [
-          "base-cvs"
         ]
       }
     },
@@ -482,6 +408,122 @@
           "llm"
         ]
       }
+    },
+    "/api/base-cvs": {
+      "post": {
+        "operationId": "createBaseCv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBaseCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Crea un CV base con el contenido vacío",
+        "tags": [
+          "base-cvs"
+        ]
+      },
+      "get": {
+        "operationId": "listBaseCvs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BaseCvSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "CVs base, del último editado al primero",
+        "tags": [
+          "base-cvs"
+        ]
+      }
+    },
+    "/api/base-cvs/{id}": {
+      "get": {
+        "operationId": "getBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Un CV base con su contenido",
+        "tags": [
+          "base-cvs"
+        ]
+      }
     }
   },
   "info": {
@@ -534,6 +576,12 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Puesto que se ofrece."
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Lugar del puesto, como lo dice la oferta. `null` si no se conoce."
           },
           "text": {
             "type": "string",
@@ -593,6 +641,11 @@
             "format": "date-time",
             "description": "Fecha y hora de carga, ISO 8601 en UTC."
           },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lugar del puesto, como lo dice la oferta. `null` si no se conoce."
+          },
           "text": {
             "type": "string",
             "description": "Texto original de la oferta. Es texto plano, nunca HTML."
@@ -605,7 +658,64 @@
           "publishedOn",
           "language",
           "createdAt",
+          "location",
           "text"
+        ]
+      },
+      "ExtractJobPostingDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50000,
+            "description": "Texto de la oferta, como se pegó."
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Hoy en la zona horaria del usuario, `YYYY-MM-DD`. Desde ese día se calcula una fecha relativa."
+          }
+        },
+        "required": [
+          "text",
+          "today"
+        ]
+      },
+      "JobPostingExtractionDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lugar del puesto, como lo dice la oferta. `null` si no se conoce."
+          },
+          "publishedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce."
+          },
+          "publishedOnEstimatedFrom": {
+            "type": "string",
+            "nullable": true,
+            "description": "El fragmento del que se calculó `publishedOn`, si la oferta no da la fecha exacta («hace 3 días»). Hay que revisarla."
+          }
+        },
+        "required": [
+          "company",
+          "role",
+          "location",
+          "publishedOn",
+          "publishedOnEstimatedFrom"
         ]
       },
       "JobPostingSummaryDto": {
@@ -664,6 +774,12 @@
             "maxLength": 200,
             "description": "Puesto que se ofrece."
           },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Lugar del puesto, como lo dice la oferta. `null` si no se conoce."
+          },
           "publishedOn": {
             "type": "string",
             "format": "date",
@@ -681,8 +797,305 @@
         "required": [
           "company",
           "role",
+          "location",
           "publishedOn",
           "language"
+        ]
+      },
+      "LlmProvider": {
+        "type": "string",
+        "enum": [
+          "anthropic"
+        ]
+      },
+      "LlmModelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Nombre para mostrar."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "bad_request",
+          "validation_failed",
+          "not_found",
+          "conflict",
+          "payload_too_large",
+          "unsupported_media_type",
+          "cross_site_request",
+          "internal_error",
+          "service_unavailable",
+          "llm_not_configured",
+          "llm_settings_changed",
+          "llm_invalid_credentials",
+          "llm_permission_denied",
+          "llm_quota_exceeded",
+          "llm_model_not_found",
+          "llm_rate_limited",
+          "llm_unavailable",
+          "llm_unreachable",
+          "llm_timeout",
+          "llm_cancelled",
+          "llm_context_exceeded",
+          "llm_output_truncated",
+          "llm_refused",
+          "llm_invalid_output",
+          "llm_provider_error",
+          "pdf_unavailable",
+          "pdf_busy",
+          "pdf_timeout",
+          "pdf_too_large",
+          "pdf_failed"
+        ],
+        "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
+      },
+      "FieldProblemCode": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "required",
+          "invalid",
+          "too_short",
+          "too_long"
+        ]
+      },
+      "FieldProblemDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`."
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldProblemCode"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación para quien lee la respuesta cruda."
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "detail"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "number",
+            "description": "Estado HTTP de la respuesta.",
+            "example": 404
+          },
+          "code": {
+            "description": "Identificador estable del error. El front elige el texto a mostrar según este valor.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemCode"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Resumen corto, igual para todos los errores con el mismo `code`."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Qué pasó en este pedido. Nunca incluye detalles internos."
+          },
+          "errors": {
+            "description": "Solo en `validation_failed`: los campos con problemas.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "title",
+          "detail"
+        ]
+      },
+      "LlmCheckOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Qué falló. `null` si la conexión funciona.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "checkedAt",
+          "problem"
+        ]
+      },
+      "LlmSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "model": {
+            "$ref": "#/components/schemas/LlmModelDto"
+          },
+          "apiKeyHint": {
+            "type": "string",
+            "description": "Los últimos 4 caracteres de la API key."
+          },
+          "lastCheck": {
+            "description": "Última prueba de esta configuración.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmCheckOutcomeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "apiKeyHint",
+          "lastCheck"
+        ]
+      },
+      "LlmStatusDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "nullable": true,
+            "description": "`null` si no hay un LLM configurado.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmSettingsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "SaveLlmSettingsDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "apiKey": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 500,
+            "writeOnly": true,
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Id de un modelo de la lista del proveedor."
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "CheckLlmDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmProvider"
+              }
+            ]
+          },
+          "apiKey": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 500,
+            "writeOnly": true,
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Si falta, se prueba solo la API key."
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "LlmCheckDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Qué falló. `null` si la conexión funciona.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            ]
+          },
+          "models": {
+            "description": "Modelos que se pueden elegir con esa API key.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LlmModelDto"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "problem",
+          "models"
         ]
       },
       "CreateBaseCvDto": {
@@ -1245,302 +1658,6 @@
           "name",
           "language",
           "updatedAt"
-        ]
-      },
-      "LlmProvider": {
-        "type": "string",
-        "enum": [
-          "anthropic"
-        ]
-      },
-      "LlmModelDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Nombre para mostrar."
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ]
-      },
-      "ProblemCode": {
-        "type": "string",
-        "enum": [
-          "bad_request",
-          "validation_failed",
-          "not_found",
-          "conflict",
-          "payload_too_large",
-          "unsupported_media_type",
-          "cross_site_request",
-          "internal_error",
-          "service_unavailable",
-          "llm_not_configured",
-          "llm_settings_changed",
-          "llm_invalid_credentials",
-          "llm_permission_denied",
-          "llm_quota_exceeded",
-          "llm_model_not_found",
-          "llm_rate_limited",
-          "llm_unavailable",
-          "llm_unreachable",
-          "llm_timeout",
-          "llm_cancelled",
-          "llm_context_exceeded",
-          "llm_output_truncated",
-          "llm_refused",
-          "llm_invalid_output",
-          "llm_provider_error",
-          "pdf_unavailable",
-          "pdf_busy",
-          "pdf_timeout",
-          "pdf_too_large",
-          "pdf_failed"
-        ],
-        "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
-      },
-      "FieldProblemCode": {
-        "type": "string",
-        "enum": [
-          "unknown",
-          "required",
-          "invalid",
-          "too_short",
-          "too_long"
-        ]
-      },
-      "FieldProblemDto": {
-        "type": "object",
-        "properties": {
-          "field": {
-            "type": "string",
-            "description": "Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`."
-          },
-          "code": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/FieldProblemCode"
-              }
-            ]
-          },
-          "detail": {
-            "type": "string",
-            "description": "Explicación para quien lee la respuesta cruda."
-          }
-        },
-        "required": [
-          "field",
-          "code",
-          "detail"
-        ]
-      },
-      "ProblemDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "number",
-            "description": "Estado HTTP de la respuesta.",
-            "example": 404
-          },
-          "code": {
-            "description": "Identificador estable del error. El front elige el texto a mostrar según este valor.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProblemCode"
-              }
-            ]
-          },
-          "title": {
-            "type": "string",
-            "description": "Resumen corto, igual para todos los errores con el mismo `code`."
-          },
-          "detail": {
-            "type": "string",
-            "description": "Qué pasó en este pedido. Nunca incluye detalles internos."
-          },
-          "errors": {
-            "description": "Solo en `validation_failed`: los campos con problemas.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldProblemDto"
-            }
-          }
-        },
-        "required": [
-          "status",
-          "code",
-          "title",
-          "detail"
-        ]
-      },
-      "LlmCheckOutcomeDto": {
-        "type": "object",
-        "properties": {
-          "checkedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
-          },
-          "problem": {
-            "nullable": true,
-            "description": "Qué falló. `null` si la conexión funciona.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProblemDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "checkedAt",
-          "problem"
-        ]
-      },
-      "LlmSettingsDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LlmProvider"
-              }
-            ]
-          },
-          "model": {
-            "$ref": "#/components/schemas/LlmModelDto"
-          },
-          "apiKeyHint": {
-            "type": "string",
-            "description": "Los últimos 4 caracteres de la API key."
-          },
-          "lastCheck": {
-            "description": "Última prueba de esta configuración.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LlmCheckOutcomeDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "provider",
-          "model",
-          "apiKeyHint",
-          "lastCheck"
-        ]
-      },
-      "LlmStatusDto": {
-        "type": "object",
-        "properties": {
-          "settings": {
-            "nullable": true,
-            "description": "`null` si no hay un LLM configurado.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LlmSettingsDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "settings"
-        ]
-      },
-      "SaveLlmSettingsDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LlmProvider"
-              }
-            ]
-          },
-          "apiKey": {
-            "type": "string",
-            "minLength": 20,
-            "maxLength": 500,
-            "writeOnly": true,
-            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
-          },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "Id de un modelo de la lista del proveedor."
-          }
-        },
-        "required": [
-          "provider",
-          "model"
-        ]
-      },
-      "CheckLlmDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/LlmProvider"
-              }
-            ]
-          },
-          "apiKey": {
-            "type": "string",
-            "minLength": 20,
-            "maxLength": 500,
-            "writeOnly": true,
-            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
-          },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "description": "Si falta, se prueba solo la API key."
-          }
-        },
-        "required": [
-          "provider"
-        ]
-      },
-      "LlmCheckDto": {
-        "type": "object",
-        "properties": {
-          "checkedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Fecha y hora de la prueba, ISO 8601 en UTC."
-          },
-          "problem": {
-            "nullable": true,
-            "description": "Qué falló. `null` si la conexión funciona.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProblemDto"
-              }
-            ]
-          },
-          "models": {
-            "description": "Modelos que se pueden elegir con esa API key.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/LlmModelDto"
-            }
-          }
-        },
-        "required": [
-          "checkedAt",
-          "problem",
-          "models"
         ]
       }
     }

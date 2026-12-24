@@ -19,6 +19,10 @@ interface Reply {
   cut?: boolean;
 }
 
+interface Hang {
+  onClose: () => void;
+}
+
 const supported = { supported: true };
 const CAPABILITIES = { structured_outputs: supported, effort: { ...supported, low: supported, medium: supported } };
 
@@ -52,18 +56,18 @@ export function apiError(type: string, text: string, details?: object) {
 /** Un servidor HTTP local que contesta como la API de Claude: el SDK de verdad le habla por la red. */
 export async function startFakeAnthropic() {
   const requests: ProviderRequest[] = [];
-  const queue: (Reply | 'hang')[] = [];
+  const queue: (Reply | Hang)[] = [];
 
   const server = createServer(async (request, response) => {
     let raw = '';
     for await (const chunk of request) raw += chunk;
     const [path] = (request.url ?? '').split('?');
     requests.push({ method: request.method ?? '', path, headers: request.headers, body: raw ? JSON.parse(raw) : {} });
-    const reply: Reply | 'hang' = queue.shift() ?? {
+    const reply: Reply | Hang = queue.shift() ?? {
       status: 200,
       body: { data: MODELS, has_more: false, first_id: null, last_id: null },
     };
-    if (reply === 'hang') return;
+    if ('onClose' in reply) return void response.once('close', reply.onClose);
     await reply.after;
     const body = JSON.stringify(reply.body);
     response.writeHead(reply.status, { 'content-type': 'application/json', ...reply.headers });
@@ -86,7 +90,8 @@ export async function startFakeAnthropic() {
       queue.push({ status, body, after: promise });
       return () => resolve();
     },
-    hang: () => void queue.push('hang'),
+    /** No contesta. `onClose` avisa cuando quien pidió corta. */
+    hang: (onClose = () => {}) => void queue.push({ onClose }),
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());
