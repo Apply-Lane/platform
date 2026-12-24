@@ -29,8 +29,6 @@ export class CvExportService {
     const key = { cvId, revision, templateVersion: CV_TEMPLATE_VERSION };
     const row =
       (await this.prisma.cvExport.findUnique(summaryOf(accountId, key))) ?? (await this.print(accountId, key, cv));
-    // También si ya estaba: repetirlo no agrega otro, y repone el que faltara si el back se cayó antes de registrarlo.
-    await this.metrics.record(accountId, { type: 'cv.exported', cvId, data: { exportId: row.id } });
     return { ...row, createdAt: row.createdAt.toISOString() };
   }
 
@@ -48,7 +46,7 @@ export class CvExportService {
     // El nombre del CV es del usuario y no sale en el papel: tampoco como título del PDF.
     const pdf = await this.pdf.print(renderCvDocument(content, language, content.contact.fullName.trim() || 'CV'));
     // Dos pedidos a la vez imprimen los dos, y queda una sola fila: la del que llegó primero.
-    await this.prisma.cvExport.createMany({
+    const { count } = await this.prisma.cvExport.createMany({
       data: {
         ...key,
         accountId,
@@ -61,6 +59,8 @@ export class CvExportService {
       skipDuplicates: true,
     });
     const row = await this.prisma.cvExport.findUniqueOrThrow(summaryOf(accountId, key));
+    if (count === 0) return row;
+    await this.metrics.record(accountId, { type: 'cv.exported', cvId: key.cvId, data: { exportId: row.id } });
     this.logger.log('CV exportado', {
       exportId: row.id,
       cvId: key.cvId,

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
+import { CvRepository } from '../src/cv/cv.repository.js';
 import { CV_TEMPLATE_VERSION } from '../src/cv/template/index.js';
 import { MetricsService } from '../src/metrics/index.js';
 import { PdfClient } from '../src/pdf/index.js';
@@ -101,6 +102,32 @@ describe('Exportar un CV base', () => {
 
     expect(first.body).toEqual(second.body);
     expect(await events()).toHaveLength(1);
+  });
+
+  it('un pedido repetido que termina después de exportar un cambio no registra de nuevo la anterior', async () => {
+    const id = await createCv();
+    await exportCv(id).expect(201);
+    const cvs = account.app.get(CvRepository);
+    const findBase = cvs.findBase.bind(cvs);
+    const [read, released] = [deferred<void>(), deferred<void>()];
+    vi.spyOn(cvs, 'findBase').mockImplementationOnce(async (...args) => {
+      const cv = await findBase(...args);
+      read.resolve();
+      await released.promise;
+      return cv;
+    });
+    const repeated = exportCv(id).expect(201).then();
+    await read.promise;
+    await api()
+      .put(`/api/base-cvs/${id}/content`)
+      .send({ revision: 2, content: sample('cv-en') })
+      .expect(200);
+    await exportCv(id, 3).expect(201);
+
+    released.resolve();
+    await repeated;
+
+    expect(await events()).toHaveLength(2);
   });
 
   it('después de un cambio exporta de nuevo, y la anterior queda como estaba', async () => {
@@ -213,10 +240,12 @@ describe('Nombre del archivo exportado', () => {
     expect(await disposition('Ana Ejemplo', '...')).toContain('filename="Ana Ejemplo - CV.pdf"');
   });
 
-  it('un nombre larguísimo se corta', async () => {
-    const header = await disposition('A'.repeat(200), '🚀'.repeat(100));
-    const name = decodeURIComponent(header.split("UTF-8''")[1]!);
+  it('un nombre larguísimo entra en los 255 bytes de un sistema de archivos, sin cortar un carácter por la mitad', async () => {
+    const nameOf = async (fullName: string, name: string) =>
+      decodeURIComponent((await disposition(fullName, name)).split("UTF-8''")[1]!);
 
-    expect(name).toBe(`${'A'.repeat(60)} - ${'🚀'.repeat(60)}.pdf`);
+    expect(await nameOf('A'.repeat(200), '🚀'.repeat(100))).toBe(`${'A'.repeat(100)} - ${'🚀'.repeat(25)}.pdf`);
+    // Bandera: dos símbolos de 4 bytes. Tailandés con vocal: dos de 3 bytes, que se leen como una sola letra.
+    expect(await nameOf('🇦🇷'.repeat(50), 'กี'.repeat(100))).toBe(`${'🇦🇷'.repeat(12)} - ${'กี'.repeat(16)}.pdf`);
   });
 });

@@ -1,5 +1,5 @@
-/** Cada parte, para que el nombre entero entre en lo que admiten los sistemas de archivos. */
-const MAX_LENGTH = 60;
+/** De cada parte, en UTF-8: el nombre entero tiene que entrar en 255, con lugar para el « (1)» del navegador. */
+const MAX_BYTES = 100;
 
 /** «Nombre de la persona - nombre del CV.pdf», sin nada que un sistema de archivos rechace. */
 export function exportFileName(fullName: string, cvName: string): string {
@@ -14,7 +14,20 @@ function clean(name: string): string {
     .replace(/\p{C}/gu, '')
     .replace(/[/\\:]/g, '-')
     .replace(/[*?"<>|]/g, '');
-  return trim([...trim(valid)].slice(0, MAX_LENGTH).join('')) || 'CV';
+  return trim(shorten(trim(valid))) || 'CV';
+}
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** Corta entre letras como se ven: una puede ocupar varios caracteres. */
+function shorten(name: string): string {
+  let end = 0;
+  for (const { index, segment } of segmenter.segment(name)) {
+    const next = index + segment.length;
+    if (Buffer.byteLength(name.slice(0, next)) > MAX_BYTES) break;
+    end = next;
+  }
+  return name.slice(0, end);
 }
 
 function trim(name: string): string {
