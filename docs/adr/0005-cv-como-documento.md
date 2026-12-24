@@ -124,7 +124,7 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **Quien exporta manda la `revision` que ve.** Si no es la última, 409: nadie se lleva un PDF distinto de lo que tenía en pantalla.
 - **Volver a imprimir no reproduce el sha256 del PDF.** Chrome escribe la fecha de creación en el archivo, como sospechaba la actualización anterior. El PDF guardado es la única copia exacta. El sha256 del contenido sí se puede repetir: se calcula con las claves en orden, porque `jsonb` no conserva el que tenían.
 - **Provisorio: el evento `cv.exported` se registra después de guardar la fila**, y solo si es nueva, porque `record` no entra en la transacción del área. Si el back se cae justo entre las dos cosas, ese evento falta y volver a exportar no lo repone.
-- **Un CV con exportaciones no se borra** (la clave foránea lo impide). Qué pasa con ellas al borrar un CV lo decide el ticket que sume el borrado.
+- **Un CV con exportaciones no se borra** (la clave foránea lo impide). Qué pasa con ellas al borrar un CV lo decide el ticket que sume el borrado: ver la actualización de T09.
 
 ## Actualización (2026-12-24): qué avisos trae el CV
 
@@ -136,3 +136,12 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
   - el orden de sus fechas: un fin anterior al inicio.
 - **Lo que depende de la oferta o del CV entero sigue siendo del análisis** (T12, #28): por ejemplo, puestos que se superponen, huecos entre fechas o una sección que falta.
 - Lo demás no cambia: se calculan, no se guardan y no bloquean el guardado.
+
+## Actualización (2026-12-24): duplicar, renombrar y borrar un CV base (T09)
+
+- **Borrar un CV base borra también sus exportaciones**, en la misma transacción. No se pierde nada de lo enviado: el CV enviado copia la exportación y no apunta a ella. Los eventos `cv.exported` quedan, porque el registro de métricas solo se agrega.
+- **La clave foránea de `cv_export` sigue impidiendo el borrado**, a propósito: así los datos de ejemplo no pueden llevarse una exportación del usuario. El único que las borra es `CvRepository.deleteBase`.
+- **Lo que cuelga de un CV en otro módulo** lo resuelve la tabla de ese módulo, con el `onDelete` de su clave foránea: `Cascade` si se borra con el CV, `SetNull` para el `baseCvId` de una versión (decisión 6). `cv` no conoce esas tablas.
+- **El idioma sube la `revision`**, porque cambia los títulos y las fechas del papel. El nombre no: exportar de nuevo devuelve la misma exportación, y el archivo baja con el nombre actual.
+- **Cambiar el nombre o el idioma es un `PATCH` con solo lo que cambió**: una lista vieja no revierte lo que otra pestaña cambió en el otro campo.
+- **Un guardado repetido se reconoce solo si el CV va por la revisión siguiente** a la que se mandó. Más adelante hubo otro cambio, que puede ser el idioma, y es un conflicto.

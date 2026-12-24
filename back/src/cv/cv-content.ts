@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { randomUUID } from 'node:crypto';
 import { fieldProblems, type FieldProblemDto } from '../problem/index.js';
 import { CV_SCHEMA_VERSION, CvContentDto } from './cv-content.dto.js';
 
@@ -26,6 +27,11 @@ export function emptyCvContent(): CvContentDto {
     certifications: [],
     customSections: [],
   };
+}
+
+/** El mismo contenido para un CV independiente: ningún elemento comparte su identidad (ADR-0005, decisión 7). */
+export function withNewIds(content: CvContentDto): CvContentDto {
+  return JSON.parse(JSON.stringify(content), (key, value) => (key === 'id' ? randomUUID() : value));
 }
 
 function duplicateIds(raw: unknown): FieldProblemDto[] {

@@ -13,7 +13,7 @@ import type { SaveContent } from './save-content';
 import { baseCv, emptyContent, fullContent } from './test-content';
 
 let nextId = 0;
-const router = { push: vi.fn(), prefetch: vi.fn() };
+const router = { push: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }));
 
 let nextTest = 0;
@@ -214,9 +214,36 @@ describe('Editor de CV', () => {
     expect(indicator()).toHaveTextContent('Este CV cambió en otra pestaña');
     expect(summaryField()).toHaveValue('Backend.');
   });
+
+  it('si el CV se borró en otra pestaña lo dice, deja copiar lo escrito y lleva a la lista', async () => {
+    render(<CvEditor cv={cvWith(emptyContent)} />, rejecting('not_found'));
+    await userEvent.type(summaryField(), 'Backend.');
+
+    const leave = await screen.findByRole('button', { name: 'Ir a CVs base' }, { timeout: 3000 });
+    expect(indicator()).toHaveTextContent('Sin guardar. Este CV se borró y ya no se guarda.');
+    expect(summaryField()).toHaveValue('Backend.');
+
+    await userEvent.click(leave);
+    expect(router.push).toHaveBeenCalledWith('/base-cvs');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(sessionStorage).toHaveLength(0);
+  });
 });
 
 describe('Lo que quedó sin guardar fuera del editor', () => {
+  it('si el CV se borró, no ofrece volver a él', async () => {
+    const { rerender } = render(<CvEditor cv={cvWith(emptyContent, { name: 'Backend' })} />, rejecting('not_found'));
+    await userEvent.type(summaryField(), 'Backend.');
+    await screen.findByText(/^Sin guardar\./, undefined, { timeout: 3000 });
+
+    rerender(<h1>Ofertas</h1>);
+
+    expect(await screen.findByText('Los últimos cambios de «Backend» no se guardaron: ese CV se borró.')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Volver al CV' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByText(/«Backend»/)).not.toBeInTheDocument();
+  });
+
   it('se avisa en cualquier pantalla, con cómo volver o descartarlo', async () => {
     const cv = cvWith(emptyContent, { name: 'Backend' });
     const { rerender } = render(<CvEditor cv={cv} />);

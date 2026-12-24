@@ -11,9 +11,10 @@ El editor manda muchos cambios chicos.
 - **Cuándo**: tras una pausa de 800 ms al tipear, con un solo guardado en vuelo. Si hubo cambios mientras viajaba, al volver manda el documento más reciente, una sola vez.
 - **Errores**, según `error.code`:
   - `conflict`: deja de guardar y avisa que el CV cambió en otra pestaña.
-  - `validation_failed`, `bad_request`, `payload_too_large` y `not_found`: muestra el mensaje y espera a que el documento cambie, porque repetirlo daría lo mismo.
+  - `not_found`: el CV se borró, en esta pestaña o en otra. Deja de guardar, lo dice y ofrece ir a la lista; lo escrito queda a la vista para copiarlo.
+  - `validation_failed`, `bad_request` y `payload_too_large`: muestra el mensaje y espera a que el documento cambie, porque repetirlo daría lo mismo.
   - Cualquier otro: muestra el mensaje y reintenta solo a los 2 y 5 segundos y después cada 10, o con «Reintentar».
-- **Respuesta perdida**: si no se sabe si un guardado entró, se repite el mismo documento antes de mandar lo nuevo. El back reconoce la repetición y responde con la revisión actual, sin conflicto.
+- **Respuesta perdida**: si no se sabe si un guardado entró, se repite el mismo documento antes de mandar lo nuevo. El back reconoce la repetición si no hubo nada más en el medio, y responde con la revisión actual, sin conflicto.
 - **Pedido colgado**: a los 10 segundos se corta el pedido al back, y a los 15 el del navegador. Se trata como sin conexión. No se corta cuando el navegador se va: cerrar la pestaña no anula un guardado que ya salió.
 - **Vista previa**: no espera al guardado ni va por una acción. En cada cambio, un route handler (`POST`, con el documento sin guardar) le pide el cuerpo del papel al back y cancela el pedido anterior. Así se cumple el ADR-0007 (decisión 7): la vista previa cambia con cada cambio, reemplazando solo el cuerpo y sin Chromium. Si en 10 segundos no hay respuesta, avisa y vuelve a pedirlo.
 - Descartado: que el guardado devuelva el cuerpo renderizado. Es un pedido menos, pero ata la vista previa al ritmo del guardado y a sus errores.
@@ -37,7 +38,14 @@ Hay algo por guardar (`pending`) si hay un `sent` o si el documento no es `saved
 - **Al recargar**, cada sesión con algo por guardar está en `sessionStorage` (`cv-draft:<id>`). El proveedor las retoma todas al montar, en cualquier pantalla, y las manda: si ya habían entrado, el back lo reconoce, y si el CV cambió, es un conflicto de verdad. Un borrador que esta versión de la app no sabe leer no se retoma ni se borra: lo dice un aviso. Al cambiar el formato de `Draft` o el `schemaVersion`, ajustar `drafts.ts`.
 - **Antes de salir** con cambios sin guardar, el editor guarda y sigue; si no puede, pregunta. Chrome no deja frenar un segundo «Atrás» seguido: ahí vale lo anterior. Al cerrar o recargar la página pregunta el navegador, si falta guardar algo de cualquier CV.
 - **Exportar a PDF** (`export/exporter.ts`) también vive en la sesión: salir del editor no la corta, y al volver se ve cómo terminó. Primero espera a `autosave.finish()`, y manda la `revision` que quedó. Si no se puede guardar, no exporta la anterior: lo dice. Si el back contesta que esa revisión ya es vieja, es otra pestaña, salvo que se haya seguido escribiendo acá: ahí exporta la nueva.
-- **Cuando se pueda borrar un CV**, borrarlo tiene que descartar también su sesión y su borrador.
+
+### Desde la lista de CVs base (T09)
+
+La lista cambia CVs que pueden tener una sesión con algo por guardar. Cada acción pasa por `sessions.ts`:
+
+- **Duplicar y cambiar el idioma** parten de lo que tiene el back: `whenSaved` guarda antes lo que falte y, si no se puede, no se hacen y el diálogo dice qué hacer. Mientras espera ese guardado todavía no se mandó nada, y se puede cancelar.
+- **Cambiar el nombre o el idioma** (`change`) no cierra la sesión. El nombre no toca la revisión ni el guardado: cambia el que dicen los avisos y el borrador. El idioma sube la `revision`, así que al abrir el CV empieza otra sesión con lo que trae el servidor. Un editor que ya estaba abierto, en otra pestaña o en esta si la respuesta tardó, se entera al guardar o al exportar: es un conflicto.
+- **Borrar** (`remove`) cierra la sesión y borra el borrador. Quien esperaba ese guardado (`finish`) recibe `deleted`. Mientras se borra, un guardado de ese CV que falla no se avisa. Si el borrado falla, todo sigue como estaba.
 
 ## Deshacer y rehacer (T07)
 

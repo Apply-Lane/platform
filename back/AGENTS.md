@@ -51,6 +51,8 @@ Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE
 
 Exportar dos veces la misma `revision` con el mismo template devuelve la misma exportación (`cv-export.service.ts`). Por eso todo cambio que se ve en el papel sube la `revision`, también uno que no sea del contenido, como el idioma.
 
+Borrar un CV base (`CvRepository.deleteBase`) borra lo que cuelga de él en `cv`. Una tabla de otro módulo que apunta a un CV resuelve su parte en `schema.prisma`, con el `onDelete` de su relación, y `cv` no la conoce.
+
 `src/cv/template/paper-tokens.ts` se genera desde `docs/design/mocks/tokens.css` con `npm run tokens:sync` y se commitea. La CI falla si difieren.
 
 ## Datos de ejemplo

@@ -3,11 +3,13 @@ import type {
   BaseCvDto,
   BaseCvSummaryDto,
   CreateBaseCvDto,
+  DuplicateBaseCvDto,
   SaveCvContentDto,
   SavedCvContentDto,
+  UpdateBaseCvDto,
 } from './base-cv.dto.js';
 import type { CvContentDto } from './cv-content.dto.js';
-import { emptyCvContent } from './cv-content.js';
+import { emptyCvContent, withNewIds } from './cv-content.js';
 import { cvWarnings } from './cv-warnings.js';
 import { CvRepository } from './cv.repository.js';
 
@@ -35,6 +37,20 @@ export class BaseCvService {
   async saveContent(accountId: string, id: string, input: SaveCvContentDto): Promise<SavedCvContentDto> {
     const { revision, updatedAt, content } = await this.cvs.saveBaseContent(accountId, id, input);
     return { revision, updatedAt: updatedAt.toISOString(), warnings: cvWarnings(content) };
+  }
+
+  /** Un CV base independiente, con el contenido de otro. */
+  async duplicate(accountId: string, id: string, { name, language }: DuplicateBaseCvDto): Promise<BaseCvSummaryDto> {
+    const { content } = await this.cvs.findBase(accountId, id);
+    return toSummary(await this.cvs.createBase(accountId, { name, language, content: withNewIds(content) }));
+  }
+
+  async update(accountId: string, id: string, input: UpdateBaseCvDto): Promise<BaseCvSummaryDto> {
+    return toSummary(await this.cvs.updateBase(accountId, id, input));
+  }
+
+  delete(accountId: string, id: string): Promise<void> {
+    return this.cvs.deleteBase(accountId, id);
   }
 
   /** `false` si el CV cambió desde que se leyó `read`, o si se exportó: no se borra. */

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/problem';
 import { failure } from '@/api/result';
+import { CvSessionsProvider } from '@/cv-editor/cv-sessions';
 import BaseCvsPage from '../../app/base-cvs/page';
 import { loadBaseCvs } from './load';
 
@@ -16,7 +17,7 @@ const page = () => BaseCvsPage() as ReactElement<{ fallback: ReactElement; child
 
 async function renderLoaded() {
   const load = page().props.children.type as () => Promise<ReactElement>;
-  render(await load());
+  render(<CvSessionsProvider>{await load()}</CvSessionsProvider>);
 }
 
 describe('Página de CVs base', () => {
