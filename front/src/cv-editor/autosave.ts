@@ -15,8 +15,8 @@ export interface SaveState {
   message?: string;
   /** El documento al que se refieren `warnings` y `errors`. */
   checked: CvContent;
-  /** Campos con formato inválido, que se guardaron igual. */
-  warnings: string[];
+  /** Lo que conviene corregir y se guardó igual. */
+  warnings: SavedCvContent['warnings'];
   /** Texto por campo de los que el back rechazó. */
   errors: Record<string, string>;
 }
@@ -65,7 +65,7 @@ export function createAutosave({
 }: {
   document: CvDocument;
   revision: number;
-  warnings: string[];
+  warnings: SavedCvContent['warnings'];
   save: SaveContent;
 }): Autosave {
   /** Lo último que confirmó el back, con sus avisos. */
@@ -128,7 +128,7 @@ export function createAutosave({
     discarded = undefined;
     failures = 0;
     revision = data.revision;
-    saved = { content, warnings: data.warnings.map(({ field }) => field) };
+    saved = { content, warnings: data.warnings };
     publish({ status: progress(), checked: content, warnings: saved.warnings, errors: {} });
     sendIfPauseEnded();
   }

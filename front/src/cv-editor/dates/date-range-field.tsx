@@ -6,28 +6,35 @@ import { DateField } from './date-field';
 
 type DateRange = CvContent['experience'][number]['dates'];
 
+const NONE: DateRange = { start: null, end: null, current: false };
+const OUT_OF_RANGE = 'El año está fuera de rango. Revisalo.';
+
 /** Inicio, fin y «sigue en curso», que vacía y deshabilita el fin. `path` es `experience.0.dates`. */
 export function DateRangeField({
   path,
-  value,
+  value = NONE,
   onChange,
   currentLabel,
   missingStart,
 }: {
   path: string;
-  value: DateRange;
-  onChange: (update: (dates: DateRange) => DateRange) => void;
+  /** Opcional, como en un proyecto. */
+  value?: DateRange;
+  onChange: (update: (dates: DateRange | undefined) => DateRange) => void;
   currentLabel: string;
   /** Qué decir si el inicio es obligatorio y falta. */
   missingStart?: string;
 }) {
   const { ready } = useEditor();
   // Los avisos dependen de las dos fechas: con que cambie una, ya no se sabe si valen.
-  const startProblem = useFieldProblem(`${path}.start`, { missing: missingStart, comparing: path });
-  const endProblem = useFieldProblem(`${path}.end`, {
-    warning: 'Es anterior a la fecha de inicio.',
+  const startProblem = useFieldProblem(`${path}.start`, {
+    warning: OUT_OF_RANGE,
+    missing: missingStart,
     comparing: path,
   });
+  const endProblem = useFieldProblem(`${path}.end`, { warning: OUT_OF_RANGE, comparing: path });
+  const orderProblem = useFieldProblem(path, { warning: 'Es anterior a la fecha de inicio.' });
+  const change = (next: Partial<DateRange>) => onChange((current = NONE) => ({ ...current, ...next }));
 
   return (
     <div className="flex flex-col gap-75">
@@ -36,7 +43,7 @@ export function DateRangeField({
           label="Inicio"
           name="de inicio"
           value={value.start}
-          onChange={(start) => onChange((current) => ({ ...current, start }))}
+          onChange={(start) => change({ start: start ?? null })}
           problem={startProblem}
         />
         <DateField
@@ -45,24 +52,18 @@ export function DateRangeField({
           label="Fin"
           name="de fin"
           value={value.end}
-          onChange={(end) => onChange((current) => ({ ...current, end }))}
+          onChange={(end) => change({ end: end ?? null })}
           disabled={value.current}
-          problem={endProblem}
+          problem={endProblem ?? orderProblem}
         />
       </div>
-      <label className="flex w-fit cursor-pointer items-center gap-75 py-50 body-6 text-text-primary">
+      <label className="-mx-75 flex min-h-[44px] w-fit cursor-pointer items-center gap-75 rounded-r12 px-75 body-6 text-text-primary transition-[background-color,scale] duration-[var(--dur-color)] ease-brand not-has-disabled:hover:bg-surface-secondary-hover not-has-disabled:active:scale-[.98] has-disabled:cursor-not-allowed has-disabled:text-text-disabled">
         <input
           type="checkbox"
           checked={value.current}
           disabled={!ready}
-          onChange={({ target }) =>
-            onChange((current) => ({
-              ...current,
-              end: target.checked ? null : current.end,
-              current: target.checked,
-            }))
-          }
-          className="size-200 cursor-pointer accent-action-primary focus-ring"
+          onChange={({ target }) => change(target.checked ? { end: null, current: true } : { current: false })}
+          className="size-200 cursor-[inherit] accent-action-primary focus-ring"
         />
         {currentLabel}
       </label>

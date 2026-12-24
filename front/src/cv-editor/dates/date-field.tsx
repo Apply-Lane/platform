@@ -17,25 +17,23 @@ interface Draft {
   year: string;
 }
 
-const NONE: Draft = { month: '', year: '' };
-
-function parse(date: string | null): Draft {
+function parse(date: string | null | undefined): Draft {
   const [year = '', month = ''] = date?.split('-') ?? [];
   return { month, year };
 }
 
-/** `null` mientras no sea una fecha completa: el back no guarda un documento con una a medio escribir. */
-function format({ month, year }: Draft): string | null {
-  if (year.length !== 4) return null;
-  return month ? `${year}-${month}` : year;
-}
+const format = ({ month, year }: Draft) => (month ? `${year}-${month}` : year) || undefined;
 
+/** Qué le falta a una fecha a medio escribir. El back no guarda un documento con una así. */
 function incomplete({ month, year }: Draft): string | undefined {
   if (year ? year.length === 4 : !month) return undefined;
   return year ? 'El año lleva cuatro números.' : 'Falta el año.';
 }
 
-/** Una fecha del CV (`YYYY` o `YYYY-MM`): mes opcional, en el idioma del CV, y año. */
+/**
+ * Una fecha del CV (`YYYY` o `YYYY-MM`): mes opcional, en el idioma del CV, y año. A medio escribir queda en el campo, y
+ * en el documento sigue la última completa.
+ */
 export function DateField({
   label,
   name,
@@ -47,18 +45,21 @@ export function DateField({
   label: string;
   /** Para nombrar los dos controles: «de inicio» da «Mes de inicio» y «Año de inicio». */
   name: string;
-  value: string | null;
-  onChange: (date: string | null) => void;
+  value: string | null | undefined;
+  /** Sin fecha si se vaciaron el mes y el año. */
+  onChange: (date: string | undefined) => void;
   disabled?: boolean;
   problem?: string;
 }) {
   const id = useId();
   const { language, ready } = useEditor();
-  const [typed, setTyped] = useState(NONE);
+  const [typed, setTyped] = useState<{ draft: Draft; over: typeof value }>();
   const [focused, setFocused] = useState(false);
-  // Lo tipeado vale mientras sea lo que hay en el documento, que también puede cambiar por otro lado.
-  const draft = format(typed) === value ? typed : parse(value);
-  const message = (focused ? undefined : incomplete(draft)) ?? problem;
+  // El documento también cambia por otro lado, como al descartar: lo que estaba a medio escribir ya no vale.
+  if (typed && typed.over !== value) setTyped(undefined);
+  const draft = typed?.draft ?? parse(value);
+  const unfinished = incomplete(draft);
+  const message = unfinished ? (focused ? undefined : unfinished) : problem;
   const shared = {
     disabled: disabled || !ready,
     'aria-invalid': message ? true : undefined,
@@ -66,7 +67,8 @@ export function DateField({
   };
 
   function change(next: Draft) {
-    setTyped(next);
+    if (incomplete(next)) return setTyped({ draft: next, over: value });
+    setTyped(undefined);
     onChange(format(next));
   }
 

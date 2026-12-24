@@ -53,7 +53,7 @@ export function createSessions(): Sessions {
     const autosave = createAutosave({
       document,
       revision: cv.revision,
-      warnings: cv.warnings.map(({ field }) => field),
+      warnings: cv.warnings,
       save: async (input) => (isTooBig(input.content) ? tooBig() : save(input)),
     });
     autosave.subscribe(() => {

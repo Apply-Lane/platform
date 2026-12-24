@@ -230,7 +230,10 @@ describe('Guardado automático', () => {
     await pause();
     await requests[0]!.answer(saved(2, ['content.contact.email']));
 
-    expect(autosave.state()).toMatchObject({ status: 'saved', warnings: ['content.contact.email'] });
+    expect(autosave.state()).toMatchObject({
+      status: 'saved',
+      warnings: [{ field: 'content.contact.email', code: 'invalid' }],
+    });
 
     type('Ana Sofía');
     await pause();

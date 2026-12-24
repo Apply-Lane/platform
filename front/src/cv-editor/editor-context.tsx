@@ -84,7 +84,9 @@ export function useFieldProblem(
   if (valueAt(content, comparing) !== valueAt(save.checked, comparing)) return undefined;
   const field = `content.${path}`;
   if (save.errors[field]) return save.errors[field];
-  return save.warnings.includes(field) ? (warning ?? (fresh ? undefined : missing)) : undefined;
+  const code = save.warnings.find((candidate) => candidate.field === field)?.code;
+  if (code === 'required') return fresh ? undefined : missing;
+  return code && warning;
 }
 
 function valueAt(content: CvContent, path: string): unknown {
