@@ -44,6 +44,8 @@ export interface Autosave {
   /** Guarda sin esperar la pausa. */
   flush: () => void;
   retry: () => void;
+  /** Guarda lo que falte y espera a que no quede nada (`saved`) o a que no se pueda. */
+  finish: () => Promise<SaveState['status']>;
   /** Un cambio más: el documento vuelve a lo último que el usuario dio por bueno, y se guarda si hace falta. */
   discard: () => void;
   draft: () => Draft | undefined;
@@ -161,19 +163,36 @@ export function createAutosave({
     sendAfter(PAUSE_MS);
   });
 
+  function subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }
+
+  function retry() {
+    if (state.status === 'retrying') publish({ status: 'saving' });
+    void send();
+  }
+
   return {
     state: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     revision: () => revision,
     unsaved,
     pending,
     flush: () => void send(),
-    retry() {
-      if (state.status === 'retrying') publish({ status: 'saving' });
-      void send();
+    retry,
+    finish() {
+      // Mandar otra vez lo rechazado daría lo mismo.
+      if (state.status !== 'rejected') retry();
+      return new Promise((resolve) => {
+        const check = () => {
+          if (state.status === 'saving') return;
+          unsubscribe();
+          resolve(state.status);
+        };
+        const unsubscribe = subscribe(check);
+        check();
+      });
     },
     discard() {
       if (sent) sent.discarded = true;

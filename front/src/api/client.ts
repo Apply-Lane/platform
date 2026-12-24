@@ -17,6 +17,7 @@ export type LlmStatus = components['schemas']['LlmStatusDto'];
 export type LlmCheck = components['schemas']['LlmCheckDto'];
 export type LlmModel = components['schemas']['LlmModelDto'];
 export type SavedCvContent = components['schemas']['SavedCvContentDto'];
+export type CvExport = components['schemas']['CvExportDto'];
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function createApiClient(baseUrl: string, fetch?: (request: Request) => Promise<Response>) {
