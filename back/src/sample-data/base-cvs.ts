@@ -1,4 +1,4 @@
-import type { CreateBaseCvDto, CvContentDto } from '../cv/index.js';
+import type { BaseCvDto } from '../cv/index.js';
 import { withIds, type SampleCvContent } from './cv-content.js';
 
 function bullets(...texts: string[]) {
@@ -253,7 +253,7 @@ const eightMonthGap: SampleCvContent = {
     links: [],
   },
   summary: {
-    text: 'Técnico en Programación con dos años y medio de experiencia en aplicaciones web con React y Node.js.',
+    text: 'Técnico en Programación. Desarrollo aplicaciones web desde 2023, con React, TypeScript y Node.js.',
   },
   experience: [
     {
@@ -348,14 +348,17 @@ const noWorkExperience: SampleCvContent = {
   customSections: [],
 };
 
+/** Todo lo que se puede editar: un campo nuevo del CV base no compila hasta que cada ejemplo lo declara. */
+type BaseCvSample = Omit<BaseCvDto, 'id' | 'updatedAt' | 'revision'>;
+
 /** Sale de `docs/design/mocks/data.js`. Personas y empresas inventadas. */
-const SAMPLES: Record<string, CreateBaseCvDto & { content: SampleCvContent }> = {
+const SAMPLES: Record<string, Omit<BaseCvSample, 'content'> & { content: SampleCvContent }> = {
   'data-internship-es': { name: 'Datos · pasantía', language: 'es', content: noWorkExperience },
   'full-stack-gap-es': { name: 'Full stack · con brecha', language: 'es', content: eightMonthGap },
   'backend-en': { name: 'Backend · inglés', language: 'en', content: english },
   'backend-es': { name: 'Backend · español', language: 'es', content: twoPages },
 };
 
-export const BASE_CVS: Record<string, CreateBaseCvDto & { content: CvContentDto }> = Object.fromEntries(
+export const BASE_CVS: Record<string, BaseCvSample> = Object.fromEntries(
   Object.entries(SAMPLES).map(([key, sample]) => [key, { ...sample, content: withIds(key, sample.content) }]),
 );

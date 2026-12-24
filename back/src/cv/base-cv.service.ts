@@ -25,8 +25,9 @@ export class BaseCvService {
     return toDto(await this.cvs.findBase(accountId, id));
   }
 
-  async delete(accountId: string, id: string): Promise<void> {
-    await this.cvs.deleteBase(accountId, id);
+  /** `false` si el CV cambió desde que se leyó `read`: no se borra. */
+  deleteIfUnchanged(accountId: string, read: BaseCvDto): Promise<boolean> {
+    return this.cvs.deleteBaseIfUnchanged(accountId, read);
   }
 }
 

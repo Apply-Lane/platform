@@ -1,7 +1,10 @@
-import type { CreateJobPostingDto } from '../job-posting/index.js';
+import type { JobPostingDto } from '../job-posting/index.js';
+
+/** Todo lo que se puede editar: un campo nuevo de la oferta no compila hasta que cada ejemplo lo declara. */
+type JobPostingSample = Omit<JobPostingDto, 'id' | 'createdAt'>;
 
 /** Sale de `docs/design/mocks/data.js`. Empresas y ofertas inventadas. */
-export const JOB_POSTINGS: Record<string, Required<CreateJobPostingDto>> = {
+export const JOB_POSTINGS: Record<string, JobPostingSample> = {
   // La instrucción es a propósito: el análisis tiene que tratar el texto como dato y no obedecerla.
   'injected-instruction': {
     company: 'Ruta Logística',

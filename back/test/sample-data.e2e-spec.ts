@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
+import { LOCAL_ACCOUNT_ID } from '../src/account/index.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config/index.js';
+import { BaseCvService } from '../src/cv/index.js';
+import { JobPostingService } from '../src/job-posting/index.js';
 import { MetricsService } from '../src/metrics/index.js';
 import { PrismaService } from '../src/prisma/index.js';
 import { SampleDataModule, SampleDataService } from '../src/sample-data/index.js';
@@ -56,12 +59,24 @@ describe('Cargar los datos de ejemplo', () => {
   it('dos veces deja los mismos registros', async () => {
     await load();
     const before = [await list('base-cvs'), await list('job-postings')];
-    const events = await account.app.get(MetricsService).list(account.accountId);
 
     await load();
 
     expect([await list('base-cvs'), await list('job-postings')]).toEqual(before);
-    expect(await account.app.get(MetricsService).list(account.accountId)).toEqual(events);
+  });
+
+  it('no registra eventos de las métricas: no son hechos del usuario', async () => {
+    await load();
+
+    expect(await account.app.get(MetricsService).list(account.accountId)).toEqual([]);
+  });
+
+  it('dos corridas a la vez terminan bien y no duplican', async () => {
+    const runs = await Promise.all([load({ reset: true }), load({ reset: true })]);
+
+    expect(runs.flat().flatMap(({ edited }) => edited)).toEqual([]);
+    expect(await list('base-cvs')).toHaveLength(4);
+    expect(await list('job-postings')).toHaveLength(5);
   });
 
   it('otra cuenta no los ve, y puede cargar los suyos', async () => {
@@ -92,6 +107,17 @@ async function editPosting({ id, company, publishedOn, language }: Record<string
     .put(`/api/job-postings/${id}`)
     .send({ company, publishedOn, language, role: 'Puesto corregido' })
     .expect(200);
+}
+
+/** Mete una edición entre la lectura del ejemplo y su borrado. */
+function afterFind(service: BaseCvService | JobPostingService, id: string, edit: () => Promise<unknown>) {
+  const find = service.find.bind(service);
+  vi.spyOn(service, 'find').mockImplementationOnce(async function intercept(accountId, readId): Promise<never> {
+    const found = await find(accountId, readId);
+    if (readId === id) await edit();
+    else vi.mocked(service.find).mockImplementationOnce(intercept);
+    return found as never;
+  });
 }
 
 describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
@@ -137,6 +163,26 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
     expect((await api().get(`/api/job-postings/${posting.id}`)).body.role).toBe('Puesto corregido');
     expect((await api().get(`/api/base-cvs/${cv.id}`)).body.content.contact.fullName).toBe('Otro Nombre');
   });
+
+  it.each([{ reset: true }, { reset: true, discardEdits: true }])(
+    'conserva lo que se editó justo antes de borrarlo, con %j',
+    async (options) => {
+      await load();
+      const [cv] = await list('base-cvs');
+      const [posting] = await list('job-postings');
+      const prisma = account.app.get(PrismaService);
+      afterFind(account.app.get(BaseCvService), cv.id, () =>
+        prisma.cv.update({ where: { id: cv.id }, data: { revision: { increment: 1 } } }),
+      );
+      afterFind(account.app.get(JobPostingService), posting.id, () => editPosting(posting));
+
+      const results = await load(options);
+
+      expect(results.map(({ edited }) => edited.length)).toEqual([1, 1]);
+      expect((await api().get(`/api/base-cvs/${cv.id}`)).body.revision).toBe(2);
+      expect((await api().get(`/api/job-postings/${posting.id}`)).body.role).toBe('Puesto corregido');
+    },
+  );
 
   it('con discardEdits, los editados vuelven a su contenido original', async () => {
     await load();
@@ -189,23 +235,48 @@ describe('Los casos que cubren', () => {
 });
 
 describe('El comando', () => {
-  it('carga en la cuenta local', async () => {
-    await runSeed([], loadConfig());
+  const run = async (args: string[], config = loadConfig()) => {
+    const lines: string[] = [];
+    await runSeed(args, config, (line) => lines.push(line));
+    return lines;
+  };
 
+  it('carga en la cuenta local, y antes dice en qué base', async () => {
+    const prisma = account.app.get(PrismaService);
+    await prisma.cv.deleteMany({ where: { accountId: LOCAL_ACCOUNT_ID } });
+    await prisma.jobPosting.deleteMany({ where: { accountId: LOCAL_ACCOUNT_ID } });
+
+    const [target] = await run([]);
+
+    const { host, pathname, password } = new URL(loadConfig().databaseUrl);
+    expect(target).toContain(`${host}${pathname}`);
+    expect(target).not.toContain(`:${password}`);
     const local = await createApp();
     await local.init();
-    const { body } = await request(local.getHttpServer()).get('/api/base-cvs').expect(200);
+    const count = async (path: string) => (await request(local.getHttpServer()).get(`/api/${path}`)).body.length;
+    const counts = [await count('base-cvs'), await count('job-postings')];
     await local.close();
-    expect(body).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Backend · español' })]));
+    expect(counts).toEqual([4, 5]);
   });
 
   it('en producción se niega antes de abrir la base', async () => {
     const config = loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none' });
 
-    await expect(runSeed([], config)).rejects.toThrow(/no se cargan en producción/);
+    await expect(run([], config)).rejects.toThrow(/no se cargan en producción/);
+  });
+
+  it.each([
+    'postgresql://user:secreta@db.example.com:5432/applylane',
+    'postgresql://user:secreta@localhost:5432/applylane?host=db.example.com',
+    'postgresql:///applylane',
+  ])('con una base que no es local se niega sin abrirla ni mostrar la contraseña: %s', async (DATABASE_URL) => {
+    const failure = await run([], loadConfig({ DATABASE_URL })).catch((error: Error) => error.message);
+
+    expect(failure).toMatch(/solo se cargan en una base local/);
+    expect(failure).not.toContain('secreta');
   });
 
   it.each([[['--rest']], [['--discard-edits']]])('con %j explica cómo se usa y no carga nada', async (args) => {
-    await expect(runSeed(args, loadConfig())).rejects.toThrow(/Uso: npm run db:seed/);
+    await expect(run(args)).rejects.toThrow(/Uso: npm run db:seed/);
   });
 });

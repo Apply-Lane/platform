@@ -25,20 +25,36 @@ class SeedModule {}
 /** Un error que se muestra tal cual, sin traza. */
 export class SeedError extends Error {}
 
-export async function runSeed(args: string[], config: AppConfig): Promise<string> {
+export async function runSeed(args: string[], config: AppConfig, print: (line: string) => void): Promise<void> {
   if (config.isProduction) {
     throw new SeedError('Los datos de ejemplo no se cargan en producción. No se tocó la base.');
   }
+  const target = localDatabase(config.databaseUrl);
   const options = parseOptions(args);
+  print(`Base: ${target}`);
   const app = await NestFactory.createApplicationContext(composeRoot(SeedModule, config), {
     logger: new JsonLogger('warn'),
     abortOnError: false,
   });
   try {
-    return describe(await app.get(SampleDataService).load(LOCAL_ACCOUNT_ID, options));
+    print(describe(await app.get(SampleDataService).load(LOCAL_ACCOUNT_ID, options)));
   } finally {
     await app.close();
   }
+}
+
+const LOCAL_HOSTS = ['db', 'localhost', '127.0.0.1'];
+
+/** El servidor y la base de la URL, sin usuario ni contraseña. Se niega si no es local. */
+function localDatabase(databaseUrl: string): string {
+  const { host, hostname, pathname, searchParams } = new URL(databaseUrl);
+  // El driver le da prioridad a `?host=` sobre el servidor de la URL.
+  if (!LOCAL_HOSTS.includes(hostname) || searchParams.has('host')) {
+    throw new SeedError(
+      `Los datos de ejemplo solo se cargan en una base local (${LOCAL_HOSTS.join(', ')}). No se tocó la base.`,
+    );
+  }
+  return `${host}${pathname}`;
 }
 
 function parseOptions(args: string[]): SampleDataOptions {

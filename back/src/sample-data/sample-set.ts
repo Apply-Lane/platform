@@ -2,18 +2,19 @@ import { isDeepStrictEqual } from 'node:util';
 import { sampleId } from './sample-id.js';
 
 /** Lo que tiene que ofrecer el servicio de un módulo para que su entidad tenga datos de ejemplo. */
-export interface SampleStore<Sample> {
+export interface SampleStore<Sample, Stored extends Sample> {
   list(accountId: string): Promise<{ id: string }[]>;
-  find(accountId: string, id: string): Promise<Sample>;
+  find(accountId: string, id: string): Promise<Stored>;
   create(accountId: string, sample: Sample, id: string): Promise<unknown>;
-  delete(accountId: string, id: string): Promise<void>;
+  /** Borra solo si nadie cambió la fila desde que se leyó, y dice si la borró. */
+  deleteIfUnchanged(accountId: string, read: Stored): Promise<boolean>;
 }
 
-export class SampleSet<Sample extends object> {
+export class SampleSet<Sample extends object, Stored extends Sample> {
   constructor(
     readonly entity: string,
     private readonly samples: Record<string, Sample>,
-    private readonly store: SampleStore<Sample>,
+    private readonly store: SampleStore<Sample, Stored>,
   ) {}
 
   async load(accountId: string): Promise<{ created: number; existing: number }> {
@@ -27,11 +28,9 @@ export class SampleSet<Sample extends object> {
   async clear(accountId: string, discardEdits: boolean): Promise<string[]> {
     const edited: string[] = [];
     for (const { key, id, sample } of await this.stored(accountId)) {
-      if (discardEdits || isUnchanged(sample, await this.store.find(accountId, id))) {
-        await this.store.delete(accountId, id);
-      } else {
-        edited.push(key);
-      }
+      const read = await this.store.find(accountId, id);
+      const discard = discardEdits || isUnchanged(sample, read);
+      if (!discard || !(await this.store.deleteIfUnchanged(accountId, read))) edited.push(key);
     }
     return edited;
   }

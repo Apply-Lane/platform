@@ -40,8 +40,15 @@ export class CvRepository {
     return { ...row, content: validContent(row.content) };
   }
 
-  async deleteBase(accountId: string, id: string): Promise<void> {
-    await this.prisma.cv.delete({ where: { id, accountId, kind: 'BASE' } });
+  /** Borra solo si nadie lo cambió desde que se leyó. */
+  async deleteBaseIfUnchanged(
+    accountId: string,
+    { id, name, language, revision }: { id: string; name: string; language: Language; revision: number },
+  ): Promise<boolean> {
+    const { count } = await this.prisma.cv.deleteMany({
+      where: { id, accountId, kind: 'BASE', name, language, revision },
+    });
+    return count > 0;
   }
 }
 

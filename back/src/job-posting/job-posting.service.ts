@@ -19,12 +19,12 @@ export class JobPostingService {
     private readonly metrics: MetricsService,
   ) {}
 
-  /** `id` lo pasan solo los datos de ejemplo. */
-  async create(accountId: string, input: CreateJobPostingDto, id?: string): Promise<JobPostingDto> {
+  /** `sampleId` lo pasan solo los datos de ejemplo, que no son un hecho del usuario y no cuentan en las métricas. */
+  async create(accountId: string, input: CreateJobPostingDto, sampleId?: string): Promise<JobPostingDto> {
     const { company, role, text } = input;
     const row = await this.prisma.jobPosting.create({
       data: {
-        id,
+        id: sampleId,
         accountId,
         company,
         role,
@@ -33,7 +33,9 @@ export class JobPostingService {
         language: input.language ?? detectLanguage(text),
       },
     });
-    await this.metrics.record(accountId, { type: 'job_posting.loaded', jobPostingId: row.id, data: {} });
+    if (!sampleId) {
+      await this.metrics.record(accountId, { type: 'job_posting.loaded', jobPostingId: row.id, data: {} });
+    }
     return toDto(row);
   }
 
@@ -61,6 +63,15 @@ export class JobPostingService {
 
   async delete(accountId: string, id: string): Promise<void> {
     await this.prisma.jobPosting.delete({ where: { id, accountId } });
+  }
+
+  /** `false` si la oferta cambió desde que se leyó `read`: no se borra. */
+  async deleteIfUnchanged(accountId: string, read: JobPostingDto): Promise<boolean> {
+    const { id, company, role, text, language, publishedOn } = read;
+    const { count } = await this.prisma.jobPosting.deleteMany({
+      where: { id, accountId, company, role, text, language, publishedOn: toDate(publishedOn) },
+    });
+    return count > 0;
   }
 }
 

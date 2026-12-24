@@ -2,7 +2,7 @@
 
 Para sumar una tabla, una consulta o un recurso que pertenece a una cuenta. Las reglas cortas están en [`back/AGENTS.md`](../../back/AGENTS.md).
 
-Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo lugar, `AccountResolver` (`src/account/`). En el MVP lo implementa `LocalAccountResolver`: devuelve siempre la cuenta local, la crea en el primer arranque y es el único archivo que conoce su id. Con login (post-MVP) cambia esa clase, y además hay que decidir qué rutas no piden cuenta: hoy el guard la resuelve en todo pedido, incluidos `/api/health/*`, que el healthcheck de Docker llama sin sesión.
+Todo dato tiene dueño (§5.8). De qué cuenta es un pedido lo responde un solo lugar, `AccountResolver` (`src/account/`). En el MVP lo implementa `LocalAccountResolver`: devuelve siempre la cuenta local, la crea en el primer arranque y es el único archivo que define su id. Fuera de `account` lo usa solo el comando de datos de ejemplo (`LOCAL_ACCOUNT_ID`), que no atiende un pedido. Con login (post-MVP) cambia esa clase, y además hay que decidir qué rutas no piden cuenta: hoy el guard la resuelve en todo pedido, incluidos `/api/health/*`, que el healthcheck de Docker llama sin sesión.
 
 - **Controlador**: recibe la cuenta con `@CurrentAccount() accountId: string` (de `account/index.ts`) y se la pasa al servicio. Es la única fuente de la cuenta: ningún DTO, ruta, query ni cabecera lleva un `accountId`.
 - **Servicio**: `accountId` es el primer parámetro de todo método que lee o escribe datos de una cuenta, también en los servicios que se exportan a otros módulos.
