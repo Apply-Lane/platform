@@ -15,7 +15,8 @@ export async function createAnalysis(jobPostingId: string, form: FormData): Prom
       body: { cvId: field(form, 'cvId'), today: field(form, 'today') },
     }),
   );
+  // Con un CV o una oferta que ya no existen, la pantalla también cambió.
+  if (result.ok || result.error.code === 'not_found') refresh();
   if (!result.ok) return result;
-  refresh();
   redirect(analysisPath(result.data));
 }

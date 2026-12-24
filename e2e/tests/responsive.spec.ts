@@ -61,6 +61,7 @@ test.describe('Anchos', () => {
     await createCv(page, cvName, [
       job('Puesto-'.repeat(20), 'Empresa-'.repeat(20), '2025', null),
       job('Tester', 'Empresa-'.repeat(20), '2020-05', '2021-04'),
+      job('Una palabra que no se corta', 'x'.repeat(60), '2019-05', null),
     ]);
     await createJobPosting(page, role, 'Buscamos una persona para el equipo de pagos.');
     await analyze(page, cvName, role);

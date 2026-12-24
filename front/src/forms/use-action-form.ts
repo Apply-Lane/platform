@@ -27,16 +27,13 @@ export interface DialogForm extends ActionForm {
   expired: boolean;
 }
 
-interface ActionFormOptions<T> {
+export interface ActionFormOptions<T> {
   onSuccess?: (data: T) => void;
   /** Qué decir si se pierde la respuesta. Para lo que crea algo: puede haberse creado, y repetirlo lo duplica. */
   unanswered?: string;
-}
-
-export interface DialogFormOptions<T> extends ActionFormOptions<T> {
   /**
    * Lo que hay que esperar antes de enviar, si hay algo. Si devuelve un error, no se envía. Si mientras tanto se cierra
-   * el diálogo, tampoco.
+   * el diálogo o se cambia de pantalla, tampoco.
    */
   before?: (form: FormData) => Promise<ActionError | undefined> | undefined;
 }
@@ -59,13 +56,13 @@ export function useActionForm<T>(action: FormAction<T>, options: ActionFormOptio
  * El de un diálogo, que con el pedido enviado no se puede cerrar: si en 30 segundos no terminó, devuelve el control.
  * Puede llamar dos veces a `onSuccess` con el mismo resultado.
  */
-export function useDialogForm<T>(action: FormAction<T>, options: DialogFormOptions<T> = {}): DialogForm {
+export function useDialogForm<T>(action: FormAction<T>, options: ActionFormOptions<T> = {}): DialogForm {
   return useSubmission(action, options, DIALOG_TIMEOUT_MS);
 }
 
 function useSubmission<T>(
   action: FormAction<T>,
-  { onSuccess, unanswered, before }: DialogFormOptions<T>,
+  { onSuccess, unanswered, before }: ActionFormOptions<T>,
   timeoutMs?: number,
 ): DialogForm {
   const id = useId();
@@ -97,7 +94,10 @@ function useSubmission<T>(
     const { activeElement } = document;
     // Quien siguió en otro campo mientras se enviaba se queda ahí.
     if (activeElement !== focused && activeElement !== document.body) return;
-    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+    // Sin un campo para marcar vuelve al botón: si estuvo deshabilitado, lo perdió.
+    if (invalid) invalid.focus();
+    else if (focused instanceof HTMLElement) focused.focus();
   }, [error]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {

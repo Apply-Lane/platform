@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, JobPosting, JobPostingChange } from '@/api/client';
 import { ApiError, type Problem } from '@/api/problem';
 import { failure, type ActionResult, type FormAction } from '@/api/result';
+import { CvSessionsProvider } from '@/cv-editor/cv-sessions';
 import { CreateJobPostingForm } from './create-job-posting-form';
 import { DeleteJobPosting } from './delete-job-posting';
 import { EditJobPostingForm } from './edit-job-posting-form';
@@ -292,6 +293,7 @@ describe('Analizar con cambios de la oferta sin guardar', () => {
         analyzeAction={action}
         updateAction={storedJobPosting().update}
       />,
+      { wrapper: CvSessionsProvider },
     );
 
     await userEvent.type(screen.getByLabelText('Puesto'), 's');

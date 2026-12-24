@@ -29,5 +29,5 @@ const SIGNS = [
   { pattern: String.raw`(?<![\p{L}\d+])(?<number>\+\d[\d\s().–-]*\d)${END}`, minDigits: 11 },
   { pattern: String.raw`\((?!${YEAR}\))\d{2,5}\)[\s–-]*${NUMBER}${END}`, minDigits: 6 },
   { pattern: String.raw`(?<!\p{L})${WORD}[\s.:]*${NUMBER}${END}`, minDigits: 7 },
-  { pattern: String.raw`(?<![\d.–-]\s*)${NUMBER}\s*\(${WORD}\)`, minDigits: 7 },
+  { pattern: String.raw`(?=\d)(?<![\d.–-]\s*)${NUMBER}\s*\(${WORD}\)`, minDigits: 7 },
 ].map(({ pattern, minDigits }) => ({ pattern: new RegExp(pattern, 'gu'), minDigits }));

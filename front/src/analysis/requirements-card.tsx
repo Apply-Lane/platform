@@ -32,11 +32,7 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
               sources={GAP_SOURCES}
             >
               {gaps.length === 0 && (
-                <p>
-                  {experience.uncountedJobs > 0
-                    ? 'No se ven con las fechas que hay. Completá las que faltan para confirmarlo.'
-                    : 'No hay.'}
-                </p>
+                <p>{experience.uncountedJobs > 0 ? unconfirmedGaps(analysis.cvChanged) : 'No hay.'}</p>
               )}
               {gaps.length > 0 && (
                 <ul className="flex flex-col gap-100">
@@ -67,6 +63,11 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
     </section>
   );
 }
+
+const unconfirmedGaps = (cvChanged: boolean) =>
+  cvChanged
+    ? 'No se veían con las fechas que había.'
+    : 'No se ven con las fechas que hay. Completá las que faltan para confirmarlo.';
 
 const MayBeCovered = () => 'Puede cubrirla un puesto al que le faltan fechas o las tiene mal. Corregilas para saberlo.';
 

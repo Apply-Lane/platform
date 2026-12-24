@@ -4,7 +4,7 @@ import type { BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField, TextField } from '@/forms/fields';
 import { LanguageOptions } from '@/forms/language';
-import { useDialogForm, type DialogFormOptions } from '@/forms/use-action-form';
+import { useDialogForm, type ActionFormOptions } from '@/forms/use-action-form';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { FormDialog } from '@/ui/form-dialog';
 
@@ -17,7 +17,7 @@ interface DialogProps<T> {
 
 interface FormDialogProps extends DialogProps<BaseCvSummary> {
   /** Guarda lo que falte del CV, si lo que se pide parte de eso. */
-  before: DialogFormOptions<BaseCvSummary>['before'];
+  before: ActionFormOptions<BaseCvSummary>['before'];
 }
 
 interface FormTexts {

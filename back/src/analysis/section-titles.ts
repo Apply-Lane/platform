@@ -67,14 +67,20 @@ export function isReferencesTitle(title: string): boolean {
 
 /** El renglón suelto «Referencias a pedido», que se escribe en lugar de la sección. */
 export function offersReferences(text: string): boolean {
-  return text.split('\n').some((line) => OFFERS.some((pattern) => pattern.test(simplify(line))));
+  return text
+    .split('\n')
+    .map(simplify)
+    .some((line) => OFFERS.some((pattern) => pattern.test(line)));
 }
 
 function simplify(title: string): string {
-  return title
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  return (
+    title
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      // Sin mirar atrás, el recorte del final prueba desde cada signo: con un renglón de guiones traba al back.
+      .replace(/^[^\p{L}\p{N}]+|(?<![^\p{L}\p{N}])[^\p{L}\p{N}]+$/gu, '')
+  );
 }

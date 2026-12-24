@@ -1,4 +1,4 @@
-import { isBefore, isPlausibleDate, type CvContentDto } from '../cv/index.js';
+import { isBefore, isPlausibleDate, isPrinted, type CvContentDto } from '../cv/index.js';
 
 type Job = CvContentDto['experience'][number];
 export type JobDates = Job['dates'];
@@ -7,10 +7,7 @@ export type JobDates = Job['dates'];
 export function visibleJobs({ experience }: CvContentDto): { job: Job; path: string }[] {
   return experience
     .map((job, index) => ({ job, path: `experience.${index}` }))
-    .filter(({ job: { role, company, location, dates, bullets } }) => {
-      const texts = [role, company, location, dates.start, dates.end, ...bullets.map(({ text }) => text)];
-      return texts.some((text) => text?.trim());
-    });
+    .filter(({ job }) => isPrinted('experience', job));
 }
 
 export const isPlausible = (date: string, today: string) => isPlausibleDate(date, Number(today.slice(0, 4)));

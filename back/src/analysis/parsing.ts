@@ -1,4 +1,4 @@
-import { emailHref, isBefore, isPhone, type CvContentDto } from '../cv/index.js';
+import { emailHref, hasContent, isBefore, isPhone, isPrinted, printedTexts, type CvContentDto } from '../cv/index.js';
 import {
   CONTENT_CHECKS,
   TEMPLATE_CHECKS,
@@ -32,25 +32,22 @@ export function checkParsing(content: CvContentDto, today: string): ParsingDto {
   return { checks: [...evaluated, ...guaranteed] };
 }
 
-const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.\p{L}{2,}/u;
+/** Un email en medio de un texto. No lo son `git@github.com:equipo/repo` ni la dirección `medium.com/@ana.dev`. */
+const EMAIL = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?![\p{L}\p{N}-]|[:/]\S)/u;
+/** El email, el teléfono y los links tienen su propia regla. */
+const OWN_RULE = /^contact\.(?:email|phone)$|\.url$/;
 
-const hasEmail = (text: string) => EMAIL.test(text);
-function contactProblems({ contact }: CvContentDto): Problem[] {
-  const { fullName, email, phone, headline, location, links } = contact;
-  const others: [string, string | undefined][] = [
-    ['fullName', fullName],
-    ['headline', headline],
-    ['location', location],
-    ...links.map(({ label }, index): [string, string] => [`links.${index}.label`, label]),
-  ];
+function contactProblems(content: CvContentDto): Problem[] {
+  const { email, phone, links } = content.contact;
+  const others = printedTexts(content).filter(([path]) => !OWN_RULE.test(path));
   return [
     ...contactValue(email, 'email', (value) => emailHref(value) !== null),
     ...(phone && isPhoneList(phone)
       ? ([['phone_repeated', 'contact.phone']] as Problem[])
       : contactValue(phone, 'phone', isPhone)),
-    ...others.flatMap(([field, text = '']): Problem[] => [
-      ...(hasEmail(text) ? ([['email_repeated', `contact.${field}`]] as Problem[]) : []),
-      ...(mentionsPhone(text) ? ([['phone_repeated', `contact.${field}`]] as Problem[]) : []),
+    ...others.flatMap(([path, text]): Problem[] => [
+      ...(EMAIL.test(text) ? ([['email_repeated', path]] as Problem[]) : []),
+      ...(mentionsPhone(text) ? ([['phone_repeated', path]] as Problem[]) : []),
     ]),
     ...links.flatMap(({ url }, index): Problem[] => {
       const path = `contact.links.${index}.url`;
@@ -81,7 +78,7 @@ function contactValue(
 /** Las secciones fijas llevan el título del template, que es estándar: se miran las que titula el usuario. */
 function sectionTitleProblems({ customSections }: CvContentDto): Problem[] {
   return customSections.flatMap(({ title, items }, index): Problem[] => {
-    if (!hasContent(items) || isReferencesTitle(title)) return [];
+    if (!items.some(hasContent) || isReferencesTitle(title)) return [];
     const problem = sectionTitleProblem(title);
     return problem ? [[`section_title_${problem}`, `customSections.${index}.title`]] : [];
   });
@@ -135,33 +132,13 @@ function textProblems(content: CvContentDto): Problem[] {
 }
 
 function referencesProblems(content: CvContentDto): Problem[] {
-  const sections = content.customSections.flatMap(({ title, items }, index): Problem[] =>
-    hasContent(items) && isReferencesTitle(title) ? [['references', `customSections.${index}.title`]] : [],
+  const sections = content.customSections.flatMap((section, index): Problem[] =>
+    isPrinted('customSections', section) && isReferencesTitle(section.title)
+      ? [['references', `customSections.${index}.title`]]
+      : [],
   );
   const lines = printedTexts(content)
     .filter(([path, text]) => !/^customSections\.\d+\.title$/.test(path) && offersReferences(text))
     .map(([path]): Problem => ['references', path]);
   return [...sections, ...lines];
-}
-
-/** Una sección sin nada cargado no sale en el CV. */
-function hasContent(items: CvContentDto['customSections'][number]['items']): boolean {
-  return items.some((item) => item.dates?.current || texts(item, '').some(([, text]) => text.trim()));
-}
-
-/** Sin los de una sección sin título, que no sale en el CV. */
-function printedTexts(content: CvContentDto) {
-  const hidden = content.customSections.flatMap(({ title }, index) =>
-    title.trim() ? [] : [`customSections.${index}.`],
-  );
-  return texts(content, '').filter(([path]) => !hidden.some((section) => path.startsWith(section)));
-}
-
-/** Todo texto del CV con su ruta. */
-function texts(node: unknown, path: string): [path: string, text: string][] {
-  if (typeof node === 'string') return [[path, node]];
-  if (!node || typeof node !== 'object') return [];
-  return Object.entries(node)
-    .filter(([key]) => key !== 'id')
-    .flatMap(([key, value]) => texts(value, path ? `${path}.${key}` : key));
 }
