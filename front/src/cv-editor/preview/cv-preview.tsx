@@ -5,6 +5,7 @@ import { Skeleton } from '@/ui/skeleton';
 import { useEditor } from '../editor-context';
 import { showPaper, type PaperSize } from './paper';
 import { forwardKeys } from './forward-keys';
+import { UntitledSections } from './untitled-sections';
 import { PREVIEW_URL, usePaper } from './use-paper';
 
 const SHELL_RETRY_MS = 3_000;
@@ -43,6 +44,7 @@ export function CvPreview() {
       <p role="status" className="body-6 text-text-tertiary empty:-mt-100">
         {problem && PROBLEMS[problem]}
       </p>
+      <UntitledSections />
       <div
         role="group"
         aria-label="Papel del CV"

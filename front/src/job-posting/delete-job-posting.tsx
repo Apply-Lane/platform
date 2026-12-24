@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { JobPosting } from '@/api/client';
 import type { FormAction } from '@/api/result';
-import { useActionForm } from '@/forms/use-action-form';
+import { useDialogForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 
@@ -15,7 +15,7 @@ export function DeleteJobPosting({
   action: FormAction<unknown>;
 }) {
   const [asking, setAsking] = useState(false);
-  const form = useActionForm(action);
+  const form = useDialogForm(action);
 
   return (
     <>
@@ -29,8 +29,8 @@ export function DeleteJobPosting({
           action="Borrar oferta"
           onConfirm={form.onSubmit}
           onCancel={() => setAsking(false)}
-          pending={form.pending && 'Borrando oferta'}
-          error={form.error?.message}
+          form={form}
+          pending="Borrando oferta"
         />
       )}
     </>

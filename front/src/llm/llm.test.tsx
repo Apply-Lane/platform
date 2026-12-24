@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -273,6 +273,24 @@ describe('Borrar la configuración', () => {
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'LLM configurado' })).toBeInTheDocument();
+  });
+
+  it('si nadie contesta, vence y se puede salir', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<Page remove={() => new Promise(() => {})} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Borrar configuración' }));
+      const dialog = screen.getByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Borrar configuración' }));
+
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Apply Lane tardó demasiado en responder.');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -207,6 +207,92 @@ describe('Exportar un CV base', () => {
   });
 });
 
+describe('Exportar después de cambiar el nombre o el idioma', () => {
+  const update = (id: string, body: object) => api().patch(`/api/base-cvs/${id}`).send(body).expect(200);
+
+  it('con otro nombre devuelve la misma exportación, y el archivo baja con el nombre nuevo', async () => {
+    const id = await createCv();
+    const before = (await exportCv(id).expect(201)).body;
+
+    await update(id, { name: 'Semi senior', language: 'es' });
+
+    expect((await exportCv(id).expect(201)).body).toEqual(before);
+    expect((await download(before.id)).headers['content-disposition']).toContain('Semi senior.pdf');
+    expect(await events()).toHaveLength(1);
+  });
+
+  it('en otro idioma imprime de nuevo, y pide la revisión nueva', async () => {
+    const id = await createCv();
+    const before = (await exportCv(id).expect(201)).body;
+
+    await update(id, { name: 'Backend', language: 'en' });
+
+    await exportCv(id, 2).expect(409);
+    const after = (await exportCv(id, 3).expect(201)).body;
+    expect((await download(after.id)).body.toString()).toContain('<html lang="en">');
+    expect((await download(before.id)).body.toString()).toContain('<html lang="es">');
+  });
+});
+
+describe('Borrar un CV base exportado', () => {
+  const remove = (id: string) => api().delete(`/api/base-cvs/${id}`);
+
+  it('borra también sus exportaciones, deja las de otros CVs y no toca las métricas', async () => {
+    const [id, kept] = [await createCv(), await createCv()];
+    const gone = (await exportCv(id).expect(201)).body;
+    const other = (await exportCv(kept).expect(201)).body;
+    const recorded = await events();
+
+    await remove(id).expect(204);
+
+    await download(gone.id).expect(404);
+    await download(other.id).expect(200);
+    expect(await events()).toEqual(recorded);
+  });
+
+  it('si se borra mientras se exporta, la exportación responde 404 y no registra nada', async () => {
+    const id = await createCv();
+    const [printing, released] = [deferred<void>(), deferred<void>()];
+    vi.spyOn(pdfClient(), 'print').mockImplementationOnce(async () => {
+      printing.resolve();
+      await released.promise;
+      return new TextEncoder().encode('%PDF-1.4');
+    });
+    const exporting = exportCv(id).then((response) => response);
+    await printing.promise;
+
+    await remove(id).expect(204);
+    released.resolve();
+
+    const { status, body } = await exporting;
+    expect([status, body.code]).toEqual([404, 'not_found']);
+    expect(await events()).toEqual([]);
+  });
+
+  it('si una exportación se está guardando justo cuando se borra, se borra con el CV', async () => {
+    const id = await createCv();
+    const { body } = await exportCv(id).expect(201);
+    const prisma = account.app.get(PrismaService);
+    const row = await prisma.cvExport.findUniqueOrThrow({ where: { id: body.id } });
+    let removing!: Promise<{ status: number }>;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.cvExport.create({ data: { ...row, content: row.content!, id: randomUUID(), revision: 99 } });
+      const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+      removing = remove(id).then((response) => response);
+      // Hasta que el borrado espera a esta transacción.
+      await vi.waitFor(async () => {
+        const waiting = await prisma.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_stat_activity WHERE ${pid}::int = ANY (pg_blocking_pids(pid))`;
+        expect(waiting).toHaveLength(1);
+      });
+    });
+
+    expect((await removing).status).toBe(204);
+    expect(await prisma.cvExport.count({ where: { cvId: id } })).toBe(0);
+  });
+});
+
 describe('Nombre del archivo exportado', () => {
   const disposition = async (fullName: string, name: string) => {
     const content = { ...sample(), contact: { fullName, links: [] } };

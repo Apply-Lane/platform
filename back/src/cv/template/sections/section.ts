@@ -1,6 +1,6 @@
 import type { Language } from '../../../language/index.js';
 import type { CvContentDto } from '../../cv-content.dto.js';
-import { escapeHtml } from '../html.js';
+import { sectionTitle } from '../html.js';
 
 export interface PaperSection {
   /** Texto sin escapar. */
@@ -15,5 +15,5 @@ export interface TemplateSection {
 }
 
 export function renderSection({ title, html }: PaperSection): string {
-  return `<section><h2>${escapeHtml(title)}</h2>${html}</section>`;
+  return `<section><h2>${sectionTitle(title)}</h2>${html}</section>`;
 }

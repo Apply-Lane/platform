@@ -199,6 +199,51 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
     },
   );
 
+  it('conserva un ejemplo renombrado o en otro idioma, y con discardEdits vuelve a ser el original', async () => {
+    await load();
+    const [first, second] = await list('base-cvs');
+    const update = (id: string, body: object) => api().patch(`/api/base-cvs/${id}`).send(body).expect(200);
+    await update(first.id, { name: 'Mío', language: first.language });
+    await update(second.id, { name: second.name, language: second.language === 'es' ? 'en' : 'es' });
+    const touched = async () =>
+      (await list('base-cvs')).filter(({ id }: { id: string }) => [first.id, second.id].includes(id));
+    const before = await touched();
+
+    const [kept] = await load({ reset: true });
+    expect(kept.edited).toHaveLength(2);
+    expect(await touched()).toEqual(before);
+
+    const [discarded] = await load({ reset: true, discardEdits: true });
+    expect(discarded.edited).toEqual([]);
+    const names = async () => (await touched()).map(({ name }: { name: string }) => name).sort();
+    expect(await names()).toEqual([first.name, second.name].sort());
+  });
+
+  it('el duplicado de un ejemplo es del usuario: no se borra nunca', async () => {
+    await load();
+    const [{ id, language }] = await list('base-cvs');
+    const { body } = await api().post(`/api/base-cvs/${id}/duplicate`).send({ name: 'Mío', language }).expect(201);
+    const copy = (await api().get(`/api/base-cvs/${body.id}`).expect(200)).body;
+
+    await load({ reset: true, discardEdits: true });
+
+    expect((await api().get(`/api/base-cvs/${body.id}`).expect(200)).body).toEqual(copy);
+    expect(await list('base-cvs')).toHaveLength(5);
+  });
+
+  it('un ejemplo que el usuario borró vuelve a cargarse como el original, aunque lo haya exportado', async () => {
+    await load();
+    const [cv] = await list('base-cvs');
+    await api().post(`/api/base-cvs/${cv.id}/exports`).send({ revision: 1 }).expect(201);
+    await api().delete(`/api/base-cvs/${cv.id}`).expect(204);
+    expect(await list('base-cvs')).toHaveLength(3);
+
+    const [result] = await load();
+
+    expect(result).toMatchObject({ created: 1, existing: 3 });
+    expect((await api().get(`/api/base-cvs/${cv.id}`).expect(200)).body).toMatchObject({ name: cv.name, revision: 1 });
+  });
+
   it('cambiar solo el lugar de una oferta también es editarla, incluso justo antes de borrarla', async () => {
     await load();
     const [posting, other] = await list('job-postings');

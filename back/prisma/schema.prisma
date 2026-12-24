@@ -95,7 +95,8 @@ model Cv {
   @@map("cv")
 }
 
-/// Solo se agrega (ADR-0005). Una por revisión y versión del template: exportar de nuevo lo mismo devuelve la que hay.
+/// Solo se agrega, y se borra con su CV (ADR-0005). Una por revisión y versión del template: exportar de nuevo lo mismo
+/// devuelve la que hay.
 /// @module cv
 model CvExport {
   id              String   @id @default(uuid()) @db.Uuid

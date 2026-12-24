@@ -41,7 +41,7 @@ test.describe('Anchos', () => {
     await job.getByLabel('Empresa').fill('Empresa-'.repeat(20));
     await job.getByRole('button', { name: 'Agregar bullet' }).click();
     await page.keyboard.insertText(`${'palabra-'.repeat(30)}\nOtro.`);
-    for (const noun of ['estudio', 'proyecto', 'grupo', 'idioma', 'certificación']) {
+    for (const noun of ['estudio', 'proyecto', 'grupo', 'idioma', 'certificación', 'sección', 'elemento']) {
       await page.getByRole('button', { name: `Agregar ${noun}` }).click();
       await page.keyboard.insertText('nombre-'.repeat(25));
     }

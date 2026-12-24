@@ -29,12 +29,58 @@ it('se abre al aparecer, y avisa si se confirma o se cancela', async () => {
   expect(onCancel).toHaveBeenCalledOnce();
 });
 
+const idle = { pending: false, waiting: false, expired: false, error: undefined };
+const sent = { ...idle, pending: true };
+const failed = { ...idle, error: { code: null, message: 'No se pudo borrar.', fields: {} } };
+
+const escape = () => {
+  const keyDown = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+  const cancel = new Event('cancel', { cancelable: true });
+  document.body.dispatchEvent(keyDown);
+  screen.getByRole('dialog').dispatchEvent(cancel);
+  return { keyDown: keyDown.defaultPrevented, cancel: cancel.defaultPrevented };
+};
+
+it('con el pedido enviado no se puede cancelar, tampoco con Escape; si falla, sí', async () => {
+  const props = { ...texts, pending: 'Borrando oferta', onConfirm: vi.fn(), onCancel: vi.fn() };
+  const { rerender } = render(<ConfirmDialog {...props} form={idle} />);
+  expect(escape()).toEqual({ keyDown: false, cancel: false });
+
+  rerender(<ConfirmDialog {...props} form={sent} />);
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+  expect(escape()).toEqual({ keyDown: true, cancel: true });
+
+  rerender(<ConfirmDialog {...props} form={failed} />);
+  expect(escape()).toEqual({ keyDown: false, cancel: false });
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(props.onCancel).toHaveBeenCalledOnce();
+});
+
+it('mientras todavía no se mandó nada, se puede cancelar', async () => {
+  const onCancel = vi.fn();
+  const form = { ...sent, waiting: true };
+  render(<ConfirmDialog {...texts} onConfirm={vi.fn()} onCancel={onCancel} pending="Guardando el CV" form={form} />);
+
+  expect(escape()).toEqual({ keyDown: false, cancel: false });
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(onCancel).toHaveBeenCalledOnce();
+});
+
 it('mientras se hace no se confirma otra vez, y si falla lo dice', () => {
-  const props = { ...texts, onConfirm: vi.fn(), onCancel: vi.fn() };
-  const { rerender } = render(<ConfirmDialog {...props} pending="Borrando oferta" />);
+  const props = { ...texts, pending: 'Borrando oferta', onConfirm: vi.fn(), onCancel: vi.fn() };
+  const { rerender } = render(<ConfirmDialog {...props} form={sent} />);
   expect(screen.getByRole('button', { name: 'Borrando oferta' })).toBeDisabled();
 
-  rerender(<ConfirmDialog {...props} pending={false} error="No se pudo borrar." />);
+  rerender(<ConfirmDialog {...props} form={failed} />);
   expect(screen.getByRole('alert')).toHaveTextContent('No se pudo borrar.');
   expect(screen.getByRole('button', { name: 'Borrar oferta' })).toBeEnabled();
+});
+
+it('si venció, solo queda cancelar o recargar la página: mandarlo otra vez lo haría dos veces', () => {
+  const form = { ...failed, expired: true };
+  render(<ConfirmDialog {...texts} pending="Borrando oferta" onConfirm={vi.fn()} onCancel={vi.fn()} form={form} />);
+
+  const buttons = screen.getAllByRole('button').map((button) => button.textContent);
+  expect(buttons).toEqual(['Cancelar', 'Recargar la página']);
+  expect(escape()).toEqual({ keyDown: false, cancel: false });
 });

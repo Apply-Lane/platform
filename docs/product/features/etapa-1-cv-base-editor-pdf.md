@@ -81,4 +81,4 @@ El usuario carga sus CVs base en el editor de contenido, los ve renderizados en 
 - **Propuesta**: borrar un CV base entero no se deshace; pide confirmación antes.
 - **Propuesta aceptada por el equipo (2026-11-04)**: el idioma del CV base define el idioma de los títulos de sección del template. El alcance pide español e inglés pero no dice cómo se elige.
 - **Decidido por el equipo (2026-11-04)**: no hay CV base principal. Cada oferta se adapta con el CV que el usuario elige para ella (etapa 2).
-- **Propuesta**: secciones adicionales «que aparezcan» (ADR-0001), como voluntariado o publicaciones, se modelan como una sección genérica con título y elementos. A decidir al definir el esquema.
+- **Propuesta**: secciones adicionales «que aparezcan» (ADR-0001), como voluntariado o publicaciones, se modelan como una sección genérica con título y elementos. El esquema del ADR-0005 ya la trae (`customSections`) y se edita desde T06b (#73). Falta que el equipo confirme el término del glosario.

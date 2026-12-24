@@ -1,4 +1,5 @@
 import type { BaseCv } from '@/api/client';
+import type { ActionError, ActionResult } from '@/api/result';
 import { createAutosave, type Autosave } from './autosave';
 import { createDocument, type CvDocument } from './document';
 import { readDrafts, storeDraft, type StoredDraft } from './drafts';
@@ -32,11 +33,35 @@ export interface Sessions {
   notices: () => Notices;
   subscribe: (listener: () => void) => () => void;
   forgetUnreadable: (id: string) => void;
+  /**
+   * Para lo que parte de lo guardado: guarda lo que falte de ese CV y devuelve por qué no se puede seguir, si no se
+   * puede. Sin nada por guardar no hay qué esperar.
+   */
+  whenSaved: (id: string) => Promise<ActionError | undefined> | undefined;
+  /**
+   * Cambia el nombre o el idioma. El idioma sube la revisión: la próxima vez, `open` empieza otra sesión con lo que
+   * traiga el servidor. Si el CV ya está abierto, sigue con la suya, y lo próximo que se guarde es un conflicto.
+   */
+  change: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  /** Borra el CV y, con él, lo que faltaba guardar. */
+  remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   pending: () => boolean;
   flush: () => void;
 }
 
-const FAILED = ['retrying', 'rejected', 'conflict'];
+type Request<T> = () => Promise<ActionResult<T>>;
+
+const FAILED = ['retrying', 'rejected', 'conflict', 'deleted'];
+export const DELETED: ActionError = {
+  code: 'not_found',
+  message: 'Este CV ya no existe: se borró en otra pestaña.',
+  fields: {},
+};
+const UNSAVED: ActionError = {
+  code: null,
+  message: 'Este CV tiene cambios sin guardar. Volvé al CV para guardarlos, o descartalos, y probá de nuevo.',
+  fields: {},
+};
 export const NO_NOTICES: Notices = { stranded: [], unreadable: [] };
 
 /**
@@ -45,7 +70,10 @@ export const NO_NOTICES: Notices = { stranded: [], unreadable: [] };
  */
 export function createSessions(save: SaveContent): Sessions {
   const sessions = new Map<string, EditorSession>();
-  const onScreen = new Set<EditorSession>();
+  /** Los CVs con el editor en pantalla. Por id: al cambiar el nombre, la sesión es otro objeto. */
+  const onScreen = new Set<string>();
+  /** Mientras se borra un CV, un guardado suyo que falla no se avisa. */
+  const removing = new Set<string>();
   const listeners = new Set<() => void>();
   let notices = NO_NOTICES;
   let restored = false;
@@ -53,7 +81,10 @@ export function createSessions(save: SaveContent): Sessions {
   function update(unreadable = notices.unreadable) {
     const stranded = [...sessions.values()].filter(
       (session) =>
-        !onScreen.has(session) && session.autosave.unsaved() && FAILED.includes(session.autosave.state().status),
+        !onScreen.has(session.id) &&
+        !removing.has(session.id) &&
+        session.autosave.unsaved() &&
+        FAILED.includes(session.autosave.state().status),
     );
     const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((item, index) => item === b[index]);
     if (same(stranded, notices.stranded) && same(unreadable, notices.unreadable)) return;
@@ -71,7 +102,7 @@ export function createSessions(save: SaveContent): Sessions {
       save: (input) => save(id, input),
     });
     autosave.subscribe(() => {
-      storeDraft(id, name, autosave.draft());
+      storeDraft(id, sessions.get(id)!.name, autosave.draft());
       update();
     });
     const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave) };
@@ -86,10 +117,10 @@ export function createSessions(save: SaveContent): Sessions {
       return start(cv);
     },
     enter(session) {
-      onScreen.add(session);
+      onScreen.add(session.id);
       update();
       return () => {
-        onScreen.delete(session);
+        onScreen.delete(session.id);
         session.autosave.flush();
         session.history.clear();
         update();
@@ -121,6 +152,43 @@ export function createSessions(save: SaveContent): Sessions {
       // Lo que se escribió después en ese CV se guarda en el mismo lugar, y tiene que quedar.
       storeDraft(id, session?.name ?? '', session?.autosave.draft());
       update(notices.unreadable.filter((draft) => draft.id !== id));
+    },
+    whenSaved(id) {
+      const autosave = sessions.get(id)?.autosave;
+      if (!autosave?.pending()) return undefined;
+      return autosave.finish().then((status) => {
+        if (status === 'saved') return undefined;
+        return status === 'deleted' ? DELETED : UNSAVED;
+      });
+    },
+    async change(id, request) {
+      const result = await request();
+      const session = sessions.get(id);
+      if (result.ok && session) {
+        const { name } = result.data;
+        sessions.set(id, { ...session, name });
+        const draft = session.autosave.draft();
+        if (draft) storeDraft(id, name, draft);
+        update();
+      }
+      return result;
+    },
+    async remove(id, request) {
+      removing.add(id);
+      update();
+      try {
+        const result = await request();
+        if (result.ok) {
+          sessions.get(id)?.autosave.stop();
+          sessions.delete(id);
+          storeDraft(id, '', undefined);
+          update(notices.unreadable.filter((draft) => draft.id !== id));
+        }
+        return result;
+      } finally {
+        removing.delete(id);
+        update();
+      }
     },
     pending: () => [...sessions.values()].some(({ autosave }) => autosave.pending()),
     flush: () => sessions.forEach(({ autosave }) => autosave.flush()),

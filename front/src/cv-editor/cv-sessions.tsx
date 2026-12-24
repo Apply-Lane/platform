@@ -67,6 +67,16 @@ function PendingNotices() {
 function StrandedSession({ session: { id, name, autosave } }: { session: EditorSession }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
 
+  if (state.status === 'deleted') {
+    return (
+      <Notice
+        text={`Los últimos cambios de «${name}» no se guardaron: ese CV se borró.`}
+        discardLabel="Entendido"
+        onDiscard={autosave.discard}
+      />
+    );
+  }
+
   return (
     <Notice
       text={`Hay cambios sin guardar en «${name}». ${saveProblem(state) ?? ''}`}
@@ -94,7 +104,7 @@ function Notice({
   text: string;
   discardLabel: string;
   onDiscard: () => void;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100 card">

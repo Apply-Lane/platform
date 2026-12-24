@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { MetricsService } from '../metrics/index.js';
 import { PdfClient } from '../pdf/index.js';
-import { PrismaService, type Prisma } from '../prisma/index.js';
+import { Prisma, PrismaService } from '../prisma/index.js';
 import { ProblemException } from '../problem/index.js';
 import type { CvContentDto } from './cv-content.dto.js';
 import type { CvExportDto } from './cv-export.dto.js';
@@ -46,18 +46,20 @@ export class CvExportService {
     // El nombre del CV es del usuario y no sale en el papel: tampoco como título del PDF.
     const pdf = await this.pdf.print(renderCvDocument(content, language, content.contact.fullName.trim() || 'CV'));
     // Dos pedidos a la vez imprimen los dos, y queda una sola fila: la del que llegó primero.
-    const { count } = await this.prisma.cvExport.createMany({
-      data: {
-        ...key,
-        accountId,
-        content: content as unknown as Prisma.InputJsonObject,
-        schemaVersion: content.schemaVersion,
-        contentSha256: sha256(canonicalJson(content)),
-        pdf,
-        pdfSha256: sha256(pdf),
-      },
-      skipDuplicates: true,
-    });
+    const { count } = await this.prisma.cvExport
+      .createMany({
+        data: {
+          ...key,
+          accountId,
+          content: content as unknown as Prisma.InputJsonObject,
+          schemaVersion: content.schemaVersion,
+          contentSha256: sha256(canonicalJson(content)),
+          pdf,
+          pdfSha256: sha256(pdf),
+        },
+        skipDuplicates: true,
+      })
+      .catch(cvGone);
     const row = await this.prisma.cvExport.findUniqueOrThrow(summaryOf(accountId, key));
     if (count === 0) return row;
     await this.metrics.record(accountId, { type: 'cv.exported', cvId: key.cvId, data: { exportId: row.id } });
@@ -70,6 +72,14 @@ export class CvExportService {
     });
     return row;
   }
+}
+
+/** La clave foránea falla si el CV se borró mientras se imprimía. */
+function cvGone(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+    throw new ProblemException('not_found');
+  }
+  throw error;
 }
 
 interface ExportKey {

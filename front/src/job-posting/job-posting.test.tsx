@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JobPosting } from '@/api/client';
@@ -174,5 +174,23 @@ describe('Borrar una oferta', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Borrar oferta' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar oferta' }));
     await waitFor(() => expect(action).toHaveBeenCalledOnce());
+  });
+
+  it('si nadie contesta, vence y se puede salir', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<DeleteJobPosting jobPosting={jobPosting} action={() => new Promise(() => {})} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Borrar oferta' }));
+      const dialog = screen.getByRole('dialog');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Borrar oferta' }));
+
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Apply Lane tardó demasiado en responder.');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

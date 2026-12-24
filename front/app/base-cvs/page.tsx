@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
+import { deleteBaseCv, duplicateBaseCv, updateBaseCv } from '@/base-cv/actions';
 import { BaseCvList, BaseCvListSkeleton } from '@/base-cv/base-cv-list';
 import { loadBaseCvs } from '@/base-cv/load';
 import { areaForPath } from '@/shell/areas';
-import { AreaPage } from '@/ui/area-page';
+import { AreaEmptyState } from '@/ui/area-page';
 import { LoadError } from '@/ui/load-error';
 import { PageHeader } from '@/ui/page-header';
 
@@ -28,11 +29,18 @@ export default function BaseCvsPage() {
 
 async function BaseCvs() {
   const result = await loadBaseCvs();
-  if (result.ok && result.data.length === 0) return <AreaPage area={area} />;
   return (
     <>
       <PageHeader title={area.label} description={area.description} />
-      {result.ok ? <BaseCvList baseCvs={result.data} /> : <LoadError message={result.error.message} />}
+      {result.ok ? (
+        <BaseCvList
+          baseCvs={result.data}
+          actions={{ update: updateBaseCv, duplicate: duplicateBaseCv, remove: deleteBaseCv }}
+          empty={<AreaEmptyState area={area} />}
+        />
+      ) : (
+        <LoadError message={result.error.message} />
+      )}
     </>
   );
 }

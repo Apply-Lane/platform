@@ -8,22 +8,28 @@ export function AreaPage({ area, actions, children }: { area: Area; actions?: Re
   return (
     <>
       <PageHeader title={area.label} description={area.description} />
-      <EmptyState
-        icon={area.icon}
-        title={area.empty.title}
-        text={area.empty.text}
-        actions={
-          actions ??
-          (area.primaryActionHref ? (
-            <ButtonLink variant="secondary" href={area.primaryActionHref}>
-              {area.primaryAction}
-            </ButtonLink>
-          ) : (
-            <Button disabled>{area.primaryAction}</Button>
-          ))
-        }
-      />
+      <AreaEmptyState area={area} actions={actions} />
       {children}
     </>
+  );
+}
+
+export function AreaEmptyState({ area, actions }: { area: Area; actions?: ReactNode }) {
+  return (
+    <EmptyState
+      icon={area.icon}
+      title={area.empty.title}
+      text={area.empty.text}
+      actions={
+        actions ??
+        (area.primaryActionHref ? (
+          <ButtonLink variant="secondary" href={area.primaryActionHref}>
+            {area.primaryAction}
+          </ButtonLink>
+        ) : (
+          <Button disabled>{area.primaryAction}</Button>
+        ))
+      }
+    />
   );
 }
