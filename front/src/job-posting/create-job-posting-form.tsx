@@ -96,13 +96,13 @@ export function CreateJobPostingForm({
           rows={15}
         />
         <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-          <Button type="submit" aria-disabled={form.pending}>
+          <Button type="submit" busy={form.pending}>
             {form.pending ? 'Guardando oferta' : 'Guardar oferta'}
           </Button>
           <InlineError>{form.error?.message}</InlineError>
         </div>
       </form>
-      <UnsavedChangesGuard unsaved={unsaved} text={LEAVE_TEXT} />
+      <UnsavedChangesGuard unsaved={unsaved} saving={form.pending} text={LEAVE_TEXT} />
     </>
   );
 }

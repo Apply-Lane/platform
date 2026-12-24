@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deleteJobPosting } from './actions';
+import { deleteJobPosting, updateJobPosting } from './actions';
 
-const { refresh, redirect, DELETE } = vi.hoisted(() => ({ refresh: vi.fn(), redirect: vi.fn(), DELETE: vi.fn() }));
+const { refresh, redirect, DELETE, PATCH } = vi.hoisted(() => ({
+  refresh: vi.fn(),
+  redirect: vi.fn(),
+  DELETE: vi.fn(),
+  PATCH: vi.fn(),
+}));
 vi.mock('next/cache', () => ({ refresh }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), redirect }));
-vi.mock('@/api/server', async (original) => ({ ...(await original<object>()), serverApi: () => ({ DELETE }) }));
+vi.mock('@/api/server', async (original) => ({ ...(await original<object>()), serverApi: () => ({ DELETE, PATCH }) }));
 
 const answer = (status: number, code: string) => ({
   error: { status, code, title: '', detail: '' },
@@ -12,6 +17,18 @@ const answer = (status: number, code: string) => ({
 });
 
 afterEach(() => vi.clearAllMocks());
+
+describe('Guardar una oferta', () => {
+  it('si otra pestaña la borró, lo dice y no refresca: se perdería lo escrito', async () => {
+    PATCH.mockResolvedValue(answer(404, 'not_found'));
+
+    expect(await updateJobPosting('a1', { role: 'Backend' })).toMatchObject({
+      ok: false,
+      error: { message: 'Esta oferta ya no existe: se borró en otra pestaña. Copiá lo que quieras conservar.' },
+    });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
 
 describe('Borrar una oferta', () => {
   it('si otra pestaña ya la borró, es lo que se pidió: vuelve a la lista actualizada', async () => {

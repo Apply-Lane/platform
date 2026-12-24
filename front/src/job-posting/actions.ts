@@ -7,6 +7,8 @@ import type { ActionResult } from '@/api/result';
 import { serverApi, toResult } from '@/api/server';
 import { field } from '@/forms/form-data';
 
+const DELETED = 'Esta oferta ya no existe: se borró en otra pestaña. Copiá lo que quieras conservar.';
+
 export async function createJobPosting(form: FormData): Promise<ActionResult<JobPosting>> {
   const result = await toResult(
     serverApi().POST('/api/job-postings', {
@@ -31,6 +33,8 @@ export async function updateJobPosting(id: string, change: JobPostingChange): Pr
     serverApi().PATCH('/api/job-postings/{id}', { params: { path: { id } }, body: change }),
   );
   if (result.ok) refresh();
+  // Sin refrescar: la página pasaría a ser «no encontrada» y se perdería lo escrito.
+  else if (result.error.code === 'not_found') return { ok: false, error: { ...result.error, message: DELETED } };
   return result;
 }
 

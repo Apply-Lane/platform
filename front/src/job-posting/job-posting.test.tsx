@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, JobPosting, JobPostingChange } from '@/api/client';
 import { ApiError, type Problem } from '@/api/problem';
@@ -8,7 +9,7 @@ import { failure, type ActionResult, type FormAction } from '@/api/result';
 import { CvSessionsProvider } from '@/cv-editor/cv-sessions';
 import { CreateJobPostingForm } from './create-job-posting-form';
 import { DeleteJobPosting } from './delete-job-posting';
-import { EditJobPostingForm } from './edit-job-posting-form';
+import { EditJobPostingForm, type JobPostingDraft } from './edit-job-posting-form';
 import { JobPostingDetail } from './job-posting-detail';
 import { JobPostingList } from './job-posting-list';
 
@@ -318,6 +319,32 @@ describe('Analizar con cambios de la oferta sin guardar', () => {
   });
 });
 
+describe('Si la página trae datos más nuevos de la oferta', () => {
+  const newer = { ...jobPosting, company: 'Otra SA', language: 'en' as const };
+
+  it('los muestra, conserva lo que se escribió y no cuenta lo ajeno como cambio', async () => {
+    const { sent, update } = storedJobPosting(newer);
+    const draft = createRef<JobPostingDraft>();
+    const form = (current: JobPosting) => <EditJobPostingForm ref={draft} jobPosting={current} action={update} />;
+    const { rerender } = render(form(jobPosting));
+    // Un campo que se tocó y quedó como estaba tampoco cuenta.
+    await userEvent.type(screen.getByLabelText('Empresa'), 's{Backspace}');
+
+    rerender(form(newer));
+    expect(screen.getByLabelText('Empresa')).toHaveValue('Otra SA');
+    expect(screen.getByLabelText('Idioma')).toHaveValue('en');
+    expect(draft.current!.unsaved()).toBe(false);
+
+    await userEvent.type(screen.getByLabelText('Puesto'), 's');
+    rerender(form({ ...newer, role: 'Frontend', location: 'Rosario' }));
+    expect(screen.getByLabelText('Puesto')).toHaveValue('Backend juniors');
+    expect(screen.getByLabelText(/^Lugar/)).toHaveValue('Rosario');
+    expect(draft.current!.unsaved()).toBe(true);
+    await save();
+    await waitFor(() => expect(sent).toEqual([{ role: 'Backend juniors' }]));
+  });
+});
+
 describe('Salir con cambios sin guardar', () => {
   const link = <Link href="/base-cvs">CVs base</Link>;
   const follow = () => fireEvent.click(screen.getByRole('link', { name: 'CVs base' }));
@@ -356,6 +383,69 @@ describe('Salir con cambios sin guardar', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Salir sin guardar' }));
     expect(router.push).toHaveBeenCalledWith('/base-cvs');
     expect(closeTab()).toBe(false);
+  });
+
+  describe('mientras se guarda', () => {
+    beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
+    afterEach(() => void vi.useRealTimers());
+
+    async function leaveWhileSaving() {
+      let answer: (result: ActionResult<JobPosting>) => void = () => {};
+      const action = () => new Promise<ActionResult<JobPosting>>((resolve) => (answer = resolve));
+      render(
+        <>
+          {link}
+          <EditJobPostingForm jobPosting={jobPosting} action={action} />
+        </>,
+      );
+      await userEvent.type(screen.getByLabelText('Puesto'), 's');
+      await save();
+      expect(follow()).toBe(false);
+      return (result: ActionResult<JobPosting>) => act(async () => answer(result));
+    }
+    const saved = { ok: true as const, data: { ...jobPosting, role: 'Backend juniors' } };
+
+    it('espera, y si se guardó sale sin preguntar', async () => {
+      const answer = await leaveWhileSaving();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(router.push).not.toHaveBeenCalled();
+
+      await answer(saved);
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/base-cvs'));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('si tarda, pregunta; y si al final se guardó, cierra el aviso y sale', async () => {
+      const answer = await leaveWhileSaving();
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(screen.getByRole('dialog', { name: 'Hay cambios sin guardar' })).toBeInTheDocument();
+
+      await answer(saved);
+
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/base-cvs'));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('si se eligió seguir editando, no sale al terminar', async () => {
+      const answer = await leaveWhileSaving();
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      await userEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
+
+      await answer(saved);
+
+      expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('si no se pudo guardar, pregunta', async () => {
+      const answer = await leaveWhileSaving();
+
+      await answer(failure(new TypeError('sin conexión')));
+
+      expect(await screen.findByRole('dialog', { name: 'Hay cambios sin guardar' })).toBeInTheDocument();
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 
   it('con los cambios guardados o deshechos no pregunta', async () => {

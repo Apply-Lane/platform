@@ -7,6 +7,7 @@ import type { ActionResult } from '@/api/result';
 import { useCvSessions } from '@/cv-editor/cv-sessions';
 import { editorPath } from '@/cv-editor/save-content';
 import { DELETED } from '@/cv-editor/sessions';
+import { changeOf } from '@/forms/change-of';
 import { LANGUAGE_NAMES } from '@/forms/language';
 import { LocalDate } from '@/ui/local-date';
 import { Skeleton } from '@/ui/skeleton';
@@ -65,14 +66,16 @@ export function BaseCvList({
     const onCancel = () => close(own, baseCvs.some((listed) => listed.id === id) ? undefined : removed);
 
     if (action === 'edit') {
+      const { name, language } = cv;
+      const changesIn = (form: FormData) => changeOf({ name, language }, nameAndLanguage(form));
       const update = (form: FormData) => {
-        const change = changeOf(cv, form);
+        const change = changesIn(form);
         return explain(sessions.change(id, () => actions.update(id, change)));
       };
       return (
         <EditBaseCvDialog
           baseCv={cv}
-          before={(form) => (changeOf(cv, form).language ? sessions.whenSaved(id) : undefined)}
+          before={(form) => (changesIn(form).language ? sessions.whenSaved(id) : undefined)}
           action={update}
           onDone={() => close(own, { id })}
           onCancel={onCancel}
@@ -132,12 +135,6 @@ function BaseCvCard({
       </p>
     </li>
   );
-}
-
-/** Solo lo que el usuario cambió: el resto de lo que muestra el diálogo puede ser viejo. */
-function changeOf(cv: BaseCvSummary, form: FormData): BaseCvChange {
-  const { name, language } = nameAndLanguage(form);
-  return { ...(name !== cv.name && { name }), ...(language !== cv.language && { language }) };
 }
 
 async function explain<T>(change: Promise<ActionResult<T>>): Promise<ActionResult<T>> {

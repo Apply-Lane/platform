@@ -4,12 +4,50 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { useLeaveInterceptor } from './use-leave-interceptor';
 
-/** Pregunta antes de salir, cerrar o recargar si `unsaved`. Va afuera del `<form>`: el diálogo tiene el suyo. */
-export function UnsavedChangesGuard({ unsaved, text }: { unsaved: () => boolean; text: string }) {
-  const [asked, setAsked] = useState<{ leave: () => void }>();
-  const leaving = useRef(false);
-  const blocked = () => !leaving.current && unsaved();
-  useLeaveInterceptor(blocked, (leave) => setAsked({ leave }));
+/** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
+export const GRACE_MS = 500;
+
+/**
+ * Pregunta antes de salir, cerrar o recargar si `unsaved`. Si se está guardando, primero espera: guardado, sale solo.
+ * Va afuera del `<form>`: el diálogo tiene el suyo.
+ */
+export function UnsavedChangesGuard({
+  unsaved,
+  saving,
+  text,
+}: {
+  unsaved: () => boolean;
+  saving: boolean;
+  text: string;
+}) {
+  const [asking, setAsking] = useState(false);
+  const leaving = useRef<() => void>(undefined);
+  const confirmed = useRef(false);
+  const blocked = () => !confirmed.current && unsaved();
+
+  function leaveNow() {
+    const leave = leaving.current;
+    leaving.current = undefined;
+    setAsking(false);
+    leave?.();
+  }
+
+  useLeaveInterceptor(blocked, (leave) => {
+    leaving.current = leave;
+    if (!saving) return setAsking(true);
+    setTimeout(() => {
+      if (leaving.current === leave) setAsking(true);
+    }, GRACE_MS);
+  });
+
+  const onSaved = useEffectEvent(() => {
+    if (!leaving.current) return;
+    if (unsaved()) setAsking(true);
+    else leaveNow();
+  });
+  useEffect(() => {
+    if (!saving) queueMicrotask(() => onSaved());
+  }, [saving]);
 
   const onBeforeUnload = useEffectEvent((event: BeforeUnloadEvent) => {
     if (blocked()) event.preventDefault();
@@ -20,7 +58,7 @@ export function UnsavedChangesGuard({ unsaved, text }: { unsaved: () => boolean;
     return () => window.removeEventListener('beforeunload', handle);
   }, []);
 
-  if (!asked) return null;
+  if (!asking) return null;
   return (
     <ConfirmDialog
       title="Hay cambios sin guardar"
@@ -28,11 +66,13 @@ export function UnsavedChangesGuard({ unsaved, text }: { unsaved: () => boolean;
       action="Salir sin guardar"
       cancel="Seguir editando"
       onConfirm={() => {
-        leaving.current = true;
-        setAsked(undefined);
-        asked.leave();
+        confirmed.current = true;
+        leaveNow();
       }}
-      onCancel={() => setAsked(undefined)}
+      onCancel={() => {
+        leaving.current = undefined;
+        setAsking(false);
+      }}
     />
   );
 }

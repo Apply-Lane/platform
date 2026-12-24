@@ -2,13 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GRACE_MS } from '@/forms/unsaved-changes-guard';
 import { useLeaveInterceptor } from '@/forms/use-leave-interceptor';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import type { Autosave } from './autosave';
 import { useEditor } from './editor-context';
-
-/** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
-const GRACE_MS = 500;
 
 /**
  * Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. Una fecha a medio escribir

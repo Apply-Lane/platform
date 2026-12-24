@@ -1,4 +1,5 @@
 import type { JobPosting, JobPostingChange, Language } from '@/api/client';
+import { changeOf } from '@/forms/change-of';
 import { field } from '@/forms/form-data';
 
 const FIELDS = ['company', 'role', 'location', 'publishedOn', 'language'] as const;
@@ -12,18 +13,16 @@ const pick = (value: (name: (typeof FIELDS)[number]) => string) =>
 export const valuesOf = (jobPosting: JobPosting) => pick((name) => jobPosting[name] ?? '');
 export const readValues = (form: FormData) => pick((name) => field(form, name));
 
-export function changedFields(from: JobPostingValues, to: JobPostingValues) {
-  return FIELDS.filter((name) => from[name] !== to[name]);
-}
+export const changedFields = (from: JobPostingValues, to: JobPostingValues) =>
+  Object.keys(changeOf(from, to)) as (typeof FIELDS)[number][];
 
-export function changeOf(from: JobPostingValues, to: JobPostingValues): JobPostingChange {
-  const { company, role, location, publishedOn, language } = to;
-  const all = {
-    company,
-    role,
-    location: location || null,
-    publishedOn: publishedOn || null,
-    language: language as Language,
+/** Lo que cambió, como lo recibe la API. */
+export function jobPostingChange(from: JobPostingValues, to: JobPostingValues): JobPostingChange {
+  const { location, publishedOn, language, ...change } = changeOf(from, to);
+  return {
+    ...change,
+    ...(location !== undefined && { location: location || null }),
+    ...(publishedOn !== undefined && { publishedOn: publishedOn || null }),
+    ...(language !== undefined && { language: language as Language }),
   };
-  return Object.fromEntries(changedFields(from, to).map((name) => [name, all[name]]));
 }
