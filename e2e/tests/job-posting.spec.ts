@@ -47,7 +47,7 @@ test.describe('Ofertas', () => {
     await expect(row).toContainText('Sin fecha');
     await expectScreenOk(page);
 
-    await row.getByRole('link').click();
+    await row.getByRole('link', { name: role, exact: true }).click();
     await page.getByLabel('Publicada el').fill('2026-12-01');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
@@ -56,7 +56,7 @@ test.describe('Ofertas', () => {
     await page.goto('/job-postings');
     await expect(row).toContainText('1 dic 2026');
 
-    await row.getByRole('link').click();
+    await row.getByRole('link', { name: role, exact: true }).click();
     await remove(page, role);
   });
 
