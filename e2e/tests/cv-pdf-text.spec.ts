@@ -117,7 +117,8 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
     request,
     created,
   }) => {
-    const readable = ['✓ ✔ ✗ ★ ☆ ⇒ ➜ ⟶ ◆ ☎ ✉', '🚀', '✅', '李明', 'さくら', '김민준', 'สมชาย', 'דוד', 'Արամ', '∈'];
+    // De a uno: un extractor puede leer seguidos los que van separados.
+    const readable = [...'✓✔✗★☆⇒➜⟶◆☎✉', '🚀', '✅', '李明', 'さくら', '김민준', 'สมชาย', 'דוד', 'Արամ', '∈'];
     // Cada extractor ordena o une distinto las letras de estos: alcanza con que tengan dibujo.
     const drawn = ['محمد علي', 'अमित', 'রহিম', 'தமிழ்'];
     const summary = { id: randomUUID(), text: [...readable, ...drawn].join(' ; ') };
