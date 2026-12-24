@@ -1,24 +1,38 @@
+import { Suspense } from 'react';
+import { BaseCvList, BaseCvListSkeleton } from '@/base-cv/base-cv-list';
+import { loadBaseCvs } from '@/base-cv/load';
 import { areaForPath } from '@/shell/areas';
-import { Button } from '@/ui/button';
 import { AreaPage } from '@/ui/area-page';
-import { FirstUseSteps } from '@/ui/steps';
+import { LoadError } from '@/ui/load-error';
+import { PageHeader } from '@/ui/page-header';
 
 export const metadata = { title: 'CVs base · Apply Lane' };
+export const dynamic = 'force-dynamic';
+
+const area = areaForPath('/cvs-base');
 
 export default function BaseCvsPage() {
   return (
-    <AreaPage
-      area={areaForPath('/cvs-base')}
-      actions={
+    <Suspense
+      fallback={
         <>
-          <Button disabled>Crear CV base</Button>
-          <Button variant="secondary" disabled>
-            Importar PDF o DOCX
-          </Button>
+          <PageHeader title={area.label} description={area.description} />
+          <BaseCvListSkeleton />
         </>
       }
     >
-      <FirstUseSteps />
-    </AreaPage>
+      <BaseCvs />
+    </Suspense>
+  );
+}
+
+async function BaseCvs() {
+  const result = await loadBaseCvs();
+  if (result.ok && result.data.length === 0) return <AreaPage area={area} />;
+  return (
+    <>
+      <PageHeader title={area.label} description={area.description} />
+      {result.ok ? <BaseCvList baseCvs={result.data} /> : <LoadError message={result.error.message} />}
+    </>
   );
 }

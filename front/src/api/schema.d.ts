@@ -58,6 +58,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/base-cvs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CVs base, del último editado al primero */
+        get: operations["listBaseCvs"];
+        put?: never;
+        /** Crea un CV base con el contenido vacío */
+        post: operations["createBaseCv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/base-cvs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un CV base con su contenido */
+        get: operations["getBaseCv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -139,34 +174,11 @@ export interface components {
             publishedOn: string | null;
             language: components["schemas"]["Language"];
         };
-        /**
-         * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
-         * @enum {string}
-         */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable";
-        /** @enum {string} */
-        FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
-        FieldProblemDto: {
-            /** @description Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`. */
-            field: string;
-            code: components["schemas"]["FieldProblemCode"];
-            /** @description Explicación para quien lee la respuesta cruda. */
-            detail: string;
-        };
-        ProblemDto: {
-            /**
-             * @description Estado HTTP de la respuesta.
-             * @example 404
-             */
-            status: number;
-            /** @description Identificador estable del error. El front elige el texto a mostrar según este valor. */
-            code: components["schemas"]["ProblemCode"];
-            /** @description Resumen corto, igual para todos los errores con el mismo `code`. */
-            title: string;
-            /** @description Qué pasó en este pedido. Nunca incluye detalles internos. */
-            detail: string;
-            /** @description Solo en `validation_failed`: los campos con problemas. */
-            errors?: components["schemas"]["FieldProblemDto"][];
+        CreateBaseCvDto: {
+            /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */
+            name: string;
+            /** @description Idioma en el que está escrito el CV. */
+            language: components["schemas"]["Language"];
         };
         CvLinkDto: {
             /**
@@ -320,6 +332,60 @@ export interface components {
             languages: components["schemas"]["CvLanguageDto"][];
             certifications: components["schemas"]["CvCertificationDto"][];
             customSections: components["schemas"]["CvCustomSectionDto"][];
+        };
+        BaseCvDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            language: components["schemas"]["Language"];
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la última edición, ISO 8601 en UTC.
+             */
+            updatedAt: string;
+            /** @description Sube con cada guardado del contenido. */
+            revision: number;
+            content: components["schemas"]["CvContentDto"];
+        };
+        BaseCvSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            language: components["schemas"]["Language"];
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la última edición, ISO 8601 en UTC.
+             */
+            updatedAt: string;
+        };
+        /**
+         * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
+         * @enum {string}
+         */
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable";
+        /** @enum {string} */
+        FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
+        FieldProblemDto: {
+            /** @description Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`. */
+            field: string;
+            code: components["schemas"]["FieldProblemCode"];
+            /** @description Explicación para quien lee la respuesta cruda. */
+            detail: string;
+        };
+        ProblemDto: {
+            /**
+             * @description Estado HTTP de la respuesta.
+             * @example 404
+             */
+            status: number;
+            /** @description Identificador estable del error. El front elige el texto a mostrar según este valor. */
+            code: components["schemas"]["ProblemCode"];
+            /** @description Resumen corto, igual para todos los errores con el mismo `code`. */
+            title: string;
+            /** @description Qué pasó en este pedido. Nunca incluye detalles internos. */
+            detail: string;
+            /** @description Solo en `validation_failed`: los campos con problemas. */
+            errors?: components["schemas"]["FieldProblemDto"][];
         };
     };
     responses: never;
@@ -498,6 +564,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    listBaseCvs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvSummaryDto"][];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    createBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBaseCvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvDto"];
+                };
             };
             /** @description Cualquier error. El `code` dice cuál. */
             default: {

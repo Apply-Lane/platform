@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
-const paths = ['/', '/cvs-base', '/ofertas', '/ofertas/nueva', '/postulaciones', '/versiones', '/cuenta'];
+const paths = [
+  '/',
+  '/cvs-base',
+  '/cvs-base/nuevo',
+  '/ofertas',
+  '/ofertas/nueva',
+  '/postulaciones',
+  '/versiones',
+  '/cuenta',
+];
 const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
 
 test.describe('Anchos', () => {
