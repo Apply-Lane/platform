@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectLoaded, expectScreenOk, test } from '../fixtures';
 
 const areas = [
   { href: '/', label: 'Inicio' },
@@ -21,6 +21,7 @@ test.describe('Shell', () => {
       await expect(page).toHaveURL(area.href);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(area.label);
       await expect(nav.getByRole('link', { name: area.label })).toHaveAttribute('aria-current', 'page');
+      await expectLoaded(page);
       await expectScreenOk(page);
     }
   });
@@ -128,8 +129,7 @@ test.describe('Shell', () => {
 
     for (const area of areas) {
       await page.goto(area.href);
-      // Con el esqueleto todavía en pantalla, recorrería la página sin la lista.
-      await expect(page.locator('.skeleton')).toHaveCount(0);
+      await expectLoaded(page);
       await page.addStyleTag({ content: FIRST_THREE_ONLY });
       await expectReachableByTab(page);
     }
