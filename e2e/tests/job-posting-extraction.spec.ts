@@ -19,12 +19,16 @@ const fields = (page: Page) => ({
   text: page.getByLabel('Texto de la oferta'),
 });
 
+/** Con Claude configurado, el botón se habilita al hidratar: antes, pegar no pide nada. */
+async function open(page: Page) {
+  await page.goto('/job-postings/new');
+  await expect(page.getByRole('button', { name: 'Completar con Claude' })).toBeEnabled();
+}
+
 /** Pega de verdad, con el teclado: `fill` no dispara la extracción. */
-async function paste(page: Page, text: string, { configured = true } = {}) {
+async function paste(page: Page, text: string) {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate((value) => navigator.clipboard.writeText(value), text);
-  // Hasta hidratar, pegar no pide nada.
-  if (configured) await expect(page.getByRole('button', { name: 'Completar con Claude' })).toBeEnabled();
   await fields(page).text.click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.press('ControlOrMeta+V');
@@ -45,7 +49,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
   test('pega una oferta en español, revisa lo que completó Claude, la guarda y ve el lugar', async ({ page, llm }) => {
     await llm.configure();
     const id = newId();
-    await page.goto('/job-postings/new');
+    await open(page);
     const { company, role, location, publishedOn } = fields(page);
     await expect(page.getByRole('status')).toHaveText('Al pegar la oferta, Claude completa estos datos.');
     await expectScreenOk(page);
@@ -74,7 +78,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
 
   test('completa una en inglés, y al pegar otra sin fecha no deja nada de la anterior', async ({ page, llm }) => {
     await llm.configure();
-    await page.goto('/job-postings/new');
+    await open(page);
     const { company, role, location, publishedOn } = fields(page);
 
     await paste(page, posting('english'));
@@ -92,7 +96,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
 
   test('una fecha relativa se calcula desde hoy y se marca para revisar', async ({ page, llm }) => {
     await llm.configure();
-    await page.goto('/job-postings/new');
+    await open(page);
 
     await paste(page, posting('relative-date'));
 
@@ -105,7 +109,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
   test('una oferta con una instrucción inyectada se completa igual y se ve como texto', async ({ page, llm }) => {
     await llm.configure();
     page.on('dialog', () => expect.soft(null, 'la oferta corrió un script').not.toBeNull());
-    await page.goto('/job-postings/new');
+    await open(page);
 
     await paste(page, posting('injected'));
 
@@ -123,7 +127,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
   test('lo que se escribe mientras Claude completa no se pisa, tampoco una fecha a medias', async ({ page, llm }) => {
     await llm.configure();
     const id = newId();
-    await page.goto('/job-postings/new');
+    await open(page);
     const { company, role, publishedOn } = fields(page);
     await paste(page, `${posting('spanish')}\nhold-${id}`);
     await expect(page.getByRole('status')).toHaveText('Completando con Claude');
@@ -143,7 +147,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await llm.configure();
     const id = newId();
     const title = `Backend ${id}`;
-    await page.goto('/job-postings/new');
+    await open(page);
     const { company, role } = fields(page);
     await company.fill('Mi empresa');
     await role.fill(title);
@@ -160,7 +164,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
   test('irse o pegar otra oferta también corta el pedido', async ({ page, llm }) => {
     await llm.configure();
     const [first, second] = [newId(), newId()];
-    await page.goto('/job-postings/new');
+    await open(page);
     await paste(page, `Una oferta hold-${first}`);
     await expect.poll(() => llm.statusOf(first)).toBe('waiting');
 
@@ -176,7 +180,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
   test('con la key inválida dice por qué falló y la oferta se guarda a mano', async ({ page, llm }) => {
     await llm.configure(KEYS.invalid);
     const title = `Backend ${newId()}`;
-    await page.goto('/job-postings/new');
+    await open(page);
     await paste(page, posting('spanish'));
 
     await expect(page.getByText('No pudimos completar los datos. La clave no es válida.')).toBeVisible();
@@ -193,7 +197,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     const requests: string[] = [];
     page.on('request', (request) => requests.push(new URL(request.url()).pathname));
     await page.goto('/job-postings/new');
-    await paste(page, posting('spanish'), { configured: false });
+    await paste(page, posting('spanish'));
 
     await expect(page.getByLabel('Texto de la oferta')).toHaveValue(posting('spanish'));
     await expect(page.getByRole('button', { name: 'Completar con IA' })).toBeDisabled();
