@@ -10,14 +10,16 @@ export interface PaperSize {
 /** Reemplaza el cuerpo del papel e informa su tamaño. Lo que devuelve corta los avisos que falten. */
 export function showPaper(paper: Document, html: string, onSize: (size: PaperSize | undefined) => void): () => void {
   let current = true;
+  const update = () => {
+    // Si el iframe se está volviendo a cargar, este documento ya no se ve y no tiene medidas: sigue el nuevo.
+    if (current && paper.defaultView) onSize(measure(paper));
+  };
   paper.body.innerHTML = html;
   // Un link seguido con el teclado abriría el sitio adentro del papel. En el PDF se quedan.
   paper.querySelectorAll('a').forEach((link) => link.removeAttribute('href'));
-  onSize(measure(paper));
+  update();
   // La primera vez, la tipografía termina de cargar después del texto y cambia los renglones.
-  void paper.fonts?.ready.then(() => {
-    if (current) onSize(measure(paper));
-  });
+  void paper.fonts?.ready.then(update);
   return () => {
     current = false;
   };

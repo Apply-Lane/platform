@@ -141,6 +141,8 @@ describe('Proyectos', () => {
     await userEvent.click(button('Borrar proyecto 2'));
 
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «A»?' });
-    expect(dialog).toHaveAccessibleDescription('Se borran también sus 2 bullets. No se puede deshacer.');
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran también sus 2 bullets. Podés recuperarlo con «Deshacer» hasta que salgas del CV.',
+    );
   });
 });

@@ -50,6 +50,7 @@ export function CvTextField({
   const problem = useFieldProblem(path, { warning, missing });
   const shared = {
     id,
+    'data-path': path,
     value,
     readOnly: !ready,
     lang: language,

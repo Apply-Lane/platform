@@ -8,7 +8,7 @@ export function SummarySection() {
   const [summary, changeSummary] = useSection('summary');
 
   return (
-    <EditorSection title="Resumen">
+    <EditorSection path="summary" title="Resumen">
       <CvTextField
         path="summary.text"
         label="Resumen"

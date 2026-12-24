@@ -35,6 +35,7 @@ function Dates() {
         currentLabel="En curso"
       />
       <DateField
+        path="date"
         label="Fecha"
         name="de la certificación"
         value={certification!.date}

@@ -30,7 +30,7 @@ export function EducationSection() {
   const [education, changeEducation] = useSection('education');
 
   return (
-    <EditorSection title="Educación">
+    <EditorSection path="education" title="Educación">
       {education.length === 0 && (
         <p className="body-6 text-text-secondary">Cargá tus estudios, del más reciente al más antiguo.</p>
       )}

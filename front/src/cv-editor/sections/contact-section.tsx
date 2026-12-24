@@ -17,7 +17,7 @@ export function ContactSection() {
     changeContact((current) => ({ ...current, [field]: value }));
 
   return (
-    <EditorSection title="Contacto">
+    <EditorSection path="contact" title="Contacto">
       <div className="grid items-start gap-200 @min-[480px]/form:grid-cols-2">
         <CvTextField
           path="contact.fullName"
@@ -80,7 +80,7 @@ function Links({ links, onChange }: { links: LinkList; onChange: (update: (links
     <fieldset className="flex min-w-0 flex-col gap-100">
       <legend className="mb-50 title-4 text-text-primary">Links</legend>
       {links.map(({ id, url }, index) => (
-        <div key={id} className="flex items-start gap-75">
+        <div key={id} data-item={id} className="flex items-start gap-75">
           <CvLinkField
             path={`contact.links.${index}.url`}
             label={`Link ${index + 1}`}

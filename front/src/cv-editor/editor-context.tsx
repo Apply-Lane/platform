@@ -5,6 +5,7 @@ import type { BaseCv, CvContent, Language } from '@/api/client';
 import type { SaveState } from './autosave';
 import { useCvSessions } from './cv-sessions';
 import { useFresh } from './items/fresh-context';
+import { reveal } from './reveal';
 import type { EditorSession } from './sessions';
 
 interface Editor {
@@ -31,7 +32,7 @@ export function EditorProvider({
   cv: BaseCv;
   children: ReactNode;
 }) {
-  const { document, autosave } = session;
+  const { document, history, autosave } = session;
   const { enter } = useCvSessions();
   const { language } = cv;
   // Al hidratar se muestra lo mismo que el HTML del servidor, aunque la sesión ya haya retomado un borrador.
@@ -49,10 +50,14 @@ export function EditorProvider({
     () => false,
   );
   useEffect(() => enter(session), [enter, session]);
+  // Un link puede llevar a un elemento: `/base-cvs/<id>#experience.0.role`. Hasta hidratar puede faltar un borrador.
+  useEffect(() => {
+    if (ready) reveal(window.location.hash.slice(1));
+  }, [ready]);
 
   const editor = useMemo(
-    () => ({ content, change: document.change, language, session, save, ready }),
-    [content, document, language, session, save, ready],
+    () => ({ content, change: history.change, language, session, save, ready }),
+    [content, history, language, session, save, ready],
   );
   return <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>;
 }

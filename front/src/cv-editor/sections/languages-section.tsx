@@ -12,7 +12,7 @@ export function LanguagesSection() {
   const [languages, changeLanguages] = useSection('languages');
 
   return (
-    <EditorSection title="Idiomas">
+    <EditorSection path="languages" title="Idiomas">
       {languages.length === 0 && (
         <p className="body-6 text-text-secondary">
           Cargá cada idioma con su nivel: nativo, avanzado o el de un examen, como B2.

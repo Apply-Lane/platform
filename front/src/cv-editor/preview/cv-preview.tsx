@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Skeleton } from '@/ui/skeleton';
 import { useEditor } from '../editor-context';
 import { showPaper, type PaperSize } from './paper';
+import { forwardKeys } from './forward-keys';
 import { PREVIEW_URL, usePaper } from './use-paper';
 
 const SHELL_RETRY_MS = 3_000;
@@ -25,6 +26,8 @@ export function CvPreview() {
     if (!paper || html === undefined) return;
     return showPaper(paper, html, setSize);
   }, [paper, html]);
+
+  useEffect(() => paper && forwardKeys(paper), [paper]);
 
   const scale = size && columnWidth ? columnWidth / size.width : undefined;
   const pages = (size?.pageStarts.length ?? 0) + 1;

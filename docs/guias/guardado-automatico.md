@@ -2,7 +2,7 @@
 
 Para T04 (#20) y todo lo que guarde o previsualice un CV desde el editor.
 
-El código está en `front/src/cv-editor/`: `document.ts` tiene el contenido, `autosave.ts` lo guarda, `sessions.ts` mantiene los dos fuera de la pantalla, `drafts.ts` los conserva al recargar y `preview/` muestra el papel. Para hacer editable otra sección: [Sumar una sección al CV](secciones-del-cv.md).
+El código está en `front/src/cv-editor/`: `document.ts` tiene el contenido, `history/` lo deshace y lo rehace, `autosave.ts` lo guarda, `sessions.ts` mantiene los dos fuera de la pantalla, `drafts.ts` los conserva al recargar y `preview/` muestra el papel. Para hacer editable otra sección: [Sumar una sección al CV](secciones-del-cv.md).
 
 El editor manda muchos cambios chicos.
 
@@ -38,3 +38,15 @@ Hay algo por guardar (`pending`) si hay un `sent` o si el documento no es `saved
 - **Antes de salir** con cambios sin guardar, el editor guarda y sigue; si no puede, pregunta. Chrome no deja frenar un segundo «Atrás» seguido: ahí vale lo anterior. Al cerrar o recargar la página pregunta el navegador, si falta guardar algo de cualquier CV.
 - **Exportar a PDF** (`export/exporter.ts`) también vive en la sesión: salir del editor no la corta, y al volver se ve cómo terminó. Primero espera a `autosave.finish()`, y manda la `revision` que quedó. Si no se puede guardar, no exporta la anterior: lo dice. Si el back contesta que esa revisión ya es vieja, es otra pestaña, salvo que se haya seguido escribiendo acá: ahí exporta la nueva.
 - **Cuando se pueda borrar un CV**, borrarlo tiene que descartar también su sesión y su borrador.
+
+## Deshacer y rehacer (T07)
+
+El historial (`history/history.ts`) es de la sesión de edición: guarda los documentos anteriores, y volver a uno es un cambio más, que el guardado manda como cualquier otro. El editor cambia el documento con `history.change`; una sección no hace nada para que se pueda deshacer.
+
+- **Qué es un paso**: cada cambio del documento, salvo al escribir. En un mismo campo, lo que se escribe o se borra de a una letra se junta en uno. Empieza otro después de un segundo sin escribir, al cambiar de campo, al agregar, borrar o mover un elemento (también con Enter en un bullet), y con cualquier cambio de más de una letra: pegar, cortar o borrar lo seleccionado son un paso aparte. Lo que se escribe enseguida en lugar de lo borrado va en ese mismo paso. Corregir una letra no corta. Lo que compone un teclado (un acento, japonés) es un solo paso.
+- **Un cambio sin efecto no es un paso**, tampoco escribir algo y borrarlo enseguida.
+- **Se vacía** cuando otro cambia el documento (descartar, retomar un borrador al recargar), porque lo reemplaza, y al salir del editor. Un guardado que falla, que el back rechaza o que da conflicto no lo toca: con un conflicto se puede deshacer, pero ya no se guarda nada.
+- **Hasta 200 pasos** por CV. Los documentos comparten lo que no cambió, así que un paso ocupa lo que se editó.
+- **Una fecha a medio escribir** no está en el documento. El campo la anota con `history.unfinished`, y deshacer la descarta antes de seguir con lo anterior. No se puede rehacer, y como toda edición nueva borra lo que se podía. Un campo nuevo con un borrador propio tiene que hacer lo mismo, o soltarlo cuando cambia el valor, como `CvNamesField`.
+- **Atajos** (`history/shortcuts.ts`): Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z y, fuera de Mac, Ctrl+Y. También toman el «Deshacer» del menú del navegador, para que nunca corra el suyo. También llegan desde la vista previa, que es otro documento (`preview/forward-keys.ts`). No hacen nada a mitad de una composición, con un diálogo abierto ni en un campo que no es del CV.
+- **El foco** va a lo que cambió, con `reveal` ([Llevar el foco a un elemento](secciones-del-cv.md#llevar-el-foco-a-un-elemento)): sale de comparar los dos documentos (`history/difference.ts`). Al deshacer un elemento agregado, va al que queda en su lugar.
