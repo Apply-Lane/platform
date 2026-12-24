@@ -1,0 +1,35 @@
+Copyright (c) 2026 Facundo Lanusse e Ignacio Gaspar. Todos los derechos reservados.
+
+El código, los textos y los diseños de este repositorio se publican solo para
+que se puedan leer. No se otorga ninguna licencia, ni expresa ni implícita.
+
+Sin permiso previo y por escrito de los titulares no está permitido usarlos,
+copiarlos, modificarlos, distribuirlos, publicarlos ni venderlos, en todo o en
+parte, ni crear obras derivadas o servicios basados en ellos. Queda a salvo lo
+que los Términos de Servicio de GitHub permiten a sus usuarios, como ver el
+repositorio y hacer un fork dentro de GitHub, y lo que la ley permita.
+
+Este material se ofrece «tal cual», sin garantías de ningún tipo.
+
+Material de terceros
+--------------------
+Lo anterior no alcanza al material de terceros, que conserva su licencia y sus
+titulares:
+
+- .claude/skills/: skills de Matt Pocock (MIT, ver
+  .claude/skills/LICENSE-mattpocock-skills) y figma-designer, adaptada de la
+  skill de elayadesign (MIT). El detalle está en .claude/skills/README.md.
+- docs/design/referencias/: las capturas de interfaces de terceros, incluidas
+  solo como referencia.
+- Las dependencias que instala npm y las imágenes base de Docker.
+
+----------------------------------------------------------------------------
+
+Copyright (c) 2026 Facundo Lanusse and Ignacio Gaspar. All rights reserved.
+
+This repository is published for reading only. No license is granted, express or
+implied. Except as allowed by the GitHub Terms of Service or by law, you may not
+use, copy, modify, distribute, publish, sell or create derivative works from any
+part of it without prior written permission from the copyright holders. It is
+provided "as is", without warranty of any kind. Third-party material keeps its
+own license, as listed above.

@@ -174,3 +174,7 @@ Si gitleaks marca un secreto, no alcanza con borrarlo en otro commit: hay que sa
 
 - **`effect` en `back/`** (`overrides`): Prisma 7.10 fija `effect@3.20.0`, que tiene una vulnerabilidad alta ([GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw)). El override lo sube a `^3.22.1`. Se saca cuando una versión de Prisma traiga la corregida.
 - **`typescript` en `front/`** (`overrides`): back y front usan TypeScript 6.0. Next 16 lo soporta, pero `openapi-typescript` 7.13 declara `typescript@^5.x` como *peer* y sin el override `npm ci` falla. El override le pasa la versión del proyecto; se saca cuando `openapi-typescript` acepte TypeScript 6.
+
+## Licencia
+
+Todos los derechos reservados: el repo se puede leer, pero no usar, copiar ni redistribuir sin permiso escrito. Ver [`LICENSE`](LICENSE).
