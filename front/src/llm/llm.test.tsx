@@ -108,6 +108,7 @@ describe('Formulario del LLM', () => {
   it('«Probar conexión» usa lo que está en el formulario y muestra que está probando', async () => {
     let finish: (result: ActionResult<LlmCheck>) => void = () => {};
     const sent: FormData[] = [];
+    const save = recorder<LlmStatus>(ok({ settings }));
     render(
       <LlmSettingsForm
         settings={settings}
@@ -115,14 +116,19 @@ describe('Formulario del LLM', () => {
           sent.push(form);
           return new Promise((resolve) => (finish = resolve));
         }}
-        saveAction={recorder<LlmStatus>(ok({ settings })).action}
+        saveAction={save.action}
       />,
     );
 
     await userEvent.click(button('Probar conexión'));
 
-    expect(button('Probando conexión')).toBeDisabled();
-    expect(button('Guardar')).toBeDisabled();
+    for (const name of ['Probando conexión', 'Guardar']) {
+      expect(button(name)).toHaveAttribute('aria-disabled', 'true');
+      // Deshabilitado perdería el foco.
+      expect(button(name)).toBeEnabled();
+    }
+    await userEvent.click(button('Guardar'));
+    expect(save.sent).toEqual([]);
     expect(Object.fromEntries(sent[0]!)).toMatchObject({ model: 'claude-test-large' });
 
     finish(ok(works));

@@ -68,7 +68,7 @@ export function EditJobPostingForm({
         </h2>
         <JobPostingFields form={form} jobPosting={jobPosting} />
         <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-          <Button type="submit" variant="secondary" disabled={form.pending}>
+          <Button type="submit" variant="secondary" aria-disabled={form.pending}>
             {form.pending ? 'Guardando cambios' : 'Guardar cambios'}
           </Button>
           <p role="status" className="body-6 text-text-tertiary">

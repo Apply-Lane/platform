@@ -24,7 +24,10 @@ export function CreateJobPostingForm({
   provider: LlmProvider | null;
 }) {
   const element = useRef<HTMLFormElement>(null);
-  const form = useActionForm(action);
+  const form = useActionForm(action, {
+    unanswered:
+      'No tuvimos respuesta de Apply Lane. Puede que la oferta se haya guardado igual: fijate en Ofertas antes de volver a intentar.',
+  });
   const hydrated = useHydrated();
   const { extraction, start, edited, textEdited, cancel } = useExtraction();
 
@@ -93,7 +96,7 @@ export function CreateJobPostingForm({
           rows={15}
         />
         <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-          <Button type="submit" disabled={form.pending}>
+          <Button type="submit" aria-disabled={form.pending}>
             {form.pending ? 'Guardando oferta' : 'Guardar oferta'}
           </Button>
           <InlineError>{form.error?.message}</InlineError>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import type { Analysis, BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField } from '@/forms/fields';
@@ -21,15 +21,9 @@ export function AnalyzeForm({
 }) {
   const form = useAnalysisForm(action);
   const reasonId = useId();
-  const element = useRef<HTMLFormElement>(null);
-
-  // Al enviar, el botón se deshabilita y el foco se pierde.
-  useEffect(() => {
-    if (form.error) element.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
-  }, [form.error]);
 
   return (
-    <form ref={element} onSubmit={form.onSubmit} noValidate className="flex flex-col gap-200">
+    <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-200">
       <div className="max-w-[420px]">
         <SelectField form={form} name="cvId" label="CV base" defaultValue={baseCvs.length === 1 ? baseCvs[0]!.id : ''}>
           {baseCvs.length > 1 && (

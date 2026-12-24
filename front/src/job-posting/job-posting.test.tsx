@@ -155,6 +155,56 @@ function storedJobPosting(stored: JobPosting = jobPosting) {
 
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
+describe('El envío de una oferta', () => {
+  it('si se pierde la respuesta al cargarla, dice que puede haberse guardado y no pierde lo escrito', async () => {
+    const lost = async () => failure(new TypeError('fetch failed'));
+    render(<CreateJobPostingForm action={lost} provider={null} />);
+
+    await userEvent.type(screen.getByLabelText('Empresa'), 'Nubix Pagos');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar oferta' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No tuvimos respuesta de Apply Lane. Puede que la oferta se haya guardado igual: fijate en Ofertas antes de volver a intentar.',
+    );
+    expect(screen.getByLabelText('Empresa')).toHaveValue('Nubix Pagos');
+  });
+
+  it.each([
+    [
+      'cargarla',
+      (action: () => Promise<ActionResult<JobPosting>>) => <CreateJobPostingForm action={action} provider={null} />,
+      'Guardar oferta',
+      'Guardando oferta',
+    ],
+    [
+      'editarla',
+      (action: () => Promise<ActionResult<JobPosting>>) => (
+        <EditJobPostingForm jobPosting={jobPosting} action={action} />
+      ),
+      'Guardar cambios',
+      'Guardando cambios',
+    ],
+  ])('al %s, el botón no pierde el foco mientras se guarda', async (_, form, name, pending) => {
+    let finish = () => {};
+    render(
+      form(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ ok: true, data: jobPosting });
+          }),
+      ),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name }));
+
+    const button = screen.getByRole('button', { name: pending });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toBeEnabled();
+    // Una acción sin terminar retiene las transiciones de los tests que siguen.
+    await act(async () => finish());
+  });
+});
+
 describe('Editar una oferta', () => {
   it('parte de los datos guardados, permite corregir el idioma y confirma al guardar', async () => {
     const { sent, update } = storedJobPosting();

@@ -25,6 +25,7 @@ interface FormTexts {
   name: string;
   submit: string;
   pending: string;
+  unanswered?: string;
 }
 
 /** El máximo del back (`back/src/cv/base-cv.dto.ts`). */
@@ -45,6 +46,7 @@ export function DuplicateBaseCvDialog(props: FormDialogProps) {
       title={`Duplicar «${name}»`}
       name={name.slice(0, MAX_NAME - DUPLICATED.length) + DUPLICATED}
       submit="Duplicar CV base"
+      unanswered="No tuvimos respuesta de Apply Lane. Puede que el CV se haya duplicado igual: recargá la página antes de volver a intentar."
       pending="Duplicando CV base"
     />
   );
@@ -60,8 +62,9 @@ function BaseCvFormDialog({
   name,
   submit,
   pending,
+  unanswered,
 }: FormDialogProps & FormTexts) {
-  const form = useDialogForm(action, { before, onSuccess: onDone });
+  const form = useDialogForm(action, { before, unanswered, onSuccess: onDone });
 
   return (
     <FormDialog
