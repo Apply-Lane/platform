@@ -1,5 +1,6 @@
 import type { JobPosting } from '@/api/client';
 import { SelectField, TextField } from '@/forms/fields';
+import { LanguageOptions } from '@/forms/language';
 import type { ActionForm } from '@/forms/use-action-form';
 
 /** Sin `jobPosting` es una oferta nueva, y el idioma se puede dejar para que lo detecte el back. */
@@ -18,8 +19,7 @@ export function JobPostingFields({ form, jobPosting }: { form: ActionForm; jobPo
       />
       <SelectField form={form} name="language" label="Idioma" defaultValue={jobPosting?.language}>
         {!jobPosting && <option value="">Detectar del texto</option>}
-        <option value="es">Español</option>
-        <option value="en">Inglés</option>
+        <LanguageOptions />
       </SelectField>
     </div>
   );

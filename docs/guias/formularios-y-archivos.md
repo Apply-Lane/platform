@@ -10,10 +10,16 @@ Una sola vía: una **acción** en `src/<área>/actions.ts` que devuelve un `Acti
 'use server';
 
 import { refresh } from 'next/cache';
+import type { Language } from '@/api/client';
 import { serverApi, toResult } from '@/api/server';
+import { field } from '@/forms/form-data';
 
 export async function createBaseCv(form: FormData) {
-  const result = await toResult(serverApi().POST('/api/base-cvs', { body: { name: String(form.get('name') ?? '') } }));
+  const result = await toResult(
+    serverApi().POST('/api/base-cvs', {
+      body: { name: field(form, 'name'), language: field(form, 'language') as Language },
+    }),
+  );
   if (result.ok) refresh();
   return result;
 }

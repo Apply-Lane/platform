@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { validateCvContent } from './cv-content.js';
+import { emptyCvContent, validateCvContent } from './cv-content.js';
 
 const sample = (name: string) =>
   JSON.parse(readFileSync(new URL(`../../test/fixtures/cv/${name}.json`, import.meta.url), 'utf8'));
@@ -14,20 +14,7 @@ describe('Esquema del contenido del CV', () => {
   });
 
   it('un CV recién creado, vacío, valida', () => {
-    const empty = {
-      schemaVersion: 1,
-      contact: { fullName: '', links: [] },
-      summary: null,
-      experience: [],
-      education: [],
-      projects: [],
-      skills: [],
-      languages: [],
-      certifications: [],
-      customSections: [],
-    };
-
-    expect(validateCvContent(empty).problems).toEqual([]);
+    expect(validateCvContent(emptyCvContent()).problems).toEqual([]);
   });
 
   it.each([

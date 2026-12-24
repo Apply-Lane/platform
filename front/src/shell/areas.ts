@@ -17,6 +17,7 @@ export const areas = [
     label: 'Inicio',
     icon: 'house',
     primaryAction: 'Nuevo CV base',
+    primaryActionHref: '/cvs-base/nuevo',
     description: 'Tus CVs, ofertas y postulaciones en un solo lugar.',
     empty: {
       title: 'Empezá por tu CV base',
@@ -28,10 +29,11 @@ export const areas = [
     label: 'CVs base',
     icon: 'file',
     primaryAction: 'Nuevo CV base',
+    primaryActionHref: '/cvs-base/nuevo',
     description: 'Todo empieza acá: cargá tu CV genérico y de él salen las versiones para cada oferta.',
     empty: {
       title: 'Todavía no hay CVs base',
-      text: 'Cargá uno desde el editor o importá tu PDF o DOCX. Después configurás el LLM en Cuenta; sin eso igual podés editar y exportar.',
+      text: 'Creá el primero con un nombre y un idioma. Podés tener todos los que quieras.',
     },
   },
   {

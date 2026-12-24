@@ -16,6 +16,7 @@ model Account {
 
   metricEvents MetricEvent[]
   jobPostings  JobPosting[]
+  cvs          Cv[]
 
   @@map("accounts")
 }
@@ -59,4 +60,28 @@ model JobPosting {
 
   @@index([accountId, createdAt])
   @@map("job_postings")
+}
+
+enum CvKind {
+  BASE
+  VERSION
+}
+
+/// El contenido se lee y se escribe solo por CvRepository (ADR-0005).
+/// @module cv
+model Cv {
+  id            String   @id @default(uuid()) @db.Uuid
+  accountId     String   @map("account_id") @db.Uuid
+  account       Account  @relation(fields: [accountId], references: [id])
+  kind          CvKind
+  name          String
+  language      Language
+  content       Json
+  schemaVersion Int      @map("schema_version")
+  revision      Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([accountId, kind, updatedAt])
+  @@map("cv")
 }

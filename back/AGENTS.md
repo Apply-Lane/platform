@@ -35,7 +35,7 @@ El lint no ve, y se cuida a mano:
 
 ## Agregar un endpoint
 
-1. **DTOs**: entrada con `class-validator` y salida con `@ApiProperty`, documentados en español y con los nombres del glosario.
+1. **DTOs**: entrada con `class-validator` y salida con `@ApiProperty`, documentados en español y con los nombres del glosario. Un texto obligatorio va con `requiredText`, el `:id` de la ruta con `IdParam` (los dos en `src/validation`) y un idioma con `LANGUAGE_PROPERTY` (`src/language`).
 2. **Tabla**, si hace falta, con su `accountId`. La migración: `docker compose up -d --wait db` y `DATABASE_URL=postgresql://applylane:applylane@localhost:5432/applylane npx prisma migrate dev --name <qué>`.
 3. **Servicio**: la lógica. Los errores se tiran como `ProblemException` con un `code` de `problem/problem-codes.ts`.
 4. **Controlador**: `@ApiTags`, `@ApiOperation({ operationId })` y `@ApiOkResponse({ type })`, sin lógica.
