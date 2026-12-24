@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/comm
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentAccount } from '../account/index.js';
 import { IdParam } from '../validation/index.js';
-import { ClientSignal } from './client-signal.js';
+import { ClientSignal } from '../client-signal/index.js';
 import {
   CreateJobPostingDto,
   ExtractJobPostingDto,

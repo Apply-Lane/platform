@@ -64,7 +64,7 @@ El módulo que lo necesita importa `LlmModule` y pide `LlmClient` en el construc
 - `timeoutMs` y `signal` son opcionales. Un pedido que alguien espera lleva `timeoutMs`: sin él, puede tardar lo que pida el proveedor antes de reintentar.
 - **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy son la API key y el texto de la oferta.
 - **Lo que contesta el modelo se comprueba en `parse`**, no solo en el prompt. El texto que escribió otra persona va en `input`, en un bloque que no puede cerrar, y nunca en `instructions`. `src/job-posting/job-posting.extractor.ts` es el ejemplo: el modelo copia fragmentos y el código descarta los que no están en la oferta.
-- **Un pedido que alguien espera se cancela si se va**: `@ClientSignal()` (`src/job-posting/client-signal.ts`) da el `signal`.
+- **Un pedido que alguien espera se cancela si se va**: `@ClientSignal()` (`src/client-signal/`) da el `signal`.
 - En los tests: `startAsNewAccount(undefined, undefined, { llm: new FakeLlmClient().reply('<task>', valor) })`. `test/llm-client.e2e-spec.ts` tiene el ejemplo.
 
 ## Tests
