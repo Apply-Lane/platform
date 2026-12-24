@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Put } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentAccount } from '../account/index.js';
 import { IdParam } from '../validation/index.js';
@@ -6,6 +6,7 @@ import {
   BaseCvDto,
   BaseCvSummaryDto,
   CreateBaseCvDto,
+  DuplicateBaseCvDto,
   SaveCvContentDto,
   SavedCvContentDto,
   UpdateBaseCvDto,
@@ -38,8 +39,11 @@ export class BaseCvController {
     return this.baseCvs.find(accountId, id);
   }
 
-  @Put(':id')
-  @ApiOperation({ operationId: 'updateBaseCv', summary: 'Cambia el nombre y el idioma; el contenido no cambia' })
+  @Patch(':id')
+  @ApiOperation({
+    operationId: 'updateBaseCv',
+    summary: 'Cambia el nombre, el idioma o los dos; el contenido no cambia',
+  })
   @ApiOkResponse({ type: BaseCvSummaryDto })
   update(
     @CurrentAccount() accountId: string,
@@ -58,7 +62,7 @@ export class BaseCvController {
   duplicate(
     @CurrentAccount() accountId: string,
     @IdParam() id: string,
-    @Body() body: UpdateBaseCvDto,
+    @Body() body: DuplicateBaseCvDto,
   ): Promise<BaseCvSummaryDto> {
     return this.baseCvs.duplicate(accountId, id, body);
   }

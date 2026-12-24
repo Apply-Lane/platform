@@ -3,6 +3,7 @@ import type {
   BaseCvDto,
   BaseCvSummaryDto,
   CreateBaseCvDto,
+  DuplicateBaseCvDto,
   SaveCvContentDto,
   SavedCvContentDto,
   UpdateBaseCvDto,
@@ -39,7 +40,7 @@ export class BaseCvService {
   }
 
   /** Un CV base independiente, con el contenido de otro. */
-  async duplicate(accountId: string, id: string, { name, language }: UpdateBaseCvDto): Promise<BaseCvSummaryDto> {
+  async duplicate(accountId: string, id: string, { name, language }: DuplicateBaseCvDto): Promise<BaseCvSummaryDto> {
     const { content } = await this.cvs.findBase(accountId, id);
     return toSummary(await this.cvs.createBase(accountId, { name, language, content: withNewIds(content) }));
   }

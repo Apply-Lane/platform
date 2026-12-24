@@ -2,10 +2,10 @@
 
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BaseCv, BaseCvSummary, Language } from '@/api/client';
+import type { BaseCv, BaseCvChange, BaseCvSummary } from '@/api/client';
 import type { ActionResult } from '@/api/result';
 import { serverApi, toResult } from '@/api/server';
-import { field } from '@/forms/form-data';
+import { nameAndLanguage } from './base-cv-form-data';
 
 export async function createBaseCv(form: FormData): Promise<ActionResult<BaseCv>> {
   const result = await toResult(
@@ -18,10 +18,8 @@ export async function createBaseCv(form: FormData): Promise<ActionResult<BaseCv>
   redirect(`/base-cvs/${result.data.id}`);
 }
 
-export async function updateBaseCv(id: string, form: FormData): Promise<ActionResult<BaseCvSummary>> {
-  return refreshed(
-    await toResult(serverApi().PUT('/api/base-cvs/{id}', { params: { path: { id } }, body: nameAndLanguage(form) })),
-  );
+export async function updateBaseCv(id: string, change: BaseCvChange): Promise<ActionResult<BaseCvSummary>> {
+  return refreshed(await toResult(serverApi().PATCH('/api/base-cvs/{id}', { params: { path: { id } }, body: change })));
 }
 
 export async function duplicateBaseCv(id: string, form: FormData): Promise<ActionResult<BaseCvSummary>> {
@@ -45,7 +43,3 @@ function refreshed<T>(result: ActionResult<T>): ActionResult<T> {
 }
 
 const isGone = (result: ActionResult<unknown>) => !result.ok && result.error.code === 'not_found';
-
-function nameAndLanguage(form: FormData) {
-  return { name: field(form, 'name'), language: field(form, 'language') as Language };
-}

@@ -4,7 +4,7 @@ import type { BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField, TextField } from '@/forms/fields';
 import { LanguageOptions } from '@/forms/language';
-import { useActionForm } from '@/forms/use-action-form';
+import { DIALOG_TIMEOUT_MS, useActionForm, type ActionFormOptions } from '@/forms/use-action-form';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { FormDialog } from '@/ui/form-dialog';
 
@@ -13,6 +13,11 @@ interface DialogProps<T> {
   action: FormAction<T>;
   onDone: (data: T) => void;
   onCancel: () => void;
+}
+
+interface FormDialogProps extends DialogProps<BaseCvSummary> {
+  /** Guarda lo que falte del CV, si lo que se pide parte de eso. */
+  before: ActionFormOptions<BaseCvSummary>['before'];
 }
 
 interface FormTexts {
@@ -26,13 +31,13 @@ interface FormTexts {
 const MAX_NAME = 200;
 const DUPLICATED = ' (duplicado)';
 
-export function EditBaseCvDialog(props: DialogProps<BaseCvSummary>) {
+export function EditBaseCvDialog(props: FormDialogProps) {
   const { name } = props.baseCv;
   const texts = { title: 'Cambiar nombre o idioma', name, submit: 'Guardar cambios', pending: 'Guardando cambios' };
   return <BaseCvFormDialog {...props} {...texts} />;
 }
 
-export function DuplicateBaseCvDialog(props: DialogProps<BaseCvSummary>) {
+export function DuplicateBaseCvDialog(props: FormDialogProps) {
   const { name } = props.baseCv;
   return (
     <BaseCvFormDialog
@@ -47,6 +52,7 @@ export function DuplicateBaseCvDialog(props: DialogProps<BaseCvSummary>) {
 
 function BaseCvFormDialog({
   baseCv,
+  before,
   action,
   onDone,
   onCancel,
@@ -54,8 +60,8 @@ function BaseCvFormDialog({
   name,
   submit,
   pending,
-}: DialogProps<BaseCvSummary> & FormTexts) {
-  const form = useActionForm(action, { onSuccess: onDone });
+}: FormDialogProps & FormTexts) {
+  const form = useActionForm(action, { before, onSuccess: onDone, timeoutMs: DIALOG_TIMEOUT_MS });
 
   return (
     <FormDialog
@@ -63,7 +69,8 @@ function BaseCvFormDialog({
       action={submit}
       onSubmit={form.onSubmit}
       onCancel={onCancel}
-      pending={form.pending && pending}
+      pending={form.pending && (form.waiting ? 'Guardando el CV' : pending)}
+      cancellable={form.waiting}
       error={form.error?.message}
     >
       <div className="flex flex-col gap-200">
@@ -83,7 +90,7 @@ function BaseCvFormDialog({
 }
 
 export function DeleteBaseCvDialog({ baseCv, action, onDone, onCancel }: DialogProps<unknown>) {
-  const form = useActionForm(action, { onSuccess: onDone });
+  const form = useActionForm(action, { onSuccess: onDone, timeoutMs: DIALOG_TIMEOUT_MS });
 
   return (
     <ConfirmDialog

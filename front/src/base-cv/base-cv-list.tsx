@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { BaseCvSummary } from '@/api/client';
+import type { BaseCvChange, BaseCvSummary } from '@/api/client';
 import type { ActionResult } from '@/api/result';
 import { useCvSessions } from '@/cv-editor/cv-sessions';
 import { editorPath } from '@/cv-editor/save-content';
+import { DELETED } from '@/cv-editor/sessions';
 import { LANGUAGE_NAMES } from '@/forms/language';
 import { LocalDate } from '@/ui/local-date';
 import { Skeleton } from '@/ui/skeleton';
+import { nameAndLanguage } from './base-cv-form-data';
 import { DeleteBaseCvDialog, DuplicateBaseCvDialog, EditBaseCvDialog } from './base-cv-dialogs';
 import { BaseCvMenu, type BaseCvAction } from './base-cv-menu';
 
 export interface BaseCvActions {
-  update: (id: string, form: FormData) => Promise<ActionResult<BaseCvSummary>>;
+  update: (id: string, change: BaseCvChange) => Promise<ActionResult<BaseCvSummary>>;
   duplicate: (id: string, form: FormData) => Promise<ActionResult<BaseCvSummary>>;
   remove: (id: string) => Promise<ActionResult<unknown>>;
 }
@@ -48,37 +50,49 @@ export function BaseCvList({
     region.current!.querySelectorAll('a')[index]?.focus();
   });
 
-  function close(focus?: typeof focusNext.current) {
+  /** Cierra ese diálogo y no otro: el navegador pudo cerrarlo mientras esperaba, y ahora puede haber otro abierto. */
+  function close(dialog: typeof asked, focus?: typeof focusNext.current) {
     focusNext.current = focus;
-    setAsked(undefined);
+    setAsked((current) => (current === dialog ? undefined : current));
   }
 
-  function dialogFor({ action, cv, index }: NonNullable<typeof asked>) {
+  function dialogFor(own: NonNullable<typeof asked>) {
+    const { action, cv, index } = own;
     const { id } = cv;
     const removed = { id, removedFrom: index };
+
     // Si la tarjeta sigue en la lista, el navegador le devuelve el foco a su menú.
-    const onCancel = () => close(baseCvs.some((listed) => listed.id === id) ? undefined : removed);
+    const onCancel = () => close(own, baseCvs.some((listed) => listed.id === id) ? undefined : removed);
 
     if (action === 'edit') {
       const update = (form: FormData) => {
-        const change = form.get('language') === cv.language ? sessions.rename : sessions.changeLanguage;
-        return explain(change(id, () => actions.update(id, form)));
+        const change = changeOf(cv, form);
+        const apply = change.language ? sessions.changeLanguage : sessions.rename;
+        return explain(apply(id, () => actions.update(id, change)));
       };
-      return <EditBaseCvDialog baseCv={cv} action={update} onDone={() => close({ id })} onCancel={onCancel} />;
+      return (
+        <EditBaseCvDialog
+          baseCv={cv}
+          before={(form) => (changeOf(cv, form).language ? sessions.whenSaved(id) : undefined)}
+          action={update}
+          onDone={() => close(own, { id })}
+          onCancel={onCancel}
+        />
+      );
     }
     if (action === 'duplicate') {
-      const duplicate = (form: FormData) => explain(sessions.whenSaved(id, () => actions.duplicate(id, form)));
       return (
         <DuplicateBaseCvDialog
           baseCv={cv}
-          action={duplicate}
-          onDone={(created) => close({ id: created.id })}
+          before={() => sessions.whenSaved(id)}
+          action={(form) => explain(actions.duplicate(id, form))}
+          onDone={(created) => close(own, { id: created.id })}
           onCancel={onCancel}
         />
       );
     }
     const remove = () => sessions.remove(id, () => actions.remove(id));
-    return <DeleteBaseCvDialog baseCv={cv} action={remove} onDone={() => close(removed)} onCancel={onCancel} />;
+    return <DeleteBaseCvDialog baseCv={cv} action={remove} onDone={() => close(own, removed)} onCancel={onCancel} />;
   }
 
   return (
@@ -121,10 +135,16 @@ function BaseCvCard({
   );
 }
 
+/** Solo lo que el usuario cambió: el resto de lo que muestra el diálogo puede ser viejo. */
+function changeOf(cv: BaseCvSummary, form: FormData): BaseCvChange {
+  const { name, language } = nameAndLanguage(form);
+  return { ...(name !== cv.name && { name }), ...(language !== cv.language && { language }) };
+}
+
 async function explain<T>(change: Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const result = await change;
   if (result.ok || result.error.code !== 'not_found') return result;
-  return { ok: false, error: { ...result.error, message: 'Este CV ya no existe: se borró en otra pestaña.' } };
+  return { ok: false, error: DELETED };
 }
 
 export function BaseCvListSkeleton() {

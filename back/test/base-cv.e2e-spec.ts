@@ -387,7 +387,7 @@ describe('Duplicar un CV base', () => {
 });
 
 describe('Cambiar el nombre y el idioma de un CV base', () => {
-  const update = (id: string, body: object, of?: AccountApp) => api(of).put(`/api/base-cvs/${id}`).send(body);
+  const update = (id: string, body: object, of?: AccountApp) => api(of).patch(`/api/base-cvs/${id}`).send(body);
 
   it('cambiar el nombre no toca el contenido ni la revisión', async () => {
     const id = await createFull();
@@ -407,6 +407,34 @@ describe('Cambiar el nombre y el idioma de un CV base', () => {
     expect(await read(id)).toMatchObject({ name: spanish.name, language: 'en', revision: 3, content: sample() });
     const stale = { revision: 2, content: { ...sample(), summary: null } };
     expect((await api().put(`/api/base-cvs/${id}/content`).send(stale).expect(409)).body.code).toBe('conflict');
+  });
+
+  it('cambia solo lo que se manda: lo demás queda como está, aunque lo haya cambiado otra pestaña', async () => {
+    const id = await create();
+    await update(id, { language: 'en' }).expect(200);
+
+    const renamed = await update(id, { name: 'Backend senior' }).expect(200);
+    expect(renamed.body).toMatchObject({ name: 'Backend senior', language: 'en' });
+
+    const translated = await update(id, { language: 'es' }).expect(200);
+    expect(translated.body).toMatchObject({ name: 'Backend senior', language: 'es' });
+  });
+
+  it('sin nada nuevo responde el CV igual, y no cuenta como una edición', async () => {
+    const id = await create();
+    const [before] = await listed();
+
+    for (const body of [{}, spanish]) {
+      expect((await update(id, body).expect(200)).body).toEqual(before);
+    }
+  });
+
+  it.each(['name', 'language'])('`%s` se puede omitir, pero no mandar en `null`', async (field) => {
+    const id = await create();
+
+    const { body } = await update(id, { [field]: null }).expect(400);
+
+    expect(body.errors).toMatchObject([{ field }]);
   });
 
   it('un guardado repetido no pasa por alto que en el medio cambió el idioma', async () => {

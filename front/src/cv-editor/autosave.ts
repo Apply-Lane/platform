@@ -50,7 +50,7 @@ export interface Autosave {
   discard: () => void;
   draft: () => Draft | undefined;
   resume: (draft: Draft) => void;
-  /** No manda ni avisa nada más, tampoco lo que ya viajaba. */
+  /** El CV se borró: no manda ni avisa nada más, tampoco lo que ya viajaba, y nadie sigue esperando a `finish`. */
   stop: () => void;
 }
 
@@ -224,6 +224,7 @@ export function createAutosave({
       void send();
     },
     stop() {
+      publish({ status: 'deleted' });
       stopped = true;
       cancelTimer();
     },

@@ -59,20 +59,22 @@ export class CvRepository {
     throw new ProblemException('conflict', `El CV cambió: va por la revisión ${current.revision}.`);
   }
 
-  /** El idioma cambia el papel y sube la `revision`; el nombre no. */
-  async updateBase(accountId: string, id: string, { name, language }: { name: string; language: Language }) {
+  /** Cambia solo lo que viene. El idioma cambia el papel y sube la `revision`; el nombre no. */
+  async updateBase(accountId: string, id: string, { name, language }: { name?: string; language?: Language }) {
     const where = { id, accountId, kind: 'BASE' } as const;
-    const [, row] = await this.prisma.$transaction([
-      this.prisma.cv.updateMany({
-        where: { ...where, language: { not: language } },
-        data: { language, revision: { increment: 1 } },
-      }),
-      this.prisma.cv.update({ where, data: { name }, select: SUMMARY }),
-    ]);
-    return row;
+    return this.prisma.$transaction(async (tx) => {
+      if (name !== undefined) await tx.cv.updateMany({ where: { ...where, name: { not: name } }, data: { name } });
+      if (language !== undefined) {
+        await tx.cv.updateMany({
+          where: { ...where, language: { not: language } },
+          data: { language, revision: { increment: 1 } },
+        });
+      }
+      return tx.cv.findUniqueOrThrow({ where, select: SUMMARY });
+    });
   }
 
-  /** Borra el CV y lo que cuelga de él en este módulo. Lo de otro módulo se borra con `onDelete: Cascade` en su tabla. */
+  /** Borra el CV y lo que cuelga de él en este módulo. Lo de otro módulo lo resuelve el `onDelete` de su tabla. */
   async deleteBase(accountId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       // Una exportación en curso espera acá y después no encuentra el CV: no queda entre los dos borrados.

@@ -524,7 +524,7 @@
           "base-cvs"
         ]
       },
-      "put": {
+      "patch": {
         "operationId": "updateBaseCv",
         "parameters": [
           {
@@ -568,7 +568,7 @@
             }
           }
         },
-        "summary": "Cambia el nombre y el idioma; el contenido no cambia",
+        "summary": "Cambia el nombre, el idioma o los dos; el contenido no cambia",
         "tags": [
           "base-cvs"
         ]
@@ -624,7 +624,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateBaseCvDto"
+                "$ref": "#/components/schemas/DuplicateBaseCvDto"
               }
             }
           }
@@ -2017,6 +2017,25 @@
         ]
       },
       "UpdateBaseCvDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Si falta, no cambia."
+          },
+          "language": {
+            "description": "Si falta, no cambia.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        }
+      },
+      "DuplicateBaseCvDto": {
         "type": "object",
         "properties": {
           "name": {

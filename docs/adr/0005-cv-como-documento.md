@@ -143,4 +143,5 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **La clave foránea de `cv_export` sigue impidiendo el borrado**, a propósito: así los datos de ejemplo no pueden llevarse una exportación del usuario. El único que las borra es `CvRepository.deleteBase`.
 - **Lo que cuelga de un CV en otro módulo** lo resuelve la tabla de ese módulo, con el `onDelete` de su clave foránea: `Cascade` si se borra con el CV, `SetNull` para el `baseCvId` de una versión (decisión 6). `cv` no conoce esas tablas.
 - **El idioma sube la `revision`**, porque cambia los títulos y las fechas del papel. El nombre no: exportar de nuevo devuelve la misma exportación, y el archivo baja con el nombre actual.
+- **Cambiar el nombre o el idioma es un `PATCH` con solo lo que cambió**: una lista vieja no revierte lo que otra pestaña cambió en el otro campo.
 - **Un guardado repetido se reconoce solo si el CV va por la revisión siguiente** a la que se mandó. Más adelante hubo otro cambio, que puede ser el idioma, y es un conflicto.

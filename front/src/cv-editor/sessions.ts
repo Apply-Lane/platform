@@ -1,5 +1,5 @@
 import type { BaseCv } from '@/api/client';
-import type { ActionResult } from '@/api/result';
+import type { ActionError, ActionResult } from '@/api/result';
 import { createAutosave, type Autosave } from './autosave';
 import { createDocument, type CvDocument } from './document';
 import { readDrafts, storeDraft, type StoredDraft } from './drafts';
@@ -33,10 +33,13 @@ export interface Sessions {
   notices: () => Notices;
   subscribe: (listener: () => void) => () => void;
   forgetUnreadable: (id: string) => void;
-  /** Hace algo que parte de lo guardado: antes guarda lo que falte de ese CV y, si no puede, no lo hace. */
-  whenSaved: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  /**
+   * Para lo que parte de lo guardado: guarda lo que falte de ese CV y devuelve por qué no se puede seguir, si no se
+   * puede. Sin nada por guardar no hay qué esperar.
+   */
+  whenSaved: (id: string) => Promise<ActionError | undefined> | undefined;
   /** Cambia el idioma, que sube la revisión: la próxima vez, el CV se abre con lo que traiga el servidor. */
-  changeLanguage: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  changeLanguage: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   rename: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   /** Borra el CV y, con él, lo que faltaba guardar. */
   remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
@@ -47,7 +50,12 @@ export interface Sessions {
 type Request<T> = () => Promise<ActionResult<T>>;
 
 const FAILED = ['retrying', 'rejected', 'conflict', 'deleted'];
-const UNSAVED = {
+export const DELETED: ActionError = {
+  code: 'not_found',
+  message: 'Este CV ya no existe: se borró en otra pestaña.',
+  fields: {},
+};
+const UNSAVED: ActionError = {
   code: null,
   message: 'Este CV tiene cambios sin guardar. Volvé al CV para guardarlos, o descartalos, y probá de nuevo.',
   fields: {},
@@ -104,10 +112,17 @@ export function createSessions(save: SaveContent): Sessions {
     sessions.delete(id);
   }
 
-  async function whenSaved<T>(id: string, request: Request<T>): Promise<ActionResult<T>> {
-    const autosave = sessions.get(id)?.autosave;
-    if (autosave?.pending() && (await autosave.finish()) !== 'saved') return { ok: false, error: UNSAVED };
-    return request();
+  async function rename<T extends { name: string }>(id: string, request: Request<T>): Promise<ActionResult<T>> {
+    const result = await request();
+    const session = sessions.get(id);
+    if (result.ok && session) {
+      const { name } = result.data;
+      sessions.set(id, { ...session, name });
+      const draft = session.autosave.draft();
+      if (draft) storeDraft(id, name, draft);
+      update();
+    }
+    return result;
   }
 
   return {
@@ -153,24 +168,21 @@ export function createSessions(save: SaveContent): Sessions {
       storeDraft(id, session?.name ?? '', session?.autosave.draft());
       update(notices.unreadable.filter((draft) => draft.id !== id));
     },
-    whenSaved,
+    whenSaved(id) {
+      const autosave = sessions.get(id)?.autosave;
+      if (!autosave?.pending()) return undefined;
+      return autosave.finish().then((status) => {
+        if (status === 'saved') return undefined;
+        return status === 'deleted' ? DELETED : UNSAVED;
+      });
+    },
     async changeLanguage(id, request) {
-      const result = await whenSaved(id, request);
-      if (result.ok) close(id);
+      const result = await rename(id, request);
+      // Lo que se escribió mientras tanto no se tira: al guardarlo, es un conflicto.
+      if (result.ok && !sessions.get(id)?.autosave.pending()) close(id);
       return result;
     },
-    async rename(id, request) {
-      const result = await request();
-      const session = sessions.get(id);
-      if (result.ok && session) {
-        const { name } = result.data;
-        sessions.set(id, { ...session, name });
-        const draft = session.autosave.draft();
-        if (draft) storeDraft(id, name, draft);
-        update();
-      }
-      return result;
-    },
+    rename,
     async remove(id, request) {
       removing.add(id);
       update();

@@ -6,6 +6,7 @@ import type { components, paths } from './schema';
 export type Account = components['schemas']['AccountDto'];
 export type BaseCv = components['schemas']['BaseCvDto'];
 export type BaseCvSummary = components['schemas']['BaseCvSummaryDto'];
+export type BaseCvChange = components['schemas']['UpdateBaseCvDto'];
 export type CvContent = components['schemas']['CvContentDto'];
 export type JobPosting = components['schemas']['JobPostingDto'];
 export type JobPostingExtraction = components['schemas']['JobPostingExtractionDto'];

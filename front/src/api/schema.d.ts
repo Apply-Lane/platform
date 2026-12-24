@@ -138,14 +138,14 @@ export interface paths {
         };
         /** Un CV base con su contenido */
         get: operations["getBaseCv"];
-        /** Cambia el nombre y el idioma; el contenido no cambia */
-        put: operations["updateBaseCv"];
+        put?: never;
         post?: never;
         /** Borra un CV base con sus exportaciones */
         delete: operations["deleteBaseCv"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Cambia el nombre, el idioma o los dos; el contenido no cambia */
+        patch: operations["updateBaseCv"];
         trace?: never;
     };
     "/api/base-cvs/{id}/duplicate": {
@@ -612,6 +612,12 @@ export interface components {
             updatedAt: string;
         };
         UpdateBaseCvDto: {
+            /** @description Si falta, no cambia. */
+            name?: string;
+            /** @description Si falta, no cambia. */
+            language?: components["schemas"]["Language"];
+        };
+        DuplicateBaseCvDto: {
             /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */
             name: string;
             /** @description Idioma en el que está escrito el CV. */
@@ -1082,6 +1088,34 @@ export interface operations {
             };
         };
     };
+    deleteBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     updateBaseCv: {
         parameters: {
             query?: never;
@@ -1116,34 +1150,6 @@ export interface operations {
             };
         };
     };
-    deleteBaseCv: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Cualquier error. El `code` dice cuál. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
     duplicateBaseCv: {
         parameters: {
             query?: never;
@@ -1155,7 +1161,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateBaseCvDto"];
+                "application/json": components["schemas"]["DuplicateBaseCvDto"];
             };
         };
         responses: {

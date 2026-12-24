@@ -200,6 +200,22 @@ describe('Al borrar un CV desde la lista', () => {
     expect(back.content).toEqual(named('Ana'));
   });
 
+  it('quien esperaba a que se guardara deja de esperar', async () => {
+    const { back, sessions, session, leave } = setUp();
+    back.delay = 1_000_000;
+    type(session, 'Ana');
+    leave();
+    const saving = sessions.whenSaved(baseCv.id);
+    const exporting = session.autosave.finish();
+
+    await sessions.remove(baseCv.id, deleted);
+    await pass(0);
+
+    expect(await Promise.race([saving, 'colgado'])).toMatchObject({ code: 'not_found' });
+    expect(await Promise.race([exporting, 'colgado'])).toBe('deleted');
+    expect(await Promise.race([session.autosave.finish(), 'colgado'])).toBe('deleted');
+  });
+
   it('un borrador que no se sabe leer también se olvida', async () => {
     const { load } = setUp();
     sessionStorage.setItem(`cv-draft:${baseCv.id}`, '{roto');
@@ -239,13 +255,14 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
     type(session, 'Ana');
     leave();
 
-    const changing = sessions.changeLanguage(baseCv.id, async () => {
-      expect(back.content).toEqual(named('Ana'));
+    const saving = sessions.whenSaved(baseCv.id);
+    await pass(1000);
+    expect(await saving).toBeUndefined();
+    expect(back.content).toEqual(named('Ana'));
+    await sessions.changeLanguage(baseCv.id, async () => {
       back.revision++;
       return { ok: true, data: baseCv };
     });
-    await pass(1000);
-    expect(await changing).toMatchObject({ ok: true });
 
     const reopened = sessions.open(loaded());
     type(reopened, 'Ana Sofía');
@@ -254,23 +271,36 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
     expect(back.content).toEqual(named('Ana Sofía'));
   });
 
-  it('si no se puede guardar lo que falta, no cambia el idioma y dice qué hacer', async () => {
+  it('si no se puede guardar lo que falta, dice qué hacer', async () => {
     const { back, sessions, session, leave } = setUp();
     back.mode = 'down';
     type(session, 'Ana');
     await pass(1000);
     leave();
-    const request = vi.fn();
 
-    const changing = sessions.changeLanguage(baseCv.id, request);
+    const saving = sessions.whenSaved(baseCv.id);
     await pass(0);
 
-    expect(await changing).toMatchObject({
-      ok: false,
-      error: { message: expect.stringContaining('cambios sin guardar') },
-    });
-    expect(request).not.toHaveBeenCalled();
+    expect(await saving).toMatchObject({ message: expect.stringContaining('cambios sin guardar') });
     expect(sessions.pending()).toBe(true);
+  });
+
+  it('lo que se escribió mientras cambiaba el idioma no se pierde: es un conflicto', async () => {
+    const { back, loaded, sessions, session } = setUp();
+
+    await sessions.changeLanguage(baseCv.id, async () => {
+      type(session, 'Ana');
+      back.revision++;
+      back.content = named('En inglés');
+      return { ok: true, data: { ...baseCv, name: 'Backend en inglés' } };
+    });
+
+    const reopened = sessions.open(loaded());
+    expect(nameIn(reopened)).toBe('Ana');
+    expect(reopened.name).toBe('Backend en inglés');
+    await pass(1000);
+    expect(statusOf(reopened)).toBe('conflict');
+    expect(back.content).toEqual(named('En inglés'));
   });
 });
 

@@ -1,6 +1,6 @@
-import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDefined, IsIn, IsInt, IsObject, Min, ValidateNested } from 'class-validator';
+import { IsDefined, IsIn, IsInt, IsObject, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { LANGUAGE_PROPERTY, LANGUAGES, type Language } from '../language/index.js';
 import { FieldProblemDto } from '../problem/index.js';
 import { requiredText } from '../validation/index.js';
@@ -15,8 +15,19 @@ export class CreateBaseCvDto {
   language: Language;
 }
 
-/** Lo mismo para duplicar y para cambiar el nombre o el idioma: siempre van los dos. */
-export class UpdateBaseCvDto extends CreateBaseCvDto {}
+export class DuplicateBaseCvDto extends CreateBaseCvDto {}
+
+/** `IsOptional` dejaría pasar también `null`. */
+const ifSent = () => ValidateIf((_, value) => value !== undefined);
+
+export class UpdateBaseCvDto {
+  @requiredText(200, 'Si falta, no cambia.') @ApiPropertyOptional() @ifSent() name?: string;
+
+  @ApiPropertyOptional({ ...LANGUAGE_PROPERTY, description: 'Si falta, no cambia.' })
+  @ifSent()
+  @IsIn(LANGUAGES)
+  language?: Language;
+}
 
 export class BaseCvSummaryDto {
   @ApiProperty({ format: 'uuid' }) id: string;
