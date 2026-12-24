@@ -30,6 +30,11 @@ test.describe('Anchos', () => {
     await page.getByRole('button', { name: 'Crear CV base' }).click();
     await page.getByRole('button', { name: 'Agregar link' }).click();
     await page.getByRole('textbox', { name: 'Link 1' }).fill(`https://example.com/${'proyecto-'.repeat(20)}`);
+    for (let count = 0; count < 2; count++) await page.getByRole('button', { name: 'Agregar puesto' }).click();
+    const job = page.getByRole('listitem', { name: 'Puesto 1', exact: true });
+    await job.getByLabel('Empresa').fill('Empresa-'.repeat(20));
+    await job.getByRole('button', { name: 'Agregar bullet' }).click();
+    await page.keyboard.insertText(`${'palabra-'.repeat(30)}\nOtro.`);
     await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible();
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });

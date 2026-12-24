@@ -1,0 +1,240 @@
+import { randomUUID } from 'node:crypto';
+import type { Locator, Page } from '@playwright/test';
+import { expect, expectScreenOk, test } from '../fixtures';
+
+const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
+const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const job = (page: Page, number: number) => page.getByRole('listitem', { name: `Puesto ${number}`, exact: true });
+const bulletFields = (within: Page | Locator) => within.getByRole('textbox', { name: /^Bullet \d+$/ });
+const values = (fields: Locator) =>
+  fields.evaluateAll((elements) => elements.map((element) => (element as HTMLInputElement).value));
+const roles = (page: Page) => values(page.getByLabel('Título del puesto'));
+const handle = (item: Locator) => item.locator('[data-drag-handle]').first();
+
+async function openNewCv(page: Page, language = 'Español') {
+  await page.goto('/base-cvs/new');
+  await page.getByLabel('Nombre').fill(`Experiencia ${randomUUID().slice(0, 8)}`);
+  await page.getByLabel('Idioma').selectOption(language);
+  await page.getByRole('button', { name: 'Crear CV base' }).click();
+  await expect(page.getByLabel('Nombre completo')).toBeEditable();
+}
+
+async function addJob(page: Page, number: number, role: string, bullets: string[] = []) {
+  await button(page, 'Agregar puesto').click();
+  await expect(job(page, number).getByLabel('Título del puesto')).toBeFocused();
+  await page.keyboard.type(role);
+  await job(page, number).getByLabel('Empresa').fill(`${role} SA`);
+  await job(page, number)
+    .getByLabel('Año de inicio')
+    .fill(String(2025 - number));
+  if (bullets.length === 0) return;
+  await job(page, number).getByRole('button', { name: 'Agregar bullet' }).click();
+  await page.keyboard.insertText(bullets.join('\n'));
+  await expect(bulletFields(job(page, number))).toHaveCount(bullets.length);
+}
+
+/** Al medio: en el borde de arriba la tapan las barras fijas. */
+const center = (item: Locator) => handle(item).evaluate((grip) => grip.scrollIntoView({ block: 'center' }));
+
+/** Agarra la manija y la lleva, con varios movimientos, a `distance` píxeles. No suelta. */
+async function drag(page: Page, item: Locator, distance: number) {
+  await center(item);
+  const { x, y, width, height } = (await handle(item).boundingBox())!;
+  const from = { x: x + width / 2, y: y + height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y + distance, { steps: 8 });
+}
+
+test.describe('Experiencia', () => {
+  test('carga tres puestos con bullets, los reordena solo con el teclado y los encuentra igual al recargar', async ({
+    page,
+  }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Pasantía', ['Uno.', 'Dos.', 'Tres.']);
+    await addJob(page, 2, 'Soporte');
+    await addJob(page, 3, 'Backend', ['Cuatro.', 'Cinco.']);
+    await job(page, 3).getByLabel('Mes de inicio').selectOption('mar');
+    await job(page, 3).getByLabel('Trabajo actual').check();
+    await expect(job(page, 3).getByLabel('Año de fin')).toBeDisabled();
+    await expect(paper(page)).toContainText('Backend · Backend SA | mar 2022 – Actualidad');
+    await expectScreenOk(page);
+
+    await job(page, 3).getByLabel('Título del puesto').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(button(page, 'Bajar puesto 3')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Subir puesto 2')).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'Puesto en la posición 2 de 3.' })).toBeAttached();
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Subir puesto 1')).toBeFocused();
+    await expect(button(page, 'Subir puesto 1')).toBeInViewport();
+    expect(await roles(page)).toEqual(['Backend', 'Pasantía', 'Soporte']);
+
+    await job(page, 1).getByRole('button', { name: 'Bajar bullet 1' }).press('Space');
+    await expect(job(page, 1).getByRole('button', { name: 'Bajar bullet 2' })).toBeFocused();
+    await saved(page);
+
+    await page.reload();
+    await expect(job(page, 1).getByLabel('Título del puesto')).toBeEditable();
+    expect(await roles(page)).toEqual(['Backend', 'Pasantía', 'Soporte']);
+    expect(await values(bulletFields(job(page, 1)))).toEqual(['Cinco.', 'Cuatro.']);
+    await expect(paper(page).locator('.entry')).toHaveText([
+      /^Backend · Backend SA \| mar 2022 – Actualidad\s*Cinco\.Cuatro\.$/,
+      /^Pasantía · Pasantía SA \| 2024\s*Uno\.Dos\.Tres\.$/,
+      /^Soporte · Soporte SA \| 2023$/,
+    ]);
+    // Lo que se desplaza es el contenido, al lado de la sidebar: la ventana no.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
+  });
+
+  test('en un CV en inglés, los meses y «actual» salen en inglés', async ({ page }) => {
+    await openNewCv(page, 'Inglés');
+    await addJob(page, 1, 'Backend');
+    await page.getByLabel('Mes de inicio').selectOption('Aug');
+    await page.getByLabel('Trabajo actual').check();
+
+    await expect(paper(page)).toContainText('Backend · Backend SA | Aug 2024 – Present');
+    await expect(paper(page).getByRole('heading', { name: 'Work Experience' })).toBeVisible();
+  });
+
+  test('un fin anterior al inicio y lo que falta se marcan, y el resto se guarda igual', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Backend');
+    await page.getByLabel('Año de fin').fill('2020');
+    await expect(page.getByLabel('Año de fin')).toHaveAccessibleDescription('Es anterior a la fecha de inicio.');
+    await expect(paper(page)).toContainText('2024 – 2020');
+
+    await page.getByLabel('Empresa').fill('');
+    await page.getByRole('textbox', { name: 'Resumen' }).fill('Se guarda.');
+    await expect(page.getByLabel('Empresa')).toHaveAccessibleDescription('Falta la empresa.');
+    await saved(page);
+    await expectScreenOk(page);
+
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Resumen' })).toHaveValue('Se guarda.');
+    await expect(page.getByLabel('Empresa')).toHaveAccessibleDescription('Falta la empresa.');
+    await page.getByLabel('Año de fin').fill('2025');
+    await expect(page.getByLabel('Año de fin')).toHaveAccessibleDescription('');
+  });
+
+  test('borrar un puesto con bullets pide confirmación y no pierde el foco', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.']);
+    await addJob(page, 2, 'Soporte');
+    const dialog = page.getByRole('dialog', { name: '¿Borrar «Backend» en Backend SA?' });
+
+    await button(page, 'Borrar puesto 1').click();
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await expectScreenOk(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button(page, 'Borrar puesto 1')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Borrar puesto' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(job(page, 1)).toBeFocused();
+    expect(await roles(page)).toEqual(['Soporte']);
+    await button(page, 'Borrar puesto 1').click();
+    await expect(button(page, 'Agregar puesto')).toBeFocused();
+    await expect(paper(page)).not.toContainText('Experiencia');
+  });
+
+  test('arrastra bullets y puestos con el mouse; Escape cancela', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+    await addJob(page, 2, 'Soporte');
+    const bullet = (number: number) => page.getByRole('listitem', { name: `Bullet ${number}`, exact: true });
+
+    await drag(page, bullet(1), 400);
+    await page.mouse.up();
+    await expect.poll(() => values(bulletFields(page))).toEqual(['Dos.', 'Tres.', 'Uno.']);
+    await expect(bullet(3)).toBeFocused();
+
+    await drag(page, bullet(3), -400);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    expect(await values(bulletFields(page))).toEqual(['Dos.', 'Tres.', 'Uno.']);
+    await expect.poll(() => bullet(3).evaluate((item) => getComputedStyle(item).transform)).toBe('none');
+
+    // El puesto de arriba no entra en la pantalla: cerca del borde, la página se desplaza sola.
+    await center(job(page, 2));
+    const { y } = (await handle(job(page, 2)).boundingBox())!;
+    await drag(page, job(page, 2), 150 - y);
+    await expect.poll(async () => (await job(page, 1).boundingBox())!.y).toBeGreaterThan(300);
+    await page.mouse.up();
+    await expect.poll(() => roles(page)).toEqual(['Soporte', 'Backend']);
+    await expect(handle(job(page, 1))).toBeInViewport();
+    await saved(page);
+    await page.reload();
+    await expect(page.getByLabel('Título del puesto').first()).toHaveValue('Soporte');
+  });
+
+  test.describe('con el dedo', () => {
+    test.use({ hasTouch: true });
+
+    test('arrastra un bullet sin desplazar la página', async ({ page }) => {
+      await openNewCv(page);
+      await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+      const bullet = page.getByRole('listitem', { name: 'Bullet 1', exact: true });
+      await center(bullet);
+      const { x, y } = (await handle(bullet).boundingBox())!;
+      const touch = await page.context().newCDPSession(page);
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', distance: number) =>
+        touch.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: x + 10, y: y + 10 + distance }],
+        });
+
+      await send('touchStart', 0);
+      for (let distance = 10; distance <= 90; distance += 10) await send('touchMove', distance);
+      await send('touchEnd', 0);
+
+      await expect.poll(() => values(bulletFields(page))).toEqual(['Dos.', 'Uno.', 'Tres.']);
+    });
+  });
+
+  test('al reordenar solo se anima `transform`, 500 ms como mucho, y nada con movimiento reducido', async ({
+    page,
+  }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+    const move = (name: string) =>
+      button(page, name).evaluate(async (element) => {
+        (element as HTMLElement).click();
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return [...document.querySelectorAll('li[data-item]')]
+          .flatMap((item) => item.getAnimations())
+          .map((animation) => [
+            (animation as CSSTransition).transitionProperty,
+            animation.effect!.getComputedTiming().duration,
+          ]);
+      });
+
+    expect(await move('Bajar bullet 1')).toEqual([
+      ['transform', 500],
+      ['transform', 500],
+    ]);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [, duration] of await move('Subir bullet 3')) expect(duration).toBeLessThanOrEqual(1);
+  });
+
+  test('Enter sigue en un bullet nuevo, y el teclado alcanza para cargar una lista entera', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 1, 'Backend');
+    await button(page, 'Agregar bullet').press('Enter');
+    await page.keyboard.type('Uno.');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Dos.');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.insertText(' y medio');
+
+    await expect.poll(() => values(bulletFields(page))).toEqual(['Uno.', 'Dos y medio.']);
+    await expect(paper(page).locator('li')).toHaveText(['Uno.', 'Dos y medio.']);
+    await saved(page);
+  });
+});
