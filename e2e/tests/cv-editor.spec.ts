@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page, Route } from '@playwright/test';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectDialogGone, expectScreenOk, test } from '../fixtures';
 
 const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
 const status = (page: Page, text: string | RegExp) => page.getByRole('status').filter({ hasText: text });
@@ -479,11 +479,12 @@ test.describe('Editor de CV', () => {
       await expect(dialog.getByRole('button', { name: 'Seguir editando' })).toBeFocused();
       await expectScreenOk(page);
       await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
+      await expectDialogGone(page);
 
       await page.evaluate(() => window.history.back());
       await expect(dialog).toBeVisible();
       await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+      await expectDialogGone(page);
       expect(page.url()).toBe(editor);
       await expect(summary(page)).toHaveValue('Sin guardar todavía.');
 
