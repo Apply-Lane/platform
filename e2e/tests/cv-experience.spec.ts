@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectScreenOk, settleAnimations, test } from '../fixtures';
+import { expect, expectDialogGone, expectScreenOk, settleAnimations, test } from '../fixtures';
 
 const section = (page: Page) => page.getByRole('region', { name: 'Experiencia' });
 const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
@@ -190,7 +190,7 @@ test.describe('Experiencia', () => {
     await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
     await expectScreenOk(page);
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    await expectDialogGone(page);
     await expect(button(page, 'Borrar puesto 1')).toBeFocused();
 
     await page.keyboard.press('Enter');

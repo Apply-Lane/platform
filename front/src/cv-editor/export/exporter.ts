@@ -22,6 +22,7 @@ export interface Exporter {
 const TIMEOUT_MS = 30_000;
 
 export const IDLE: ExportState = { status: 'idle' };
+const DELETED: ExportState = { status: 'failed', message: 'No se exportó: este CV se borró.' };
 
 export function createExporter(id: string, autosave: Autosave): Exporter {
   let state = IDLE;
@@ -51,6 +52,7 @@ async function exportCv(id: string, autosave: Autosave): Promise<ExportState> {
   while (true) {
     const status = await autosave.finish();
     if (status === 'conflict') return { status: 'changed_elsewhere' };
+    if (status === 'deleted') return DELETED;
     if (status !== 'saved') return { status: 'unsaved' };
 
     const revision = autosave.revision();
@@ -59,6 +61,7 @@ async function exportCv(id: string, autosave: Autosave): Promise<ExportState> {
       const error = await downloadFile(`/cv-exports/${result.data.id}/pdf`);
       return error ? { status: 'failed', message: error.message } : { status: 'exported' };
     }
+    if (result.error.code === 'not_found') return DELETED;
     if (result.error.code !== 'conflict') return { status: 'failed', message: result.error.message };
     // Si se siguió editando, la revisión nueva es de acá: se exporta esa.
     const editedHere = autosave.pending() || autosave.revision() !== revision;

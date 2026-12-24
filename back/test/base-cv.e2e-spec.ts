@@ -118,7 +118,6 @@ describe('Validación de un CV base', () => {
 describe('Guardar el contenido de un CV base', () => {
   const save = (id: string, body: object, of: AccountApp = account) =>
     api(of).put(`/api/base-cvs/${id}/content`).send(body);
-  const read = async (id: string) => (await api().get(`/api/base-cvs/${id}`).expect(200)).body;
 
   it('guarda el documento entero, sube la revisión y al reabrirlo está todo', async () => {
     const id = await create();
@@ -304,6 +303,213 @@ describe('Guardar el contenido de un CV base', () => {
 
     await other.app.close();
     expect((await read(id)).revision).toBe(1);
+  });
+});
+
+const read = async (id: string) => (await api().get(`/api/base-cvs/${id}`).expect(200)).body;
+const listed = async () => (await api().get('/api/base-cvs').expect(200)).body;
+
+/** Un CV base con todas las secciones: queda en la revisión 2. */
+async function createFull(body: object = spanish): Promise<string> {
+  const id = await create(body);
+  await api().put(`/api/base-cvs/${id}/content`).send({ revision: 1, content: sample() }).expect(200);
+  return id;
+}
+
+/** Reemplaza cada id por el lugar en el que aparece, y los devuelve aparte. */
+function splitIds(content: object) {
+  const ids: string[] = [];
+  const rest = JSON.parse(JSON.stringify(content), (key, value) => (key === 'id' ? ids.push(value) : value));
+  return { ids, rest };
+}
+
+describe('Duplicar un CV base', () => {
+  const duplicate = (id: string, body: object = { ...spanish, name: 'Backend (duplicado)' }, of?: AccountApp) =>
+    api(of).post(`/api/base-cvs/${id}/duplicate`).send(body);
+
+  it('crea otro con el nombre y el idioma pedidos y todo el contenido, con ids nuevos', async () => {
+    const id = await createFull();
+
+    const { body } = await duplicate(id, { name: 'Backend (duplicado)', language: 'en' }).expect(201);
+
+    expect(body).toEqual({
+      id: expect.not.stringMatching(id),
+      name: 'Backend (duplicado)',
+      language: 'en',
+      updatedAt: expect.any(String),
+    });
+    const copy = await read(body.id);
+    expect(copy).toMatchObject({ ...body, revision: 1 });
+    const [before, after] = [splitIds((await read(id)).content), splitIds(copy.content)];
+    expect(after.rest).toEqual(before.rest);
+    expect(after.ids).toHaveLength(before.ids.length);
+    expect(new Set([...before.ids, ...after.ids]).size).toBe(before.ids.length * 2);
+  });
+
+  it('editar el duplicado no cambia el original, y al revés', async () => {
+    const id = await createFull();
+    const copyId = (await duplicate(id).expect(201)).body.id;
+    const save = (of: string, revision: number, fullName: string) =>
+      api()
+        .put(`/api/base-cvs/${of}/content`)
+        .send({ revision, content: { ...sample(), contact: { fullName, links: [] } } })
+        .expect(200);
+
+    await save(copyId, 1, 'En el duplicado');
+    expect((await read(id)).content).toEqual(sample());
+    await save(id, 2, 'En el original');
+
+    expect((await read(copyId)).content.contact.fullName).toBe('En el duplicado');
+  });
+
+  it('sin nombre responde 400 en su campo y no crea nada', async () => {
+    const id = await create();
+
+    const { body } = await duplicate(id, { ...spanish, name: ' ' }).expect(400);
+
+    expect(body.errors).toMatchObject([{ field: 'name', code: 'required' }]);
+    expect(await listed()).toHaveLength(1);
+  });
+
+  it('uno que no existe, una versión de CV o el de otra cuenta responden 404 y no crean nada', async () => {
+    const id = await create();
+    const other = await startAsNewAccount();
+
+    await duplicate(id, spanish, other).expect(404);
+    expect((await api(other).get('/api/base-cvs')).body).toEqual([]);
+    await other.app.close();
+    await duplicate(randomUUID()).expect(404);
+    await prisma().cv.update({ where: { id }, data: { kind: 'VERSION' } });
+    await duplicate(id).expect(404);
+
+    expect(await listed()).toEqual([]);
+  });
+});
+
+describe('Cambiar el nombre y el idioma de un CV base', () => {
+  const update = (id: string, body: object, of?: AccountApp) => api(of).patch(`/api/base-cvs/${id}`).send(body);
+
+  it('cambiar el nombre no toca el contenido ni la revisión', async () => {
+    const id = await createFull();
+
+    const { body } = await update(id, { name: '  Backend semi senior ', language: 'es' }).expect(200);
+
+    expect(body).toEqual({ id, name: 'Backend semi senior', language: 'es', updatedAt: expect.any(String) });
+    expect(await listed()).toEqual([body]);
+    expect(await read(id)).toMatchObject({ ...body, revision: 2, content: sample() });
+  });
+
+  it('cambiar el idioma sube la revisión: con la anterior ya no se guarda', async () => {
+    const id = await createFull();
+
+    await update(id, { ...spanish, language: 'en' }).expect(200);
+
+    expect(await read(id)).toMatchObject({ name: spanish.name, language: 'en', revision: 3, content: sample() });
+    const stale = { revision: 2, content: { ...sample(), summary: null } };
+    expect((await api().put(`/api/base-cvs/${id}/content`).send(stale).expect(409)).body.code).toBe('conflict');
+  });
+
+  it('cambia solo lo que se manda: lo demás queda como está, aunque lo haya cambiado otra pestaña', async () => {
+    const id = await create();
+    await update(id, { language: 'en' }).expect(200);
+
+    const renamed = await update(id, { name: 'Backend senior' }).expect(200);
+    expect(renamed.body).toMatchObject({ name: 'Backend senior', language: 'en' });
+
+    const translated = await update(id, { language: 'es' }).expect(200);
+    expect(translated.body).toMatchObject({ name: 'Backend senior', language: 'es' });
+  });
+
+  it('sin nada nuevo responde el CV igual, y no cuenta como una edición', async () => {
+    const id = await create();
+    const [before] = await listed();
+
+    for (const body of [{}, spanish]) {
+      expect((await update(id, body).expect(200)).body).toEqual(before);
+    }
+  });
+
+  it.each(['name', 'language'])('`%s` se puede omitir, pero no mandar en `null`', async (field) => {
+    const id = await create();
+
+    const { body } = await update(id, { [field]: null }).expect(400);
+
+    expect(body.errors).toMatchObject([{ field }]);
+  });
+
+  it('un guardado repetido no pasa por alto que en el medio cambió el idioma', async () => {
+    const id = await createFull();
+    await update(id, { ...spanish, language: 'en' }).expect(200);
+
+    const { body } = await api()
+      .put(`/api/base-cvs/${id}/content`)
+      .send({ revision: 1, content: sample() })
+      .expect(409);
+
+    expect(body.code).toBe('conflict');
+  });
+
+  it('dos cambios de idioma iguales a la vez suben la revisión una sola vez', async () => {
+    const id = await createFull();
+
+    await Promise.all([1, 2, 3].map(() => update(id, { ...spanish, language: 'en' }).expect(200)));
+
+    expect((await read(id)).revision).toBe(3);
+  });
+
+  it.each([
+    ['con el nombre vacío', { name: '  ' }, 'name', 'required'],
+    ['con un idioma no soportado', { language: 'pt' }, 'language', 'invalid'],
+  ])('%s responde 400 en su campo y no cambia nada', async (_, change, field, code) => {
+    const id = await create();
+
+    const { body } = await update(id, { name: 'Otro', language: 'en', ...change }).expect(400);
+
+    expect(body).toMatchObject({ code: 'validation_failed', errors: [{ field, code }] });
+    expect(await read(id)).toMatchObject({ ...spanish, revision: 1 });
+  });
+
+  it('uno que no existe, una versión de CV o el de otra cuenta responden 404 y no cambian', async () => {
+    const id = await create();
+    const other = await startAsNewAccount();
+
+    await update(id, english, other).expect(404);
+    await other.app.close();
+    await update(randomUUID(), english).expect(404);
+    expect(await read(id)).toMatchObject({ ...spanish, revision: 1 });
+    await prisma().cv.update({ where: { id }, data: { kind: 'VERSION' } });
+    await update(id, english).expect(404);
+
+    expect(await prisma().cv.findUniqueOrThrow({ where: { id } })).toMatchObject(spanish);
+  });
+});
+
+describe('Borrar un CV base', () => {
+  const remove = (id: string, of?: AccountApp) => api(of).delete(`/api/base-cvs/${id}`);
+
+  it('desaparece de la lista y ya no se abre ni se guarda; los demás quedan', async () => {
+    const id = await createFull();
+    const kept = await create(english);
+
+    await remove(id).expect(204);
+
+    expect((await listed()).map((cv: { id: string }) => cv.id)).toEqual([kept]);
+    await api().get(`/api/base-cvs/${id}`).expect(404);
+    await api().put(`/api/base-cvs/${id}/content`).send({ revision: 2, content: sample() }).expect(404);
+    await remove(id).expect(404);
+  });
+
+  it('una versión de CV o el de otra cuenta responden 404 y siguen ahí', async () => {
+    const id = await create();
+    const other = await startAsNewAccount();
+
+    await remove(id, other).expect(404);
+    await other.app.close();
+    expect(await listed()).toHaveLength(1);
+    await prisma().cv.update({ where: { id }, data: { kind: 'VERSION' } });
+    await remove(id).expect(404);
+
+    expect(await prisma().cv.count({ where: { id } })).toBe(1);
   });
 });
 

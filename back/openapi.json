@@ -523,6 +523,138 @@
         "tags": [
           "base-cvs"
         ]
+      },
+      "patch": {
+        "operationId": "updateBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBaseCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvSummaryDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cambia el nombre, el idioma o los dos; el contenido no cambia",
+        "tags": [
+          "base-cvs"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Borra un CV base con sus exportaciones",
+        "tags": [
+          "base-cvs"
+        ]
+      }
+    },
+    "/api/base-cvs/{id}/duplicate": {
+      "post": {
+        "operationId": "duplicateBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateBaseCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvSummaryDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Crea otro CV base con el mismo contenido; sus elementos reciben ids nuevos",
+        "tags": [
+          "base-cvs"
+        ]
       }
     },
     "/api/base-cvs/{id}/content": {
@@ -1831,7 +1963,7 @@
           "revision": {
             "type": "integer",
             "minimum": 1,
-            "description": "Sube con cada guardado del contenido."
+            "description": "Sube con cada cambio que se ve en el papel: el contenido o el idioma."
           },
           "content": {
             "$ref": "#/components/schemas/CvContentDto"
@@ -1884,6 +2016,48 @@
           "updatedAt"
         ]
       },
+      "UpdateBaseCvDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Si falta, no cambia."
+          },
+          "language": {
+            "description": "Si falta, no cambia.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        }
+      },
+      "DuplicateBaseCvDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Nombre con el que el usuario reconoce el CV base. No sale en el CV."
+          },
+          "language": {
+            "description": "Idioma en el que está escrito el CV.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "language"
+        ]
+      },
       "SaveCvContentDto": {
         "type": "object",
         "properties": {
@@ -1912,7 +2086,7 @@
           "revision": {
             "type": "integer",
             "minimum": 1,
-            "description": "Sube con cada guardado del contenido."
+            "description": "Sube con cada cambio que se ve en el papel: el contenido o el idioma."
           },
           "updatedAt": {
             "type": "string",

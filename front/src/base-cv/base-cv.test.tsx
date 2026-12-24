@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { BaseCv, BaseCvSummary } from '@/api/client';
 import { ApiError } from '@/api/problem';
 import { failure, type FormAction } from '@/api/result';
-import { BaseCvList } from './base-cv-list';
+import { CvSessionsProvider } from '@/cv-editor/cv-sessions';
+import { BaseCvList, type BaseCvActions } from './base-cv-list';
 import { CreateBaseCvForm } from './create-base-cv-form';
 
 const baseCv: BaseCvSummary = {
@@ -16,9 +17,16 @@ const baseCv: BaseCvSummary = {
 
 afterEach(cleanup);
 
+const renderList = (baseCvs: BaseCvSummary[]) =>
+  render(
+    <CvSessionsProvider>
+      <BaseCvList baseCvs={baseCvs} actions={{} as BaseCvActions} empty={null} />
+    </CvSessionsProvider>,
+  );
+
 describe('Lista de CVs base', () => {
   it('muestra nombre, idioma y última edición, y cada uno lleva a su CV', () => {
-    render(<BaseCvList baseCvs={[baseCv, { ...baseCv, id: 'b2', name: 'Data', language: 'en' }]} />);
+    renderList([baseCv, { ...baseCv, id: 'b2', name: 'Data', language: 'en' }]);
 
     const [first, second] = screen.getAllByRole('listitem');
     expect(within(first!).getByRole('link', { name: 'Backend' })).toHaveAttribute('href', `/base-cvs/${baseCv.id}`);

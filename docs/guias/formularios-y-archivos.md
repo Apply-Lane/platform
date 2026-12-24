@@ -51,6 +51,8 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
 - El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
 - El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
 - Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.
+- **En un diálogo** (`FormDialog`, `ConfirmDialog`) va `useDialogForm`, y el diálogo recibe el formulario entero en `form`. Con el pedido enviado no se cierra, ni con Escape, porque la acción se haría igual. A los 30 segundos devuelve el control: si la acción se hizo y falta la pantalla nueva, se cierra; si nadie contestó, lo dice y deja cancelar o recargar la página. No deja reintentar, porque Next encola las acciones y se haría dos veces.
+- **Si antes hay que esperar algo**, va en `before`, no en la acción: mientras tanto todavía no se envió nada (`waiting`) y el diálogo se puede cancelar. Adentro de la acción, esa espera retendría las demás transiciones de React, también las de navegar. El ejemplo es `src/base-cv/base-cv-dialogs.tsx`.
 - Lo que se pierde: con `<form action>`, Next encola un envío hecho antes de hidratar. Con `onSubmit`, un Enter antes de hidratar hace el envío nativo del navegador: un `GET` a la misma URL con los campos en la query. La ventana dura hasta que carga el JS de la página, pero en este producto los campos son datos personales: la pantalla que lo necesite deja el botón de enviar deshabilitado hasta hidratar.
 
 ## Archivos

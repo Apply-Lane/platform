@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { Icon } from '@/shell/icons';
 import { Button } from '@/ui/button';
 import { useEditor } from './editor-context';
@@ -7,6 +8,7 @@ import { saveProblem } from './save-problem';
 
 export function SaveStatus() {
   const { save, session } = useEditor();
+  const router = useRouter();
   const { status } = save;
   const problem = saveProblem(save);
 
@@ -37,6 +39,19 @@ export function SaveStatus() {
           }}
         >
           Recargar CV
+        </Button>
+      )}
+      {status === 'deleted' && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            session.autosave.discard();
+            router.push('/base-cvs');
+            // Sin esto, la barra lateral sigue contando el CV borrado.
+            router.refresh();
+          }}
+        >
+          Ir a CVs base
         </Button>
       )}
     </div>
