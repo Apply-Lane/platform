@@ -52,9 +52,32 @@ Ninguna fuente publica una lista cerrada de títulos. Lo que documentan:
 
 - Textkernel, código 151 de Resume Quality: cada sección tiene que llevar un encabezado claro y de uso común; el 325 es una sección sin encabezado [31].
 - Los tipos de sección que reconoce Textkernel: experiencia, educación, skills, resumen, objetivo, idiomas, certificaciones, licencias, cursos, publicaciones (artículos, libros, papers), charlas, patentes, asociaciones profesionales, intereses y referencias, entre otros [57].
-- RChilli: un encabezado que junta temas («Professional affiliations, community service, awards, training») no se reconoce, y uno inusual tampoco [35]. De ahí sale también el voluntariado, que Textkernel no lista.
+- RChilli: un encabezado que junta temas («Professional affiliations, community service, awards, training») no se reconoce, y uno inusual tampoco [35]. De ahí sale también el voluntariado, que Textkernel no lista. Las actividades extracurriculares y la investigación no las lista ninguna: son criterio propio.
 
 **Criterio propio:** qué palabras cuentan como título de cada tema, en español y en inglés (`back/src/analysis/section-titles.ts`). Un título que falta en la lista se marca como «no es habitual»: si aparece uno que sí lo es, se agrega ahí.
+
+### Qué sostiene cada fuente que muestra el análisis (abiertas el 2026-12-24, T12, #28)
+
+Son las de `front/src/analysis/sources.ts`. Al cambiar una fila del análisis, su fuente tiene que seguir diciendo lo mismo.
+
+| Fila | Fuente | Qué dice |
+|---|---|---|
+| Email y teléfono | Textkernel, códigos 132, 133, 211, 212 y 441 [31] | Tiene que haber uno de cada uno, y uno solo. |
+| Títulos de sección | Textkernel, mensaje del 151 [31]; RChilli [35] | «Every section should have a clear, unambiguous, commonly-used header»; «Never combine several topics or sections», «Unusual heading». |
+| Datos de cada puesto | Textkernel, 221, 222, 224 y 225 [31]; RChilli [35] | Puestos sin título, empresa, inicio o fin; «Improper or incomplete date formatted», con «2011» como ejemplo. |
+| Caracteres del texto | Greenhouse [10] y [11] | «A resume with spaces between the letters»; «characters that aren't recognized by our text parsing technology». |
+| Referencias | Textkernel, 111 [31] | «A resume does not need to include a references section». |
+| Texto seleccionable | Greenhouse [10]; RChilli [35] | «uploaded as an image»; un escaneado depende de un OCR de terceros. |
+| Peso del archivo | Greenhouse [10] | «can't parse resumes larger than 2.5MB». |
+| Lugar del contacto | Greenhouse [10]; RChilli [35]; Roche [37] | En encabezado, pie o cuadro de texto se puede perder. |
+| Una sola columna | Greenhouse [10]; Textkernel [32] | «Resumes that have a columned layout»; las columnas mezclan el orden del texto. |
+| Formato de las fechas | RChilli [35] | El rango en un solo renglón. |
+| Sin gráficos | Greenhouse [10]; Roche [37] | «graphics, photos, or word art»; «Graphics, graphs, or other visuals». |
+| Años de experiencia | Greenhouse [6] | Los extrae del CV, junto con las fechas de cada puesto. |
+| Brechas | Harvard Gazette [50] | Cerca de la mitad de las empresas de EE.UU. filtra una brecha de más de seis meses, según un coautor del informe. |
+| Idioma | Workday [14] | Con el CV o la búsqueda en otro idioma que el inglés, el puntaje es bajo o no se calcula. |
+
+Greenhouse [10] habla de «incomplete job titles» y «clear sections», pero no de fechas que faltan ni de títulos de sección habituales: por eso no figura en esas dos filas.
 
 ## 4. Ranking e IA en ATS: qué existe oficialmente
 

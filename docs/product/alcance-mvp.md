@@ -74,6 +74,7 @@ Fracasos aunque el producto funcione:
 - **Preguntas eliminatorias** (verificable): la única vía documentada de rechazo automático. Separadas del CV, el análisis detecta en la oferta autorización de trabajo, ubicación o huso horario, salario y años exigidos, y avisa para responder con consistencia.
 - **Heurísticas**, marcadas como tales en el producto: omitir DNI, fecha de nacimiento y estado civil para empleadores de EE.UU.; quitar la foto para empleadores de EE.UU., Canadá, Reino Unido e Irlanda, por la convención de esos mercados y no por el ATS ([pregunta #30](preguntas-abiertas.md)); una sola columna, o barra lateral después del contenido principal; empresas locales con contexto («startup fintech», «S.A.»).
 - **Supuestos a confirmar en [D02 (#68)](https://github.com/Apply-Lane/platform/issues/68), no decididos:** los años de experiencia, las brechas y el idioma se muestran como «datos calculados» dentro de Requisitos (pregunta 4); «Volver a analizar» agrega un análisis y conserva el anterior (pregunta 12).
+- **Supuesto a confirmar por el equipo, propuesto en el [T12 (#28)](https://github.com/Apply-Lane/platform/issues/28):** el análisis no lee los PDF exportados. La capa de texto, el peso y lo demás que depende solo del template se muestran como «garantizado por el template».
 - Nada de «el 75% de los CVs no los ve un humano» en el producto ni en la comunicación: la cifra no tiene fuente verificable.
 
 ### 5.4 Sugerencias
