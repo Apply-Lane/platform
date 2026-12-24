@@ -161,6 +161,23 @@ test.describe('Editor de CV', () => {
       await expect(status(page, 'Guardado')).toBeVisible({ timeout: 15_000 });
     });
 
+    test('si la vista previa se cae avisa, conserva el último papel y se recupera sola', async ({ page }) => {
+      await openNewCv(page);
+      await summary(page).fill('Primero.');
+      await expect(paper(page)).toContainText('Primero.');
+      await page.route('/cv-preview', (route) => route.abort('connectionrefused'));
+
+      await summary(page).fill('Segundo.');
+      await expect(status(page, 'La vista previa no muestra tus últimos cambios.')).toBeVisible();
+      await expect(paper(page)).toContainText('Primero.');
+      await expect(status(page, 'Guardado')).toBeVisible();
+      await expectScreenOk(page);
+
+      await page.unroute('/cv-preview');
+      await expect(paper(page)).toContainText('Segundo.');
+      await expect(status(page, 'La vista previa no muestra tus últimos cambios.')).toBeHidden();
+    });
+
     test('avisa antes de salir por un link, con «Atrás» y al cerrar la pestaña', async ({ page }) => {
       await openNewCv(page);
       const editor = page.url();

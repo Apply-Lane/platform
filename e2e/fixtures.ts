@@ -9,10 +9,8 @@ export interface Options {
   expectedErrors: RegExp | undefined;
 }
 
-// Axe se inyecta en todos los marcos, y el del papel del CV no deja correr scripts. Fuera de axe, eso sí es un error.
-const analyzing = new Set<Page>();
-const isFromAxe = (page: Page, error: string) =>
-  analyzing.has(page) && error.startsWith("Blocked script execution in '") && error.includes('/cv-preview');
+// La traza y axe se inyectan en todos los marcos, y el del papel del CV no deja correr scripts. La app no lo provoca.
+const FROM_TOOLS = /^Blocked script execution in '[^']*\/cv-preview'/;
 
 // Cada test arranca en el modo de su proyecto y falla si hubo errores de consola o pedidos fuera de la app.
 export const test = base.extend<Options & { guards: void }>({
@@ -31,7 +29,7 @@ export const test = base.extend<Options & { guards: void }>({
       const externalRequests: string[] = [];
 
       page.on('console', (message) => {
-        if (message.type() === 'error' && !isFromAxe(page, message.text())) consoleErrors.push(message.text());
+        if (message.type() === 'error' && !FROM_TOOLS.test(message.text())) consoleErrors.push(message.text());
       });
       page.on('pageerror', (error) => consoleErrors.push(error.message));
       await context.route(
@@ -83,8 +81,7 @@ export async function expectScreenOk(page: Page) {
   expect(overflowing, 'elementos con scroll horizontal').toEqual([]);
 
   await settleAnimations(page);
-  analyzing.add(page);
-  const { violations } = await new AxeBuilder({ page }).analyze().finally(() => analyzing.delete(page));
+  const { violations } = await new AxeBuilder({ page }).analyze();
   const severe = violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
     .map((violation) => ({

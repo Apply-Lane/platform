@@ -36,7 +36,8 @@ test.describe('Anchos', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible();
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
-      expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);
+      // El papel se vuelve a escalar un cuadro después de que cambia el ancho.
+      await expect.poll(() => overflowing(page), { message: `elementos fuera de su lugar a ${width} px` }).toEqual([]);
     }
     await expectScreenOk(page);
   });
