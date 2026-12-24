@@ -58,3 +58,13 @@ El back llega al Ollama del host por `http://host.docker.internal:11434`, con `e
 - El back suma `@anthropic-ai/sdk`, `openai` y `undici` (este último, solo por Ollama).
 - Los esquemas de salida respetan el subconjunto común de JSON Schema de los tres proveedores. En la práctica: `additionalProperties: false`, todo en `required`, opcionales como unión con `null`, sin límites numéricos ni de largo, y no más de 24 opcionales ni 16 uniones por pedido (Anthropic). Los límites van en el DTO, y cada uno se escribe también en la `description` del campo: un límite que el modelo no conoce termina en `invalid_output`.
 - El modelo lo elige el usuario de la lista que da el proveedor; ningún nombre de modelo queda fijo en el código.
+
+## Actualización (2026-12-23): los topes de gasto de Anthropic
+
+Al construir T10 (#26). Donde §2 dice otra cosa, manda esta actualización.
+
+- **El tope mensual del nivel de la cuenta llega como 429 con un código,** `enforced_spend_limit_reached` en `error.details.error_code`. Se reconoce por ese código y no por el texto.
+- **El límite de gasto que se pone el propio usuario llega como 400, sin un código que lo distinga.** Su mensaje empieza con «You have reached your specified API usage limits» (o «…workspace API usage limits»). Es otro de los casos en que se lee el texto, junto con el contexto excedido y la falta de saldo.
+- Los dos son `quota_exceeded`.
+
+Fuente: Anthropic, «Rate limits», secciones «Reaching your spend cap» y «Setting your own spend limit», https://platform.claude.com/docs/en/api/rate-limits, consultada el 2026-12-23.
