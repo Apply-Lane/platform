@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { pageTitle } from '@/api/page-title';
 import { requestedAt } from '@/api/requested-at';
 import { createAnalysis } from '@/analysis/actions';
 import { AnalysisScreen } from '@/analysis/analysis-screen';
@@ -12,10 +12,11 @@ interface Props {
   params: Promise<{ id: string; analysisId: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { role, company } = await loadJobPosting((await params).id);
-  return { title: `${role}, ${company} · Análisis · Apply Lane` };
-}
+export const generateMetadata = ({ params }: Props) =>
+  pageTitle('Análisis', async () => {
+    const { role, company } = await loadJobPosting((await params).id);
+    return `${role}, ${company}`;
+  });
 
 export default async function AnalysisPage({ params }: Props) {
   const { id, analysisId } = await params;

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { pageTitle } from '@/api/page-title';
 import { loadBaseCv } from '@/base-cv/load';
 import { CvEditor } from '@/cv-editor/cv-editor';
 import { LANGUAGE_NAMES } from '@/forms/language';
@@ -10,10 +10,10 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { name } = await loadBaseCv((await params).id);
-  return { title: `${name} · CV base · Apply Lane` };
-}
+export const generateMetadata = ({ params }: Props) =>
+  pageTitle('CV base', async () => {
+    return (await loadBaseCv((await params).id)).name;
+  });
 
 export default async function BaseCvPage({ params }: Props) {
   const { id } = await params;

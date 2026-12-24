@@ -1,6 +1,6 @@
-import type { Metadata } from 'next';
 import { createAnalysis } from '@/analysis/actions';
 import { loadAnalyses } from '@/analysis/load';
+import { pageTitle } from '@/api/page-title';
 import { loadBaseCvs } from '@/base-cv/load';
 import { deleteJobPosting, updateJobPosting } from '@/job-posting/actions';
 import { DeleteJobPosting } from '@/job-posting/delete-job-posting';
@@ -15,10 +15,11 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { role, company } = await loadJobPosting((await params).id);
-  return { title: `${role}, ${company} · Oferta · Apply Lane` };
-}
+export const generateMetadata = ({ params }: Props) =>
+  pageTitle('Oferta', async () => {
+    const { role, company } = await loadJobPosting((await params).id);
+    return `${role}, ${company}`;
+  });
 
 export default async function JobPostingPage({ params }: Props) {
   const { id } = await params;
