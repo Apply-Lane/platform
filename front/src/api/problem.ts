@@ -16,9 +16,13 @@ const messages: Record<ProblemCode, string> = {
   not_found: 'No encontramos lo que buscabas. Puede que se haya borrado: volvé atrás y probá de nuevo.',
   conflict: 'Ya existe uno con ese valor. Cambialo y volvé a intentar.',
   payload_too_large: 'El contenido es demasiado grande para guardarlo. Acortalo y volvé a intentar.',
+  unsupported_media_type: 'No pudimos procesar el pedido. Recargá la página y volvé a intentar.',
+  cross_site_request: 'El pedido llegó desde otra página. Abrí Apply Lane y volvé a intentar.',
   internal_error: 'Algo falló en Apply Lane. Probá de nuevo en unos segundos.',
   service_unavailable: 'Apply Lane no puede atender el pedido ahora. Probá de nuevo en unos segundos.',
   llm_not_configured: 'No hay un LLM configurado. Configuralo en Cuenta › LLM y volvé a intentar.',
+  llm_settings_changed:
+    'La configuración cambió mientras probábamos la conexión, y no guardamos lo tuyo. Revisá los datos y volvé a guardar.',
   llm_invalid_credentials: 'La clave no es válida. Revisá que esté completa y volvé a probar la conexión.',
   llm_permission_denied:
     'La clave no tiene permiso para usar este modelo. Revisá sus permisos en la consola del proveedor o elegí otro modelo.',

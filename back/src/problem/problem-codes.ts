@@ -25,6 +25,16 @@ export const PROBLEMS = {
     title: 'Pedido demasiado grande',
     detail: 'El cuerpo del pedido supera el tamaño máximo.',
   },
+  unsupported_media_type: {
+    status: 415,
+    title: 'Formato no admitido',
+    detail: 'El cuerpo del pedido tiene que ser JSON.',
+  },
+  cross_site_request: {
+    status: 403,
+    title: 'Pedido de otro sitio',
+    detail: 'La API no atiende pedidos de otras páginas del navegador.',
+  },
   internal_error: {
     status: 500,
     title: 'Error inesperado',
@@ -39,6 +49,11 @@ export const PROBLEMS = {
     status: 409,
     title: 'LLM no configurado',
     detail: 'La cuenta no tiene un LLM configurado.',
+  },
+  llm_settings_changed: {
+    status: 409,
+    title: 'La configuración cambió',
+    detail: 'La configuración del LLM cambió mientras se probaba esta. No se guardó.',
   },
   llm_invalid_credentials: {
     status: 502,
