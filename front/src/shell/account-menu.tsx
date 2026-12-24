@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { LLM_SETTINGS_PATH } from '@/llm/provider';
 import { Icon, type IconName } from './icons';
 import { LocalAccountName } from './local-account';
 import type { Theme } from './preferences';
@@ -18,7 +19,7 @@ const itemClass =
   'transition-[background-color,color,scale] duration-[var(--dur-color)] ease-brand active:scale-[.98] ' +
   'hover:bg-surface-secondary hover:text-text-primary focus-visible:bg-surface-secondary focus-visible:text-text-primary';
 
-export function AccountMenu() {
+export function AccountMenu({ llmStatus }: { llmStatus: ReactNode }) {
   const [open, setOpen] = useState(false);
   const { theme, changeTheme } = useShell();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -92,7 +93,7 @@ export function AccountMenu() {
           onKeyDown={onKeyDown}
           className="glass absolute top-full right-0 z-30 mt-75 flex w-[240px] flex-col gap-25 rounded-r16 p-75"
         >
-          <LocalAccountName className="flex flex-col px-100 py-75" />
+          <LocalAccountName llmStatus={llmStatus} className="flex flex-col px-100 py-75" />
           <hr className="my-25 border-0 h-px bg-border-primary" />
           <div role="group" aria-label="Modo" className="flex flex-col gap-25">
             {modes.map((mode) => (
@@ -114,6 +115,16 @@ export function AccountMenu() {
             ))}
           </div>
           <hr className="my-25 border-0 h-px bg-border-primary" />
+          <Link
+            href={LLM_SETTINGS_PATH}
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => setOpen(false)}
+            className={itemClass}
+          >
+            <Icon name="plug" />
+            Configurar LLM
+          </Link>
           <Link href="/account" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
             <Icon name="gear" />
             Ir a Cuenta

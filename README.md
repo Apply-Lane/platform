@@ -56,19 +56,33 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 | `frontend` | Next (`front/`) | 3000 |
 | `backend` | Nest (`back/`), rutas bajo `/api` | 3001 |
 | `db` | PostgreSQL 17 | 5432 |
+| `pdf` | Chrome headless (`pdf/`), imprime HTML en PDF para `backend` | ninguno: red interna, sin salida a internet |
 
-- `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
+- `--watch` sincroniza el código de `front/`, `back/` y `pdf/` con los contenedores: recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
 - Datos de ejemplo para ver las pantallas con contenido: `npm run db:seed`, con la app levantada. Correrlo de nuevo no duplica ni pisa nada, y vuelve a crear los ejemplos que hayas borrado. `npm run db:seed -- --reset` los borra y los vuelve a cargar, sin tocar lo que creaste vos; conserva y nombra los editados, que son los que ya no coinciden con el código: porque los cambiaste vos o porque cambió el ejemplo. Con `--reset --discard-edits` borra también esos. Se niega con las imágenes de producción y con una base que no sea local.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
-- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
+- Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`, `pdf`; sin nombre, todos). Los del back y los de `pdf` son JSON, una línea por registro (en el back, con su `requestId`), y nunca llevan el contenido de un pedido; el nivel de los del back se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
+- El back fuera de Compose necesita `PDF_URL`: `http://pdf:3002` solo resuelve adentro y el contenedor `pdf` no publica puertos. Con el servicio en el host (`npm ci`, `npm run browser` y `npm start` en `pdf/`) es `http://localhost:3002`; para no usarlo, `fake`, que no genera un PDF que se pueda abrir.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
-- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
+- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos. El único pedido que sale de tu máquina es del back al proveedor de LLM que configures en Cuenta › LLM; sin configurar uno, no sale ninguno.
+
+## Configurar el LLM
+
+Es opcional: sin LLM funciona todo lo que no usa IA. El único proveedor por ahora es Claude.
+
+1. Creá una API key en la [consola de Claude](https://platform.claude.com/settings/keys). Se paga por uso y va aparte de un plan Pro o Max.
+2. En Cuenta › LLM, pegala y tocá «Probar conexión»: aparecen los modelos de tu cuenta.
+3. Elegí uno y guardá.
+
+**Modelo sugerido: Claude Sonnet 5.5.** En las pruebas del equipo fue el más rápido en el análisis, no sobreestimó la cobertura de la oferta como Haiku y cuesta la mitad que Opus ([nota de S5, §16](docs/research/2026-12-02-s5-interfaz-del-llm.md#16-recomendación-primer-y-segundo-proveedor)). La app no preselecciona ninguno.
 
 ## Tus datos
 
 Todo lo que cargás vive en PostgreSQL, en el volumen de Docker `db-data` (`apply-lane_db-data`). Sobrevive a `docker compose down`, a reconstruir las imágenes y a reiniciar la máquina. Lo borran `docker compose down -v`, borrar el volumen a mano (Docker Desktop, `docker volume rm`, `docker system prune --volumes`), y una migración que sale mal puede dañarlos.
+
+La API key del LLM se guarda cifrada en la base. La clave que la descifra está aparte, en el volumen `backend-secrets`, que solo monta el back: un respaldo de la base no la incluye. Si se pierde ese volumen (`down -v` también lo borra) o restaurás un respaldo en otra máquina, la app vuelve a «LLM sin configurar» y hay que cargar la API key de nuevo; el resto de los datos no cambia.
 
 **Respaldá antes de actualizar la app** (un `git pull` puede traer migraciones) y antes de cualquier `down -v`. Con la base levantada:
 
@@ -98,6 +112,8 @@ Las dependencias se actualizan por PR: Dependabot ([`.github/dependabot.yml`](.g
 |---|---|
 | `back/` | Nest 12: todo el dominio, un módulo por área con reglas que verifica el lint ([ADR-0006](docs/adr/0006-modulos-del-back.md), [`back/AGENTS.md`](back/AGENTS.md)). Prisma 7 con PostgreSQL (esquema y migraciones en `back/prisma`). Documenta la API con Swagger y exporta `back/openapi.json`. |
 | `front/` | Next 16 con Tailwind v4: solo interfaz. Los estilos usan solo los tokens de `front/src/styles/tokens.css`, copia de `docs/design/mocks/tokens.css` (`npm run tokens:sync`; la CI falla si difieren). Habla con el back desde el servidor (componentes de servidor), por la red interna de Compose; el navegador nunca llama al back. |
+
+`pdf/` es un tercer proyecto, más chico: el servicio que convierte HTML en PDF ([ADR-0007](docs/adr/0007-pdf-y-vista-previa.md), [`pdf/AGENTS.md`](pdf/AGENTS.md)). No conoce el CV, y solo le habla `backend`.
 
 ### Cómo se conectan
 
@@ -144,6 +160,8 @@ npm run check
 
 En la raíz, `npm run check` corre `npm run check` de `back/` y de `front/`: formato, chequeo de tipos, lint y tests (también se corren por separado con `npm run format:check`, `npm run typecheck`, `npm run lint` y `npm test` dentro de cada carpeta). Los tests del back usan un PostgreSQL real, en la base `applylane_test` del contenedor `db` (o la que diga `TEST_DATABASE_URL`). `npm run audit` (en la raíz o en cada carpeta) busca vulnerabilidades altas o críticas en las dependencias de producción; queda fuera de `check` porque necesita red y puede fallar por un aviso nuevo sin que cambie el código.
 
+`pdf/` se chequea aparte, porque sus tests necesitan un Chrome propio: `npm ci`, `npm run browser` y `npm run check` dentro de `pdf/`.
+
 ### Formato
 
 El código de `back/` y `front/` lo formatea Prettier, con una sola configuración para los dos (`.prettierrc.yaml` en la raíz). Lo que no se formatea está en `.prettierignore`: los archivos generados (`openapi.json`, `schema.d.ts`, el cliente de Prisma), la copia de `tokens.css`, los lockfiles y el Markdown. `.editorconfig` fija lo básico (UTF-8, LF, dos espacios) para cualquier editor.
@@ -163,7 +181,8 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y en cada 
 | Qué cambió | Siempre | Mira los archivos del PR y decide qué jobs corren. |
 | Back | Cambió `back/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests, `openapi.json` al día y `npm audit`, cada uno como paso aparte. |
 | Front | Cambió `front/`, `back/openapi.json`, `docs/design/mocks/tokens.css`, `.nvmrc` o el workflow | `schema.d.ts` y `tokens.css` al día, Tipos, Lint, Formato, Tests y `npm audit`. |
-| Imágenes de producción | Cambió `back/`, `front/`, un `compose*.yaml` o el workflow | Construye las dos imágenes de producción. |
+| Servicio pdf | Cambió `pdf/`, `.nvmrc` o el workflow | Tipos, Lint, Formato, Tests con Chrome real y `npm audit`. |
+| Stack de producción | Cambió `back/`, `front/`, `pdf/`, `e2e/`, un `compose*.yaml`, `.nvmrc` o el workflow | Construye las tres imágenes de producción, levanta el stack, comprueba la red del servicio `pdf` y corre los recorridos de navegador. |
 | Secretos en el diff | Siempre | Corre [gitleaks](https://github.com/gitleaks/gitleaks) sobre los commits del PR. |
 | Resultado | Siempre | Falla si algún job falló o se canceló; pasa si los demás pasaron o se saltearon. Es el chequeo a mirar. |
 

@@ -3,13 +3,22 @@ import type { LogLevel } from '@nestjs/common';
 /** Del más detallado al más grave: el orden importa. */
 export const LOG_LEVELS = ['verbose', 'debug', 'log', 'warn', 'error', 'fatal'] as const satisfies LogLevel[];
 
+/** En lugar de la URL del servicio `pdf`: usa el PDF falso de los tests. */
+export const FAKE_PDF = 'fake';
+
 /** También es el token de Nest. */
 export abstract class AppConfig {
   declare readonly databaseUrl: string;
   declare readonly port: number;
   declare readonly logLevel: LogLevel;
+  declare readonly secretsDir: string;
+  declare readonly anthropicUrl: string;
+  /** La URL del servicio `pdf`, o `FAKE_PDF`. */
+  declare readonly pdfUrl: string;
   declare readonly isProduction: boolean;
 }
+
+export const DEFAULT_ANTHROPIC_URL = 'https://api.anthropic.com';
 
 type Env = Record<string, string | undefined>;
 
@@ -47,12 +56,44 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       parse: (raw) => LOG_LEVELS.find((level) => level === raw),
     },
   ],
+  secretsDir: [
+    'SECRETS_DIR',
+    {
+      description: 'la carpeta donde el back guarda su clave maestra',
+      fallback: '.secrets',
+      parse: (raw) => raw,
+    },
+  ],
+  // Existe para los tests: con otra dirección, la API key del usuario va a otro lado.
+  anthropicUrl: [
+    'ANTHROPIC_API_URL',
+    {
+      description: 'la URL de la API de Claude, con https (http solo en esta máquina)',
+      fallback: DEFAULT_ANTHROPIC_URL,
+      parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
+    },
+  ],
+  pdfUrl: [
+    'PDF_URL',
+    {
+      description: `la URL del servicio pdf, http://pdf:3002 en Compose y http://localhost:3002 fuera, o «${FAKE_PDF}» para no usarlo`,
+      parse: (raw) => (raw === FAKE_PDF || /^https?:$/.test(urlProtocol(raw) ?? '') ? raw : undefined),
+    },
+  ],
   // La define la imagen de producción (Dockerfile), no compose.yaml.
   isProduction: [
     'NODE_ENV',
     { description: 'production en producción', fallback: false, parse: (raw) => raw === 'production' },
   ],
 };
+
+const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
+
+function isPrivateChannel(raw: string): boolean {
+  if (!URL.canParse(raw)) return false;
+  const { protocol, hostname } = new URL(raw);
+  return protocol === 'https:' || (protocol === 'http:' && LOOPBACK.test(hostname));
+}
 
 function urlProtocol(raw: string): string | undefined {
   try {

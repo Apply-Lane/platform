@@ -54,13 +54,24 @@ Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja ca
 
 ## Configuración y logs
 
-- **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`.
+- **Quién puede llamar a la API** (`src/request-guard.ts`): solo JSON, desde el mismo origen o sin navegador, y con un `Host` conocido. Un contenedor nuevo que le hable al back por otro nombre, o una ruta que reciba archivos, se suma ahí.
+- **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`. `ANTHROPIC_API_URL` queda afuera de los dos a propósito: solo la cambian los tests.
 - **Logs**: `new Logger('Contexto')`, con los datos como parámetro: `this.logger.log('Análisis terminado', { analysisId, durationMs })`.
 - **Se loguean ids, conteos, duraciones y resultados, nunca contenido**: ni cuerpos de pedidos, ni texto de un CV o una oferta, ni API keys (§5.8). El nombre de una credencial nueva se suma a la lista de `src/logging/json-logger.ts`.
 
 ## Servicios externos
 
-El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa. La única excepción es la CI del template, que exporta con el `pdf` real en un job propio (ADR-0007, decisión 10).
+El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa; la de `pdf` se elige con `PDF_URL=fake`. La única excepción es la CI del template, que exporta con el `pdf` real en un job propio (ADR-0007, decisión 10).
+
+### Usar el LLM
+
+El módulo que lo necesita importa `LlmModule` y pide `LlmClient` en el constructor (ADR-0008). Nunca conoce al proveedor.
+
+- `generate({ accountId, task, instructions, input, output, maxOutputTokens, effort })` devuelve el valor ya validado. El esquema y su `parse` son del módulo que llama. `parse` tira un `LlmValidationError` con un mensaje que diga qué campo está mal: el modelo lo recibe en el reintento. Cualquier otro error de `parse` es una falla del código y se propaga.
+- Todo error es un `LlmError`. Si nadie lo atrapa, responde el problema `llm_<code>`, que el front ya sabe mostrar; sin configurar es `llm_not_configured`.
+- `timeoutMs` y `signal` son opcionales. Un pedido que alguien espera lleva `timeoutMs`: sin él, puede tardar lo que pida el proveedor antes de reintentar.
+- **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy es la API key; T11b suma el texto de la oferta.
+- En los tests: `startAsNewAccount(undefined, undefined, { llm: new FakeLlmClient().reply('<task>', valor) })`. `test/llm-client.e2e-spec.ts` tiene el ejemplo.
 
 ## Tests
 

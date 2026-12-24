@@ -260,7 +260,11 @@ describe('El comando', () => {
   });
 
   it('en producción se niega antes de abrir la base', async () => {
-    const config = loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none' });
+    const config = loadConfig({
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none',
+      PDF_URL: 'fake',
+    });
 
     await expect(run([], config)).rejects.toThrow(/no se cargan en producción/);
   });
@@ -270,7 +274,7 @@ describe('El comando', () => {
     'postgresql://user:secreta@localhost:5432/applylane?host=db.example.com',
     'postgresql:///applylane',
   ])('con una base que no es local se niega sin abrirla ni mostrar la contraseña: %s', async (DATABASE_URL) => {
-    const failure = await run([], loadConfig({ DATABASE_URL })).catch((error: Error) => error.message);
+    const failure = await run([], loadConfig({ DATABASE_URL, PDF_URL: 'fake' })).catch((error: Error) => error.message);
 
     expect(failure).toMatch(/solo se cargan en una base local/);
     expect(failure).not.toContain('secreta');

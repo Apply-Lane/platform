@@ -7,6 +7,11 @@ services:
     # Un init como proceso 1 le reenvía las señales a Node y recoge los zombies.
     init: true
 
+  # Su imagen ya trae un init (tini).
+  pdf:
+    build:
+      target: prod
+
   frontend:
     build:
       target: prod

@@ -1,0 +1,21 @@
+# Se instala dentro de la imagen.
+node_modules
+
+# La imagen no los usa: los tests corren desde el host (pdf/AGENTS.md).
+test
+vitest.config.ts
+eslint.config.js
+tsconfig.json
+coverage
+
+# Docs, archivos de Docker y del editor: cambiarlos no tiene que invalidar el build.
+**/*.md
+Dockerfile
+.dockerignore
+.vscode
+.idea
+**/.DS_Store
+**/*.swp
+
+.env
+.env.*

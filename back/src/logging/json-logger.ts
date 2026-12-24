@@ -22,6 +22,7 @@ export const REDACTED_KEYS = [
   'authorization',
   'cookie',
   'set-cookie',
+  'credential',
   'credentials',
   'privateKey',
 ];
