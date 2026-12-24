@@ -13,20 +13,27 @@ export function listenToShortcuts({
   const listen = <Type extends keyof WindowEventMap>(type: Type, listener: (event: WindowEventMap[Type]) => void) =>
     window.addEventListener(type, listener, { signal: listeners.signal });
 
+  // Chrome no marca `isComposing` en el `historyUndo` que llega a mitad de una composición.
+  let composing = false;
+  const setComposing = (next: boolean) => {
+    composing = next;
+    compose(next);
+  };
+
   listen('keydown', (event) => {
     const action = actionOf(event);
-    if (!action || event.isComposing || isElsewhere(event.target)) return;
+    if (!action || isElsewhere(event.target)) return;
     // Sin esto el navegador deshace además lo suyo.
     event.preventDefault();
-    run(action);
+    if (!composing) run(action);
   });
   listen('beforeinput', (event) => {
     if (!event.inputType.startsWith('history') || isElsewhere(event.target)) return;
     event.preventDefault();
-    if (!event.isComposing) run(event.inputType === 'historyUndo' ? 'undo' : 'redo');
+    if (!composing) run(event.inputType === 'historyUndo' ? 'undo' : 'redo');
   });
-  listen('compositionstart', () => compose(true));
-  listen('compositionend', () => compose(false));
+  listen('compositionstart', () => setComposing(true));
+  for (const type of ['compositionend', 'focusout'] as const) listen(type, () => setComposing(false));
   return () => listeners.abort();
 }
 

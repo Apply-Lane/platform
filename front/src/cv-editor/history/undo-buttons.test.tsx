@@ -106,10 +106,14 @@ describe('Deshacer y rehacer en el editor', () => {
     openEditor();
     await userEvent.type(name(), 'Ana');
 
-    fireEvent.keyDown(name(), { key: 'z', ctrlKey: true, isComposing: true });
-    fireEvent(name(), inputEvent('historyUndo', true));
-
+    fireEvent.compositionStart(name());
+    fireEvent.keyDown(name(), { key: 'z', ctrlKey: true });
+    fireEvent(name(), inputEvent('historyUndo'));
     expect(name()).toHaveValue('Ana');
+
+    fireEvent.compositionEnd(name());
+    fireEvent.keyDown(name(), { key: 'z', ctrlKey: true });
+    expect(name()).toHaveValue('');
   });
 
   it('no se mete con un campo que no es del CV ni con un diálogo abierto', async () => {
@@ -226,6 +230,6 @@ describe('Deshacer y rehacer en el editor', () => {
   });
 });
 
-function inputEvent(inputType: string, isComposing = false) {
-  return new InputEvent('beforeinput', { inputType, isComposing, bubbles: true, cancelable: true });
+function inputEvent(inputType: string) {
+  return new InputEvent('beforeinput', { inputType, bubbles: true, cancelable: true });
 }

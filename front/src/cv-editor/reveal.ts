@@ -1,4 +1,5 @@
 import { scrollerOf } from './items/scroller';
+import { clearSlide } from './items/slide';
 
 const CONTROL = ':is(input, select, textarea)';
 
@@ -41,6 +42,8 @@ function entryOf(element: HTMLElement): HTMLElement {
 
 /** Lo que no entra se muestra desde arriba; lo que entra, en el medio. */
 function bringIntoView(element: HTMLElement) {
+  // A mitad de una animación mediría mal.
+  for (let list = element.closest('ol'); list; list = list.parentElement?.closest('ol') ?? null) clearSlide(list);
   const scroller = scrollerOf(element);
   const { top, bottom, height } = element.getBoundingClientRect();
   const visible = scroller.visible();

@@ -13,7 +13,7 @@ export function SaveStatus() {
   return (
     // En una ventana angosta, un problema baja los botones en vez de quedar de a una palabra por renglón.
     <div
-      className={`flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-200 gap-y-75 ${problem ? 'basis-[320px]' : ''}`}
+      className={`flex min-w-0 flex-wrap items-center justify-between gap-x-200 gap-y-75 ${problem ? 'flex-1 basis-[320px]' : 'flex-auto'}`}
     >
       <div
         className={`flex min-w-0 items-center gap-75 body-6 ${problem ? 'flex-1 basis-[240px] text-text-error' : 'text-text-secondary'}`}

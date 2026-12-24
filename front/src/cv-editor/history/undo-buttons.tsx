@@ -64,15 +64,17 @@ function UndoButton({
   return (
     <button
       type="button"
-      aria-label={LABELS[action]}
       title={keys && `${LABELS[action]} (${keys})`}
       disabled={disabled}
       onClick={() => onClick(action)}
-      className="flex h-[44px] min-w-[44px] items-center justify-center gap-75 rounded-full px-100 button-sm text-text-primary focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand enabled:hover:bg-surface-secondary-hover enabled:active:scale-[.98] disabled:cursor-not-allowed disabled:text-text-disabled"
+      className="flex h-[42px] min-w-[44px] items-center justify-center gap-75 rounded-full px-100 button-sm text-text-primary focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand enabled:hover:bg-surface-secondary-hover enabled:active:scale-[.98] disabled:cursor-not-allowed disabled:text-text-disabled"
     >
       <Icon name={action} size={16} className="shrink-0" />
-      <span className="hidden @min-[720px]:inline">{LABELS[action]}</span>
-      <kbd className="hidden caption-4 text-text-tertiary in-disabled:text-text-disabled @min-[720px]:inline">
+      <span className="@max-[720px]:sr-only">{LABELS[action]}</span>
+      <kbd
+        aria-hidden="true"
+        className="font-sans caption-4 text-text-tertiary in-disabled:text-text-disabled @max-[720px]:hidden"
+      >
         {keys}
       </kbd>
     </button>
