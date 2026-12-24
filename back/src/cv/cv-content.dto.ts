@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   Equals,
   IsArray,
@@ -32,14 +32,22 @@ const id = () => (target: object, key: string) => {
   IsUUID('4')(target, key);
 };
 
+/** El carácter nulo y los sustitutos sueltos llegan en un texto pegado, y PostgreSQL no los acepta en un `jsonb`. */
+const storable = () =>
+  Transform(({ value }) =>
+    typeof value === 'string' ? value.replaceAll('\u0000', '').replace(/\p{Surrogate}/gu, '') : value,
+  );
+
 const text = (max: number, description?: string) => (target: object, key: string) => {
   ApiProperty({ maxLength: max, ...(description && { description }) })(target, key);
+  storable()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
 
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
+  storable()(target, key);
   IsOptional()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);

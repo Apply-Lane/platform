@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentAccount } from '../account/index.js';
 import { IdParam } from '../validation/index.js';
-import { BaseCvDto, BaseCvSummaryDto, CreateBaseCvDto } from './base-cv.dto.js';
+import { BaseCvDto, BaseCvSummaryDto, CreateBaseCvDto, SaveCvContentDto, SavedCvContentDto } from './base-cv.dto.js';
 import { BaseCvService } from './base-cv.service.js';
 
 @ApiTags('base-cvs')
@@ -29,5 +29,19 @@ export class BaseCvController {
   @ApiOkResponse({ type: BaseCvDto })
   find(@CurrentAccount() accountId: string, @IdParam() id: string): Promise<BaseCvDto> {
     return this.baseCvs.find(accountId, id);
+  }
+
+  @Put(':id/content')
+  @ApiOperation({
+    operationId: 'saveBaseCvContent',
+    summary: 'Guarda el contenido si nadie lo cambió desde que se leyó',
+  })
+  @ApiOkResponse({ type: SavedCvContentDto })
+  saveContent(
+    @CurrentAccount() accountId: string,
+    @IdParam() id: string,
+    @Body() body: SaveCvContentDto,
+  ): Promise<SavedCvContentDto> {
+    return this.baseCvs.saveContent(accountId, id, body);
   }
 }

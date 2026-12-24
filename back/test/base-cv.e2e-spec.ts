@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
 const spanish = { name: 'Backend en español', language: 'es' };
 const english = { name: 'Backend in English', language: 'en' };
+
+const sample = () => JSON.parse(readFileSync(new URL('./fixtures/cv/cv-es.json', import.meta.url), 'utf8'));
+
+type Sample = ReturnType<typeof sample>;
 
 let account: AccountApp;
 const api = (of: AccountApp = account) => request(of.app.getHttpServer());
@@ -29,6 +34,7 @@ describe('CVs base', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       updatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.*Z$/),
       revision: 1,
+      warnings: [],
       content: {
         schemaVersion: 1,
         contact: { fullName: '', links: [] },
@@ -85,6 +91,107 @@ describe('Validación de un CV base', () => {
 
     expect(body).toMatchObject({ code: 'validation_failed', errors: [{ field, code }] });
     expect((await api().get('/api/base-cvs')).body).toEqual([]);
+  });
+});
+
+describe('Guardar el contenido de un CV base', () => {
+  const save = (id: string, body: object, of: AccountApp = account) =>
+    api(of).put(`/api/base-cvs/${id}/content`).send(body);
+  const read = async (id: string) => (await api().get(`/api/base-cvs/${id}`).expect(200)).body;
+
+  it('guarda el documento entero, sube la revisión y al reabrirlo está todo', async () => {
+    const id = await create();
+
+    const { body } = await save(id, { revision: 1, content: sample() }).expect(200);
+
+    expect(body).toEqual({ revision: 2, updatedAt: expect.any(String), warnings: [] });
+    expect(await read(id)).toMatchObject({ revision: 2, updatedAt: body.updatedAt, content: sample() });
+  });
+
+  it('con una revisión vieja responde 409 y no pisa lo guardado', async () => {
+    const id = await create();
+    await save(id, { revision: 1, content: sample() }).expect(200);
+    const other = { ...sample(), summary: null };
+
+    const { body } = await save(id, { revision: 1, content: other }).expect(409);
+
+    expect(body.code).toBe('conflict');
+    expect(await read(id)).toMatchObject({ revision: 2, content: sample() });
+  });
+
+  it('dos guardados a la vez con la misma revisión: entra uno solo', async () => {
+    const id = await create();
+    const versions = ['Ana', 'Bruno'].map((fullName) => ({ ...sample(), contact: { fullName, links: [] } }));
+
+    const responses = await Promise.all(versions.map((content) => save(id, { revision: 1, content })));
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const saved = versions[responses.findIndex(({ status }) => status === 200)];
+    expect(await read(id)).toMatchObject({ revision: 2, content: saved });
+  });
+
+  it('repetir un guardado cuya respuesta se perdió no es un conflicto', async () => {
+    const id = await create();
+    await save(id, { revision: 1, content: sample() }).expect(200);
+
+    const { body } = await save(id, { revision: 1, content: sample() }).expect(200);
+
+    expect(body.revision).toBe(2);
+    expect((await read(id)).revision).toBe(2);
+  });
+
+  it('un email, un teléfono o un link con formato inválido se guarda igual y se avisa, también al leerlo', async () => {
+    const id = await create();
+    const content = sample();
+    content.contact.email = 'ana.ejemplo@';
+    content.contact.phone = 'llamame';
+    content.contact.links[1].url = 'javascript:alert(1)';
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings).toEqual(
+      ['content.contact.email', 'content.contact.phone', 'content.contact.links.1.url'].map((field) => ({
+        field,
+        code: 'invalid',
+        detail: 'El valor no es válido.',
+      })),
+    );
+    expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
+  });
+
+  it.each([
+    ['un campo que el esquema no tiene', (cv: Sample) => (cv.contact.age = 30), 'content.contact.age', 'unknown'],
+    ['un resumen larguísimo', (cv: Sample) => (cv.summary.text = 'a'.repeat(2001)), 'content.summary.text', 'too_long'],
+    ['un id repetido', (cv: Sample) => (cv.contact.links[1].id = cv.summary.id), 'content.summary.id', 'invalid'],
+  ])('%s responde 400 con el campo y no guarda nada', async (_, mutate, field, code) => {
+    const id = await create();
+    const content = sample();
+    mutate(content);
+
+    const { body } = await save(id, { revision: 1, content }).expect(400);
+
+    expect(body).toMatchObject({ code: 'validation_failed', errors: [{ field, code }] });
+    expect((await read(id)).revision).toBe(1);
+  });
+
+  it('un texto pegado con caracteres que PostgreSQL no acepta se guarda sin ellos', async () => {
+    const id = await create();
+    const content = sample();
+    content.summary.text = 'Uno\u0000 dos\ud83d';
+
+    await save(id, { revision: 1, content }).expect(200);
+
+    expect((await read(id)).content.summary.text).toBe('Uno dos');
+  });
+
+  it('el de otra cuenta responde 404 y no cambia', async () => {
+    const id = await create();
+    const other = await startAsNewAccount();
+
+    await save(id, { revision: 1, content: sample() }, other).expect(404);
+
+    await other.app.close();
+    expect((await read(id)).revision).toBe(1);
   });
 });
 
