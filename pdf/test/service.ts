@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { ChromePrinter } from '../src/chrome-printer.ts';
 import { createPdfServer, LIMITS, type Limits, type Printer } from '../src/server.ts';
 
@@ -23,7 +23,8 @@ export async function startService(limits: Partial<Limits> = {}, printer: Printe
 }
 
 export async function readPdf(response: Response) {
-  const document = await getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+  const document = await getDocument({ data: new Uint8Array(await response.arrayBuffer()), fontExtraProperties: true })
+    .promise;
   const pages = await Promise.all(
     Array.from({ length: document.numPages }, async (_, index) => {
       const page = await document.getPage(index + 1);
@@ -40,11 +41,23 @@ export async function readPdf(response: Response) {
       };
     }),
   );
+  const links: string[] = [];
+  const fonts = new Set<string>();
+  for (let number = 1; number <= document.numPages; number++) {
+    const page = await document.getPage(number);
+    for (const { url } of (await page.getAnnotations()) as { url?: string }[]) if (url) links.push(url);
+    const { fnArray, argsArray } = await page.getOperatorList();
+    fnArray.forEach((operation, index) => {
+      if (operation === OPS.setFont) fonts.add((page.commonObjs.get(argsArray[index][0]) as { name: string }).name);
+    });
+  }
   const { info } = await document.getMetadata();
   const outline = (await document.getOutline()) ?? [];
   const markInfo = (await document.getMarkInfo()) as unknown as Map<string, boolean> | null;
   return {
     pages,
+    links,
+    fonts: [...fonts],
     language: (info as { Language?: string }).Language,
     tagged: markInfo?.get('Marked') === true,
     outline: outline.map((entry: { title: string }) => entry.title),

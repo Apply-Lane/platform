@@ -86,6 +86,17 @@ describe('El navegador vivo', () => {
     expect(chromes()).not.toContain(chrome);
   });
 
+  it('con Chrome colgado, /health responde 503 sin esperarlo', async () => {
+    const health = async () => (await fetch(`${service.url}/health`)).status;
+    expect(await health()).toBe(200);
+    process.kill(chromes()[0]!, 'SIGSTOP');
+
+    const startedAt = performance.now();
+
+    expect(await health()).toBe(503);
+    expect(performance.now() - startedAt).toBeLessThan(5000);
+  });
+
   it('al apagar el servicio no quedan procesos de Chrome', async () => {
     await service.stop();
 

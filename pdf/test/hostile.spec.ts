@@ -101,15 +101,18 @@ describe('Un HTML hostil', () => {
     expect(text).toBe('Contenido del CV');
   });
 
-  it('un meta refresh a data: no reemplaza el documento', async () => {
-    const text = await printText(
-      `<!doctype html><meta http-equiv="refresh" content="0;url=data:text/html,OTRO"><p>Contenido del CV</p>`,
-    );
+  it.each(['data:text/html,OTRO', 'about:blank', 'about:srcdoc', ''])(
+    'un meta refresh a «%s» no reemplaza el documento',
+    async (target) => {
+      const text = await printText(
+        `<!doctype html><meta http-equiv="refresh" content="0;url=${target}"><p>Contenido del CV</p>`,
+      );
 
-    expect(text).toBe('Contenido del CV');
-  });
+      expect(text).toBe('Contenido del CV');
+    },
+  );
 
-  it('las imágenes y las fuentes embebidas como data: sí se cargan', async () => {
+  it('las imágenes embebidas como data: sí se cargan', async () => {
     const image = `data:image/svg+xml,${encodeURIComponent(svg('<text y="15">EMBEBIDA</text>'))}`;
 
     expect(await printText(`<!doctype html><img src="${image}">`)).toContain('EMBEBIDA');

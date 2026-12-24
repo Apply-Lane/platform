@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { log } from './log.ts';
+import { untilAborted } from './until-aborted.ts';
 import { Queue, QueueFullError } from './queue.ts';
 
 export interface Printer {
@@ -93,12 +94,4 @@ async function readHtml(request: IncomingMessage, maxBytes: number): Promise<str
   }
   if (size > maxBytes) throw new HtmlTooLargeError();
   return Buffer.concat(chunks).toString('utf8');
-}
-
-/** Rechaza apenas se aborta, sin esperar a que `work` termine de limpiar. */
-function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-    work.then(resolve, reject);
-  });
 }

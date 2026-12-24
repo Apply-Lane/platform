@@ -2,6 +2,7 @@ import puppeteer, { type Browser, type BrowserContext, type HTTPRequest } from '
 import { chromePath } from './chrome.ts';
 import { log } from './log.ts';
 import type { Printer } from './server.ts';
+import { untilAborted } from './until-aborted.ts';
 
 const CHROME_ARGS = [
   // El sandbox de Chrome exige permisos que el contenedor no tiene (ADR-0007, decisión 3).
@@ -12,9 +13,15 @@ const CHROME_ARGS = [
   '--host-resolver-rules=MAP * ~NOTFOUND',
 ];
 
+/** Nunca se resuelve: a este pedido lo contesta `printWith` con el HTML. */
+const DOCUMENT_URL = 'http://document.invalid/';
+/** `sandbox` apaga el meta refresh, que cambiaría el documento a mitad de la impresión. */
+const DOCUMENT_HEADERS = { 'content-security-policy': 'sandbox' };
+
 const LAUNCH_TIMEOUT_MS = 10_000;
 /** Lo que se espera a que Chrome cierre algo por las buenas antes de matarlo. */
 const CLOSE_GRACE_MS = 2000;
+const CHECK_TIMEOUT_MS = 3000;
 
 /** Mantiene un Chrome vivo y abre un contexto por pedido. Si Chrome se cae, el próximo uso lanza otro. */
 export class ChromePrinter implements Printer {
@@ -31,8 +38,10 @@ export class ChromePrinter implements Printer {
     }
   }
 
+  /** Abre un contexto: `browser.version()` queda guardada y contesta aunque Chrome esté colgado. */
   async check(): Promise<void> {
-    await (await this.#connect()).version();
+    const open = this.#connect().then(async (browser) => (await browser.createBrowserContext()).close());
+    await untilAborted(open, AbortSignal.timeout(CHECK_TIMEOUT_MS));
   }
 
   async close(): Promise<void> {
@@ -87,9 +96,16 @@ async function printWith(browser: Browser, html: string, signal: AbortSignal): P
     const page = await context.newPage();
     await page.setJavaScriptEnabled(false);
     await page.setRequestInterception(true);
-    page.on('request', allowOnlyEmbedded);
+    let served = false;
+    page.on('request', (request) => {
+      if (served || request.url() !== DOCUMENT_URL) return allowOnlyEmbedded(request);
+      served = true;
+      void request
+        .respond({ contentType: 'text/html; charset=utf-8', headers: DOCUMENT_HEADERS, body: html })
+        .catch(() => {});
+    });
     // Sin los topes propios de Puppeteer: el máximo por pedido lo pone `signal`.
-    await page.setContent(html, { waitUntil: 'load', timeout: 0 });
+    await page.goto(DOCUMENT_URL, { waitUntil: 'load', timeout: 0 });
     return await page.pdf({
       printBackground: true,
       preferCSSPageSize: true,
@@ -105,7 +121,7 @@ async function printWith(browser: Browser, html: string, signal: AbortSignal): P
 }
 
 function allowOnlyEmbedded(request: HTTPRequest) {
-  // `aborted` y no `blockedbyclient`: con ese, un meta refresh cambia el documento por una página de error de Chrome.
+  // `aborted` deja el documento como está; con `blockedbyclient`, Chrome puede cambiarlo por una página de error.
   void (request.url().startsWith('data:') ? request.continue() : request.abort('aborted')).catch(() => {});
 }
 
