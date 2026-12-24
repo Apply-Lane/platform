@@ -27,7 +27,8 @@ export class BaseCvSummaryDto {
 const REVISION = { type: 'integer', minimum: 1, description: 'Sube con cada guardado del contenido.' } as const;
 const WARNINGS: ApiPropertyOptions = {
   type: () => [FieldProblemDto],
-  description: 'Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar.',
+  description:
+    'Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar.',
 };
 
 export class BaseCvDto extends BaseCvSummaryDto {
