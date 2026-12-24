@@ -1,11 +1,15 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render as renderAlone, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { redirect } from 'next/navigation';
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, AnalysisSummary, BaseCvSummary, Finding } from '@/api/client';
 import { ApiError } from '@/api/problem';
 import { failure, type FormAction } from '@/api/result';
+import { CvSessionsProvider, useCvSessions } from '@/cv-editor/cv-sessions';
+import type { SaveContent } from '@/cv-editor/save-content';
+import type { Sessions } from '@/cv-editor/sessions';
+import { baseCv, fullContent } from '@/cv-editor/test-content';
 import { AnalysisDescription } from './analysis-description';
 import { AnalysisReport } from './analysis-report';
 import { AnalysisSection } from './analysis-section';
@@ -71,6 +75,27 @@ function recordingAction() {
   return { action, sent };
 }
 
+let sessions: Sessions;
+/** Qué contesta el back a cada guardado de un CV. */
+const save = vi.fn<SaveContent>();
+
+function WithSessions({ children }: { children: ReactNode }) {
+  return (
+    <CvSessionsProvider save={save}>
+      <GrabSessions />
+      {children}
+    </CvSessionsProvider>
+  );
+}
+function GrabSessions() {
+  const current = useCvSessions();
+  useEffect(() => {
+    sessions = current;
+  }, [current]);
+  return null;
+}
+const render = (page: ReactNode) => renderAlone(page, { wrapper: WithSessions });
+
 const noAction = vi.fn<FormAction<Analysis>>();
 const showReport = (shown: Analysis) => render(<AnalysisReport analysis={shown} action={noAction} />);
 const showSection = (props: Partial<Parameters<typeof AnalysisSection>[0]> = {}) =>
@@ -84,6 +109,8 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   noAction.mockReset();
+  save.mockReset();
+  sessionStorage.clear();
 });
 
 const WRONG_TODAY = {
@@ -147,12 +174,71 @@ describe('Pedir un análisis desde la oferta', () => {
   });
 
   it('si el back lo rechaza, dice por qué', async () => {
-    const problem = { status: 404, code: 'not_found', title: 'No encontrado', detail: 'No existe.' };
+    const problem = { status: 422, code: 'job_posting_without_text', title: 'Sin texto', detail: 'No tiene texto.' };
     showSection({ action: async () => failure(new ApiError(404, problem)) });
 
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos lo que buscabas.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('La oferta no tiene texto');
+  });
+
+  describe('con algo del CV sin guardar', () => {
+    const edit = () => act(async () => sessions.open({ ...baseCv, id: CV }).document.change(() => fullContent));
+
+    it('lo guarda antes de analizar', async () => {
+      const { action, sent } = recordingAction();
+      let finish = () => {};
+      save.mockImplementation(async (_id, { revision }) => {
+        await new Promise<void>((resolve) => (finish = resolve));
+        return { ok: true, data: { revision: revision + 1, updatedAt: '2026-12-24T12:00:00.000Z', warnings: [] } };
+      });
+      showSection({ action });
+      await edit();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
+      expect(save).toHaveBeenCalledOnce();
+      expect(sent).toEqual([]);
+
+      await act(async () => finish());
+      await waitFor(() => expect(sent).toHaveLength(1));
+    });
+
+    it.each([
+      ['analizar', 'Analizar oferta', (action: FormAction<Analysis>) => showSection({ action })],
+      [
+        'volver a analizar',
+        'Volver a analizar',
+        (action: FormAction<Analysis>) => render(<Reanalyze analysis={analysis} variant="primary" action={action} />),
+      ],
+    ])('si no se puede guardar, %s no sigue y dice por qué', async (_, button, show) => {
+      const { action, sent } = recordingAction();
+      save.mockResolvedValue(failure(new TypeError('sin conexión')));
+      show(action);
+      await edit();
+
+      await userEvent.click(screen.getByRole('button', { name: button }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Este CV tiene cambios sin guardar.');
+      expect(sent).toEqual([]);
+    });
+  });
+
+  it('con un CV borrado en otra pestaña lo dice, y no elige otro por el usuario', async () => {
+    const gone = { status: 404, code: 'not_found', title: 'No encontrado', detail: 'No existe.' };
+    const other = { ...frontend, id: uuid('b3'), name: 'Mobile' };
+    const section = (baseCvs: BaseCvSummary[]) => (
+      <AnalysisSection baseCvs={baseCvs} analyses={[]} hasText action={async () => failure(new ApiError(404, gone))} />
+    );
+    const { rerender } = render(section([backend, frontend, other]));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'CV base' }), 'Backend (español)');
+    await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este CV ya no existe: se borró en otra pestaña. Elegí otro.',
+    );
+    // La lista nueva, como la trae `refresh()`.
+    rerender(section([frontend, other]));
+    expect(screen.getByRole('combobox', { name: 'CV base' })).toHaveDisplayValue('Elegí un CV base');
   });
 
   it('con la fecha del dispositivo mal, dice qué corregir: el día no es un campo que se vea', async () => {
@@ -338,6 +424,14 @@ describe('Pantalla del análisis', () => {
     expect(row('Brechas de más de 6 meses')).toHaveTextContent('Completá las que faltan para confirmarlo.');
   });
 
+  it('si el CV cambió, no pide completar fechas de un puesto que quizás ya no está', () => {
+    const uncounted = computed({ experience: { months: 0, uncountedJobs: 1, notStartedJobs: 0 } });
+    showReport({ ...uncounted, cvChanged: true });
+
+    expect(row('Brechas de más de 6 meses')).toHaveTextContent('No se veían con las fechas que había.');
+    expect(row('Brechas de más de 6 meses')).not.toHaveTextContent('Completá');
+  });
+
   it('avisa si la oferta pide inglés y el CV está en español', () => {
     showReport(computed({ language: { cv: 'es', jobPosting: 'en', needsEnglishCv: true } }));
 
@@ -463,6 +557,7 @@ describe('Volver a analizar', () => {
       <Reanalyze key={`${createdAt}-form`} analysis={{ ...analysis, createdAt }} variant="secondary" action={action} />
     </main>
   );
+  const announcement = () => within(screen.getByRole('main')).getByRole('status');
   const reanalyze = () => userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
 
   /** Una acción que sigue en curso hasta llamar a `finish`. */
@@ -475,7 +570,7 @@ describe('Volver a analizar', () => {
 
   async function expectNotAnnounced() {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(announcement()).toBeEmptyDOMElement();
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
   }
 
@@ -483,12 +578,12 @@ describe('Volver a analizar', () => {
     // La página nueva llega antes de que termine la acción, como con `redirect()`.
     const { action, finish } = pendingAction();
     const { rerender } = render(page(analysis.createdAt, action));
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(announcement()).toBeEmptyDOMElement();
     await reanalyze();
 
     rerender(page(NEWER));
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Análisis actualizado.'));
+    await waitFor(() => expect(announcement()).toHaveTextContent('Análisis actualizado.'));
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     await finish();
   });
@@ -505,7 +600,7 @@ describe('Volver a analizar', () => {
 
     render(page(NEWER));
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Análisis actualizado.'));
+    await waitFor(() => expect(announcement()).toHaveTextContent('Análisis actualizado.'));
   });
 
   it.each([
