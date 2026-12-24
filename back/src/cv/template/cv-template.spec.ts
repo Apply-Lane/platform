@@ -112,6 +112,7 @@ describe('Template del CV', () => {
   it.each([
     ['github.com/ana', 'https://github.com/ana'],
     ['ejemplo.com:8080/cv', 'https://ejemplo.com:8080/cv'],
+    ['ana@example.com', 'mailto:ana@example.com'],
     ['tel:+5493415550100', 'tel:+5493415550100'],
   ])('«%s» va a «%s»', (url, href) => {
     expect(withContact({ links: [link(url)] })).toContain(`<a href="${href}"`);
