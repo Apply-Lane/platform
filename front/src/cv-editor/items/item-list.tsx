@@ -134,7 +134,11 @@ export function ItemList<Item extends { id: string }>({
   return (
     <div className={`flex flex-col ${nested ? 'gap-75' : 'gap-200'}`}>
       {addAt === 'start' && addNew}
-      <ol ref={list} role="list" className={`flex flex-col empty:hidden ${nested ? 'gap-75' : 'gap-200'}`}>
+      <ol
+        ref={list}
+        role="list"
+        className={`flex flex-col empty:hidden ${inline ? 'gap-25' : nested ? 'gap-75' : 'gap-200'}`}
+      >
         {items.map((item, index) => {
           const number = index + 1;
           const Label = nested ? 'span' : 'h3';
