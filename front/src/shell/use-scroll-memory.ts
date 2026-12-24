@@ -6,8 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 
 const TAKES_OVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 
 /**
- * Con «Atrás» y «Adelante», `scroller` vuelve a donde estaba en esa página. El navegador lo hace solo con la ventana, y
- * este recuadro sigue montado al cambiar de página: quedaría donde lo dejó la anterior.
+ * Una página nueva empieza arriba, y con «Atrás» y «Adelante» `scroller` vuelve a donde estaba en ella. El navegador lo
+ * hace solo con la ventana, y este recuadro sigue montado al cambiar de página: quedaría donde lo dejó la anterior.
  */
 export function useScrollMemory(scroller: RefObject<HTMLElement | null>) {
   const pathname = usePathname();
@@ -30,9 +30,8 @@ export function useScrollMemory(scroller: RefObject<HTMLElement | null>) {
     const keyOf = () => navigation.currentEntry?.key ?? '';
 
     const onEntry = ({ navigationType, from }: NavigationCurrentEntryChangeEvent) => {
-      if (navigationType === 'push') target.current = undefined;
-      const changesPage = new URL(from.url ?? '', window.location.href).pathname !== window.location.pathname;
-      if (navigationType === 'traverse' && changesPage) target.current = offsets.current.get(keyOf()) ?? 0;
+      if (new URL(from.url ?? '', window.location.href).pathname === window.location.pathname) return;
+      target.current = navigationType === 'traverse' ? (offsets.current.get(keyOf()) ?? 0) : 0;
     };
     const onScroll = () => {
       // Hasta volver, lo que se mueve es la página que se va o una que todavía carga.

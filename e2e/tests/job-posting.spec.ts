@@ -70,6 +70,25 @@ test.describe('Ofertas', () => {
     await remove(page, role);
   });
 
+  test('una página nueva empieza arriba, aunque se venga del final de otra', async ({ page }) => {
+    const scroller = page.locator('main').locator('..');
+    const offset = () => scroller.evaluate((element) => element.scrollTop);
+    const role = unique('Backend junior');
+    for (const text of [SPANISH, `${SPANISH}\n`.repeat(60)]) {
+      await page.goto('/job-postings/new');
+      await page.getByLabel('Empresa').fill('Nubix Pagos');
+      await page.getByLabel('Puesto').fill(role);
+      await page.getByLabel('Texto de la oferta').fill(text);
+      await scroller.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      await expect.poll(offset).toBeGreaterThan(0);
+      await page.getByRole('button', { name: 'Guardar oferta' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(role);
+      await expect(page.getByLabel('Idioma')).toBeEditable();
+      expect(await offset()).toBe(0);
+      await remove(page, role);
+    }
+  });
+
   test('marca los campos que faltan y conserva lo escrito', async ({ page }) => {
     await page.goto('/job-postings/new');
     await page.getByLabel('Texto de la oferta').fill(SPANISH);
