@@ -132,7 +132,7 @@ test.describe('Experiencia', () => {
     await page.getByLabel('Empresa').fill('Otra SA');
     await expect(paper(page)).toContainText('Otra SA | mar 2022');
     await expect(year).toHaveValue('202');
-    await expect(year).toHaveAccessibleDescription('El año lleva cuatro números.');
+    await expect(year).toHaveAccessibleDescription('El año lleva cuatro números. Mientras tanto queda mar 2022.');
     await saved(page);
     await page.reload();
     await expect(year).toHaveValue('2022');
@@ -140,6 +140,41 @@ test.describe('Experiencia', () => {
 
     await year.fill('0000');
     await expect(year).toHaveAccessibleDescription('El año está fuera de rango. Revisalo.');
+  });
+
+  test('el clic con el que se sale de un campo no se pierde cuando aparece su aviso', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 'Backend');
+    /** En el borde de arriba, que es lo primero que deja de estar bajo el puntero. */
+    const clickTop = async (target: Locator) => {
+      await target.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      const { x, y } = (await target.boundingBox())!;
+      await page.mouse.move(x + 20, y + 8);
+      await page.mouse.down();
+      await page.waitForTimeout(100);
+      await page.mouse.up();
+    };
+
+    await page.getByLabel('Año de fin').click();
+    await page.keyboard.type('20');
+    await clickTop(page.locator('label', { hasText: 'Trabajo actual' }));
+    await expect(page.getByLabel('Trabajo actual')).toBeChecked();
+
+    await button(page, 'Agregar puesto').click();
+    await saved(page);
+    await expect(job(page, 1).getByLabel('Título del puesto')).toBeFocused();
+    await clickTop(button(page, 'Subir puesto 2'));
+    await expect.poll(() => roles(page)).toEqual(['Backend', '']);
+    await expect(job(page, 2).getByLabel('Empresa')).toHaveAccessibleDescription('Falta la empresa.');
+
+    // Al salir de uno nuevo agregando otro, se marca el primero y no el que se empieza a cargar.
+    await button(page, 'Agregar puesto').click();
+    await saved(page);
+    await clickTop(button(page, 'Agregar puesto'));
+    await expect(job(page, 1).getByLabel('Título del puesto')).toBeFocused();
+    await expect(job(page, 2).getByLabel('Empresa')).toHaveAccessibleDescription('Falta la empresa.');
+    await saved(page);
+    await expect(job(page, 1).getByLabel('Empresa')).toHaveAccessibleDescription('');
   });
 
   test('borrar un puesto con bullets pide confirmación y no pierde el foco', async ({ page }) => {

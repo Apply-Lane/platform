@@ -66,8 +66,8 @@ Para T06 y todo ticket que haga editable una sección. El guardado, la vista pre
 
 - **`ItemList`** (`items/item-list.tsx`) agrega, reordena con botones o arrastrando, borra, anima, lleva el foco y anuncia. `noun` va en singular y sin artículo, porque arma «Subir puesto 2» y «Agregar puesto». `confirmRemoval` devuelve la pregunta, o nada para borrar directo. `addAt="start"` es para las que van de lo más reciente a lo más antiguo: el nuevo va primero y el botón, arriba de la lista. `nested` es para una lista adentro de un elemento.
 - **`BulletList`** (`items/bullet-list.tsx`): los bullets de un elemento. Pegar varios renglones arma un bullet por renglón y les saca las viñetas, Enter sigue en uno nuevo y Backspace al principio lo une con el anterior.
-- **`DateRangeField`** (`dates/date-range-field.tsx`): inicio, fin y «sigue en curso», con el texto de `currentLabel`. Para una fecha sola, `DateField`. Los dos aceptan un dato opcional. Una fecha a medio escribir queda en el campo, con su aviso, y en el documento sigue la última completa, porque el back rechazaría el CV entero. Se vacía al borrar el mes y el año.
-- **`warning`** y **`missing`** son los textos de un valor que no es válido y de un campo obligatorio vacío: cuál se muestra lo decide el código del aviso. En un elemento recién agregado lo que falta se muestra al salir de él, no mientras se carga.
+- **`DateRangeField`** (`dates/date-range-field.tsx`): inicio, fin y «sigue en curso», con el texto de `currentLabel`. Para una fecha sola, `DateField`. Los dos aceptan un dato opcional. Una fecha a medio escribir queda en el campo, con un aviso que lo dice, y en el documento sigue la última completa, porque el back rechazaría el CV entero. Se vacía al borrar el mes y el año.
+- **`warning`** y **`missing`** son los textos de un valor que no es válido y de un campo obligatorio vacío: cuál se muestra lo decide el código del aviso. En un elemento recién agregado lo que falta se muestra al salir de él, no mientras se carga. Un aviso que aparece al salir de un campo espera con `afterPress` (`after-press.ts`) a que se suelte el mouse: si no, corre la página y el clic se pierde.
 
 Reglas:
 

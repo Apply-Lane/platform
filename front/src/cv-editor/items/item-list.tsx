@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from '@/shell/icons';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
+import { afterPress } from '../after-press';
 import { FreshContext } from './fresh-context';
 import { scrollerOf } from './scroller';
 import { positionsOf, slideFrom } from './slide';
@@ -142,7 +143,9 @@ export function ItemList<Item extends { id: string }>({
               aria-labelledby={`${labelId}-${item.id}`}
               tabIndex={-1}
               onBlur={({ currentTarget, relatedTarget }) => {
-                if (item.id === fresh && !currentTarget.contains(relatedTarget)) setFresh(undefined);
+                if (item.id !== fresh || currentTarget.contains(relatedTarget)) return;
+                // Para entonces, el clic puede haber agregado otro.
+                afterPress(() => setFresh((current) => (current === item.id ? undefined : current)));
               }}
               className={`relative flex scroll-mt-[140px] flex-col rounded-r12 bg-surface-primary focus-ring data-dragging:z-[1] data-dragging:shadow-float ${
                 nested ? 'gap-25' : 'gap-200 border border-border-primary p-100'
