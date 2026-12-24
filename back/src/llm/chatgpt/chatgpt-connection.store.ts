@@ -29,6 +29,14 @@ const NONE: ChatGptConnection = {
 
 const CLOSED = { session: null, loginId: null, models: [], checkProblem: null };
 
+/** Con qué se entra. Sobrevive a desconectar. */
+export interface Registration {
+  clientId: string | null;
+  hostId: string;
+  subjectHash: string | null;
+  askConsent: boolean;
+}
+
 type Transaction = Prisma.TransactionClient;
 
 /** El registro de la app en ChatGPT y la sesión de la cuenta, cifrada. */
@@ -56,13 +64,13 @@ export class ChatGptConnectionStore {
   }
 
   /** Desde acá, solo `loginId` puede guardar una sesión. Devuelve con qué registro se entra. */
-  async startLogin(accountId: string, loginId: string): Promise<{ clientId: string | null; hostId: string }> {
-    const { clientId, hostId } = await this.prisma.chatGptConnection.upsert({
+  async startLogin(accountId: string, loginId: string): Promise<Registration> {
+    const { clientId, hostId, subjectHash, askConsent } = await this.prisma.chatGptConnection.upsert({
       where: { accountId },
       create: { accountId, loginId },
       update: { loginId },
     });
-    return { clientId, hostId };
+    return { clientId, hostId, subjectHash, askConsent };
   }
 
   async cancelLogin(accountId: string, loginId?: string): Promise<void> {
@@ -80,8 +88,13 @@ export class ChatGptConnectionStore {
   async forgetRegistration(accountId: string, clientId: string): Promise<void> {
     await this.prisma.chatGptConnection.updateMany({
       where: { accountId, clientId },
-      data: { clientId: null, subjectHash: null },
+      data: { clientId: null, subjectHash: null, askConsent: false },
     });
+  }
+
+  /** Con ese registro falta el permiso para usar el plan: el próximo inicio de sesión lo vuelve a pedir. */
+  async askConsent(accountId: string, clientId?: string): Promise<void> {
+    await this.prisma.chatGptConnection.updateMany({ where: { accountId, clientId }, data: { askConsent: true } });
   }
 
   /** Guarda la sesión si ese inicio de sesión sigue siendo el que se espera. Devuelve también la que reemplazó. */
@@ -96,7 +109,14 @@ export class ChatGptConnectionStore {
       const replaced = await this.lockSession(tx, accountId);
       const { count } = await tx.chatGptConnection.updateMany({
         where: { accountId, loginId },
-        data: { clientId: session.clientId, subjectHash, session: encrypted, loginId: null, revision: randomUUID() },
+        data: {
+          clientId: session.clientId,
+          subjectHash,
+          askConsent: false,
+          session: encrypted,
+          loginId: null,
+          revision: randomUUID(),
+        },
       });
       return count > 0 ? { opened: true, replaced } : { opened: false, replaced: null };
     });

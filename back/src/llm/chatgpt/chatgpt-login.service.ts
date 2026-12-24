@@ -23,6 +23,7 @@ interface Attempt {
   /** Desde dónde se abrió la app, para volver ahí. */
   origin: string;
   clientId: string | null;
+  askConsent: boolean;
   /** Del registro que ya existe. Con otra cuenta no hay con quién comparar. */
   subjectHash: string | null;
   expiresAt: number;
@@ -44,11 +45,11 @@ export class ChatGptLogin {
   ) {}
 
   async status(accountId: string): Promise<ChatGptStatusDto> {
-    const { session, subjectHash, models, lastModel, problem } = await this.store.read(accountId);
+    const { session, clientId, models, lastModel, problem } = await this.store.read(accountId);
     return {
       connected: session !== null,
       waiting: this.pending(accountId) !== undefined,
-      registered: subjectHash !== null,
+      registered: clientId !== null,
       models: session ? models : [],
       lastModel,
       problem: session && problem ? new LlmError(problem).getResponse() : null,
@@ -59,7 +60,6 @@ export class ChatGptLogin {
   async start(accountId: string, { origin, newAccount = false }: StartChatGptLoginDto): Promise<string> {
     const id = randomUUID();
     const { hostId, ...registration } = await this.store.startLogin(accountId, id);
-    const { subjectHash } = await this.store.read(accountId);
     const { port } = new URL(origin);
     const attempt: Attempt = {
       id,
@@ -69,8 +69,7 @@ export class ChatGptLogin {
       // OpenAI pide `127.0.0.1` y no acepta `localhost`.
       redirectUri: `http://127.0.0.1${port && `:${port}`}${CALLBACK_PATH}`,
       origin,
-      clientId: newAccount ? null : registration.clientId,
-      subjectHash: newAccount ? null : subjectHash,
+      ...(newAccount ? { clientId: null, subjectHash: null, askConsent: false } : registration),
       expiresAt: Date.now() + LOGIN_TTL_MS,
       used: false,
     };
@@ -172,7 +171,10 @@ export class ChatGptLogin {
     sharesPlan: boolean,
   ): Promise<LoginOutcome> {
     const subject = await this.auth.verifyIdToken(idToken, { clientId: session.clientId, nonce: attempt.nonce });
-    if (!sharesPlan) return 'plan_not_shared';
+    if (!sharesPlan) {
+      await this.store.askConsent(accountId, session.clientId);
+      return 'plan_not_shared';
+    }
     const subjectHash = createHash('sha256').update(subject).digest('hex');
     if (attempt.subjectHash !== null && attempt.subjectHash !== subjectHash) return 'other_account';
     const { opened, replaced } = await this.store.openSession(accountId, attempt.id, session, subjectHash);

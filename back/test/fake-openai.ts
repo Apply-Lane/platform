@@ -102,6 +102,8 @@ export async function startFakeOpenAi() {
   const overrides = new Map<string, Handler[]>();
   const codes = new Map<string, Code>();
   const usedRefresh = new Set<string>();
+  /** Lo que el usuario le permitió a cada cliente ya registrado. */
+  const consents = new Map<string, string>();
   const sessions = new Set<Tokens>();
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
@@ -230,14 +232,20 @@ export async function startFakeOpenAi() {
     requests,
     to: (path: string) => requests.filter((request) => request.path === path),
     refreshes: () => requests.filter(({ form }) => form.grant_type === 'refresh_token'),
-    /** Lo que vuelve en el callback si el usuario acepta. */
+    /**
+     * Lo que vuelve en el callback si el usuario acepta. A un cliente ya registrado le vuelve a preguntar solo con
+     * `prompt=consent`: si no, le da lo mismo que la primera vez.
+     */
     grant(authorizationUrl: string, { subject = 'user-test-1', scope = PLAN_SCOPE, claims = {} }: Grant = {}) {
       const url = new URL(authorizationUrl).searchParams;
       const asked = url.get('client_id')!;
       const isNew = asked === 'dynamic_agent_client';
       const clientId = isNew ? `oaiapp_${randomUUID().replaceAll('-', '')}` : asked;
+      const asksAgain = isNew || url.get('prompt') === 'consent';
+      const granted = asksAgain ? scope : (consents.get(clientId) ?? scope);
+      consents.set(clientId, granted);
       const code = secret('code');
-      codes.set(code, { clientId, subject, scope, url, claims });
+      codes.set(code, { clientId, subject, scope: granted, url, claims });
       return { code, state: url.get('state')!, iss: origin, ...(isNew && { clientId }) };
     },
     /** La próxima respuesta de esa ruta. */

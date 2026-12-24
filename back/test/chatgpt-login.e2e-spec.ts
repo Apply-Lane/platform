@@ -305,6 +305,27 @@ describe('Un inicio de sesión que no termina', () => {
     expect(openAi.activeRefreshTokens()).toEqual([]);
   });
 
+  it('si no compartió el plan, el intento siguiente vuelve a pedir el permiso, y los de después no', async () => {
+    await login({ scope: 'openid profile email offline_access' });
+    expect(await status()).toMatchObject({ connected: false, registered: true });
+
+    const again = await startLogin();
+    const { client_id, prompt, scope } = Object.fromEntries(new URL(again).searchParams);
+    expect({ client_id, prompt }).toEqual({ client_id: expect.stringMatching(/^oaiapp_/), prompt: 'consent' });
+    expect(scope).toBe('openid profile email offline_access resource.invoke chatgpt.tokens.use.direct');
+    expect(await callback(openAi.grant(again))).toEqual(connected);
+
+    expect(new URL(await startLogin()).searchParams.has('prompt')).toBe(false);
+  });
+
+  it('el permiso se sigue pidiendo hasta que lo da', async () => {
+    await login({ scope: 'openid profile email offline_access' });
+    const { state } = openAi.grant(await startLogin());
+    await callback({ state, error: 'access_denied' });
+
+    expect(new URL(await startLogin()).searchParams.get('prompt')).toBe('consent');
+  });
+
   it('un registro nuevo sin el cliente, o uno conocido con otro, no se canjea', async () => {
     const { clientId, ...incomplete } = openAi.grant(await startLogin());
     expect((await callback(incomplete)).outcome).toBe('failed');

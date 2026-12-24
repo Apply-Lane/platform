@@ -488,6 +488,33 @@ describe('Lo que se ve en Cuenta › LLM después de un pedido', () => {
     expect((await saved()).lastCheck.problem).toBeNull();
   });
 
+  it.each([
+    ['al usar el plan', () => openAi.reply(openAi.paths.RESPONSES, 403, openAiError('chatpass_v2_scope_not_authorized'))],
+    [
+      'al renovar la sesión',
+      () => {
+        later(HOUR);
+        openAi.reply(openAi.paths.TOKEN, 200, {
+          access_token: 'a',
+          refresh_token: 'r',
+          expires_in: 3600,
+          scope: 'openid profile',
+        });
+      },
+    ],
+  ])('si falta el permiso %s, volver a entrar lo pide de nuevo, también después de desconectar', async (_, deny) => {
+    const prompt = async () => new URL(await startLogin()).searchParams.get('prompt');
+    expect(await prompt()).toBeNull();
+    deny();
+    await failed();
+
+    expect(await prompt()).toBe('consent');
+    await disconnect();
+    expect(await prompt()).toBe('consent');
+    await login();
+    expect(await prompt()).toBeNull();
+  });
+
   it('una falla de ese pedido no: no dice nada de la conexión', async () => {
     openAi.reply(openAi.paths.RESPONSES, 503, {});
     await failed();

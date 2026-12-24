@@ -24,7 +24,7 @@ export class ChatGptStatusDto {
   @ApiProperty({ description: 'Hay un inicio de sesión empezado, que todavía no volvió.' })
   waiting: boolean;
 
-  @ApiProperty({ description: 'Ya se entró alguna vez: el próximo inicio de sesión pide la misma cuenta.' })
+  @ApiProperty({ description: 'La app ya se registró en ChatGPT: el próximo inicio de sesión usa ese registro.' })
   registered: boolean;
 
   @ApiProperty({ type: [LlmModelDto], description: 'Los modelos del plan en la última prueba.' })

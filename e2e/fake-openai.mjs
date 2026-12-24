@@ -16,6 +16,8 @@ const MODELS = [
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const codes = new Map();
+/** Lo que se le permitió a cada cliente. Ya registrado, OpenAI vuelve a preguntar solo con `prompt=consent`. */
+const consents = new Map();
 let sessions = [];
 /** `ok`, `quota` (el plan llegó a su límite) o `ineligible` (el plan no sirve). Lo cambia el test. */
 let mode = 'ok';
@@ -68,7 +70,10 @@ function choose({ searchParams }, response) {
     const isNew = asked.client_id === 'dynamic_agent_client';
     const clientId = isNew ? `oaiapp_${randomUUID().replaceAll('-', '')}` : asked.client_id;
     const code = `e2e-code-${randomUUID()}`;
-    const scope = asked.choice === 'no_plan' ? 'openid' : asked.scope;
+    const asksAgain = !consents.has(clientId) || asked.prompt === 'consent';
+    const chosen = asked.choice === 'no_plan' ? 'openid' : asked.scope;
+    const scope = asksAgain ? chosen : consents.get(clientId);
+    consents.set(clientId, scope);
     const subject = asked.choice === 'other' ? 'user-other' : 'user-e2e';
     codes.set(code, { ...asked, clientId, scope, subject });
     back.searchParams.set('code', code);

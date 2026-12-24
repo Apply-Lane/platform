@@ -183,6 +183,8 @@ model ChatGptConnection {
   clientId    String?  @map("client_id")
   /// De qué cuenta de ChatGPT es ese registro, sin guardar su identificador.
   subjectHash String?  @map("subject_hash")
+  /// Falta el permiso para usar el plan. OpenAI no vuelve a preguntar a un cliente registrado si no se le pide.
+  askConsent  Boolean  @default(false) @map("ask_consent")
   /// Los tokens, cifrados como la API key. Nula si no hay una sesión.
   session     Bytes?
   /// Los modelos del plan en la última prueba, y qué falló si no se pudieron traer.

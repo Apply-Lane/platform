@@ -54,7 +54,9 @@ export class ChatGptAdapter implements ProviderAdapter {
       try {
         return await call(this.client(accessToken));
       } catch (error) {
-        throw signal.aborted ? new LlmError(abortCode(signal)) : toLlmError(error);
+        const failure = signal.aborted ? new LlmError(abortCode(signal)) : toLlmError(error);
+        if (failure.code === 'plan_permission_denied') await this.sessions.askConsent(credential.accountId);
+        throw failure;
       }
     };
     const accessToken = await this.sessions.accessToken(credential.accountId, signal);

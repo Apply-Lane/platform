@@ -11,6 +11,9 @@ const RESOURCE = 'https://api.openai.com/v1';
 const PLAN_SCOPE = 'chatgpt.tokens.use.direct';
 const SCOPES = `openid profile email offline_access resource.invoke ${PLAN_SCOPE}`;
 
+/** La sesión renovada ya no tiene el permiso para usar el plan. */
+export const PLAN_SCOPE_MISSING = 'plan_scope_missing';
+
 const TIMEOUT_MS = 10_000;
 /** Si vence, no se sabe si OpenAI ya cambió el token de renovación: conviene esperar. */
 const REFRESH_TIMEOUT_MS = 30_000;
@@ -37,6 +40,7 @@ export interface ChatGptSession {
 
 export interface AuthorizationRequest {
   clientId: string | null;
+  askConsent: boolean;
   hostId: string;
   redirectUri: string;
   state: string;
@@ -83,10 +87,11 @@ export class OpenAiAuth implements OnModuleInit {
     }
   }
 
-  authorizationUrl({ clientId, hostId, redirectUri, state, nonce, codeVerifier }: AuthorizationRequest): string {
+  authorizationUrl({ clientId, askConsent, hostId, redirectUri, state, nonce, codeVerifier }: AuthorizationRequest): string {
     const query = new URLSearchParams({
       client_id: clientId ?? NEW_CLIENT,
       ...(clientId === null && { agent_name_hint: APP_NAME }),
+      ...(askConsent && { prompt: 'consent' }),
       ext_agent_host_id: `urn:uuid:${hostId}`,
       response_type: 'code',
       redirect_uri: redirectUri,
@@ -129,7 +134,9 @@ export class OpenAiAuth implements OnModuleInit {
       { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken },
       REFRESH_TIMEOUT_MS,
     );
-    if (tokens.scope !== undefined && !sharesPlan(tokens.scope)) throw new LlmError('session_expired');
+    if (tokens.scope !== undefined && !sharesPlan(tokens.scope)) {
+      throw new LlmError('session_expired', { code: PLAN_SCOPE_MISSING });
+    }
     return toSession(clientId, { ...tokens, refresh_token: tokens.refresh_token ?? refreshToken });
   }
 

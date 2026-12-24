@@ -2,7 +2,7 @@ import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { abortCode } from '../abort.js';
 import { LlmError } from '../llm-error.js';
 import { ChatGptConnectionStore } from './chatgpt-connection.store.js';
-import { OpenAiAuth, type ChatGptSession } from './openai-auth.js';
+import { OpenAiAuth, PLAN_SCOPE_MISSING, type ChatGptSession } from './openai-auth.js';
 
 /** El token de acceso dura una hora: se renueva un rato antes, así una falla pasajera no corta nada. */
 const REFRESH_BEFORE_MS = 5 * 60_000;
@@ -42,6 +42,11 @@ export class ChatGptSessions implements OnModuleDestroy {
     }
   }
 
+  /** OpenAI contestó que falta el permiso para usar el plan. */
+  async askConsent(accountId: string): Promise<void> {
+    await this.store.askConsent(accountId);
+  }
+
   /** Sigue aunque quien la pidió se vaya: cortarla puede perder el token nuevo. */
   private renew(accountId: string, stale: string): Promise<ChatGptSession> {
     let renewal = this.renewing.get(accountId);
@@ -67,6 +72,7 @@ export class ChatGptSessions implements OnModuleDestroy {
         providerStatus: failure.provider.status,
         providerCode: failure.provider.code,
       });
+      if (failure.provider.code === PLAN_SCOPE_MISSING) await this.store.askConsent(accountId, session.clientId);
       if (failure.code === 'session_expired') await this.store.renewSession(accountId, revision, null);
       throw failure;
     }
