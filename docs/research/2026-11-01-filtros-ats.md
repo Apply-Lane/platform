@@ -46,6 +46,16 @@ Cuota de mercado útil para priorizar: Workday >40% del Fortune 500 (2026) y Suc
 
 Textkernel advierte que su salida "Resume Quality" no indica fallo del parser y que no debe mostrarse a candidatos sin un flujo de mejora bien diseñado; es justamente el flujo que Apply Lane construiría [31].
 
+### Títulos de sección estándar (agregado el 2026-12-24, T12, #28)
+
+Ninguna fuente publica una lista cerrada de títulos. Lo que documentan:
+
+- Textkernel, código 151 de Resume Quality: cada sección tiene que llevar un encabezado claro y de uso común; el 325 es una sección sin encabezado [31].
+- Los tipos de sección que reconoce Textkernel: experiencia, educación, skills, resumen, objetivo, idiomas, certificaciones, licencias, cursos, publicaciones (artículos, libros, papers), charlas, patentes, asociaciones profesionales, intereses y referencias, entre otros [57].
+- RChilli: un encabezado que junta temas («Professional affiliations, community service, awards, training») no se reconoce, y uno inusual tampoco [35]. De ahí sale también el voluntariado, que Textkernel no lista.
+
+**Criterio propio:** qué palabras cuentan como título de cada tema, en español y en inglés (`back/src/analysis/section-titles.ts`). Un título que falta en la lista se marca como «no es habitual»: si aparece uno que sí lo es, se agrega ahí.
+
 ## 4. Ranking e IA en ATS: qué existe oficialmente
 
 - **Workday HiredScore**: notas A-D en Spotlight; A exige todas las calificaciones básicas, la mayoría de las preferidas y un promedio de match sobre un umbral [12]. Release 2026-08: evaluación LLM de cada requisito contra experiencia, educación, skills, idiomas, certificaciones y resumen parseados; vista Fit & Gap con explicaciones; opt-in por cliente [13]. Pfizer publicó un resumen de auditoría de sesgo de "HiredScore Grade system" bajo LL144 (mayo 2026); no pude leer el PDF [56].
@@ -149,3 +159,4 @@ Checks **verificables con fuente** (implementar primero):
 54. The Interview Guys, "The ATS Resume Rejection Myth" (secundaria), https://blog.theinterviewguys.com/?p=1967
 55. CIO, Meridith Levinson, "New Job Search Service Helps Job Seekers Penetrate Applicant Tracking Systems", 29 feb 2012, https://www.cio.com/article/284417/careers-staffing-new-job-search-service-helps-job-seekers-penetrate-applicant-tracking-systems.html
 56. Pfizer, "Bias Audit Summary of the HiredScore Grade System", may 2026 (PDF no legible en esta sesión; sólo fragmento indexado), https://cdn.pfizer.com/pfizercom/2026-05/Pfizer-Bias-Audit-Summary-of-the-Hired-Score-Grade-System29MAY26.pdf
+57. Textkernel Developer Docs, Resume Parser v9 "Parser output" (tipos de sección; consultada el 2026-12-24), https://developer.textkernel.com/tx-platform/v9/resume-parser/overview/parser-output/
