@@ -1,5 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
 import { jobs, paperText, readCv, readTwoPageCv, type Cv, type Language } from '../paper-text';
@@ -91,4 +92,16 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
       expect(split, 'puestos partidos entre dos páginas').toEqual([]);
     });
   }
+
+  test('un texto pegado desde otro PDF se puede buscar: sin ligaduras, guiones blandos ni tildes separadas', async ({
+    request,
+  }) => {
+    const summary = { id: randomUUID(), text: 'Programacio\u0301n: o\uFB01cina, Post\u00ADgre\u200BSQL' };
+
+    const { texts } = extract(await exportCv(request, 'Texto pegado', 'es', { summary }));
+
+    for (const [extractor, text] of Object.entries(texts)) {
+      expect(asRead(text), extractor).toContain('programación: oficina, postgresql');
+    }
+  });
 });

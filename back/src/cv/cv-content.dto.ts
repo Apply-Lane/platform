@@ -22,6 +22,19 @@ const SHORT = 200;
 const LONG = 2000;
 const URL_LENGTH = 2048;
 
+const LIGATURES = /[\uFB00-\uFB06]/g;
+/** Guion blando y caracteres de ancho cero. U+200D y U+200C quedan: unen un emoji y separan letras en persa. */
+const INVISIBLE = /[\u00AD\u200B\u2060\uFEFF]/g;
+
+/** Un texto copiado de otro PDF puede traer «oﬁcina», que se ve igual que «oficina» y no aparece al buscarla. */
+const cvText = () =>
+  storableText((text) =>
+    text
+      .replace(INVISIBLE, '')
+      .replace(LIGATURES, (ligature) => ligature.normalize('NFKC'))
+      .normalize('NFC'),
+  );
+
 const id = () => (target: object, key: string) => {
   ApiProperty({
     format: 'uuid',
@@ -34,14 +47,14 @@ const id = () => (target: object, key: string) => {
 
 const text = (max: number, description?: string) => (target: object, key: string) => {
   ApiProperty({ maxLength: max, ...(description && { description }) })(target, key);
-  storableText()(target, key);
+  cvText()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
 
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
-  storableText()(target, key);
+  cvText()(target, key);
   ifSent()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
@@ -143,7 +156,7 @@ export class CvProjectDto {
   @nested(() => CvDateRangeDto, { optional: true }) dates?: CvDateRangeDto;
 
   @ApiProperty({ type: [String] })
-  @storableText()
+  @cvText()
   @IsArray()
   @IsString({ each: true })
   @MaxLength(SHORT, { each: true })

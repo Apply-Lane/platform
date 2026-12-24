@@ -353,6 +353,23 @@ describe('Guardar el contenido de un CV base', () => {
     expect(saved.projects[0].technologies).toEqual(['Kotlin', 'Room']);
   });
 
+  it('un texto pegado desde un PDF se guarda sin ligaduras, guiones blandos ni tildes separadas', async () => {
+    const id = await create();
+    const content = sample();
+    content.summary.text =
+      'Programacio\u0301n: o\uFB01cina, \uFB00 \uFB02 \uFB03 \uFB04 \uFB05 \uFB06, Post\u00ADgre\u200BS\u2060Q\uFEFFL ';
+    content.projects[0].technologies = ['Ku\u00ADbernetes'];
+    // Lo que sí significa algo queda: el que une un emoji, el espacio que no corta, ² y ½.
+    content.contact.headline = '👩\u200D💻 5\u00A0años, m² y ½';
+
+    await save(id, { revision: 1, content }).expect(200);
+
+    const saved = (await read(id)).content;
+    expect(saved.summary.text).toBe('Programación: oficina, ff fl ffi ffl st st, PostgreSQL ');
+    expect(saved.projects[0].technologies).toEqual(['Kubernetes']);
+    expect(saved.contact.headline).toBe('👩\u200D💻 5\u00A0años, m² y ½');
+  });
+
   it('el de otra cuenta responde 404 y no cambia', async () => {
     const id = await create();
     const other = await startAsNewAccount();
