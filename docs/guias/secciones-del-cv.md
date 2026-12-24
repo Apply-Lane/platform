@@ -82,6 +82,13 @@ Reglas:
 - **Todo texto del CV se edita con `CvTextField`.** Es texto simple hasta que cierre S3 (#9).
 - Los botones del editor (exportar, deshacer) van en la barra, `toolbar.tsx`.
 
+## Las secciones que suma el usuario
+
+`customSections` es una lista de secciones, cada una con su `id`, su título y sus elementos (`sections/custom-sections.tsx` en el editor, `sections/custom-sections.ts` en el papel). Van después de las fijas, en el orden en que se agregaron.
+
+- **El título sale en el papel como lo escribió el usuario**, sin traducir. Puede repetirse o ser el de una fija: la sección se reconoce por su `id`, nunca por su título.
+- **Sin título, la sección se guarda y no sale en el papel** (provisorio, T06b). El campo lo dice, con un aviso como el de cualquier campo obligatorio. Rechazar el guardado frenaría también el resto de las ediciones, porque se manda el documento entero. Imprimirla sin título dejaría sus elementos como si fueran de la sección de arriba.
+
 ## Llevar el foco a un elemento
 
 `reveal(target)` (`reveal.ts`) lleva el foco a un elemento del CV y lo deja a la vista. Sirve con el editor en pantalla, para cualquier sección, y devuelve si encontró algo.
