@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { emptyCvContent } from '../cv-content.js';
 import type { CvContactDto, CvContentDto } from '../cv-content.dto.js';
-import { renderCvBody, renderCvHead } from './index.js';
+import { renderCvBody, renderCvDocument, renderCvShell } from './index.js';
+import { renderSection } from './sections/section.js';
 
 const sample = (name: string): CvContentDto =>
   JSON.parse(readFileSync(new URL(`../../../test/fixtures/cv/${name}.json`, import.meta.url), 'utf8'));
@@ -51,6 +52,13 @@ describe('Template del CV', () => {
     );
   });
 
+  it.each(['https://', 'https:///', 'mailto:', ' tel: '])(
+    '«%s» a medio escribir no deja un separador suelto',
+    (url) => {
+      expect(visibleText(withContact({ location: 'Rosario', links: [link(url)] }))).toBe('Rosario');
+    },
+  );
+
   it('un salto de línea en el resumen es un párrafo nuevo', () => {
     expect(withSummary('Uno.\n\nDos.')).toContain('<p>Uno.</p><p>Dos.</p>');
   });
@@ -72,6 +80,19 @@ describe('Template del CV', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;&amp;');
   });
 
+  it('las comillas de un link no agregan atributos', () => {
+    const html = withContact({ links: [link(`mailto:a"onfocus="alert(1)`), link(`tel:1' autofocus='`)] });
+
+    expect(html).toContain('<a href=');
+    expect(html).not.toMatch(/["'] ?(onfocus|autofocus)=/);
+  });
+
+  it('escapa el título de una sección', () => {
+    expect(renderSection({ title: 'Charlas & <b>más</b>', html: '<p>Uno</p>' })).toBe(
+      '<section><h2>Charlas &amp; &lt;b&gt;más&lt;/b&gt;</h2><p>Uno</p></section>',
+    );
+  });
+
   it.each([
     'javascript:alert(1)',
     ' JaVaScRiPt:alert(1)',
@@ -88,8 +109,12 @@ describe('Template del CV', () => {
     expect(visibleText(html)).not.toBe('');
   });
 
-  it('sin esquema, el link va a https', () => {
-    expect(withContact({ links: [link('github.com/ana')] })).toContain('<a href="https://github.com/ana"');
+  it.each([
+    ['github.com/ana', 'https://github.com/ana'],
+    ['ejemplo.com:8080/cv', 'https://ejemplo.com:8080/cv'],
+    ['tel:+5493415550100', 'tel:+5493415550100'],
+  ])('«%s» va a «%s»', (url, href) => {
+    expect(withContact({ links: [link(url)] })).toContain(`<a href="${href}"`);
   });
 
   it('no corta la línea en un guion, salvo que la palabra no entre en el papel', () => {
@@ -97,10 +122,33 @@ describe('Template del CV', () => {
     expect(withSummary(`semi-${'a'.repeat(200)}`)).not.toContain('nowrap');
   });
 
-  it('publica la altura útil de la página, que sale del mismo tamaño que @page', () => {
-    const head = renderCvHead();
+  it('publica el área útil de la página en píxeles enteros, como la redondea Chrome al imprimir', () => {
+    const shell = renderCvShell();
 
-    expect(head).toContain('@page { size: 210mm 297mm; margin: 16mm 18mm; }');
-    expect(head).toContain('--page-content-height: 265mm;');
+    expect(shell).toContain('@page { size: 210mm 297mm; margin: 16mm 18mm; }');
+    expect(shell).toContain('--page-content-height: 1002px;');
+    expect(shell).toContain('.page { width: calc(658px + 36mm);');
+  });
+
+  it('sigue las reglas del papel de la nota de S2 (§10)', () => {
+    const shell = renderCvShell();
+
+    expect(shell).toMatch(/body {[^}]*font-variant-ligatures: no-common-ligatures;/);
+    expect(shell).toMatch(/h2 {[^}]*break-after: avoid;/);
+    expect(shell).toMatch(/p {[^}]*orphans: 2; widows: 2;/);
+    expect(shell).not.toContain('text-wrap: pretty');
+  });
+
+  it('el documento para el PDF está completo y no depende de ninguna dirección', () => {
+    const html = renderCvDocument(sample('cv-en'), 'en', 'Ana & <Ejemplo>');
+
+    expect(html).toMatch(/^<!doctype html><html lang="en"><head>/);
+    expect(html).toContain('<title>Ana &amp; &lt;Ejemplo&gt;</title>');
+    expect(html).toContain('@page { size: 210mm 297mm;');
+    expect(html).toContain(`<body>${renderCvBody(sample('cv-en'), 'en')}</body>`);
+    expect(html.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<(link|script|base)/);
+    expect(html).not.toMatch(/(href|src)="(?!https:|mailto:|tel:)/);
+    expect(html).not.toMatch(/url\((?!data:)/);
   });
 });

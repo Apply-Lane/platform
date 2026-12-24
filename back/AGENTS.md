@@ -45,7 +45,9 @@ El lint no ve, y se cuida a mano:
 
 Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja cambios sin commitear.
 
-## Tokens del papel
+## Template del CV
+
+Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE_VERSION` (`src/cv/template/cv-template.ts`), porque cada exportación guarda con cuál se hizo (ADR-0007, decisión 5).
 
 `src/cv/template/paper-tokens.ts` se genera desde `docs/design/mocks/tokens.css` con `npm run tokens:sync` y se commitea. La CI falla si difieren.
 

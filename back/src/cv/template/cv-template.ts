@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Language } from '../../language/index.js';
 import type { CvContentDto } from '../cv-content.dto.js';
+import { escapeHtml } from './html.js';
 import { PAPER_TOKENS } from './paper-tokens.js';
 import { renderContact } from './sections/contact.js';
-import type { TemplateSection } from './sections/section.js';
+import { renderSection, type TemplateSection } from './sections/section.js';
 import { summary } from './sections/summary.js';
 
 /** Sube con cada cambio en lo que se ve en el papel: cada exportación guarda con cuál se hizo (ADR-0007). */
@@ -15,18 +16,30 @@ const SECTIONS: TemplateSection[] = [summary];
 /** A4, en milímetros. */
 const PAGE = { width: 210, height: 297, marginY: 16, marginX: 18 };
 
+/** Lo que queda sin los márgenes, redondeado como lo hace Chrome al imprimir: así la vista previa corta igual. */
+const CONTENT = {
+  width: Math.round(toPixels(PAGE.width - 2 * PAGE.marginX)),
+  height: Math.round(toPixels(PAGE.height - 2 * PAGE.marginY)),
+};
+
 /** Lo único que cambia al editar. */
 export function renderCvBody(content: CvContentDto, language: Language): string {
-  const sections = SECTIONS.map((section) => {
-    const html = section.render(content, language);
-    return html && `<section><h2>${section.title[language]}</h2>${html}</section>`;
-  });
+  const sections = SECTIONS.flatMap((section) => section.render(content, language)).map(renderSection);
   return `<main class="page" lang="${language}">${renderContact(content.contact)}${sections.join('')}</main>`;
 }
 
-/** Estilos, tipografía y CSP. No depende del contenido: la vista previa lo carga una sola vez. */
-export function renderCvHead(): string {
-  return `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><title>CV</title><style>${css()}</style>`;
+/** El documento sin contenido. La vista previa lo carga una sola vez y le pone adentro cada `renderCvBody`. */
+export function renderCvShell(): string {
+  return `<!doctype html><html>${renderHead('CV')}<body></body></html>`;
+}
+
+/** El documento completo, para el PDF. No pide nada: estilos y tipografía van adentro. */
+export function renderCvDocument(content: CvContentDto, language: Language, title: string): string {
+  return `<!doctype html><html lang="${language}">${renderHead(title)}<body>${renderCvBody(content, language)}</body></html>`;
+}
+
+function renderHead(title: string): string {
+  return `<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}"><title>${escapeHtml(title)}</title><style>${css()}</style></head>`;
 }
 
 const CSP =
@@ -41,7 +54,7 @@ ${fontFace(600, 'Geist-SemiBold')}
 @page { size: ${PAGE.width}mm ${PAGE.height}mm; margin: ${PAGE.marginY}mm ${PAGE.marginX}mm; }
 :root {
   color-scheme: only light;
-  --page-content-height: ${PAGE.height - 2 * PAGE.marginY}mm;
+  --page-content-height: ${CONTENT.height}px;
   ${Object.entries(PAPER_TOKENS)
     .map(([name, value]) => `${name}: ${value};`)
     .join(' ')}
@@ -51,9 +64,7 @@ html, body { margin: 0; padding: 0; }
 body { background: var(--surface-paper); color: var(--text-on-paper); font-family: 'Geist', sans-serif; font-size: 10pt;
   line-height: 1.4; font-variant-ligatures: no-common-ligatures; overflow-wrap: anywhere; }
 @media screen {
-  .page { width: ${PAGE.width}mm; min-height: ${PAGE.height}mm; padding: ${PAGE.marginY}mm ${PAGE.marginX}mm; }
-  /* En la vista previa un link abriría el sitio adentro del papel. */
-  a { pointer-events: none; }
+  .page { width: calc(${CONTENT.width}px + ${2 * PAGE.marginX}mm); min-height: ${PAGE.height}mm; padding: ${PAGE.marginY}mm ${PAGE.marginX}mm; }
 }
 a { color: inherit; text-decoration: none; }
 .nowrap { white-space: nowrap; }
@@ -66,6 +77,10 @@ section { margin-top: var(--space-200); }
 .headline { margin-top: var(--space-25); }
 .contact { margin-top: var(--space-50); color: var(--text-on-paper-muted); font-size: 9pt; }`;
   return cachedCss;
+}
+
+function toPixels(millimeters: number): number {
+  return (millimeters * 96) / 25.4;
 }
 
 function fontFace(weight: number, file: string): string {

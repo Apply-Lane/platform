@@ -4,8 +4,8 @@ Para T05, T06 y todo ticket que haga editable una sección. El guardado, la vist
 
 **En el papel** (`back/src/cv/template/`):
 
-1. `sections/<sección>.ts` con un `TemplateSection`: el título en los dos idiomas y `render`, que devuelve `''` si no hay nada para mostrar. Todo texto pasa por `prose` o `escapeHtml`, y todo link por `link` (`html.ts`). Cada elemento lleva su `data-id`.
-2. Sumarla a `SECTIONS` en `cv-template.ts`, en el orden del papel, con sus estilos en `css()`. Los cortes de página se deciden ahí, con `break-inside`, `break-after`, `orphans` y `widows`: la vista previa los lee del CSS ya calculado.
+1. `sections/<sección>.ts` con un `TemplateSection`: `render` devuelve una lista de `{ title, html }`, vacía si no hay nada para mostrar. El título va como texto, porque lo escapa el template. En el `html`, todo texto pasa por `prose` o `escapeHtml` y todo link por `link` (`html.ts`). Cada elemento lleva su `data-id`.
+2. Sumarla a `SECTIONS` en `cv-template.ts`, en el orden del papel, con sus estilos en `css()`. Los cortes de página se deciden ahí, con `break-inside`, `break-after`, `orphans` y `widows`: la vista previa los lee del CSS ya calculado. `e2e/tests/cv-page-breaks.spec.ts` compara esos cortes con los de un PDF: sumar la sección a `e2e/generated-cvs.ts`.
 3. Subir `CV_TEMPLATE_VERSION` si cambia lo que se ve en el papel de un CV que ya existe.
 4. Test en `cv-template.spec.ts`. Si un campo avisa por formato, la regla va en `cv-warnings.ts`.
 
@@ -21,6 +21,7 @@ Para T05, T06 y todo ticket que haga editable una sección. El guardado, la vist
          <CvTextField
            path="summary.text"
            label="Resumen"
+           hideLabel
            multiline
            value={summary?.text}
            onChange={(text) => changeSummary((current) => ({ id: current?.id ?? crypto.randomUUID(), text }))}

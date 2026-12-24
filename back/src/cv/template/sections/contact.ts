@@ -21,8 +21,9 @@ export function renderContact({ fullName, headline, email, phone, location, link
 
 function detail(value = '', href: (value: string) => string | null = () => null, id?: string): string {
   const text = value.trim();
-  if (!text) return '';
   const visible = text.replace(/^(https:\/\/|mailto:|tel:)/i, '').replace(/\/$/, '');
+  // Un `https://` a medio escribir no tiene nada para mostrar.
+  if (!visible) return '';
   const html = unbroken(visible, link(href(text), visible));
   return id ? `<span data-id="${escapeHtml(id)}">${html}</span>` : html;
 }

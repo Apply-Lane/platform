@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CvPreviewDto, PreviewCvDto } from './cv-preview.dto.js';
-import { renderCvBody, renderCvHead } from './template/index.js';
+import { renderCvBody, renderCvShell } from './template/index.js';
 
 @ApiTags('cv-preview')
 @Controller('cv-preview')
@@ -14,7 +14,7 @@ export class CvPreviewController {
   })
   @ApiOkResponse({ content: { 'text/html': { schema: { type: 'string' } } } })
   shell(): string {
-    return `<!doctype html><html><head>${renderCvHead()}</head><body></body></html>`;
+    return renderCvShell();
   }
 
   @Post()
