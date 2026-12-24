@@ -6,12 +6,9 @@ const steps = [
 
 export function FirstUseSteps() {
   return (
-    <ol className="flex w-full gap-300">
+    <ol className="grid gap-300 @min-[640px]:grid-cols-3">
       {steps.map((step, index) => (
-        <li
-          key={step.title}
-          className="flex min-w-0 flex-1 flex-col gap-75 rounded-r16 border border-border-primary bg-surface-primary p-300"
-        >
+        <li key={step.title} className="flex min-w-0 flex-col gap-75 card">
           <span className="caption-5 text-text-tertiary">Paso {index + 1}</span>
           <h3 className="title-2 text-text-primary">{step.title}</h3>
           <p className="body-6 text-text-tertiary">{step.text}</p>

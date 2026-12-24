@@ -3,8 +3,11 @@ import type { JobPostingSummary } from '@/api/client';
 import { CalendarDate, LocalDate } from '@/ui/local-date';
 import { Skeleton } from '@/ui/skeleton';
 
-const frame = 'overflow-hidden rounded-r16 border border-border-primary bg-surface-primary';
-const cell = 'px-200 py-100 align-top [overflow-wrap:anywhere]';
+const frame = 'overflow-hidden card p-0';
+const cell = 'px-200 py-100 align-top wrap-break-word';
+const dateColumn = 'w-[136px] whitespace-nowrap';
+/** Con poco ancho, la empresa va debajo del puesto y la fecha de carga queda en la oferta. */
+const wideOnly = 'hidden @min-[600px]:table-cell';
 
 export function JobPostingList({ jobPostings }: { jobPostings: JobPostingSummary[] }) {
   return (
@@ -13,16 +16,16 @@ export function JobPostingList({ jobPostings }: { jobPostings: JobPostingSummary
         <caption className="sr-only">Ofertas guardadas</caption>
         <thead className="caption-4 text-text-tertiary">
           <tr className="border-0 border-b border-solid border-border-primary">
-            <th scope="col" className="w-[34%] px-200 py-75 font-medium">
+            <th scope="col" className="px-200 py-75 font-medium">
               Puesto
             </th>
-            <th scope="col" className="w-[26%] px-200 py-75 font-medium">
+            <th scope="col" className={`${wideOnly} w-[32%] px-200 py-75 font-medium`}>
               Empresa
             </th>
-            <th scope="col" className="px-200 py-75 font-medium">
+            <th scope="col" className={`${dateColumn} px-200 py-75 font-medium`}>
               Publicada
             </th>
-            <th scope="col" className="px-200 py-75 font-medium">
+            <th scope="col" className={`${wideOnly} ${dateColumn} px-200 py-75 font-medium`}>
               Cargada
             </th>
           </tr>
@@ -40,17 +43,18 @@ export function JobPostingList({ jobPostings }: { jobPostings: JobPostingSummary
                 >
                   {role}
                 </Link>
+                <span className="block @min-[600px]:hidden">{company}</span>
               </td>
-              <td className={cell}>{company}</td>
+              <td className={`${wideOnly} ${cell}`}>{company}</td>
               <td className={`${cell} tabular-nums`}>
                 {publishedOn ? (
-                  <CalendarDate value={publishedOn} />
+                  <CalendarDate value={publishedOn} format="medium" />
                 ) : (
                   <span className="text-text-tertiary">Sin fecha</span>
                 )}
               </td>
-              <td className={`${cell} tabular-nums`}>
-                <LocalDate value={createdAt} />
+              <td className={`${wideOnly} ${cell} tabular-nums`}>
+                <LocalDate value={createdAt} format="medium" />
               </td>
             </tr>
           ))}

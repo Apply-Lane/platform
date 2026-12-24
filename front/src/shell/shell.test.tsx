@@ -72,23 +72,55 @@ describe('Sidebar', () => {
     expect(document.cookie).toContain('sidebar=expanded');
   });
 
-  it('al colapsar, el tooltip es un elemento nuevo y no el texto visible desvaneciéndose', async () => {
+  it('cada enlace tiene un solo nombre: el tooltip del rail no se lee dos veces', () => {
+    renderShell({ collapsed: true });
+    const link = screen.getByRole('link', { name: 'Postulaciones' });
+
+    expect(link.querySelector('[data-tooltip]')).toHaveTextContent('Postulaciones');
+    expect(link.querySelector('[data-tooltip]')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('Sidebar en una pantalla angosta', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('arranca cerrada, se abre encima del contenido y no cambia la elección guardada', async () => {
     const user = userEvent.setup();
-    renderShell();
-    const link = screen.getByRole('link', { name: 'Ofertas' });
-    const label = within(link).getByText('Ofertas');
+    renderShell({ path: '/ofertas' });
+    const nav = screen.getByRole('navigation', { name: 'Principal' });
+    expect(nav).toHaveAttribute('data-layout', 'rail');
 
-    await user.click(screen.getByRole('button', { name: 'Colapsar navegación' }));
+    await user.click(screen.getByRole('button', { name: 'Expandir navegación' }));
 
-    expect(within(link).getByRole('tooltip')).not.toBe(label);
+    expect(nav).toHaveAttribute('data-layout', 'expanded');
+    expect(within(nav).getByRole('link', { name: 'Ofertas' })).toHaveFocus();
+    expect(document.cookie).not.toContain('sidebar=');
   });
 
-  it('en rail, cada ícono conserva su nombre y muestra un tooltip', () => {
-    renderShell({ collapsed: true });
+  it('se cierra con Escape, tocando afuera o eligiendo una sección', async () => {
+    const user = userEvent.setup();
+    renderShell({ path: '/ofertas' });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
+    const toggle = screen.getByRole('button', { name: 'Expandir navegación' });
 
-    const link = within(nav).getByRole('link', { name: 'Postulaciones' });
-    expect(within(link).getByRole('tooltip')).toHaveTextContent('Postulaciones');
+    await user.click(toggle);
+    await user.keyboard('{Escape}');
+    expect(nav).toHaveAttribute('data-layout', 'rail');
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Cerrar navegación' }));
+    expect(nav).toHaveAttribute('data-layout', 'rail');
+
+    await user.click(toggle);
+    await user.click(within(nav).getByRole('link', { name: 'Ofertas' }));
+    expect(nav).toHaveAttribute('data-layout', 'rail');
   });
 });
 
@@ -147,7 +179,11 @@ describe('Botón de modo', () => {
     const user = userEvent.setup();
     const startViewTransition = vi.fn();
     Object.assign(document, { startViewTransition });
-    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    const matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('reduced-motion'),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     vi.stubGlobal('matchMedia', matchMedia);
     renderShell();
 

@@ -57,8 +57,8 @@ describe('Lista de ofertas', () => {
       `/ofertas/${jobPosting.id}`,
     );
     expect(row).toHaveTextContent('Nubix Pagos');
-    expect(row).toHaveTextContent('1 de diciembre de 2026');
-    expect(row).toHaveTextContent('20 de diciembre de 2026');
+    expect(row).toHaveTextContent('1 dic 2026');
+    expect(row).toHaveTextContent('20 dic 2026');
   });
 
   it('dice «Sin fecha» cuando no se conoce la de publicación', () => {

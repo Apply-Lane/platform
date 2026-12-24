@@ -1,0 +1,45 @@
+import type { Page } from '@playwright/test';
+import { expect, expectScreenOk, test } from '../fixtures';
+
+const paths = ['/', '/cvs-base', '/ofertas', '/ofertas/nueva', '/postulaciones', '/versiones', '/cuenta'];
+const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
+
+test.describe('Anchos', () => {
+  for (const path of paths) {
+    test(`${path} entra en todos los anchos`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await outsideScreen(page), `elementos fuera de la pantalla a ${width} px`).toEqual([]);
+      }
+      await expectScreenOk(page);
+    });
+  }
+
+  test('en una pantalla angosta la navegación se abre encima y se cierra al elegir', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    await expect(nav).toBeHidden();
+
+    await page.getByRole('button', { name: 'Expandir navegación' }).click();
+    await expect(nav.getByRole('link', { name: 'Inicio' })).toBeFocused();
+    await expectScreenOk(page);
+
+    await nav.getByRole('link', { name: 'Cuenta' }).click();
+    await expect(page).toHaveURL('/cuenta');
+    await expect(nav).toBeHidden();
+  });
+});
+
+function outsideScreen(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('header *, main *')]
+      .filter((element) => {
+        const { left, right, width } = element.getBoundingClientRect();
+        return width > 1 && (right > window.innerWidth + 1 || left < -1);
+      })
+      .map((element) => element.outerHTML.slice(0, 120)),
+  );
+}
