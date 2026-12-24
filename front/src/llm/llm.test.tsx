@@ -282,7 +282,7 @@ describe('Qué se le envía al proveedor', () => {
     const text = screen.getByRole('region', { name: 'Qué se le envía a Claude' });
     expect(text).toHaveTextContent(/Al probar la conexión o guardar/);
     expect(text).toHaveTextContent(/cifrada/);
-    expect(text).toHaveTextContent(/Al pegar una oferta o tocar «Completar con Claude», el texto de la oferta/);
+    expect(text).toHaveTextContent(/Al pegar una oferta o tocar «Completar datos con Claude», el texto de la oferta/);
     expect(text).not.toHaveTextContent(/CV|opinión|IA/);
   });
 });

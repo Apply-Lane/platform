@@ -24,6 +24,7 @@ export async function POST(request: Request) {
       // Si el navegador corta, se corta también el pedido al back, que corta el del proveedor.
       ...cancelledBy(request.signal),
     }),
+    request.signal,
   );
   return Response.json(result, { headers: { 'cache-control': 'no-store' } });
 }

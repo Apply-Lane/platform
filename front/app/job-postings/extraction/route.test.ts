@@ -92,14 +92,13 @@ describe('Ruta que completa los datos de una oferta', () => {
   it('si el navegador corta, corta el pedido al back y no lo registra como una falla', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     answer = (request) =>
-      new Promise((_, reject) =>
-        request.signal.addEventListener('abort', () => reject(new DOMException('Cortado', 'AbortError'))),
-      );
+      new Promise((_, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
     const leave = new AbortController();
     const pending = post({}, { signal: leave.signal });
     await vi.waitFor(() => expect(sent).toHaveLength(1));
 
-    leave.abort();
+    // Como corta Next cuando el navegador se va.
+    leave.abort(Object.assign(new Error(), { name: 'ResponseAborted' }));
     await pending;
 
     expect(sent[0]!.signal.aborted).toBe(true);

@@ -28,6 +28,7 @@ let requests: Sent[];
 
 beforeEach(() => {
   requests = [];
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
   vi.stubGlobal('fetch', (url: string, { body, signal }: RequestInit) => {
     expect(url).toBe('/job-postings/extraction');
     return new Promise<Response>((resolve, reject) => {
@@ -64,11 +65,23 @@ const role = () => screen.getByLabelText('Puesto');
 const location = () => screen.getByLabelText(/^Lugar/);
 const publishedOn = () => screen.getByLabelText(/^Publicada el/);
 const text = () => screen.getByLabelText('Texto de la oferta');
-const complete = () => screen.getByRole('button', { name: 'Completar con Claude' });
+const complete = () => screen.getByRole('button', { name: 'Completar datos con Claude' });
 
+/** Pasa la espera que junta varios pegados seguidos en una llamada. */
+const settle = () => act(() => vi.advanceTimersByTimeAsync(500));
+
+/** Reemplaza todo el texto. */
 async function paste(value = POSTING) {
-  await userEvent.clear(text());
   await userEvent.click(text());
+  await userEvent.keyboard('{Control>}a{/Control}');
+  await userEvent.paste(value);
+  await settle();
+}
+
+/** Lo suma al final. */
+async function pasteAtTheEnd(value: string) {
+  const area = text() as HTMLTextAreaElement;
+  await userEvent.type(area, '{End}', { initialSelectionStart: area.value.length });
   await userEvent.paste(value);
 }
 
@@ -95,7 +108,11 @@ describe('Completar los datos al pegar una oferta', () => {
   });
 
   it('manda el día del usuario, no el de UTC', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-24T01:30:00Z') });
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      shouldAdvanceTime: true,
+      now: new Date('2026-12-24T01:30:00Z'),
+    });
     renderForm();
 
     await paste();
@@ -139,7 +156,7 @@ describe('Completar los datos al pegar una oferta', () => {
     const page = document.createElement('div');
     page.innerHTML = renderToString(<CreateJobPostingForm action={never} provider="anthropic" />);
 
-    expect(within(page).getByText('Completar con Claude')).toBeDisabled();
+    expect(within(page).getByText('Completar datos con Claude')).toBeDisabled();
   });
 
   it('escribir a mano no llama al LLM', async () => {
@@ -204,6 +221,46 @@ describe('Lo que escribió el usuario', () => {
     expect(company()).toHaveValue('Nubix Pagos');
   });
 
+  it('una fecha a medio escribir antes de pegar tampoco se borra', async () => {
+    renderForm();
+    Object.defineProperty(publishedOn(), 'validity', { value: { badInput: true } });
+    const write = vi.spyOn(publishedOn() as HTMLInputElement, 'value', 'set');
+
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+
+    // En Chrome, asignar '' borra lo que se ve a medio escribir.
+    expect(write).not.toHaveBeenCalled();
+    expect(company()).toHaveValue('Nubix Pagos');
+  });
+
+  it('el campo que tiene el foco no se completa: se mezclaría con lo que se empieza a escribir', async () => {
+    renderForm();
+    await paste();
+    await userEvent.click(company());
+
+    await requests[0]!.reply({ ok: true, data: FOUND });
+    await userEvent.keyboard('Mi empresa');
+
+    expect(company()).toHaveValue('Mi empresa');
+    expect(role()).toHaveValue('Backend junior');
+    expect(screen.getByRole('status')).toHaveTextContent('Claude completó: puesto, lugar y fecha de publicación.');
+  });
+
+  it('si escribe todos los campos, el pedido se cancela', async () => {
+    renderForm();
+    await paste();
+
+    await userEvent.type(company(), 'Nubix');
+    await userEvent.type(role(), 'Backend');
+    await userEvent.type(location(), 'Remoto');
+    expect(requests[0]!.signal.aborted).toBe(false);
+    fireEvent.change(publishedOn(), { target: { value: '2026-12-01' } });
+
+    expect(requests[0]!.signal.aborted).toBe(true);
+    expect(screen.getByRole('status')).not.toHaveTextContent('Completando');
+  });
+
   it('con todo escrito a mano, pegar no llama al LLM', async () => {
     renderForm();
     await userEvent.type(company(), 'Nubix');
@@ -234,6 +291,110 @@ describe('Pegar otra oferta', () => {
 
     expect(company()).toHaveValue('Tercera SA');
     expect(location()).toHaveValue('');
+  });
+});
+
+describe('Cambiar el texto de la oferta', () => {
+  it('pegar un pedazo más completa lo que falta y deja lo que ya estaba', async () => {
+    renderForm();
+    await paste('Nubix Pagos busca Backend junior.');
+    await requests[0]!.reply({ ok: true, data: { ...FOUND, location: null, publishedOn: null } });
+
+    await pasteAtTheEnd(' En Córdoba.');
+    expect(company()).toHaveValue('Nubix Pagos');
+    await settle();
+    await requests[1]!.reply({ ok: true, data: { ...FOUND, company: 'Otra', publishedOn: null } });
+
+    expect(company()).toHaveValue('Nubix Pagos');
+    expect(company()).toHaveAccessibleDescription('completado');
+    expect(location()).toHaveValue('Córdoba');
+  });
+
+  it('si falla después de pegar un pedazo más, lo completado queda como estaba', async () => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: { ...FOUND, location: null, publishedOnEstimatedFrom: 'hace 3 días' } });
+
+    await pasteAtTheEnd(' Otro dato.');
+    await settle();
+    await requests[1]!.reply(problem('llm_unavailable'));
+
+    expect(company()).toHaveValue('Nubix Pagos');
+    expect(company()).toHaveAccessibleDescription('completado');
+    expect(publishedOn()).toHaveAccessibleDescription('revisar Calculada desde «hace 3 días».');
+  });
+
+  it.each([
+    ['falla', () => requests[1]!.reply(problem('llm_unavailable'))],
+    ['se cancela al guardar', () => userEvent.click(screen.getByRole('button', { name: 'Guardar oferta' }))],
+  ])('si volver a completar %s, los valores y las marcas de antes quedan', async (_, end) => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: { ...FOUND, publishedOnEstimatedFrom: 'hace 3 días' } });
+    await userEvent.click(complete());
+    await settle();
+    expect(screen.getByRole('status')).toHaveTextContent('Completando');
+
+    await end();
+
+    expect(company()).toHaveValue('Nubix Pagos');
+    expect(company()).toHaveAccessibleDescription('completado');
+    expect(publishedOn()).toHaveValue('2026-12-01');
+    expect(publishedOn()).toHaveAccessibleDescription('revisar Calculada desde «hace 3 días».');
+  });
+
+  it('deshacer el pegado cancela y vuelve a lo de antes', async () => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+    await paste('Otra oferta');
+    expect(company()).toHaveValue('');
+
+    // `userEvent` no sabe deshacer.
+    fireEvent.input(text(), { target: { value: POSTING }, inputType: 'historyUndo' });
+
+    expect(requests[1]!.signal.aborted).toBe(true);
+    expect(company()).toHaveValue('Nubix Pagos');
+    expect(company()).toHaveAccessibleDescription('completado');
+    expect(screen.getByRole('status')).not.toHaveTextContent('Completando');
+  });
+
+  it('deshacer enseguida ni siquiera llama al LLM', async () => {
+    renderForm();
+    await userEvent.click(text());
+    await userEvent.paste(POSTING);
+
+    fireEvent.input(text(), { target: { value: '' }, inputType: 'historyUndo' });
+    await settle();
+
+    expect(requests).toEqual([]);
+    expect(company()).toHaveValue('');
+  });
+
+  it('si otra oferta falla, no vuelven los datos de la anterior', async () => {
+    renderForm();
+    await paste();
+    await requests[0]!.reply({ ok: true, data: FOUND });
+
+    await paste('Otra oferta');
+    await requests[1]!.reply(problem('llm_unavailable'));
+
+    expect(company()).toHaveValue('');
+    expect(company()).not.toHaveAccessibleDescription();
+  });
+
+  it('varios pegados seguidos son una sola llamada, con todo el texto', async () => {
+    renderForm();
+    await userEvent.click(text());
+    await userEvent.paste('Nubix Pagos');
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await userEvent.paste(' busca Backend');
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(requests).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent('Completando con Claude');
+    await settle();
+
+    expect(requests.map(({ body }) => body.text)).toEqual(['Nubix Pagos busca Backend']);
   });
 });
 
@@ -285,6 +446,7 @@ describe('Cuando no se puede completar', () => {
 
     await userEvent.click(complete());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await settle();
     await requests[1]!.reply({ ok: true, data: FOUND });
     expect(company()).toHaveValue('Nubix');
     expect(role()).toHaveValue('Backend junior');
@@ -297,6 +459,21 @@ describe('Cuando no se puede completar', () => {
     await requests[0]!.fail(new TypeError('Failed to fetch'));
 
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo conectar con Apply Lane.');
+  });
+
+  it('mientras completa, el botón conserva el foco y no repite el pedido', async () => {
+    renderForm();
+    await userEvent.type(text(), POSTING);
+    await userEvent.click(complete());
+    await settle();
+
+    expect(complete()).toHaveFocus();
+    expect(complete()).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.keyboard('{Enter}');
+    await settle();
+
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.signal.aborted).toBe(false);
   });
 
   it('sin texto, «Completar» lleva al campo y no llama al LLM', async () => {
@@ -313,7 +490,7 @@ describe('Cuando no se puede completar', () => {
 
     await paste();
 
-    expect(screen.getByRole('button', { name: 'Completar con IA' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Completar datos con IA' })).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Configurar LLM' })).toHaveAttribute('href', '/account/llm');
     expect(requests).toEqual([]);
     expect(screen.getByRole('button', { name: 'Guardar oferta' })).toBeEnabled();

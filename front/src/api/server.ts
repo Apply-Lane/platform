@@ -40,7 +40,7 @@ export async function read<T>(request: Promise<ApiResponse<T>>): Promise<T> {
 }
 
 /** Nunca tira: todo error vuelve como `{ ok: false, error }`. */
-export async function toResult<T>(request: Promise<ApiResponse<T>>): Promise<ActionResult<T>> {
+export async function toResult<T>(request: Promise<ApiResponse<T>>, signal?: AbortSignal): Promise<ActionResult<T>> {
   try {
     const { data, error, response } = await request;
     if (!response.ok) return failure(new ApiError(response.status, error));
@@ -48,9 +48,7 @@ export async function toResult<T>(request: Promise<ApiResponse<T>>): Promise<Act
     return { ok: true, data: data as T };
   } catch (error) {
     // Un pedido que cortó el navegador no es una falla.
-    if (!(error instanceof Error && error.name === 'AbortError')) {
-      console.error('El pedido al back no tuvo respuesta:', error);
-    }
+    if (!signal?.aborted) console.error('El pedido al back no tuvo respuesta:', error);
     return failure(error);
   }
 }

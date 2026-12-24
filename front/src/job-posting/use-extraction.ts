@@ -27,72 +27,134 @@ export interface Extraction {
 
 const IDLE: Extraction = { filling: [], completed: [], estimatedFrom: null, outcome: null };
 
+/** Espera a que terminen los pegados seguidos, para hacer una sola llamada. */
+export const PASTE_SETTLE_MS = 500;
+
+interface StartOptions {
+  /** El texto anterior, si se reemplazó entero: lo que se había completado es de otra oferta. */
+  replacedText?: string;
+  /** Vuelve a pedir también lo que ya había completado el LLM. */
+  refill?: boolean;
+  delayMs?: number;
+}
+
+/** Lo que había antes de una extracción, para volver ahí si no termina. */
+interface Previous extends Pick<Extraction, 'completed' | 'estimatedFrom'> {
+  values: Map<ExtractedField, string>;
+  replacedText: string | undefined;
+}
+
 /**
  * Completa los campos vacíos de un formulario con lo que el LLM saca del texto de la oferta. Los campos no son
  * controlados: se escriben en el DOM, así lo tipeado antes de hidratar también cuenta como del usuario.
  */
 export function useExtraction() {
   const [extraction, setExtraction] = useState(IDLE);
+  /** Lo último que se guardó en el estado: una respuesta llega con el de otro render. */
+  const latest = useRef(IDLE);
   const request = useRef<AbortController>(null);
   /** Lo que la respuesta puede escribir: un campo sale apenas el usuario lo toca. */
   const open = useRef(new Set<ExtractedField>());
+  const previous = useRef<Previous>(null);
 
   useEffect(() => () => request.current?.abort(), []);
 
-  async function start(form: HTMLFormElement) {
-    request.current?.abort();
-    const fields = EXTRACTED_FIELDS.filter(
-      (field) => extraction.completed.includes(field) || control(form, field).value === '',
-    );
-    // Lo que completó el LLM puede ser de otra oferta: si esta extracción falla, no queda.
-    for (const field of fields) control(form, field).value = '';
+  function update(changes: Partial<Extraction>) {
+    latest.current = { ...latest.current, ...changes };
+    setExtraction(latest.current);
+  }
+
+  async function start(form: HTMLFormElement, { replacedText, refill, delayMs = 0 }: StartOptions) {
+    cancel(form);
+    const { completed, estimatedFrom } = latest.current;
+    const again = refill || replacedText !== undefined ? completed : [];
+    const fields = EXTRACTED_FIELDS.filter((field) => {
+      const { value, validity } = control(form, field);
+      // Una fecha a medio escribir tiene `value` vacío.
+      return !validity.badInput && (value === '' || again.includes(field));
+    });
+    if (fields.length === 0) return update({ outcome: { type: 'nothing_to_fill' } });
+
+    const values = new Map(fields.map((field) => [field, control(form, field).value]));
+    previous.current = { values, completed, estimatedFrom, replacedText };
+    if (replacedText !== undefined) for (const field of again) write(form, field, '');
     open.current = new Set(fields);
-    if (fields.length === 0) return setExtraction({ ...IDLE, outcome: { type: 'nothing_to_fill' } });
+    update({
+      filling: fields,
+      completed: completed.filter((field) => !fields.includes(field)),
+      estimatedFrom: fields.includes('publishedOn') ? null : estimatedFrom,
+      outcome: null,
+    });
 
     const controller = new AbortController();
     request.current = controller;
-    setExtraction({ ...IDLE, filling: fields });
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    if (controller.signal.aborted) return;
     const result = await extract(control(form, 'text').value, controller.signal);
     if (controller.signal.aborted) return;
-    if (!result.ok) {
-      const { message, fields } = result.error;
-      return setExtraction({ ...IDLE, outcome: { type: 'failed', message: fields.text ?? message } });
-    }
+    if (result.ok) return fill(form, result.data);
+    restore(form);
+    const { message, fields: errors } = result.error;
+    update({ filling: [], outcome: { type: 'failed', message: errors.text ?? message } });
+  }
 
-    const { publishedOnEstimatedFrom, ...values } = result.data;
+  function fill(form: HTMLFormElement, { publishedOnEstimatedFrom, ...values }: JobPostingExtraction) {
+    const { completed, estimatedFrom } = latest.current;
     const found: ExtractedField[] = [];
     const missing: ExtractedField[] = [];
+    const kept: ExtractedField[] = [];
     for (const field of open.current) {
       const input = control(form, field);
-      // Una fecha a medio escribir tiene `value` vacío y no avisa con un evento.
-      if (input.validity.badInput) continue;
+      // En el que tiene el foco, lo que llega se mezclaría con lo que se empieza a escribir.
+      if (input.validity.badInput || input === document.activeElement) {
+        if (input.value !== '') kept.push(field);
+        continue;
+      }
       input.value = values[field] ?? '';
       (values[field] === null ? missing : found).push(field);
     }
-    setExtraction({
+    const dateFrom = kept.includes('publishedOn') ? previous.current!.estimatedFrom : estimatedFrom;
+    update({
       filling: [],
-      completed: found,
-      estimatedFrom: found.includes('publishedOn') ? publishedOnEstimatedFrom : null,
+      completed: [...completed, ...kept, ...found],
+      estimatedFrom: found.includes('publishedOn') ? publishedOnEstimatedFrom : dateFrom,
       outcome: { type: 'completed', found, missing },
+    });
+  }
+
+  /** Vuelve a lo de antes, salvo que el texto ya sea el de otra oferta. */
+  function restore(form: HTMLFormElement) {
+    const { values, completed, estimatedFrom, replacedText } = previous.current!;
+    if (replacedText !== undefined && control(form, 'text').value !== replacedText) return;
+    const back = completed.filter((field) => open.current.has(field));
+    for (const field of back) write(form, field, values.get(field)!);
+    update({
+      completed: [...latest.current.completed, ...back],
+      estimatedFrom: back.includes('publishedOn') ? estimatedFrom : latest.current.estimatedFrom,
     });
   }
 
   function edited(name: string) {
     const isOther = (field: ExtractedField) => field !== name;
     open.current = new Set([...open.current].filter(isOther));
-    setExtraction((current) => ({
-      ...current,
-      filling: current.filling.filter(isOther),
-      completed: current.completed.filter(isOther),
-    }));
+    update({ filling: latest.current.filling.filter(isOther), completed: latest.current.completed.filter(isOther) });
+    if (latest.current.filling.length === 0) request.current?.abort();
   }
 
-  function cancel() {
+  function cancel(form: HTMLFormElement) {
+    if (latest.current.filling.length === 0) return;
     request.current?.abort();
-    setExtraction((current) => ({ ...current, filling: [] }));
+    restore(form);
+    update({ filling: [] });
   }
 
   return { extraction, start, edited, cancel };
+}
+
+/** Asignar un valor borra una fecha a medio escribir, aunque sea el mismo. */
+function write(form: HTMLFormElement, field: ExtractedField, value: string) {
+  const input = control(form, field);
+  if (!input.validity.badInput) input.value = value;
 }
 
 /** Nunca tira: todo error vuelve como `{ ok: false, error }`. */

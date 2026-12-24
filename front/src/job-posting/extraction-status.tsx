@@ -29,8 +29,15 @@ export function ExtractionStatus({
   const { outcome } = extraction;
   return (
     <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-      <LlmButton configured={provider !== null} variant="secondary" disabled={disabled || filling} onClick={onStart}>
-        Completar con {provider ? PROVIDER_NAMES[provider] : 'IA'}
+      {/* Con `disabled` perdería el foco al tocarlo. */}
+      <LlmButton
+        configured={provider !== null}
+        variant="secondary"
+        disabled={disabled}
+        aria-disabled={filling || undefined}
+        onClick={filling ? undefined : onStart}
+      >
+        Completar datos con {provider ? PROVIDER_NAMES[provider] : 'IA'}
       </LlmButton>
       {provider && (
         <p role="status" className="body-6 text-text-tertiary empty:hidden">
