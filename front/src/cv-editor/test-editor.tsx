@@ -2,10 +2,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { BaseCv, CvContent } from '@/api/client';
-import type { SaveContent } from './save-content';
 import { CvEditor } from './cv-editor';
 import { CvSessionsProvider } from './cv-sessions';
 import { EditorProvider } from './editor-context';
+import type { SaveContent } from './save-content';
 import { createSessions } from './sessions';
 import { baseCv, emptyContent } from './test-content';
 

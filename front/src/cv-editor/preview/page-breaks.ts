@@ -101,17 +101,23 @@ const lineCount = (value: string | undefined) => Number.parseInt(value ?? '', 10
 
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 
+/** Un `span` de varios renglones los repite: vienen los suyos y después los de su texto. */
+export function countLines(tops: number[]): number {
+  let count = 0;
+  let last = -Infinity;
+  for (const top of tops) {
+    if (top - last <= 2) continue;
+    last = top;
+    count++;
+  }
+  return count;
+}
+
 /** Chrome corta por la caja del renglón, que es más alta que la del texto: se reparte el alto del bloque. */
 function readLines(element: Element, box: Line, style: CSSStyleDeclaration): Line[] {
   const range = element.ownerDocument.createRange();
   range.selectNodeContents(element);
-  let count = 0;
-  let last = -Infinity;
-  for (const rect of range.getClientRects()) {
-    if (rect.height === 0 || Math.abs(rect.top - last) <= 2) continue;
-    last = rect.top;
-    count++;
-  }
+  const count = countLines([...range.getClientRects()].filter(({ height }) => height > 0).map(({ top }) => top));
   const top = box.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
   const bottom = box.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
   const height = (bottom - top) / count;

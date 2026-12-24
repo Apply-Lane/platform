@@ -48,7 +48,8 @@ if [ "$status" -eq 0 ] || ! echo "$seed" | grep -q 'no se cargan en producción'
 fi
 
 echo '--- Recorridos de navegador'
-E2E_BASE_URL="$web" E2E_API_URL="$api" npm --prefix e2e test -- "$@"
+provider=$(docker compose exec -T backend printenv ANTHROPIC_API_URL)
+E2E_BASE_URL="$web" E2E_API_URL="$api" E2E_ANTHROPIC_API_URL="$provider" npm --prefix e2e test -- "$@"
 status=$?
 [ "$status" -ne 0 ] && logs
 exit "$status"

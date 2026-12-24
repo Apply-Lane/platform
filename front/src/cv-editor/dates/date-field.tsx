@@ -13,6 +13,9 @@ const MONTHS: Record<Language, string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 };
 
+/** Qué decir si el back avisa de un año imposible. */
+export const OUT_OF_RANGE = 'El año está fuera de rango. Revisalo.';
+
 interface Draft {
   month: string;
   year: string;
@@ -76,7 +79,8 @@ export function DateField({
   function change(next: Draft) {
     if (incomplete(next)) return setTyped({ draft: next, over: value, left: typed?.left ?? false });
     setTyped(undefined);
-    onChange(format(next));
+    const date = format(next);
+    if (date !== (value || undefined)) onChange(date);
   }
 
   return (

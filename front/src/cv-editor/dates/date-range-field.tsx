@@ -2,12 +2,11 @@
 
 import type { CvContent } from '@/api/client';
 import { useEditor, useFieldProblem } from '../editor-context';
-import { DateField } from './date-field';
+import { DateField, OUT_OF_RANGE } from './date-field';
 
 type DateRange = CvContent['experience'][number]['dates'];
 
 const NONE: DateRange = { start: null, end: null, current: false };
-const OUT_OF_RANGE = 'El año está fuera de rango. Revisalo.';
 
 /** Inicio, fin y «sigue en curso», que vacía y deshabilita el fin. `path` es `experience.0.dates`. */
 export function DateRangeField({

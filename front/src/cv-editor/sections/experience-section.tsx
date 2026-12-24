@@ -7,6 +7,7 @@ import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
 import { BulletList } from '../items/bullet-list';
 import { ItemList } from '../items/item-list';
+import { placedName, removalQuestion } from '../items/removal-question';
 
 type Job = CvContent['experience'][number];
 
@@ -18,16 +19,12 @@ const emptyJob = (): Job => ({
   bullets: [],
 });
 
-/** Provisorio: si alcanza con deshacer (T07, #23), DS01 (#70) puede sacar la confirmación. */
-function confirmRemoval({ role, company, bullets }: Job) {
-  const count = bullets.filter(({ text }) => text.trim()).length;
-  if (count === 0) return undefined;
-  const name = [role.trim() && `«${role.trim()}»`, company.trim()].filter(Boolean).join(' en ');
-  return {
-    title: `¿Borrar ${name || 'este puesto'}?`,
-    text: `${count === 1 ? 'Se borra también su bullet' : `Se borran también sus ${count} bullets`}. No se puede deshacer.`,
-  };
-}
+const confirmRemoval = ({ role, company, bullets }: Job) =>
+  removalQuestion(
+    placedName(role, company) || 'este puesto',
+    bullets.map(({ text }) => text),
+    'bullet',
+  );
 
 export function ExperienceSection() {
   const [experience, changeExperience] = useSection('experience');

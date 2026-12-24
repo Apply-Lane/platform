@@ -15,7 +15,9 @@ export function formatPartialDate(date: string | null | undefined, language: Lan
   return month ? `${MONTHS[language][Number(month) - 1]} ${year}` : year;
 }
 
-export function formatDateRange({ start, end, current }: CvDateRangeDto, language: Language): string {
+export function formatDateRange(dates: CvDateRangeDto | undefined, language: Language): string {
+  if (!dates) return '';
+  const { start, end, current } = dates;
   const from = formatPartialDate(start, language);
   const to = current ? PRESENT[language] : formatPartialDate(end, language);
   return from === to ? from : [from, to].filter(Boolean).join(' – ');

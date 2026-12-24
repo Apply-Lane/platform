@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -200,6 +201,49 @@ describe('Guardar el contenido de un CV base', () => {
       ['content.experience.2.dates', 'invalid'],
     ]);
     expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
+  });
+
+  it('en las demás secciones avisa lo que falta, los links y las fechas, y no lo que es opcional', async () => {
+    const id = await create();
+    const content = sample();
+    const noDates = { start: null, end: null, current: false };
+    const emptyProject = { name: '', technologies: [], bullets: [] };
+    content.education = [
+      { id: randomUUID(), degree: '', institution: ' ', dates: noDates, bullets: [] },
+      {
+        id: randomUUID(),
+        degree: 'Ingeniería',
+        institution: 'Universidad',
+        dates: { start: '2021', end: '2020', current: false },
+        bullets: [],
+      },
+    ];
+    content.projects = [
+      { ...emptyProject, id: randomUUID(), url: 'http://example.com' },
+      { ...emptyProject, id: randomUUID(), name: 'Turnero', dates: { start: '0000', end: null, current: true } },
+    ];
+    content.skills = [{ id: randomUUID(), name: '', skills: [{ id: randomUUID(), name: '' }] }];
+    content.languages = [{ id: randomUUID(), language: '', level: '' }];
+    content.certifications = [
+      { id: randomUUID(), name: '', date: '9999', url: 'mi certificado' },
+      { id: randomUUID(), name: 'CKAD' },
+    ];
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings.map(({ field, code }: { field: string; code: string }) => [field, code])).toEqual([
+      ['content.education.0.degree', 'required'],
+      ['content.education.0.institution', 'required'],
+      ['content.education.1.dates', 'invalid'],
+      ['content.projects.0.name', 'required'],
+      ['content.projects.0.url', 'invalid'],
+      ['content.projects.1.dates.start', 'invalid'],
+      ['content.languages.0.language', 'required'],
+      ['content.languages.0.level', 'required'],
+      ['content.certifications.0.name', 'required'],
+      ['content.certifications.0.date', 'invalid'],
+      ['content.certifications.0.url', 'invalid'],
+    ]);
   });
 
   it('un año imposible se guarda igual y se avisa en su fecha', async () => {
