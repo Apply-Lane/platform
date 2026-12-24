@@ -15,6 +15,7 @@ type Section = CvContent['customSections'][number];
 
 const button = (name: string) => screen.getByRole('button', { name });
 const region = (name: string) => within(screen.getByRole('region', { name }));
+const SECTION_NOTICE = 'Hay una sección sin título que no sale en el CV.';
 const titles = () =>
   screen.queryAllByLabelText('Título de la sección').map((field) => (field as HTMLInputElement).value);
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
@@ -34,7 +35,7 @@ describe('Las secciones que suma el usuario', () => {
     expect(screen.getByLabelText('Título de la sección')).toHaveFocus();
     await userEvent.keyboard('Voluntariado');
     const volunteering = region('Voluntariado');
-    await userEvent.click(volunteering.getByRole('button', { name: 'Agregar elemento' }));
+    await userEvent.click(volunteering.getByRole('button', { name: 'Agregar elemento a «Voluntariado»' }));
     expect(volunteering.getByLabelText('Título del elemento')).toHaveFocus();
     await userEvent.keyboard('Mentora');
     await userEvent.type(volunteering.getByLabelText('Organización, evento o medio'), 'Programa Ejemplo');
@@ -171,8 +172,8 @@ describe('Las secciones que suma el usuario', () => {
     const items = () =>
       screen.getAllByLabelText('Título del elemento').map((field) => (field as HTMLInputElement).value);
 
-    await userEvent.click(button('Bajar elemento 1'));
-    await userEvent.click(button('Borrar elemento 1'));
+    await userEvent.click(button('Bajar elemento 1 de «Charlas»'));
+    await userEvent.click(button('Borrar elemento 1 de «Charlas»'));
     expect(items()).toEqual(['Uno']);
 
     await userEvent.click(button('Deshacer'));
@@ -197,5 +198,69 @@ describe('Las secciones que suma el usuario', () => {
     expect(region('Voluntariado').getByLabelText('Título de la sección')).toHaveFocus();
     reveal('customSections');
     expect(screen.getByRole('region', { name: 'Otras secciones' })).toHaveFocus();
+  });
+
+  it('cada botón dice de qué sección es, también con títulos repetidos o vacíos', () => {
+    openEditor({
+      customSections: [
+        section('Charlas', 'Uno', 'Dos'),
+        section('Premios', 'Uno', 'Dos'),
+        { ...section('premios ', 'Uno', 'Dos'), id: 'twin' },
+        section('', 'Uno', 'Dos'),
+      ],
+    });
+    const names = (action: RegExp) =>
+      screen.getAllByRole('button', { name: action }).map((control) => control.getAttribute('aria-label'));
+
+    expect(names(/^Bajar elemento 1/)).toEqual([
+      'Bajar elemento 1 de «Charlas»',
+      'Bajar elemento 1 de «Premios» (2)',
+      'Bajar elemento 1 de «premios» (3)',
+      'Bajar elemento 1 de la sección sin título',
+    ]);
+    expect(names(/^Agregar elemento/)).toEqual([
+      'Agregar elemento a «Charlas»',
+      'Agregar elemento a «Premios» (2)',
+      'Agregar elemento a «premios» (3)',
+      'Agregar elemento a la sección sin título',
+    ]);
+    expect(names(/^Borrar sección/)).toEqual([
+      'Borrar sección «Charlas»',
+      'Borrar sección «Premios» (2)',
+      'Borrar sección «premios» (3)',
+      'Borrar sección sin título',
+    ]);
+  });
+});
+
+describe('El aviso de lo que no sale en el CV, junto a la vista previa', () => {
+  const preview = () => region('Vista previa');
+
+  it('dice que hay una sección sin título y lleva a ella; al ponerle título se va', async () => {
+    openEditor({ customSections: [section('Charlas', 'Uno'), section('', 'Mentora')] });
+    expect(preview().getByText(SECTION_NOTICE)).toBeInTheDocument();
+
+    await userEvent.click(preview().getByRole('button', { name: 'Ir a la sección' }));
+    expect(screen.getByRole('region', { name: 'Sección sin título' })).toHaveFocus();
+
+    await userEvent.type(region('Sección sin título').getByLabelText('Título de la sección'), 'P');
+    expect(preview().queryByText(SECTION_NOTICE)).not.toBeInTheDocument();
+    expect(preview().queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('con varias dice cuántas y lleva a la primera, y no frena la exportación', async () => {
+    openEditor({ customSections: [section('Charlas', 'Uno'), section(' ', 'Dos'), section('', 'Tres')] });
+
+    expect(preview().getByText('Hay 2 secciones sin título que no salen en el CV.')).toBeInTheDocument();
+    await userEvent.click(preview().getByRole('button', { name: 'Ir a la primera' }));
+
+    expect(screen.getAllByRole('region', { name: 'Sección sin título' })[0]).toHaveFocus();
+    expect(button('Exportar PDF')).toBeEnabled();
+  });
+
+  it('no aparece si la sección sin título no tiene nada para mostrar', () => {
+    openEditor({ customSections: [section(''), section(' ', ' '), section('Premios')] });
+
+    expect(preview().queryByText(/sin título/)).not.toBeInTheDocument();
   });
 });

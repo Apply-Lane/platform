@@ -35,6 +35,8 @@ interface ItemListProps<Item extends { id: string }> {
   confirmRemoval?: (item: Item) => { title: string; text: string } | undefined;
   /** Para una lista dentro de un elemento de otra. */
   nested?: boolean;
+  /** De qué es la lista, para los botones, si en la página hay otra con el mismo `noun`: «Premios». */
+  of?: string;
   /** Todo en un renglón, para elementos cortos: el campo va entre la manija y los botones. */
   inline?: boolean;
   children: (item: Item, actions: ItemActions<Item>) => ReactNode;
@@ -49,6 +51,7 @@ export function ItemList<Item extends { id: string }>({
   addAt = 'end',
   confirmRemoval,
   nested,
+  of,
   inline,
   children,
 }: ItemListProps<Item>) {
@@ -68,6 +71,7 @@ export function ItemList<Item extends { id: string }>({
     afterRender.current = undefined;
   }, [items]);
 
+  const ofList = of ? ` de ${of}` : '';
   const Noun = noun[0]!.toUpperCase() + noun.slice(1);
   const find = <Found extends HTMLElement>(id: string, selector: string) =>
     list.current?.querySelector<Found>(`:scope > [data-item="${id}"] ${selector}`);
@@ -131,7 +135,7 @@ export function ItemList<Item extends { id: string }>({
 
   const addNew = (
     <div ref={addButton}>
-      <Button variant="secondary" onClick={add}>
+      <Button variant="secondary" aria-label={of && `Agregar ${noun} a ${of}`} onClick={add}>
         <Icon name="plus" size={16} />
         Agregar {noun}
       </Button>
@@ -202,13 +206,13 @@ export function ItemList<Item extends { id: string }>({
                   <>
                     <ItemButton
                       icon="arrow-up"
-                      label={`Subir ${noun} ${number}`}
+                      label={`Subir ${noun} ${number}${ofList}`}
                       disabled={index === 0}
                       onClick={() => move(index, index - 1, '[data-icon="arrow-up"]')}
                     />
                     <ItemButton
                       icon="arrow-down"
-                      label={`Bajar ${noun} ${number}`}
+                      label={`Bajar ${noun} ${number}${ofList}`}
                       disabled={number === items.length}
                       onClick={() => move(index, index + 1, '[data-icon="arrow-down"]')}
                     />
@@ -216,7 +220,7 @@ export function ItemList<Item extends { id: string }>({
                 )}
                 <ItemButton
                   icon="trash"
-                  label={`Borrar ${noun} ${number}`}
+                  label={`Borrar ${noun} ${number}${ofList}`}
                   onClick={() => {
                     const question = confirmRemoval?.(item);
                     if (question) setRemoving({ item, number, ...question });

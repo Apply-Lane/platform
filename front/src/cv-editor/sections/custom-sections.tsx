@@ -15,7 +15,7 @@ import { BulletList } from '../items/bullet-list';
 import { FreshContext } from '../items/fresh-context';
 import { ItemButton } from '../items/item-button';
 import { ItemList } from '../items/item-list';
-import { placedName, removalQuestion } from '../items/removal-question';
+import { countFilled, placedName, removalQuestion } from '../items/removal-question';
 import { useAnnouncement } from '../items/use-announcement';
 import { reveal } from '../reveal';
 
@@ -27,16 +27,20 @@ const emptyItem = (): SectionItem => ({ id: crypto.randomUUID(), title: '', bull
 
 /** Con cualquier elemento, aunque esté vacío (T06b). */
 const sectionRemoval = ({ title, items }: CustomSection) =>
-  removalQuestion(
-    placedName(title) || 'esta sección',
-    items.map(({ id }) => id),
-    'elemento',
-  );
+  removalQuestion(placedName(title) || 'esta sección', items.length, 'elemento');
+
+/** Cómo la nombran sus botones: por el título, y con su número entre las del usuario si otra se llama igual. */
+function nameAmong(sections: CustomSection[], index: number): string {
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const { title } = sections[index]!;
+  const repeated = sections.filter((section) => same(section.title, title)).length > 1;
+  return `${placedName(title) || 'sin título'}${repeated ? ` (${index + 1})` : ''}`;
+}
 
 const itemRemoval = ({ title, subtitle, bullets }: SectionItem) =>
   removalQuestion(
     placedName(title, subtitle) || 'este elemento',
-    bullets.map(({ text }) => text),
+    countFilled(bullets.map(({ text }) => text)),
     'bullet',
   );
 
@@ -48,9 +52,9 @@ export function CustomSections() {
   const { announce, announcement } = useAnnouncement();
   const addButton = useRef<HTMLDivElement>(null);
 
-  // En los dos, el foco va a algo que no está en la página hasta que React la actualiza.
   function add() {
     const section = emptySection();
+    // El foco va a su título, que no está en la página hasta que React la actualiza.
     flushSync(() => {
       setFresh(section.id);
       changeSections((current) => [...current, section]);
@@ -61,6 +65,7 @@ export function CustomSections() {
   function remove({ id, title }: CustomSection) {
     const index = sections.findIndex((section) => section.id === id);
     const next = sections[index + 1] ?? sections[index - 1];
+    // Con el diálogo todavía abierto, nada fuera de él puede tomar el foco.
     flushSync(() => {
       setRemoving(undefined);
       announce(`Borraste la sección ${placedName(title) || 'sin título'}.`);
@@ -77,6 +82,7 @@ export function CustomSections() {
           key={section.id}
           section={section}
           index={index}
+          name={nameAmong(sections, index)}
           fresh={section.id === fresh}
           onTitleLeft={() => setFresh((current) => (current === section.id ? undefined : current))}
           onChange={(update) =>
@@ -118,6 +124,7 @@ export function CustomSections() {
 function CustomSectionCard({
   section: { id, title, items },
   index,
+  name,
   fresh,
   onTitleLeft,
   onChange,
@@ -125,6 +132,8 @@ function CustomSectionCard({
 }: {
   section: CustomSection;
   index: number;
+  /** Cómo la nombran sus botones. */
+  name: string;
   /** Recién agregada: que le falte el título no se marca hasta salir del campo. */
   fresh: boolean;
   onTitleLeft: () => void;
@@ -133,14 +142,14 @@ function CustomSectionCard({
 }) {
   const { language } = useEditor();
   const path = `customSections.${index}` as const;
-  const name = placedName(title);
+  const titled = title.trim() !== '';
 
   return (
     <EditorSection
       path={path}
       item={id}
-      title={name ? <span lang={language}>{title}</span> : 'Sección sin título'}
-      action={<ItemButton icon="trash" label={`Borrar sección ${name || 'sin título'}`} onClick={onRemove} />}
+      title={titled ? <span lang={language}>{title}</span> : 'Sección sin título'}
+      action={<ItemButton icon="trash" label={`Borrar sección ${name}`} onClick={onRemove} />}
     >
       <FreshContext value={fresh}>
         <div onBlur={() => fresh && afterPress(onTitleLeft)}>
@@ -155,6 +164,7 @@ function CustomSectionCard({
       </FreshContext>
       <ItemList
         noun="elemento"
+        of={titled ? name : `la sección ${name}`}
         items={items}
         onChange={(update) => onChange((current) => ({ ...current, items: update(current.items) }))}
         create={emptyItem}

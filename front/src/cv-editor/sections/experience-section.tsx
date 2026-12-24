@@ -7,7 +7,7 @@ import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
 import { BulletList } from '../items/bullet-list';
 import { ItemList } from '../items/item-list';
-import { placedName, removalQuestion } from '../items/removal-question';
+import { countFilled, placedName, removalQuestion } from '../items/removal-question';
 
 type Job = CvContent['experience'][number];
 
@@ -20,11 +20,7 @@ const emptyJob = (): Job => ({
 });
 
 const confirmRemoval = ({ role, company, bullets }: Job) =>
-  removalQuestion(
-    placedName(role, company) || 'este puesto',
-    bullets.map(({ text }) => text),
-    'bullet',
-  );
+  removalQuestion(placedName(role, company) || 'este puesto', countFilled(bullets.map(({ text }) => text)), 'bullet');
 
 export function ExperienceSection() {
   const [experience, changeExperience] = useSection('experience');

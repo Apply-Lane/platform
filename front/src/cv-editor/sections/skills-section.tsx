@@ -5,7 +5,7 @@ import { CvTextField } from '../cv-text-field';
 import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
 import { ItemList } from '../items/item-list';
-import { placedName, removalQuestion } from '../items/removal-question';
+import { countFilled, placedName, removalQuestion } from '../items/removal-question';
 import { SKILL_RULES } from '../items/skill-text';
 import { TextList } from '../items/text-list';
 
@@ -28,11 +28,7 @@ function withSkills(group: SkillGroup, skills: SkillGroup['skills']): SkillGroup
 }
 
 const confirmRemoval = ({ name, skills }: SkillGroup) =>
-  removalQuestion(
-    placedName(name) || 'este grupo',
-    skills.map((skill) => skill.name),
-    'skill',
-  );
+  removalQuestion(placedName(name) || 'este grupo', countFilled(skills.map((skill) => skill.name)), 'skill');
 
 export function SkillsSection() {
   const [groups, changeGroups] = useSection('skills');
