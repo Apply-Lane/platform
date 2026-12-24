@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { CvContent } from '@/api/client';
 import { Icon } from '@/shell/icons';
 import { Button } from '@/ui/button';
+import { CvLinkField } from '../cv-link-field';
 import { CvTextField } from '../cv-text-field';
 import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
@@ -80,21 +81,15 @@ function Links({ links, onChange }: { links: LinkList; onChange: (update: (links
       <legend className="mb-50 title-4 text-text-primary">Links</legend>
       {links.map(({ id, url }, index) => (
         <div key={id} className="flex items-start gap-75">
-          <CvTextField
+          <CvLinkField
             path={`contact.links.${index}.url`}
             label={`Link ${index + 1}`}
             hideLabel
-            inputMode="url"
             placeholder="linkedin.com/in/tu-usuario"
             autoFocus={id === added}
             value={url}
             onChange={(next) =>
               onChange((current) => current.map((link) => (link.id === id ? { ...link, url: next } : link)))
-            }
-            warning={
-              /^\s*http:/i.test(url)
-                ? 'El CV solo lleva links seguros. Cambiá http:// por https://. Se guarda igual.'
-                : 'No parece un link. Usá una dirección que empiece con https:// o con el dominio. Se guarda igual.'
             }
           />
           <button

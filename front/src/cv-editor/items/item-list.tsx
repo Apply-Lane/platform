@@ -31,6 +31,8 @@ interface ItemListProps<Item extends { id: string }> {
   confirmRemoval?: (item: Item) => { title: string; text: string } | undefined;
   /** Para una lista dentro de un elemento de otra. */
   nested?: boolean;
+  /** Todo en un renglón, para elementos cortos: el campo va entre la manija y los botones. */
+  inline?: boolean;
   children: (item: Item, actions: ItemActions<Item>) => ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function ItemList<Item extends { id: string }>({
   addAt = 'end',
   confirmRemoval,
   nested,
+  inline,
   children,
 }: ItemListProps<Item>) {
   const list = useRef<HTMLOListElement>(null);
@@ -135,6 +138,17 @@ export function ItemList<Item extends { id: string }>({
         {items.map((item, index) => {
           const number = index + 1;
           const Label = nested ? 'span' : 'h3';
+          const fields = (
+            <FreshContext value={item.id === fresh}>
+              {children(item, {
+                index,
+                change: (update) =>
+                  onChange((current) => current.map((other) => (other.id === item.id ? update(other) : other))),
+                replaceWith: (replacements, caret) => replace(index, 1, replacements, caret),
+                joinPrevious: (joined, caret) => replace(index - 1, 2, [joined], caret),
+              })}
+            </FreshContext>
+          );
           return (
             <li
               key={item.id}
@@ -148,7 +162,7 @@ export function ItemList<Item extends { id: string }>({
                 nested ? 'gap-25' : 'gap-200 border border-border-primary p-100'
               }`}
             >
-              <div className="flex items-center gap-25">
+              <div className={`flex gap-25 ${inline ? 'items-start' : 'items-center'}`}>
                 {items.length > 1 && (
                   <span
                     data-drag-handle
@@ -161,10 +175,16 @@ export function ItemList<Item extends { id: string }>({
                 )}
                 <Label
                   id={`${labelId}-${item.id}`}
-                  className={`mr-auto ${nested ? 'caption-4 text-text-tertiary' : 'title-4 text-text-primary'}`}
+                  className={
+                    inline
+                      ? 'sr-only'
+                      : `mr-auto ${nested ? 'caption-4 text-text-tertiary' : 'title-4 text-text-primary'}`
+                  }
                 >
                   {Noun} {number}
                 </Label>
+                {/* Los botones miden 4 px más que el campo. */}
+                {inline && <div className="flex min-w-0 flex-1 py-25">{fields}</div>}
                 {items.length > 1 && (
                   <>
                     <ItemButton
@@ -191,15 +211,7 @@ export function ItemList<Item extends { id: string }>({
                   }}
                 />
               </div>
-              <FreshContext value={item.id === fresh}>
-                {children(item, {
-                  index,
-                  change: (update) =>
-                    onChange((current) => current.map((other) => (other.id === item.id ? update(other) : other))),
-                  replaceWith: (replacements, caret) => replace(index, 1, replacements, caret),
-                  joinPrevious: (joined, caret) => replace(index - 1, 2, [joined], caret),
-                })}
-              </FreshContext>
+              {!inline && fields}
             </li>
           );
         })}

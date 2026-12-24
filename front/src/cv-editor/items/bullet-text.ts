@@ -2,7 +2,7 @@
  * La viñeta con la que empieza un renglón copiado. Las de Word llegan como `o` o `§` con un tabulador, o como un
  * carácter de uso privado (U+F0B7).
  */
-const MARKER = /^\s*(?:[•●▪■◦‣·*–-](?=\s|$)|[o§](?=\t)|[\uf000-\uf0ff])\s*/;
+export const MARKER = /^\s*(?:[•●▪■◦‣·*–-](?=\s|$)|[o§](?=\t)|[\uf000-\uf0ff])\s*/;
 
 const BREAK = /\r\n|\r|\n/;
 

@@ -14,6 +14,8 @@ interface CvTextFieldProps extends Pick<
   path: string;
   label: string;
   hideLabel?: boolean;
+  /** Lo dice al lado de la etiqueta. Solo donde pueda parecer obligatorio. */
+  optional?: boolean;
   value: string | undefined;
   onChange: (value: string, field: Field) => void;
   onPaste?: (event: ClipboardEvent<Field>) => void;
@@ -35,6 +37,7 @@ export function CvTextField({
   path,
   label,
   hideLabel,
+  optional,
   value = '',
   onChange,
   warning,
@@ -58,7 +61,7 @@ export function CvTextField({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-50">
-      <FieldLabel htmlFor={id} hidden={hideLabel}>
+      <FieldLabel htmlFor={id} hidden={hideLabel} optional={optional}>
         {label}
       </FieldLabel>
       {multiline ? (

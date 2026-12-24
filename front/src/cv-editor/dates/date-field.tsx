@@ -12,6 +12,9 @@ const MONTHS: Record<Language, string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
 };
 
+/** Qué decir si el back avisa de un año imposible. */
+export const OUT_OF_RANGE = 'El año está fuera de rango. Revisalo.';
+
 interface Draft {
   month: string;
   year: string;
