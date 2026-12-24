@@ -12,6 +12,8 @@ export abstract class AppConfig {
   declare readonly anthropicUrl: string;
 }
 
+export const DEFAULT_ANTHROPIC_URL = 'https://api.anthropic.com';
+
 type Env = Record<string, string | undefined>;
 
 type Variable<T> = {
@@ -60,12 +62,20 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
   anthropicUrl: [
     'ANTHROPIC_API_URL',
     {
-      description: 'la URL de la API de Claude',
-      fallback: 'https://api.anthropic.com',
-      parse: (raw) => (/^https?:$/.test(urlProtocol(raw) ?? '') ? raw : undefined),
+      description: 'la URL de la API de Claude, con https (http solo en esta máquina)',
+      fallback: DEFAULT_ANTHROPIC_URL,
+      parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
     },
   ],
 };
+
+const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
+
+function isPrivateChannel(raw: string): boolean {
+  if (!URL.canParse(raw)) return false;
+  const { protocol, hostname } = new URL(raw);
+  return protocol === 'https:' || (protocol === 'http:' && LOOPBACK.test(hostname));
+}
 
 function urlProtocol(raw: string): string | undefined {
   try {

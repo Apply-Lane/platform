@@ -6,8 +6,9 @@ import request from 'supertest';
 import { CurrentAccount } from '../src/account/index.js';
 import { AppModule } from '../src/app.module.js';
 import { loadConfig } from '../src/config/index.js';
-import { LlmClient, LlmError, LlmModule } from '../src/llm/index.js';
+import { LlmClient, LlmError, LlmModule, LlmValidationError, type LlmRequest } from '../src/llm/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
+import { deferred } from './deferred.js';
 import { apiError, message, startFakeAnthropic, type FakeAnthropic } from './fake-anthropic.js';
 import { FakeLlmClient } from './fake-llm-client.js';
 import { captureOutput } from './output.js';
@@ -22,9 +23,27 @@ class PostingBody {
 
 function parseCompany(value: unknown): { company: string } {
   const company = (value as { company?: unknown } | null)?.company;
-  if (typeof company !== 'string') throw new Error('company: tiene que ser un texto');
+  if (typeof company !== 'string') throw new LlmValidationError('company: tiene que ser un texto');
   return { company };
 }
+
+const companyRequest = (accountId: string, input = POSTING): LlmRequest<{ company: string }> => ({
+  accountId,
+  task: 'probe.company',
+  instructions: 'Return the hiring company.',
+  input,
+  output: {
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['company'],
+      properties: { company: { type: 'string' } },
+    },
+    parse: parseCompany,
+  },
+  maxOutputTokens: 1000,
+  effort: 'low',
+});
 
 /** Un módulo cualquiera que usa el LLM: solo conoce lo que exporta `llm/index.ts`. */
 @Controller('probe')
@@ -34,23 +53,7 @@ class ProbeController {
   @Post('company')
   @HttpCode(200)
   async company(@CurrentAccount() accountId: string, @Body() { text }: PostingBody) {
-    const { value, attempts } = await this.llm.generate({
-      accountId,
-      task: 'probe.company',
-      instructions: 'Return the hiring company.',
-      input: text,
-      output: {
-        schema: {
-          type: 'object',
-          additionalProperties: false,
-          required: ['company'],
-          properties: { company: { type: 'string' } },
-        },
-        parse: parseCompany,
-      },
-      maxOutputTokens: 1000,
-      effort: 'low',
-    });
+    const { value, attempts } = await this.llm.generate(companyRequest(accountId, text));
     return { ...value, attempts };
   }
 }
@@ -61,6 +64,21 @@ class ProbeModule {}
 let account: AccountApp;
 const api = () => request(account.app.getHttpServer());
 const askCompany = () => api().post('/api/probe/company').send({ text: POSTING });
+/** Sin pasar por HTTP, como un trabajo. Devuelve el error. */
+const failedGenerate = (change: Partial<LlmRequest<{ company: string }>>) =>
+  account.app
+    .get(LlmClient)
+    .generate({ ...companyRequest(account.accountId), ...change })
+    .then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+const brokenOutput = {
+  schema: {},
+  parse: (): never => {
+    throw new TypeError('un error de programación');
+  },
+};
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -102,6 +120,28 @@ describe('Usar el LLM desde otro módulo, con el proveedor falso', () => {
     llm.reply('probe.company', new LlmError('rate_limited'));
 
     expect((await askCompany()).body.code).toBe('llm_rate_limited');
+  });
+
+  it('un error de programación en `parse` se propaga', async () => {
+    llm.reply('probe.company', { company: 'Nubix Pagos' });
+
+    expect(await failedGenerate({ output: brokenOutput })).toBeInstanceOf(TypeError);
+  });
+
+  it('una respuesta pendiente se puede completar, cancelar o dejar vencer', async () => {
+    const { promise, resolve } = deferred<unknown>();
+    llm.reply('probe.company', promise);
+    const cancel = new AbortController();
+
+    const finished = account.app.get(LlmClient).generate(companyRequest(account.accountId));
+    const cancelled = failedGenerate({ signal: cancel.signal });
+    const expired = failedGenerate({ timeoutMs: 20 });
+    cancel.abort();
+
+    expect(await cancelled).toMatchObject({ code: 'cancelled' });
+    expect(await expired).toMatchObject({ code: 'timeout' });
+    resolve({ company: 'Nubix Pagos' });
+    expect((await finished).value).toEqual({ company: 'Nubix Pagos' });
   });
 });
 
@@ -190,7 +230,13 @@ describe('Usar el LLM con Claude', () => {
     await configure();
     provider.reply(200, message({ company: 'Nubix Pagos' }, { stop_reason }));
 
+    const output = captureOutput();
+
     expect((await askCompany()).body.code).toBe(code);
+    // Se cobró igual: el log tiene que decir cuánto.
+    expect(output.records()).toContainEqual(
+      expect.objectContaining({ context: 'LlmClient', result: code.slice(4), inputTokens: 120, outputTokens: 30 }),
+    );
   });
 
   it.each([
@@ -209,6 +255,65 @@ describe('Usar el LLM con Claude', () => {
     provider.reply(200, message({ company: 'Nubix Pagos' }));
 
     await askCompany().expect(200);
+  });
+
+  it('un error de programación en `parse` se propaga sin gastar otra llamada, y queda en el log', async () => {
+    await configure();
+    const output = captureOutput();
+    provider.reply(200, message({ company: 'Nubix Pagos' }));
+
+    expect(await failedGenerate({ output: brokenOutput })).toBeInstanceOf(TypeError);
+
+    expect(provider.requests).toHaveLength(1);
+    expect(output.records()).toContainEqual(
+      expect.objectContaining({ context: 'LlmClient', level: 'error', result: 'internal_error', inputTokens: 120 }),
+    );
+  });
+
+  describe('cancelar y poner un tiempo máximo', () => {
+    const waiting = [
+      ['el proveedor no contesta', () => provider.hang()],
+      ['la respuesta llega por la mitad', () => provider.reply(200, message({ company: 'Nubix' }), { cut: true })],
+      [
+        'espera para reintentar',
+        () => provider.reply(529, apiError('overloaded_error', 'Overloaded'), { headers: { 'retry-after': '3600' } }),
+      ],
+    ] as const;
+
+    beforeEach(configure);
+
+    it.each(waiting)('se puede cancelar mientras %s', async (_, wait) => {
+      wait();
+      const cancel = new AbortController();
+      const failure = failedGenerate({ signal: cancel.signal });
+      await vi.waitFor(() => expect(provider.requests).toHaveLength(1));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      cancel.abort();
+
+      expect(await failure).toMatchObject({ code: 'cancelled' });
+      expect(provider.requests).toHaveLength(1);
+    });
+
+    it.each(waiting)('`timeoutMs` corta mientras %s', async (_, wait) => {
+      wait();
+
+      expect(await failedGenerate({ timeoutMs: 200 })).toMatchObject({ code: 'timeout', retryable: true });
+      expect(provider.requests).toHaveLength(1);
+    });
+
+    it('`timeoutMs` es para todo el pedido, incluido el reintento por una salida que no valida', async () => {
+      provider.reply(200, message({ company: 7 }));
+      provider.hang();
+
+      expect(await failedGenerate({ timeoutMs: 300 })).toMatchObject({ code: 'timeout' });
+      expect(provider.requests).toHaveLength(2);
+    });
+
+    it('un `AbortSignal.timeout` de quien llama también es `timeout`', async () => {
+      provider.hang();
+
+      expect(await failedGenerate({ signal: AbortSignal.timeout(200) })).toMatchObject({ code: 'timeout' });
+    });
   });
 
   it('registra cada llamada con proveedor, modelo, duración y resultado, sin el contenido', async () => {

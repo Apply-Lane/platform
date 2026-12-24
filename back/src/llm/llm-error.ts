@@ -22,6 +22,11 @@ export type LlmErrorCode = (typeof LLM_ERROR_CODES)[number];
 
 const RETRYABLE: readonly LlmErrorCode[] = ['rate_limited', 'unavailable', 'unreachable', 'timeout', 'invalid_output'];
 
+/** Lo tira el `parse` de un pedido si el valor no sirve. El modelo recibe el mensaje en el reintento. */
+export class LlmValidationError extends Error {
+  override name = 'LlmValidationError';
+}
+
 /** Lo único del error del proveedor que se conserva: su mensaje puede repetir la API key o el contenido. */
 export interface ProviderDetail {
   status?: number;

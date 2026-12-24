@@ -1,15 +1,31 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { Injectable } from '@nestjs/common';
-import { AppConfig } from '../config/index.js';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { AppConfig, DEFAULT_ANTHROPIC_URL } from '../config/index.js';
+import { abortCode } from './abort.js';
 import type { LlmCredential, LlmModel } from './llm-client.js';
 import { LlmError, type LlmErrorCode } from './llm-error.js';
 import type { Completion, CompletionRequest, ProviderAdapter } from './provider-adapter.js';
 
 const MAX_MODELS_PER_PAGE = 1000;
 
+/** Los demás motivos de corte dejan una respuesta para validar. */
+const STOPPED: Partial<Record<Anthropic.StopReason, LlmErrorCode>> = {
+  refusal: 'refused',
+  max_tokens: 'output_truncated',
+  model_context_window_exceeded: 'context_exceeded',
+};
+
 @Injectable()
-export class AnthropicAdapter implements ProviderAdapter {
+export class AnthropicAdapter implements ProviderAdapter, OnModuleInit {
+  private readonly logger = new Logger('AnthropicAdapter');
+
   constructor(private readonly config: AppConfig) {}
+
+  onModuleInit() {
+    const { origin } = new URL(this.config.anthropicUrl);
+    if (origin === DEFAULT_ANTHROPIC_URL) return;
+    this.logger.warn('ANTHROPIC_API_URL cambia a dónde va la API key: no es la API de Claude', { origin });
+  }
 
   async complete(credential: LlmCredential, request: CompletionRequest): Promise<Completion> {
     const { content, stop_reason, usage } = await translated(
@@ -23,15 +39,14 @@ export class AnthropicAdapter implements ProviderAdapter {
         },
         { signal: request.signal, timeout: request.timeoutMs },
       ),
+      request.signal,
     );
-    if (stop_reason === 'refusal') throw new LlmError('refused');
-    if (stop_reason === 'max_tokens') throw new LlmError('output_truncated');
-    if (stop_reason === 'model_context_window_exceeded') throw new LlmError('context_exceeded');
     return {
       text:
         stop_reason === 'schema_enforcement_failed'
           ? null
           : content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join(''),
+      stopped: stop_reason === null ? undefined : STOPPED[stop_reason],
       usage: { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens },
     };
   }
@@ -39,6 +54,7 @@ export class AnthropicAdapter implements ProviderAdapter {
   async listModels(credential: LlmCredential, signal: AbortSignal): Promise<LlmModel[]> {
     const page = await translated(
       this.client(credential).models.list({ limit: MAX_MODELS_PER_PAGE }, { signal, maxRetries: 0 }),
+      signal,
     );
     return page.data.filter(isUsable).map(({ id, display_name }) => ({ id, name: display_name }));
   }
@@ -47,6 +63,8 @@ export class AnthropicAdapter implements ProviderAdapter {
     return new Anthropic({
       apiKey,
       baseURL: this.config.anthropicUrl,
+      // El SDK suma los encabezados de ANTHROPIC_CUSTOM_HEADERS, que pueden traer otra credencial.
+      defaultHeaders: { authorization: `Bearer ${apiKey}`, 'x-api-key': null },
       // El SDK loguea por su cuenta lo que manda y recibe si se lo piden con ANTHROPIC_LOG.
       logLevel: 'off',
       openTelemetry: false,
@@ -66,16 +84,16 @@ function isUsable({ lifecycle, capabilities }: Anthropic.ModelInfo): boolean {
   );
 }
 
-async function translated<T>(call: PromiseLike<T>): Promise<T> {
+async function translated<T>(call: PromiseLike<T>, signal: AbortSignal): Promise<T> {
   try {
     return await call;
   } catch (error) {
-    throw toLlmError(error);
+    // Con el cuerpo a medio llegar, el SDK tira un error que no dice que fue una cancelación.
+    throw signal.aborted ? new LlmError(abortCode(signal)) : toLlmError(error);
   }
 }
 
 function toLlmError(error: unknown): LlmError {
-  if (error instanceof Anthropic.APIUserAbortError) return new LlmError('cancelled');
   if (error instanceof Anthropic.APIConnectionTimeoutError) return new LlmError('timeout');
   if (error instanceof Anthropic.APIConnectionError) return new LlmError('unreachable');
   if (!(error instanceof Anthropic.APIError)) return new LlmError('provider_error');

@@ -58,8 +58,10 @@ El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el 
 
 El módulo que lo necesita importa `LlmModule` y pide `LlmClient` en el constructor (ADR-0008). Nunca conoce al proveedor.
 
-- `generate({ accountId, task, instructions, input, output, maxOutputTokens, effort })` devuelve el valor ya validado. El esquema y su `parse` son del módulo que llama. `parse` tira con un mensaje que diga qué campo está mal: el modelo lo recibe en el reintento.
+- `generate({ accountId, task, instructions, input, output, maxOutputTokens, effort })` devuelve el valor ya validado. El esquema y su `parse` son del módulo que llama. `parse` tira un `LlmValidationError` con un mensaje que diga qué campo está mal: el modelo lo recibe en el reintento. Cualquier otro error de `parse` es una falla del código y se propaga.
 - Todo error es un `LlmError`. Si nadie lo atrapa, responde el problema `llm_<code>`, que el front ya sabe mostrar; sin configurar es `llm_not_configured`.
+- `timeoutMs` y `signal` son opcionales. Un pedido que alguien espera lleva `timeoutMs`: sin él, puede tardar lo que pida el proveedor antes de reintentar.
+- **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy es la API key; T11b suma el texto de la oferta.
 - En los tests: `startAsNewAccount(undefined, undefined, { llm: new FakeLlmClient().reply('<task>', valor) })`. `test/llm-client.e2e-spec.ts` tiene el ejemplo.
 
 ## Tests

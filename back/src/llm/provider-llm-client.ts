@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { requestSignal } from './abort.js';
 import { AnthropicAdapter } from './anthropic.adapter.js';
 import {
   LlmClient,
@@ -9,7 +10,7 @@ import {
   type LlmRequest,
   type LlmResult,
 } from './llm-client.js';
-import { LlmError } from './llm-error.js';
+import { LlmError, LlmValidationError } from './llm-error.js';
 import { LlmSettingsStore } from './llm-settings.store.js';
 import type { ProviderAdapter } from './provider-adapter.js';
 
@@ -38,12 +39,17 @@ export class ProviderLlmClient extends LlmClient {
     const model = settings.model.id;
     const usage = { inputTokens: 0, outputTokens: 0 };
     const call = this.startCall({ task: request.task, provider, model });
+    const signal = requestSignal(request);
     let input = request.input;
     let attempts = 0;
     try {
       while (attempts < MAX_ATTEMPTS) {
         attempts++;
-        const { text, usage: used } = await this.adapters[provider].complete(credential, {
+        const {
+          text,
+          stopped,
+          usage: used,
+        } = await this.adapters[provider].complete(credential, {
           model,
           instructions: request.instructions,
           input,
@@ -51,10 +57,11 @@ export class ProviderLlmClient extends LlmClient {
           maxOutputTokens: request.maxOutputTokens,
           effort: request.effort,
           timeoutMs: REQUEST_TIMEOUT_MS,
-          signal: request.signal,
+          signal,
         });
         usage.inputTokens += used.inputTokens;
         usage.outputTokens += used.outputTokens;
+        if (stopped) throw new LlmError(stopped);
         const reply = parseReply(text, request.output);
         if (reply.ok) {
           const durationMs = call.succeeded({ attempts, ...usage });
@@ -64,7 +71,9 @@ export class ProviderLlmClient extends LlmClient {
       }
       throw new LlmError('invalid_output');
     } catch (error) {
-      throw call.failed(error, { attempts, ...usage });
+      if (error instanceof LlmError) throw call.failed(error, { attempts, ...usage });
+      call.crashed({ attempts, ...usage });
+      throw error;
     }
   }
 
@@ -114,6 +123,9 @@ export class ProviderLlmClient extends LlmClient {
         });
         return failure;
       },
+      /** El error lo registra quien lo atrape: acá queda lo que costó. */
+      crashed: (data: object): void =>
+        this.logger.error('Llamada al LLM', { ...call, result: 'internal_error', durationMs: elapsed(), ...data }),
     };
   }
 }
@@ -131,7 +143,8 @@ function parseReply<T>(text: string | null, output: LlmOutput<T>): Reply<T> {
   try {
     return { ok: true, value: output.parse(json) };
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : 'The reply was not valid.' };
+    if (!(error instanceof LlmValidationError)) throw error;
+    return { ok: false, reason: error.message };
   }
 }
 
