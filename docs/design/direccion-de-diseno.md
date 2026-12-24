@@ -124,7 +124,7 @@ El símbolo es el avatar de la organización en GitHub ([`referencias/logo-org.p
 
 ## 11. Estados obligatorios
 
-Todo elemento interactivo se entrega con hover, active (`scale(.98)`), focus visible, disabled, loading (skeleton con la forma del layout, nunca spinner), vacío (una vista de «primer uso» con la acción siguiente) y error (inline, junto al campo, diciendo qué falló y qué hacer). Botones deshabilitados: fondo `--surface-tertiary` y texto `--text-disabled`, nunca el acento apagado. Mientras el botón hace lo suyo («Guardando», «Exportando PDF») el texto va en `--text-tertiary`: dice qué está pasando y tiene que leerse. En la fila de una tabla, el active es el fondo `--surface-secondary-hover`.
+Todo elemento interactivo se entrega con hover, active (`scale(.98)`), focus visible, disabled, loading (skeleton con la forma del layout, nunca spinner), vacío (una vista de «primer uso» con la acción siguiente) y error (inline, junto al campo, diciendo qué falló y qué hacer). Botones deshabilitados: texto `--text-disabled`, y nunca pesan más que activos: el primario pasa a fondo `--surface-tertiary` (nunca el acento apagado), el secundario conserva `--surface-secondary` sin borde, y el que no tiene fondo sigue sin tenerlo. Mientras el botón hace lo suyo («Guardando», «Exportando PDF») el texto va en `--text-tertiary`: dice qué está pasando y tiene que leerse. En la fila de una tabla, el active es el fondo `--surface-secondary-hover`.
 
 Estados propios del producto que tienen que existir en cada pantalla donde aplican:
 

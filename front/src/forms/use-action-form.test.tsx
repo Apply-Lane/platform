@@ -29,7 +29,7 @@ function CreateBaseCvForm({ action, onCreated }: { action: FormAction<BaseCv>; o
       <input id="name" {...form.field('name')} />
       <InlineError {...form.fieldError('name')} />
       <InlineError>{form.error?.message}</InlineError>
-      <Button type="submit" aria-disabled={form.pending}>
+      <Button type="submit" busy={form.pending}>
         Crear CV base
       </Button>
     </form>
@@ -83,7 +83,7 @@ describe('Formulario con acción', () => {
 
     expect(submit).toHaveAttribute('aria-disabled', 'true');
     resolve({ ok: true, data: created });
-    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'false'));
+    await waitFor(() => expect(submit).not.toHaveAttribute('aria-disabled'));
     expect(action).toHaveBeenCalledOnce();
   });
 
@@ -99,7 +99,7 @@ describe('Formulario con acción', () => {
 
     resolve({ ok: true, data: created });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Crear CV base' })).toHaveAttribute('aria-disabled', 'false'),
+      expect(screen.getByRole('button', { name: 'Crear CV base' })).not.toHaveAttribute('aria-disabled'),
     );
     expect(action).toHaveBeenCalledOnce();
   });
@@ -185,7 +185,7 @@ describe('El foco cuando falla un envío', () => {
         <input aria-label="Nombre" {...form.field('name')} />
         <input aria-label="Idioma" {...form.field('language')} />
         <InlineError>{form.error?.message}</InlineError>
-        <Button type="submit" aria-disabled={form.pending}>
+        <Button type="submit" busy={form.pending}>
           Guardar
         </Button>
       </form>
@@ -265,7 +265,7 @@ function ImportCvForm({ action }: { action: FormAction<{ id: string }> }) {
       <input id="file" type="file" {...form.field('file')} />
       <InlineError {...form.fieldError('file')} />
       <InlineError>{form.error?.message}</InlineError>
-      <Button type="submit" aria-disabled={form.pending}>
+      <Button type="submit" busy={form.pending}>
         Importar
       </Button>
     </form>
@@ -345,7 +345,7 @@ describe('El formulario de un diálogo', () => {
       <dialog open>
         <form onSubmit={form.onSubmit}>
           <InlineError>{form.error?.message}</InlineError>
-          <Button type="submit" aria-disabled={form.pending}>
+          <Button type="submit" busy={form.pending}>
             Borrar
           </Button>
           {form.expired && <p>Vencido</p>}

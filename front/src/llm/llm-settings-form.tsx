@@ -157,10 +157,10 @@ export function LlmSettingsForm({
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
         <div className="flex flex-wrap gap-100">
-          <Button type="submit" value="check" variant="secondary" disabled={!hydrated} aria-disabled={pending}>
+          <Button type="submit" value="check" variant="secondary" disabled={!hydrated} busy={pending}>
             {check.pending ? 'Probando conexión' : 'Probar conexión'}
           </Button>
-          <Button type="submit" value="save" disabled={!hydrated || models.length === 0} aria-disabled={pending}>
+          <Button type="submit" value="save" disabled={!hydrated || models.length === 0} busy={pending}>
             {save.pending ? 'Guardando' : 'Guardar'}
           </Button>
         </div>

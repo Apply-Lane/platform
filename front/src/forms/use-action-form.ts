@@ -13,7 +13,7 @@ export interface FieldProps {
 
 export interface ActionForm {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  /** Va en el `aria-disabled` del botón que envía: con `disabled` perdería el foco. Un segundo envío se ignora. */
+  /** Va en el `busy` del botón que envía: con `disabled` perdería el foco. Un segundo envío se ignora. */
   pending: boolean;
   error: ActionError | undefined;
   field: (name: string) => FieldProps;

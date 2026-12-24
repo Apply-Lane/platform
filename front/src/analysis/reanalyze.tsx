@@ -54,7 +54,7 @@ export function Reanalyze({ variant }: { variant: 'primary' | 'secondary' }) {
   if (!form) throw new Error('Reanalyze va adentro de ReanalyzeForm.');
   return (
     <div className="flex flex-col items-start gap-100">
-      <Button type="submit" form={form.id} variant={variant} aria-disabled={form.pending}>
+      <Button type="submit" form={form.id} variant={variant} busy={form.pending}>
         {form.pending ? 'Analizando' : 'Volver a analizar'}
       </Button>
       <InlineError>{form.error}</InlineError>

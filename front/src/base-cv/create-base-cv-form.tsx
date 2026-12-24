@@ -29,7 +29,7 @@ export function CreateBaseCvForm({ action }: { action: FormAction<BaseCv> }) {
         </SelectField>
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-        <Button type="submit" aria-disabled={form.pending}>
+        <Button type="submit" busy={form.pending}>
           {form.pending ? 'Creando CV base' : 'Crear CV base'}
         </Button>
         <InlineError>{form.error?.message}</InlineError>

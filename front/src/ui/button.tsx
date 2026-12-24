@@ -4,28 +4,44 @@ import type { ButtonHTMLAttributes, ComponentProps } from 'react';
 type Variant = 'primary' | 'secondary';
 type ButtonVariant = Variant | 'danger';
 
-/** `disabled` es que no se puede; `aria-disabled`, que lo está haciendo: conserva el foco y su texto se lee. */
 const base =
   'inline-flex items-center justify-center gap-75 rounded-full px-100 py-75 button-md whitespace-nowrap focus-ring ' +
   'transition-[background-color,scale] duration-[var(--dur-color)] ease-brand enabled:active:scale-[.98] ' +
-  'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-tertiary disabled:text-text-disabled ' +
-  'aria-disabled:pointer-events-none aria-disabled:border-transparent aria-disabled:bg-surface-tertiary ' +
-  'aria-disabled:text-text-tertiary';
+  'disabled:cursor-not-allowed disabled:text-text-disabled aria-disabled:pointer-events-none';
 
+// Sin poder usarse, ninguno pesa más que activo: el que no tiene fondo sigue sin tenerlo.
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-action-primary text-text-on-accent enabled:hover:bg-action-primary-hover enabled:active:bg-action-primary-click',
+    'bg-action-primary text-text-on-accent enabled:hover:bg-action-primary-hover enabled:active:bg-action-primary-click ' +
+    'disabled:bg-surface-tertiary aria-disabled:bg-surface-tertiary',
   secondary:
-    'border border-border-primary bg-surface-secondary text-text-primary enabled:hover:bg-surface-secondary-hover',
-  danger: 'border border-text-error bg-transparent text-text-error enabled:hover:bg-surface-secondary',
+    'border border-border-primary bg-surface-secondary text-text-primary enabled:hover:bg-surface-secondary-hover ' +
+    'disabled:border-transparent aria-disabled:border-transparent',
+  danger:
+    'border border-text-error bg-transparent text-text-error enabled:hover:bg-surface-secondary ' +
+    'disabled:border-border-primary aria-disabled:border-border-primary',
 };
 
+/**
+ * `busy`: está haciendo lo suyo, y su texto, que dice qué, se lee. `disabled` y `aria-disabled`: no se puede; con
+ * `aria-disabled`, como con `busy`, conserva el foco.
+ */
 export function Button({
   variant = 'primary',
   type = 'button',
+  busy,
+  'aria-disabled': unavailable,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
-  return <button type={type} className={`${base} ${variants[variant]}`} {...props} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; busy?: boolean }) {
+  const text = busy ? 'aria-disabled:text-text-tertiary' : 'aria-disabled:text-text-disabled';
+  return (
+    <button
+      type={type}
+      className={`${base} ${text} ${variants[variant]}`}
+      aria-disabled={busy || unavailable || undefined}
+      {...props}
+    />
+  );
 }
 
 const linkBase =

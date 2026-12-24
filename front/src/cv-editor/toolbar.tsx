@@ -38,7 +38,8 @@ export function EditorToolbar() {
           <Button
             variant="secondary"
             disabled={!ready}
-            aria-disabled={exporting || deleted || undefined}
+            busy={exporting}
+            aria-disabled={deleted}
             onClick={deleted ? undefined : start}
           >
             <Icon name="file" size={16} />

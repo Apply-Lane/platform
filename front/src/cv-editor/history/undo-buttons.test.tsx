@@ -239,11 +239,11 @@ describe('Deshacer y rehacer en el editor', () => {
     expect(undoButton()).toBeDisabled();
   });
 
-  it('deshabilitados llevan el fondo de un botón deshabilitado', () => {
+  it('deshabilitados se ven como un botón deshabilitado', () => {
     openEditor();
     for (const button of [undoButton(), redoButton()]) {
       expect(button).toBeDisabled();
-      expect(button).toHaveClass('disabled:bg-surface-tertiary', 'disabled:text-text-disabled');
+      expect(button).toHaveClass('disabled:border-transparent', 'disabled:text-text-disabled');
     }
   });
 

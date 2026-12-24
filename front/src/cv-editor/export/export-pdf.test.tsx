@@ -181,6 +181,7 @@ describe('Exportar PDF', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(button()).toHaveTextContent('Exportar PDF');
     expect(button()).toHaveAttribute('aria-disabled', 'true');
+    expect(button()).toHaveClass('aria-disabled:text-text-disabled');
     await userEvent.click(button());
     expect(requested).toEqual(edited ? [] : [4]);
   });

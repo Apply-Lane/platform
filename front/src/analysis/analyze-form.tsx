@@ -52,12 +52,7 @@ export function AnalyzeForm({
         </SelectField>
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-        <Button
-          type="submit"
-          disabled={!hasText}
-          aria-disabled={form.pending}
-          aria-describedby={hasText ? undefined : reasonId}
-        >
+        <Button type="submit" disabled={!hasText} busy={form.pending} aria-describedby={hasText ? undefined : reasonId}>
           {form.pending ? 'Analizando oferta' : 'Analizar oferta'}
         </Button>
         {!hasText && (
