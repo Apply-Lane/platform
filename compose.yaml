@@ -65,6 +65,8 @@ services:
     # Chrome corre sin su sandbox (ADR-0007, decisión 3): el contenedor no tiene ningún permiso de más.
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Un SVG de 2 KB puede pedir más de 1 GB. Con el tope falla ese pedido y no la máquina.
+    mem_limit: 1g
     develop:
       watch:
         - path: pdf/src
