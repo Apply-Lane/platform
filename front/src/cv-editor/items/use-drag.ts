@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import { scrollerOf } from './scroller';
-import { itemsOf, SLIDE } from './slide';
+import { clearSlide, itemsOf, SLIDE } from './slide';
 
 /** Cuánto hay que pasar sobre el vecino para tomar su lugar, aunque sea muy alto. */
 const OVERLAP = 48;
@@ -24,6 +24,8 @@ export function useDrag(list: RefObject<HTMLElement | null>, onDrop: (from: numb
     const dragged = items[from]!;
     const { pointerId, clientY: startY } = event;
     const scroller = scrollerOf(list.current);
+    // A mitad de una animación, los lugares medidos serían otros y al soltar iría a cualquiera.
+    clearSlide(list.current);
     const startScroll = scroller.offset();
     const boxes = items.map((item) => item.getBoundingClientRect());
     const { top, bottom, height } = boxes[from]!;
