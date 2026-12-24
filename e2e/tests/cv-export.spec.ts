@@ -119,7 +119,11 @@ test.describe('Exportar un CV', () => {
       await expectScreenOk(page);
       expect(exports).toBe(0);
       await page.unroute('**/base-cvs/*/content');
-      await page.getByRole('button', { name: 'Reintentar' }).click();
+      // El reintento automático le puede ganar al clic: ahí el botón ya no está, y también vale.
+      await page
+        .getByRole('button', { name: 'Reintentar' })
+        .click({ timeout: 2000 })
+        .catch(() => {});
       await expect(alert(page)).toHaveCount(0);
     });
   });

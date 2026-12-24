@@ -8,7 +8,7 @@ import { afterPress } from '../after-press';
 import { useEditor } from '../editor-context';
 import { FreshContext } from './fresh-context';
 import { scrollerOf } from './scroller';
-import { positionsOf, slideFrom } from './slide';
+import { clearSlide, positionsOf, slideFrom } from './slide';
 import { useDrag } from './use-drag';
 
 export interface ItemActions<Item> {
@@ -84,6 +84,8 @@ export function ItemList<Item extends { id: string }>({
     const before = positionsOf(list.current!);
     const settle = () => {
       ((focus && element.querySelector<HTMLElement>(focus)) || element).focus({ preventScroll: true });
+      // Con el corrimiento del arrastre todavía puesto, mediría mal y la página se iría a otro lado.
+      clearSlide(list.current!);
       keepInView(element, before.get(element)!);
       slideFrom(before, list.current!);
     };

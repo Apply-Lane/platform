@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectScreenOk, settleAnimations, test } from '../fixtures';
 
 const section = (page: Page) => page.getByRole('region', { name: 'Experiencia' });
 const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
@@ -34,8 +34,11 @@ async function addJob(page: Page, role: string, bullets: string[] = [], year = 2
   await expect(bulletFields(job(page, 1))).toHaveCount(bullets.length);
 }
 
-/** Al medio: en el borde de arriba la tapan las barras fijas. */
-const center = (item: Locator) => handle(item).evaluate((grip) => grip.scrollIntoView({ block: 'center' }));
+/** Al medio: en el borde de arriba la tapan las barras fijas. Con la lista quieta: si se está acomodando, se agarra otro. */
+async function center(item: Locator) {
+  await settleAnimations(item.page());
+  await handle(item).evaluate((grip) => grip.scrollIntoView({ block: 'center' }));
+}
 
 /** Agarra la manija y la lleva, con varios movimientos, a `distance` píxeles. No suelta. */
 async function drag(page: Page, item: Locator, distance: number) {
@@ -234,6 +237,8 @@ test.describe('Experiencia', () => {
       .toBe(0);
     await page.mouse.up();
     await expect.poll(() => roles(page)).toEqual(['Soporte', 'Backend']);
+    // Mientras se acomoda se ve donde se soltó, aunque después termine fuera de la pantalla.
+    await settleAnimations(page);
     await expect(handle(job(page, 1))).toBeInViewport();
     await saved(page);
     await page.reload();
