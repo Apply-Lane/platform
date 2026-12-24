@@ -1,8 +1,4 @@
-import type { Problem } from '@/api/problem';
-import { relayDownload, serverApi } from '@/api/server';
-
-const PROBLEM_HEADERS = { 'content-type': 'application/problem+json' };
-const BAD_REQUEST: Problem = { status: 400, code: 'bad_request', title: 'Pedido inválido', detail: 'No es un JSON.' };
+import { badRequest, relayDownload, serverApi } from '@/api/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +10,6 @@ export function GET() {
 /** El cuerpo del papel, del documento como está en el editor. No cambia nada. */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => undefined);
-  if (body === undefined) return Response.json(BAD_REQUEST, { status: 400, headers: PROBLEM_HEADERS });
-  return relayDownload(serverApi().POST('/api/cv-preview', { body, parseAs: 'stream' }));
+  if (body === undefined) return badRequest();
+  return relayDownload(serverApi().POST('/api/cv-preview', { body, signal: request.signal, parseAs: 'stream' }));
 }

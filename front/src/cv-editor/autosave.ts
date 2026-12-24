@@ -1,17 +1,14 @@
-import { unstable_isUnrecognizedActionError as isUnrecognizedAction } from 'next/navigation';
 import type { CvContent, SavedCvContent } from '@/api/client';
 import type { ProblemCode } from '@/api/problem';
-import { failure, type ActionError, type ActionResult } from '@/api/result';
+import type { ActionError, ActionResult } from '@/api/result';
 import type { CvDocument } from './document';
-
-export type SaveContent = (input: { revision: number; content: CvContent }) => Promise<ActionResult<SavedCvContent>>;
 
 export interface SaveState {
   /**
    * `retrying`: falló y se reintenta solo. `rejected`: el back no acepta el documento hasta que se corrija.
-   * `conflict`: el CV cambió en otra pestaña y ya no se guarda. `outdated`: la app se actualizó y hay que recargar.
+   * `conflict`: el CV cambió en otra pestaña y ya no se guarda.
    */
-  status: 'saved' | 'saving' | 'retrying' | 'rejected' | 'conflict' | 'outdated';
+  status: 'saved' | 'saving' | 'retrying' | 'rejected' | 'conflict';
   message?: string;
   /** El documento al que se refieren `warnings` y `errors`. */
   checked: CvContent;
@@ -21,13 +18,18 @@ export interface SaveState {
   errors: Record<string, string>;
 }
 
-/** Lo que falta guardar, para retomarlo después de recargar la página. */
+interface Sent {
+  content: CvContent;
+  /** El usuario lo descartó mientras viajaba: si entra, no pasa a ser `settled`. */
+  discarded: boolean;
+}
+
+/** Todo lo que hace falta para seguir después de recargar la página. */
 export interface Draft {
-  /** Sobre qué revisión se escribió. */
   revision: number;
   content: CvContent;
-  /** Lo que se mandó y todavía no se sabe si entró. */
-  unconfirmed?: CvContent;
+  settled: CvContent;
+  sent?: Sent;
 }
 
 export interface Autosave {
@@ -37,21 +39,19 @@ export interface Autosave {
   revision: () => number;
   /** Si hay algo que el usuario escribió, no descartó y todavía no se guardó. */
   unsaved: () => boolean;
-  /** Si no queda nada por hablar con el back, tampoco para resolver un descarte. */
-  idle: () => boolean;
+  /** Si falta guardar algo, también lo que quedó por reponer después de descartar. */
+  pending: () => boolean;
   /** Guarda sin esperar la pausa. */
   flush: () => void;
   retry: () => void;
-  /** Vuelve a lo último que se guardó. Lo que se escriba después se guarda como siempre. */
+  /** Un cambio más: el documento vuelve a lo último que el usuario dio por bueno, y se guarda si hace falta. */
   discard: () => void;
   draft: () => Draft | undefined;
   resume: (draft: Draft) => void;
 }
 
 const PAUSE_MS = 800;
-const RETRY_MS = [2_000, 5_000, 10_000, 30_000];
-/** Más que el límite del servidor de Next con el back: solo vence si es él quien no responde. */
-const TIMEOUT_MS = 15_000;
+const RETRY_MS = [2_000, 5_000, 10_000];
 
 /** Mandar lo mismo otra vez daría el mismo error: se espera a que el documento cambie. */
 const REJECTIONS: (ProblemCode | null)[] = ['validation_failed', 'bad_request', 'payload_too_large', 'not_found'];
@@ -66,16 +66,14 @@ export function createAutosave({
   document: CvDocument;
   revision: number;
   warnings: string[];
-  save: SaveContent;
+  save: (input: { revision: number; content: CvContent }) => Promise<ActionResult<SavedCvContent>>;
 }): Autosave {
-  /** Lo último que confirmó el back, con sus avisos. */
+  /** Lo que tiene el back, con sus avisos. */
   let saved = { content: document.current(), warnings };
-  /** Lo último que el usuario da por resuelto: lo que se guardó, o a lo que volvió al descartar. */
+  /** Lo último que el usuario dio por bueno: a esto vuelve al descartar. */
   let settled = saved.content;
-  /** Lo que se mandó y todavía no se sabe si entró. Se repite igual hasta saberlo: el back reconoce la repetición. */
-  let unconfirmed: CvContent | undefined;
-  /** Lo mismo, pero el usuario lo descartó: no se vuelve a mandar, salvo para saber si entró. */
-  let discarded: CvContent | undefined;
+  /** Lo que se mandó y no se sabe si entró. Se repite igual hasta saberlo: el back reconoce la repetición. */
+  let sent: Sent | undefined;
   let inFlight = false;
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -88,9 +86,12 @@ export function createAutosave({
   }
 
   const unsaved = () => document.current() !== settled;
-  const pending = () => unconfirmed !== undefined || discarded !== undefined || document.current() !== saved.content;
-  const stopped = () => state.status === 'conflict' || state.status === 'outdated';
-  const progress = () => (pending() ? 'saving' : 'saved');
+  const pending = () => sent !== undefined || document.current() !== saved.content;
+
+  function publishProgress() {
+    const status = pending() ? 'saving' : 'saved';
+    publish({ status, checked: saved.content, warnings: saved.warnings, errors: {} });
+  }
 
   function cancelTimer() {
     clearTimeout(timer);
@@ -106,55 +107,44 @@ export function createAutosave({
   }
 
   async function send() {
-    if (inFlight || stopped() || !pending()) return;
+    if (inFlight || state.status === 'conflict' || !pending()) return;
     cancelTimer();
-    const content = (unconfirmed ??= document.current());
+    const current = (sent ??= { content: document.current(), discarded: false });
     inFlight = true;
-    try {
-      const result = await withTimeout(save({ revision, content }));
-      inFlight = false;
-      if (result.ok) confirm(content, result.data);
-      else fail(content, result.error);
-    } catch (error) {
-      inFlight = false;
-      if (isUnrecognizedAction(error)) publish({ status: 'outdated' });
-      else fail(content, failure(error).error);
-    }
+    const result = await save({ revision, content: current.content });
+    inFlight = false;
+    if (result.ok) confirm(current, result.data);
+    else fail(current, result.error);
   }
 
-  function confirm(content: CvContent, data: SavedCvContent) {
-    if (document.current() !== settled) settled = content;
-    unconfirmed = undefined;
-    discarded = undefined;
+  function confirm({ content, discarded }: Sent, data: SavedCvContent) {
+    if (!discarded) settled = content;
+    sent = undefined;
     failures = 0;
     revision = data.revision;
     saved = { content, warnings: data.warnings.map(({ field }) => field) };
-    publish({ status: progress(), checked: content, warnings: saved.warnings, errors: {} });
+    publishProgress();
     sendIfPauseEnded();
   }
 
-  function fail(content: CvContent, error: ActionError) {
-    if (error.code === 'conflict' && discarded) {
-      // Puede ser que lo descartado haya entrado. Repetirlo lo dice, y con la revisión vieja no puede guardar nada.
-      unconfirmed = discarded;
-      discarded = undefined;
-      void send();
-    } else if (error.code === 'conflict') {
+  function fail({ content }: Sent, error: ActionError) {
+    if (error.code === 'conflict') {
       cancelTimer();
+      sent = undefined;
+      // Lo que tiene el back ya no es de esta sesión: lo único que puede faltar es lo que escribió el usuario.
+      saved = { content: settled, warnings: [] };
       publish({ status: 'conflict' });
     } else if (REJECTIONS.includes(error.code)) {
-      unconfirmed = undefined;
-      if (content === discarded) discarded = undefined;
+      sent = undefined;
       if (document.current() === content) {
         publish({ status: 'rejected', message: error.message, checked: content, warnings: [], errors: error.fields });
       } else {
         // El rechazo es de un documento que ya cambió: el nuevo puede estar bien.
-        publish({ status: progress(), checked: saved.content, warnings: saved.warnings, errors: {} });
+        publishProgress();
         sendIfPauseEnded();
       }
     } else {
-      // Si lo que falta es resolver un descarte, el usuario no tiene nada sin guardar.
-      if (unsaved()) publish({ status: 'retrying', message: error.message });
+      publish({ status: 'retrying', message: error.message });
       sendAfter(RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)]!);
     }
   }
@@ -165,8 +155,9 @@ export function createAutosave({
   }
 
   document.subscribe(() => {
-    if (stopped()) return publish({});
-    publish(state.status === 'retrying' ? { message: state.message } : { status: progress() });
+    if (state.status === 'conflict') return publish({});
+    if (state.status === 'retrying') publish({ message: state.message });
+    else publish({ status: pending() ? 'saving' : 'saved' });
     sendAfter(PAUSE_MS);
   });
 
@@ -178,38 +169,41 @@ export function createAutosave({
     },
     revision: () => revision,
     unsaved,
-    idle: () => !pending(),
+    pending,
     flush: () => void send(),
     retry() {
       if (state.status === 'retrying') publish({ status: 'saving' });
       void send();
     },
     discard() {
-      discarded = unconfirmed ?? discarded;
-      unconfirmed = undefined;
-      settled = saved.content;
-      document.change(() => saved.content);
+      if (sent) sent.discarded = true;
+      document.change(() => settled);
       cancelTimer();
-      if (stopped()) return;
-      publish({ status: progress(), checked: saved.content, warnings: saved.warnings, errors: {} });
+      if (state.status === 'conflict') return;
+      publishProgress();
       void send();
     },
-    draft() {
-      return unsaved() ? { revision, content: document.current(), unconfirmed } : undefined;
-    },
+    draft: () => (pending() ? { revision, content: document.current(), settled, sent } : undefined),
     resume(draft) {
+      const same = reuse(saved.content);
       revision = draft.revision;
-      unconfirmed = draft.unconfirmed;
-      document.change(() => draft.content);
+      settled = same(draft.settled);
+      const content = same(draft.content);
+      // Aunque no se haya mandado, puede no ser lo que tiene el back: se manda siempre.
+      sent = { content: same(draft.sent?.content ?? content), discarded: draft.sent?.discarded ?? false };
+      document.change(() => content);
+      publishProgress();
       void send();
     },
   };
 }
 
-/** Un pedido que nadie responde no falla nunca por su cuenta. */
-function withTimeout<T>(request: Promise<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new TypeError('El guardado no tuvo respuesta')), TIMEOUT_MS);
-    request.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
+/** Los documentos se comparan por referencia: dos iguales tienen que ser el mismo, para no guardarlos dos veces. */
+function reuse(...known: CvContent[]) {
+  return (content: CvContent): CvContent => {
+    const text = JSON.stringify(content);
+    const found = known.find((other) => JSON.stringify(other) === text);
+    if (!found) known.push(content);
+    return found ?? content;
+  };
 }

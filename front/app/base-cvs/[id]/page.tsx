@@ -1,4 +1,3 @@
-import { saveBaseCvContent } from '@/base-cv/actions';
 import { loadBaseCv } from '@/base-cv/load';
 import { CvEditor } from '@/cv-editor/cv-editor';
 import { LANGUAGE_NAMES } from '@/forms/language';
@@ -17,7 +16,7 @@ export default async function BaseCvPage({ params }: { params: Promise<{ id: str
         title={cv.name}
         description={`CV base en ${LANGUAGE_NAMES[cv.language].toLowerCase()}. Los cambios se guardan solos.`}
       />
-      <CvEditor key={id} cv={cv} save={saveBaseCvContent.bind(null, id)} />
+      <CvEditor key={id} cv={cv} />
     </>
   );
 }

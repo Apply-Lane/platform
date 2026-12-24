@@ -48,6 +48,12 @@ const UNAVAILABLE: Problem = {
   detail: 'El back no respondió.',
 };
 
+const BAD_REQUEST: Problem = { status: 400, code: 'bad_request', title: 'Pedido inválido', detail: 'No es un JSON.' };
+
+export function badRequest(): Response {
+  return problemResponse(BAD_REQUEST.status, BAD_REQUEST);
+}
+
 /** Pasa el archivo a medida que llega, sin cargarlo entero en memoria. El pedido va con `parseAs: 'stream'`. */
 export async function relayDownload(request: Promise<ApiResponse<ReadableStream | null>>): Promise<Response> {
   let outcome: ApiResponse<ReadableStream | null>;
