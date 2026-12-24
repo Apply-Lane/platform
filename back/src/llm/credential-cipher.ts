@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import type { LlmCredential } from './llm-client.js';
 import { MasterKey } from './master-key.js';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -12,7 +11,7 @@ const TAG_BYTES = 16;
 export class CredentialCipher {
   constructor(private readonly masterKey: MasterKey) {}
 
-  async encrypt(accountId: string, credential: LlmCredential): Promise<Buffer<ArrayBuffer>> {
+  async encrypt(accountId: string, credential: object): Promise<Buffer<ArrayBuffer>> {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv(ALGORITHM, await this.masterKey.read(), iv, { authTagLength: TAG_BYTES });
     cipher.setAAD(Buffer.from(accountId));
@@ -20,7 +19,7 @@ export class CredentialCipher {
     return Buffer.concat([iv, cipher.getAuthTag(), encrypted]);
   }
 
-  async decrypt(accountId: string, stored: Uint8Array): Promise<LlmCredential> {
+  async decrypt<T>(accountId: string, stored: Uint8Array): Promise<T> {
     const bytes = Buffer.from(stored);
     const decipher = createDecipheriv(ALGORITHM, await this.masterKey.read(), bytes.subarray(0, IV_BYTES), {
       authTagLength: TAG_BYTES,
@@ -28,6 +27,6 @@ export class CredentialCipher {
     decipher.setAAD(Buffer.from(accountId));
     decipher.setAuthTag(bytes.subarray(IV_BYTES, IV_BYTES + TAG_BYTES));
     const text = Buffer.concat([decipher.update(bytes.subarray(IV_BYTES + TAG_BYTES)), decipher.final()]);
-    return JSON.parse(text.toString('utf8')) as LlmCredential;
+    return JSON.parse(text.toString('utf8')) as T;
   }
 }

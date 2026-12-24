@@ -87,7 +87,7 @@ export interface paths {
         /** Guarda la configuración del LLM y la prueba */
         put: operations["saveLlmSettings"];
         post?: never;
-        /** Borra la configuración del LLM y su API key */
+        /** Borra la configuración del LLM y su credencial */
         delete: operations["deleteLlmSettings"];
         options?: never;
         head?: never;
@@ -105,6 +105,59 @@ export interface paths {
         put?: never;
         /** Prueba una configuración sin guardarla */
         post: operations["checkLlm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm/chatgpt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La conexión con la cuenta de ChatGPT, sin sus tokens */
+        get: operations["getChatGptStatus"];
+        put?: never;
+        post?: never;
+        /** Borra los tokens y le pide la baja a OpenAI */
+        delete: operations["disconnectChatGpt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm/chatgpt/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Empieza un inicio de sesión con ChatGPT */
+        post: operations["startChatGptLogin"];
+        /** Deja sin efecto el inicio de sesión empezado */
+        delete: operations["cancelChatGptLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm/chatgpt/login/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Termina el inicio de sesión con lo que mandó OpenAI */
+        post: operations["finishChatGptLogin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -396,17 +449,19 @@ export interface components {
             language?: components["schemas"]["Language"];
         };
         /** @enum {string} */
-        LlmProvider: "anthropic";
+        LlmProvider: "anthropic" | "openai";
         LlmModelDto: {
             id: string;
             /** @description Nombre para mostrar. */
             name: string;
         };
+        /** @enum {string} */
+        LlmCredentialType: "api_key" | "chatgpt_plan";
         /**
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "job_posting_without_text" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "job_posting_without_text" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_session_expired" | "llm_plan_quota_exceeded" | "llm_plan_not_eligible" | "llm_plan_permission_denied" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {
@@ -443,8 +498,9 @@ export interface components {
         LlmSettingsDto: {
             provider: components["schemas"]["LlmProvider"];
             model: components["schemas"]["LlmModelDto"];
-            /** @description Los últimos 4 caracteres de la API key. */
-            apiKeyHint: string;
+            credentialType: components["schemas"]["LlmCredentialType"];
+            /** @description Los últimos 4 caracteres de la API key. `null` si no se usa una. */
+            apiKeyHint: string | null;
             /** @description Última prueba de esta configuración. */
             lastCheck: components["schemas"]["LlmCheckOutcomeDto"];
         };
@@ -454,14 +510,20 @@ export interface components {
         };
         SaveLlmSettingsDto: {
             provider: components["schemas"]["LlmProvider"];
-            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. `openai` no la lleva: usa la cuenta de ChatGPT conectada. */
             apiKey?: string;
             /** @description Id de un modelo de la lista del proveedor. */
             model: string;
         };
+        SavedLlmSettingsDto: {
+            /** @description `null` si no hay un LLM configurado. */
+            settings: components["schemas"]["LlmSettingsDto"] | null;
+            /** @description Solo si al guardar se cerró una sesión de ChatGPT: si OpenAI confirmó la baja. Los tokens se borraron igual. */
+            chatGptRevoked?: boolean;
+        };
         CheckLlmDto: {
             provider: components["schemas"]["LlmProvider"];
-            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. `openai` no la lleva: usa la cuenta de ChatGPT conectada. */
             apiKey?: string;
             /** @description Si falta, se prueba solo la API key. */
             model?: string;
@@ -476,6 +538,54 @@ export interface components {
             problem: components["schemas"]["ProblemDto"] | null;
             /** @description Modelos que se pueden elegir con esa API key. */
             models: components["schemas"]["LlmModelDto"][];
+        };
+        ChatGptStatusDto: {
+            /** @description Hay una sesión de ChatGPT guardada. Se usa recién cuando se elige un modelo. */
+            connected: boolean;
+            /** @description Hay un inicio de sesión empezado, que todavía no volvió. */
+            waiting: boolean;
+            /** @description Ya se entró alguna vez: el próximo inicio de sesión pide la misma cuenta. */
+            registered: boolean;
+            /** @description Los modelos del plan en la última prueba. */
+            models: components["schemas"]["LlmModelDto"][];
+            /** @description Id del último modelo elegido. */
+            lastModel: string | null;
+            /** @description Por qué falló la última prueba de la sesión. */
+            problem: components["schemas"]["ProblemDto"] | null;
+        };
+        ChatGptDisconnectedDto: {
+            /** @description OpenAI confirmó la baja. Si no, los tokens se borraron igual y se quita desde los ajustes de ChatGPT. */
+            revoked: boolean;
+        };
+        StartChatGptLoginDto: {
+            /**
+             * @description Desde dónde se abrió la app, para volver ahí.
+             * @example http://localhost:3000
+             */
+            origin: string;
+            /** @description Entra con una cuenta de ChatGPT distinta de la última. */
+            newAccount?: boolean;
+        };
+        ChatGptLoginDto: {
+            /** @description La página de OpenAI donde sigue el usuario. No se guarda ni se registra. */
+            authorizationUrl: string;
+        };
+        ChatGptCallbackDto: {
+            code?: string;
+            state?: string;
+            /** @description El cliente que OpenAI le dio a esta instalación, la primera vez. */
+            clientId?: string;
+            /** @description Quién contesta. */
+            iss?: string;
+            /** @example access_denied */
+            error?: string;
+        };
+        /** @enum {string} */
+        ChatGptLoginOutcome: "connected" | "cancelled" | "plan_not_shared" | "other_account" | "expired" | "unavailable" | "failed";
+        ChatGptCallbackOutcomeDto: {
+            outcome: components["schemas"]["ChatGptLoginOutcome"];
+            /** @description A dónde volver. `null` si no se sabe. */
+            origin: string | null;
         };
         CreateBaseCvDto: {
             /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */
@@ -1110,7 +1220,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LlmStatusDto"];
+                    "application/json": components["schemas"]["SavedLlmSettingsDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */
@@ -1169,6 +1279,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LlmCheckDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getChatGptStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptStatusDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    disconnectChatGpt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptDisconnectedDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    startChatGptLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartChatGptLoginDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptLoginDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    cancelChatGptLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    finishChatGptLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatGptCallbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatGptCallbackOutcomeDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

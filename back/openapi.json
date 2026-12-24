@@ -322,7 +322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LlmStatusDto"
+                  "$ref": "#/components/schemas/SavedLlmSettingsDto"
                 }
               }
             }
@@ -361,7 +361,7 @@
             }
           }
         },
-        "summary": "Borra la configuración del LLM y su API key",
+        "summary": "Borra la configuración del LLM y su credencial",
         "tags": [
           "llm"
         ]
@@ -404,6 +404,175 @@
           }
         },
         "summary": "Prueba una configuración sin guardarla",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/chatgpt": {
+      "get": {
+        "operationId": "getChatGptStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGptStatusDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "La conexión con la cuenta de ChatGPT, sin sus tokens",
+        "tags": [
+          "llm"
+        ]
+      },
+      "delete": {
+        "operationId": "disconnectChatGpt",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGptDisconnectedDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Borra los tokens y le pide la baja a OpenAI",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/chatgpt/login": {
+      "post": {
+        "operationId": "startChatGptLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartChatGptLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGptLoginDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Empieza un inicio de sesión con ChatGPT",
+        "tags": [
+          "llm"
+        ]
+      },
+      "delete": {
+        "operationId": "cancelChatGptLogin",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deja sin efecto el inicio de sesión empezado",
+        "tags": [
+          "llm"
+        ]
+      }
+    },
+    "/api/llm/chatgpt/login/callback": {
+      "post": {
+        "operationId": "finishChatGptLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatGptCallbackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatGptCallbackOutcomeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Termina el inicio de sesión con lo que mandó OpenAI",
         "tags": [
           "llm"
         ]
@@ -1323,7 +1492,8 @@
       "LlmProvider": {
         "type": "string",
         "enum": [
-          "anthropic"
+          "anthropic",
+          "openai"
         ]
       },
       "LlmModelDto": {
@@ -1340,6 +1510,13 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "LlmCredentialType": {
+        "type": "string",
+        "enum": [
+          "api_key",
+          "chatgpt_plan"
         ]
       },
       "ProblemCode": {
@@ -1370,6 +1547,10 @@
           "llm_output_truncated",
           "llm_refused",
           "llm_invalid_output",
+          "llm_session_expired",
+          "llm_plan_quota_exceeded",
+          "llm_plan_not_eligible",
+          "llm_plan_permission_denied",
           "llm_provider_error",
           "pdf_unavailable",
           "pdf_busy",
@@ -1490,9 +1671,17 @@
           "model": {
             "$ref": "#/components/schemas/LlmModelDto"
           },
+          "credentialType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmCredentialType"
+              }
+            ]
+          },
           "apiKeyHint": {
             "type": "string",
-            "description": "Los últimos 4 caracteres de la API key."
+            "nullable": true,
+            "description": "Los últimos 4 caracteres de la API key. `null` si no se usa una."
           },
           "lastCheck": {
             "description": "Última prueba de esta configuración.",
@@ -1506,6 +1695,7 @@
         "required": [
           "provider",
           "model",
+          "credentialType",
           "apiKeyHint",
           "lastCheck"
         ]
@@ -1543,7 +1733,7 @@
             "minLength": 20,
             "maxLength": 500,
             "writeOnly": true,
-            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. `openai` no la lleva: usa la cuenta de ChatGPT conectada."
           },
           "model": {
             "type": "string",
@@ -1555,6 +1745,28 @@
         "required": [
           "provider",
           "model"
+        ]
+      },
+      "SavedLlmSettingsDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "nullable": true,
+            "description": "`null` si no hay un LLM configurado.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LlmSettingsDto"
+              }
+            ]
+          },
+          "chatGptRevoked": {
+            "type": "boolean",
+            "description": "Solo si al guardar se cerró una sesión de ChatGPT: si OpenAI confirmó la baja. Los tokens se borraron igual."
+          }
+        },
+        "required": [
+          "settings"
         ]
       },
       "CheckLlmDto": {
@@ -1572,7 +1784,7 @@
             "minLength": 20,
             "maxLength": 500,
             "writeOnly": true,
-            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa."
+            "description": "API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. `openai` no la lleva: usa la cuenta de ChatGPT conectada."
           },
           "model": {
             "type": "string",
@@ -1615,6 +1827,152 @@
           "checkedAt",
           "problem",
           "models"
+        ]
+      },
+      "ChatGptStatusDto": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "description": "Hay una sesión de ChatGPT guardada. Se usa recién cuando se elige un modelo."
+          },
+          "waiting": {
+            "type": "boolean",
+            "description": "Hay un inicio de sesión empezado, que todavía no volvió."
+          },
+          "registered": {
+            "type": "boolean",
+            "description": "Ya se entró alguna vez: el próximo inicio de sesión pide la misma cuenta."
+          },
+          "models": {
+            "description": "Los modelos del plan en la última prueba.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LlmModelDto"
+            }
+          },
+          "lastModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id del último modelo elegido."
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Por qué falló la última prueba de la sesión.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "connected",
+          "waiting",
+          "registered",
+          "models",
+          "lastModel",
+          "problem"
+        ]
+      },
+      "ChatGptDisconnectedDto": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "description": "OpenAI confirmó la baja. Si no, los tokens se borraron igual y se quita desde los ajustes de ChatGPT."
+          }
+        },
+        "required": [
+          "revoked"
+        ]
+      },
+      "StartChatGptLoginDto": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "example": "http://localhost:3000",
+            "description": "Desde dónde se abrió la app, para volver ahí."
+          },
+          "newAccount": {
+            "type": "boolean",
+            "description": "Entra con una cuenta de ChatGPT distinta de la última."
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "ChatGptLoginDto": {
+        "type": "object",
+        "properties": {
+          "authorizationUrl": {
+            "type": "string",
+            "description": "La página de OpenAI donde sigue el usuario. No se guarda ni se registra."
+          }
+        },
+        "required": [
+          "authorizationUrl"
+        ]
+      },
+      "ChatGptCallbackDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "state": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "clientId": {
+            "type": "string",
+            "description": "El cliente que OpenAI le dio a esta instalación, la primera vez."
+          },
+          "iss": {
+            "type": "string",
+            "description": "Quién contesta."
+          },
+          "error": {
+            "type": "string",
+            "example": "access_denied"
+          }
+        }
+      },
+      "ChatGptLoginOutcome": {
+        "type": "string",
+        "enum": [
+          "connected",
+          "cancelled",
+          "plan_not_shared",
+          "other_account",
+          "expired",
+          "unavailable",
+          "failed"
+        ]
+      },
+      "ChatGptCallbackOutcomeDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ChatGptLoginOutcome"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string",
+            "nullable": true,
+            "description": "A dónde volver. `null` si no se sabe."
+          }
+        },
+        "required": [
+          "outcome",
+          "origin"
         ]
       },
       "CreateBaseCvDto": {

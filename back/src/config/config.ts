@@ -13,12 +13,17 @@ export abstract class AppConfig {
   declare readonly logLevel: LogLevel;
   declare readonly secretsDir: string;
   declare readonly anthropicUrl: string;
+  /** Donde se inicia sesión con ChatGPT: por acá pasan los tokens de la cuenta del usuario. */
+  declare readonly openAiAuthUrl: string;
+  declare readonly openAiApiUrl: string;
   /** La URL del servicio `pdf`, o `FAKE_PDF`. */
   declare readonly pdfUrl: string;
   declare readonly isProduction: boolean;
 }
 
 export const DEFAULT_ANTHROPIC_URL = 'https://api.anthropic.com';
+export const DEFAULT_OPENAI_AUTH_URL = 'https://auth.openai.com';
+export const DEFAULT_OPENAI_API_URL = 'https://api.openai.com';
 
 type Env = Record<string, string | undefined>;
 
@@ -70,6 +75,23 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
     {
       description: 'la URL de la API de Claude, con https (http solo en esta máquina)',
       fallback: DEFAULT_ANTHROPIC_URL,
+      parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
+    },
+  ],
+  // Como la de Claude: solo para los tests.
+  openAiAuthUrl: [
+    'OPENAI_AUTH_URL',
+    {
+      description: 'la URL del inicio de sesión de OpenAI, con https (http solo en esta máquina)',
+      fallback: DEFAULT_OPENAI_AUTH_URL,
+      parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
+    },
+  ],
+  openAiApiUrl: [
+    'OPENAI_API_URL',
+    {
+      description: 'la URL de la API de OpenAI, con https (http solo en esta máquina)',
+      fallback: DEFAULT_OPENAI_API_URL,
       parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
     },
   ],
