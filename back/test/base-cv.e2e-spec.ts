@@ -196,10 +196,30 @@ describe('Guardar el contenido de un CV base', () => {
       ['content.experience.0.role', 'required'],
       ['content.experience.0.company', 'required'],
       ['content.experience.0.dates.start', 'required'],
-      ['content.experience.1.dates.end', 'invalid'],
-      ['content.experience.2.dates.end', 'invalid'],
+      ['content.experience.1.dates', 'invalid'],
+      ['content.experience.2.dates', 'invalid'],
     ]);
     expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
+  });
+
+  it('un año imposible se guarda igual y se avisa en su fecha', async () => {
+    const id = await create();
+    const content = sample();
+    const nextDecade = new Date().getFullYear() + 10;
+    const [first, second, third, fourth] = content.experience;
+    first.dates = { start: '0000', end: '9999-12', current: false };
+    second.dates = { start: '1899-12', end: null, current: true };
+    third.dates = { start: '2024', end: String(nextDecade + 1), current: false };
+    fourth.dates = { start: '1900', end: String(nextDecade), current: false };
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings.map(({ field, code }: { field: string; code: string }) => [field, code])).toEqual([
+      ['content.experience.0.dates.start', 'invalid'],
+      ['content.experience.0.dates.end', 'invalid'],
+      ['content.experience.1.dates.start', 'invalid'],
+      ['content.experience.2.dates.end', 'invalid'],
+    ]);
   });
 
   it.each([
