@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/ui/skeleton';
 
-/** La barra queda a la vista al bajar, y tiene lugar para un botón: que aparezca no corre el formulario. Con lugar para dos columnas, la vista previa también, con su propio scroll. */
+/**
+ * La barra y, en dos columnas, la vista previa quedan a la vista al bajar. La barra ya tiene la altura de un botón:
+ * que aparezca «Reintentar» no corre el formulario.
+ */
 export function EditorLayout({ toolbar, form, preview }: { toolbar: ReactNode; form: ReactNode; preview: ReactNode }) {
   return (
     <div className="flex flex-col gap-200">
