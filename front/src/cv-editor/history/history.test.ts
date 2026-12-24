@@ -124,6 +124,21 @@ describe('Qué es un paso al escribir', () => {
     expect(name()).toBe('Ana Ejemplo');
   });
 
+  it('escribir encima de una selección es un solo paso, aparte de lo anterior', () => {
+    const { history, contact, typeName, name } = setUp();
+    typeName('Viejo texto');
+    contact({ fullName: 'H' });
+    typeName('ola mundo');
+
+    history.undo();
+    expect(name()).toBe('Viejo texto');
+    history.undo();
+    expect(name()).toBe('');
+    history.redo();
+    history.redo();
+    expect(name()).toBe('Hola mundo');
+  });
+
   it('una pausa de un segundo empieza otro', () => {
     const { history, typeName, name } = setUp();
     typeName('Ana');
@@ -174,6 +189,18 @@ describe('Qué es un paso al escribir', () => {
 
     history.undo();
     expect(name()).toBe('Ana');
+  });
+
+  it('lo que se escribe enseguida después de deshacer es otro paso', () => {
+    const { history, contact, typeName, name } = setUp();
+    typeName('Ana');
+    contact({ email: 'a' });
+    contact({ email: 'ab' });
+    history.undo();
+    contact({ email: 'c' });
+    history.undo();
+    expect(name()).toBe('Ana');
+    expect(history.state()).toEqual({ canUndo: true, canRedo: true });
   });
 
   it('escribir y borrar todo enseguida no deja un paso que no hace nada', () => {
@@ -230,6 +257,17 @@ describe('Lo que está a medio escribir en un campo', () => {
     expect(name()).toBe('');
   });
 
+  it('es una edición nueva: ya no se puede rehacer lo deshecho', () => {
+    const { history, contact } = setUp();
+    contact({ fullName: 'Ana Ejemplo' });
+    history.undo();
+    expect(history.state().canRedo).toBe(true);
+
+    history.unfinished('experience.0.dates.start', () => {});
+
+    expect(history.state()).toEqual({ canUndo: true, canRedo: false });
+  });
+
   it('respeta el orden, y si se completa deja de contar', () => {
     const { history, contact, name } = setUp();
     const reset = vi.fn();
@@ -273,7 +311,9 @@ describe('A dónde va el foco al deshacer y rehacer', () => {
     job(0, { dates: { start: '2020-03', end: null, current: true } });
 
     expect(history.undo()).toMatchObject({ target: 'experience.0.dates.current' });
-    expect(history.undo()).toMatchObject({ target: 'experience.0.dates.end' });
+    expect(history.undo()).toMatchObject({ target: 'experience.0.dates.end.year' });
+    job(0, { dates: { start: '2020', end: null, current: false } });
+    expect(history.undo()).toMatchObject({ target: 'experience.0.dates.start.month' });
   });
 
   it('al elemento que vuelve, o al que queda en su lugar', () => {

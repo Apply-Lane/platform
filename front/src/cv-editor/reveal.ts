@@ -3,11 +3,7 @@ import { clearSlide } from './items/slide';
 
 const CONTROL = ':is(input, select, textarea)';
 
-/**
- * Lleva el foco a un elemento del CV y lo deja a la vista. `target` es su `id` o la ruta de un campo, un elemento, una
- * lista o una sección (`experience.0.role`). De una ruta que ya no existe va a lo que la contenía. Devuelve si encontró
- * algo. `caret` es dónde queda el cursor, si es un texto.
- */
+/** Lleva el foco a un elemento del CV, por su `id` o por una ruta (`experience.0.role`). Devuelve si encontró algo. */
 export function reveal(target: string, caret?: number): boolean {
   const element = find(target);
   if (!element) return false;

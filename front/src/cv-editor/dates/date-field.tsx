@@ -72,7 +72,10 @@ export function DateField({
   const unfinished = incomplete(draft);
   const isUnfinished = unfinished !== undefined;
   // El documento no la tiene: sin esto, «Deshacer» la saltearía.
-  const trackUnfinished = useEffectEvent(() => session.history.unfinished(path, () => setTyped(undefined)));
+  const trackUnfinished = useEffectEvent(() => {
+    const part = draft.year === parse(value).year ? 'month' : 'year';
+    return session.history.unfinished(`${path}.${part}`, () => setTyped(undefined));
+  });
   useEffect(() => (isUnfinished ? trackUnfinished() : undefined), [isUnfinished]);
 
   const kept = value ? ` Mientras tanto queda ${written(value, language)}.` : '';
@@ -105,6 +108,7 @@ export function DateField({
         <span className="relative block min-w-0 flex-1">
           <select
             {...shared}
+            data-path={`${path}.month`}
             aria-label={`Mes ${name}`}
             value={draft.month}
             onChange={({ target }) => change({ ...draft, month: target.value })}
@@ -125,6 +129,7 @@ export function DateField({
         </span>
         <input
           {...shared}
+          data-path={`${path}.year`}
           type="text"
           inputMode="numeric"
           autoComplete="off"
