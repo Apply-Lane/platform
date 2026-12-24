@@ -185,7 +185,7 @@ describe('Formulario con acción que redirige', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     render(
       <NextBoundary>
-        <CreateBaseCvForm action={async () => redirect('/cvs-base')} />
+        <CreateBaseCvForm action={async () => redirect('/base-cvs')} />
       </NextBoundary>,
     );
 

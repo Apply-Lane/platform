@@ -3,6 +3,7 @@ import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { BaseCvCount } from '@/base-cv/base-cv-count';
 import { JobPostingCount } from '@/job-posting/job-posting-count';
 import { CurrentLlmStatus } from '@/llm/llm-status-line';
 import { AppShell } from '@/shell/app-shell';
@@ -23,11 +24,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <AppShell
           initialLayout={sidebar}
           initialTheme={theme}
-          jobPostingCount={
-            <Suspense>
-              <JobPostingCount />
-            </Suspense>
-          }
+          counts={{
+            '/base-cvs': (
+              <Suspense>
+                <BaseCvCount />
+              </Suspense>
+            ),
+            '/job-postings': (
+              <Suspense>
+                <JobPostingCount />
+              </Suspense>
+            ),
+          }}
           llmStatus={
             <Suspense fallback={<Skeleton className="my-25 h-75 w-full rounded-full" />}>
               <CurrentLlmStatus />

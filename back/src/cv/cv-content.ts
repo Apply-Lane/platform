@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { fieldProblems, type FieldProblemDto } from '../problem/index.js';
-import { CvContentDto } from './cv-content.dto.js';
+import { CV_SCHEMA_VERSION, CvContentDto } from './cv-content.dto.js';
 
 export type CvContentValidation =
   { content: CvContentDto; problems: [] } | { content?: undefined; problems: FieldProblemDto[] };
@@ -11,6 +11,21 @@ export function validateCvContent(raw: unknown): CvContentValidation {
   const errors = validateSync(content, { whitelist: true, forbidNonWhitelisted: true });
   const problems = [...fieldProblems(errors), ...duplicateIds(raw)];
   return problems.length ? { problems } : { content, problems: [] };
+}
+
+export function emptyCvContent(): CvContentDto {
+  return {
+    schemaVersion: CV_SCHEMA_VERSION,
+    contact: { fullName: '', links: [] },
+    summary: null,
+    experience: [],
+    education: [],
+    projects: [],
+    skills: [],
+    languages: [],
+    certifications: [],
+    customSections: [],
+  };
 }
 
 function duplicateIds(raw: unknown): FieldProblemDto[] {

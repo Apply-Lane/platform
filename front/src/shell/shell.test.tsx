@@ -42,14 +42,14 @@ describe('Secciones', () => {
 
   it('cada ruta encuentra su sección, también las rutas internas', () => {
     expect(areaForPath('/').label).toBe('Inicio');
-    expect(areaForPath('/postulaciones').label).toBe('Postulaciones');
-    expect(areaForPath('/cvs-base/123').label).toBe('CVs base');
+    expect(areaForPath('/applications').label).toBe('Postulaciones');
+    expect(areaForPath('/base-cvs/123').label).toBe('CVs base');
   });
 });
 
 describe('Sidebar', () => {
   it('lleva a las seis secciones y marca la actual', () => {
-    renderShell({ path: '/ofertas' });
+    renderShell({ path: '/job-postings' });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
 
     const links = within(nav).getAllByRole('link');
@@ -96,7 +96,7 @@ describe('Sidebar en una pantalla angosta', () => {
 
   it('arranca cerrada, se abre encima del contenido y no cambia la elección guardada', async () => {
     const user = userEvent.setup();
-    renderShell({ path: '/ofertas' });
+    renderShell({ path: '/job-postings' });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     expect(nav).toHaveAttribute('data-layout', 'rail');
 
@@ -109,7 +109,7 @@ describe('Sidebar en una pantalla angosta', () => {
 
   it('se cierra con Escape, tocando afuera o eligiendo una sección', async () => {
     const user = userEvent.setup();
-    renderShell({ path: '/ofertas' });
+    renderShell({ path: '/job-postings' });
     const nav = screen.getByRole('navigation', { name: 'Principal' });
     const toggle = screen.getByRole('button', { name: 'Expandir navegación' });
 
@@ -130,17 +130,17 @@ describe('Sidebar en una pantalla angosta', () => {
 
 describe('Topbar', () => {
   it('muestra la acción primaria de la sección', () => {
-    renderShell({ path: '/postulaciones' });
+    renderShell({ path: '/applications' });
 
     expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
   });
 
   it('la acción de Ofertas lleva a la pantalla de carga, y ahí no se repite', () => {
-    renderShell({ path: '/ofertas' });
-    expect(screen.getByRole('link', { name: 'Nueva oferta' })).toHaveAttribute('href', '/ofertas/nueva');
+    renderShell({ path: '/job-postings' });
+    expect(screen.getByRole('link', { name: 'Nueva oferta' })).toHaveAttribute('href', '/job-postings/new');
     cleanup();
 
-    renderShell({ path: '/ofertas/nueva' });
+    renderShell({ path: '/job-postings/new' });
     expect(screen.getByRole('banner')).not.toHaveTextContent('Nueva oferta');
   });
 });

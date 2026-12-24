@@ -43,6 +43,7 @@ src/api/             el contrato con el back
 - **Acciones que usan el LLM**: el botón va con `LlmButton` (`src/llm/llm-button.tsx`), que sin configurar queda deshabilitado con el link a Cuenta › LLM. Si se puede leer sin botón, alcanza con `LlmNotConfigured`. La página le pasa `configured` con `loadLlmSettings()`.
 - **Secretos en un formulario** (la API key): el botón de enviar queda deshabilitado hasta hidratar, y ninguna acción devuelve el valor. `next.config.ts` apaga el log de las acciones, que en desarrollo imprime sus argumentos.
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
+- **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.
 - **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
 - **Anchos**: dentro de `main`, el layout responde al ancho del contenido (`@min-[640px]:`), porque la sidebar lo cambia sin cambiar la ventana. Las superficies usan `card` y los títulos, `PageHeader`. Una pantalla nueva se suma a `e2e/tests/responsive.spec.ts`.
 

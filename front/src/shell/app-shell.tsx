@@ -9,19 +9,19 @@ import { Topbar } from './topbar';
 export function AppShell({
   initialLayout,
   initialTheme,
-  jobPostingCount,
+  counts,
   llmStatus,
   children,
 }: {
   initialLayout: SidebarLayout;
   initialTheme: Theme;
-  jobPostingCount?: ReactNode;
+  counts?: Record<string, ReactNode>;
   llmStatus?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ShellProvider initialLayout={initialLayout} initialTheme={initialTheme}>
-      <Frame jobPostingCount={jobPostingCount} llmStatus={llmStatus}>
+      <Frame counts={counts} llmStatus={llmStatus}>
         {children}
       </Frame>
     </ShellProvider>
@@ -29,11 +29,11 @@ export function AppShell({
 }
 
 function Frame({
-  jobPostingCount,
+  counts,
   llmStatus,
   children,
 }: {
-  jobPostingCount: ReactNode;
+  counts?: Record<string, ReactNode>;
   llmStatus: ReactNode;
   children: ReactNode;
 }) {
@@ -41,7 +41,7 @@ function Frame({
 
   return (
     <div className="flex h-dvh" data-sidebar={preferredLayout} data-drawer={drawerOpen ? 'open' : 'closed'}>
-      <Sidebar counts={{ '/ofertas': jobPostingCount }} llmStatus={llmStatus} />
+      <Sidebar counts={counts} llmStatus={llmStatus} />
       <div
         inert={drawerOpen}
         className="flex min-w-0 flex-1 flex-col gap-300 overflow-y-auto px-200 pt-200 pb-300 sm:px-300"

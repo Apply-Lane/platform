@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import type { LlmCheck, LlmProvider, LlmStatus } from '@/api/client';
 import type { ActionResult } from '@/api/result';
 import { serverApi, toResult } from '@/api/server';
+import { field } from '@/forms/form-data';
 
 export async function checkLlm(form: FormData): Promise<ActionResult<LlmCheck>> {
   const result = await toResult(
@@ -31,8 +32,4 @@ export async function deleteLlmSettings(): Promise<ActionResult<unknown>> {
 
 function connection(form: FormData) {
   return { provider: field(form, 'provider') as LlmProvider, apiKey: field(form, 'apiKey') || undefined };
-}
-
-function field(form: FormData, name: string): string {
-  return String(form.get(name) ?? '');
 }

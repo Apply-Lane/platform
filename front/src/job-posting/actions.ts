@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { JobPosting, Language } from '@/api/client';
 import type { ActionResult } from '@/api/result';
 import { serverApi, toResult } from '@/api/server';
+import { field } from '@/forms/form-data';
 
 export async function createJobPosting(form: FormData): Promise<ActionResult<JobPosting>> {
   const result = await toResult(
@@ -21,7 +22,7 @@ export async function createJobPosting(form: FormData): Promise<ActionResult<Job
   );
   if (!result.ok) return result;
   refresh();
-  redirect(`/ofertas/${result.data.id}`);
+  redirect(`/job-postings/${result.data.id}`);
 }
 
 export async function updateJobPosting(id: string, form: FormData): Promise<ActionResult<JobPosting>> {
@@ -44,9 +45,5 @@ export async function deleteJobPosting(id: string): Promise<ActionResult<unknown
   const result = await toResult(serverApi().DELETE('/api/job-postings/{id}', { params: { path: { id } } }));
   if (!result.ok) return result;
   refresh();
-  redirect('/ofertas');
-}
-
-function field(form: FormData, name: string): string {
-  return String(form.get(name) ?? '');
+  redirect('/job-postings');
 }

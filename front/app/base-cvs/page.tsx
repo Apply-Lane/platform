@@ -1,38 +1,38 @@
 import { Suspense } from 'react';
-import { JobPostingList, JobPostingListSkeleton } from '@/job-posting/job-posting-list';
-import { loadJobPostings } from '@/job-posting/load';
+import { BaseCvList, BaseCvListSkeleton } from '@/base-cv/base-cv-list';
+import { loadBaseCvs } from '@/base-cv/load';
 import { areaForPath } from '@/shell/areas';
 import { AreaPage } from '@/ui/area-page';
 import { LoadError } from '@/ui/load-error';
 import { PageHeader } from '@/ui/page-header';
 
-export const metadata = { title: 'Ofertas · Apply Lane' };
+export const metadata = { title: 'CVs base · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-const area = areaForPath('/ofertas');
+const area = areaForPath('/base-cvs');
 
-export default function JobPostingsPage() {
+export default function BaseCvsPage() {
   return (
     <Suspense
       fallback={
         <>
           <PageHeader title={area.label} description={area.description} />
-          <JobPostingListSkeleton />
+          <BaseCvListSkeleton />
         </>
       }
     >
-      <JobPostings />
+      <BaseCvs />
     </Suspense>
   );
 }
 
-async function JobPostings() {
-  const result = await loadJobPostings();
+async function BaseCvs() {
+  const result = await loadBaseCvs();
   if (result.ok && result.data.length === 0) return <AreaPage area={area} />;
   return (
     <>
       <PageHeader title={area.label} description={area.description} />
-      {result.ok ? <JobPostingList jobPostings={result.data} /> : <LoadError message={result.error.message} />}
+      {result.ok ? <BaseCvList baseCvs={result.data} /> : <LoadError message={result.error.message} />}
     </>
   );
 }

@@ -3,11 +3,12 @@ import { expect, expectScreenOk, test } from '../fixtures';
 
 const paths = [
   '/',
-  '/cvs-base',
-  '/ofertas',
-  '/ofertas/nueva',
-  '/postulaciones',
-  '/versiones',
+  '/base-cvs',
+  '/base-cvs/new',
+  '/job-postings',
+  '/job-postings/new',
+  '/applications',
+  '/cv-versions',
   '/account',
   '/account/llm',
 ];

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Language } from '../language/index.js';
 import { MetricsService } from '../metrics/index.js';
 import { PrismaService } from '../prisma/index.js';
 import type {
@@ -7,7 +8,7 @@ import type {
   JobPostingSummaryDto,
   UpdateJobPostingDto,
 } from './job-posting.dto.js';
-import { detectLanguage, type Language } from './language.js';
+import { detectLanguage } from './language.js';
 
 const SUMMARY = { id: true, company: true, role: true, publishedOn: true, language: true, createdAt: true } as const;
 
