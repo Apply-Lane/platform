@@ -135,6 +135,19 @@ describe('Topbar', () => {
     expect(screen.getByRole('banner')).toHaveTextContent('Registrar postulación');
   });
 
+  it('adentro de una oferta es secundaria: el botón primario es el de analizar', () => {
+    const color = (path: string) => {
+      cleanup();
+      renderShell({ path });
+      return screen.getByRole('link', { name: 'Nueva oferta' }).className;
+    };
+
+    expect(color('/job-postings')).toContain('bg-action-primary');
+    for (const path of ['/job-postings/a1', '/job-postings/a1/analyses/b1']) {
+      expect(color(path)).not.toContain('bg-action-primary');
+    }
+  });
+
   it('la acción de Ofertas lleva a la pantalla de carga, y ahí no se repite', () => {
     renderShell({ path: '/job-postings' });
     expect(screen.getByRole('link', { name: 'Nueva oferta' })).toHaveAttribute('href', '/job-postings/new');

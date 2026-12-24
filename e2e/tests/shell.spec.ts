@@ -36,6 +36,39 @@ test.describe('Shell', () => {
     }
   });
 
+  test('al bajar, el contenido no asoma por arriba de la topbar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await page.goto('/job-postings/new');
+    await page.getByRole('button', { name: 'Guardar oferta' }).scrollIntoViewIfNeeded();
+
+    const above = await page.evaluate(() => {
+      const { left, right, top } = document.querySelector('header')!.getBoundingClientRect();
+      return [left + 1, (left + right) / 2, right - 1].map((x) =>
+        Boolean(document.elementFromPoint(x, top - 4)?.closest('header')),
+      );
+    });
+    expect(above).toEqual([true, true, true]);
+  });
+
+  test('las opciones del menú de cuenta miden al menos 44 px', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menú de cuenta' }).click();
+
+    for (const option of await page.getByRole('menu').locator('[role^="menuitem"]').all()) {
+      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectScreenOk(page);
+  });
+
+  test('la pestaña tiene el símbolo de Apply Lane', async ({ page, request }) => {
+    await page.goto('/');
+
+    const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+    for (const path of [icon!, '/favicon.ico']) {
+      expect((await request.get(path)).headers()['content-type']).toBe('image/svg+xml');
+    }
+  });
+
   test('colapsa y expande la sidebar, y lo recuerda al recargar', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Principal' });

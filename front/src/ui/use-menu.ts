@@ -65,6 +65,6 @@ export function useMenu() {
 }
 
 export const menuItem =
-  'flex w-full items-center gap-100 rounded-r8 px-100 py-75 title-4 text-text-secondary focus-ring outline-none ' +
+  'flex min-h-[44px] w-full items-center gap-100 rounded-r8 px-100 py-75 title-4 text-text-secondary focus-ring outline-none ' +
   'transition-[background-color,color,scale] duration-[var(--dur-color)] ease-brand active:scale-[.98] ' +
   'hover:bg-surface-secondary hover:text-text-primary focus-visible:bg-surface-secondary focus-visible:text-text-primary';
