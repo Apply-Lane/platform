@@ -7,7 +7,7 @@ import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
 import { BulletList } from '../items/bullet-list';
 import { ItemList } from '../items/item-list';
-import { placedName, removalQuestion } from '../items/removal-question';
+import { countFilled, placedName, removalQuestion } from '../items/removal-question';
 
 type Education = CvContent['education'][number];
 
@@ -22,7 +22,7 @@ const emptyEducation = (): Education => ({
 const confirmRemoval = ({ degree, institution, bullets }: Education) =>
   removalQuestion(
     placedName(degree, institution) || 'este estudio',
-    bullets.map(({ text }) => text),
+    countFilled(bullets.map(({ text }) => text)),
     'bullet',
   );
 

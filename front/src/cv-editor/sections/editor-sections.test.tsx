@@ -22,6 +22,7 @@ it('las secciones del editor van en el orden del papel', () => {
     'Skills',
     'Idiomas',
     'Certificaciones',
+    'Otras secciones',
     'Vista previa',
   ]);
 });

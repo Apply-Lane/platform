@@ -152,7 +152,7 @@ test.describe('Deshacer y rehacer en el editor', () => {
     await page.keyboard.type('Un logro.');
     await page.getByRole('button', { name: 'Borrar puesto 1' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Podés recuperarlo con «Deshacer»');
+    await expect(dialog).toContainText('Podés volver atrás con «Deshacer»');
     await expectScreenOk(page);
     await dialog.getByRole('button', { name: 'Borrar puesto' }).click();
     await expect(page.getByLabel('Título del puesto')).toHaveCount(2);

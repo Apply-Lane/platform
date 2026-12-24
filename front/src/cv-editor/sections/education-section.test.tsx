@@ -71,7 +71,7 @@ describe('Educación', () => {
     await userEvent.click(button('Borrar estudio 1'));
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «A» en Universidad Ejemplo?' });
     expect(dialog).toHaveAccessibleDescription(
-      'Se borra también su bullet. Podés recuperarlo con «Deshacer» hasta que salgas del CV.',
+      'Se borra también su bullet. Podés volver atrás con «Deshacer» hasta que salgas del CV.',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Borrar estudio' }));
     expect(degrees()).toEqual(['B']);

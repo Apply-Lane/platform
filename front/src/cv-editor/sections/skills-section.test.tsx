@@ -143,12 +143,12 @@ describe('Skills', () => {
     await userEvent.click(button('Borrar grupo 1'));
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «Web»?' });
     expect(dialog).toHaveAccessibleDescription(
-      'Se borran también sus 2 skills. Podés recuperarlo con «Deshacer» hasta que salgas del CV.',
+      'Se borran también sus 2 skills. Podés volver atrás con «Deshacer» hasta que salgas del CV.',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     await userEvent.click(button('Borrar grupo 2'));
     expect(screen.getByRole('dialog', { name: '¿Borrar este grupo?' })).toHaveAccessibleDescription(
-      'Se borra también su skill. Podés recuperarlo con «Deshacer» hasta que salgas del CV.',
+      'Se borra también su skill. Podés volver atrás con «Deshacer» hasta que salgas del CV.',
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await userEvent.click(button('Borrar grupo 3'));

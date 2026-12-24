@@ -64,8 +64,8 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
 </ItemList>
 ```
 
-- **`ItemList`** (`items/item-list.tsx`) agrega, reordena con botones o arrastrando, borra, anima, lleva el foco y anuncia. `noun` va en singular y sin artículo, porque arma «Subir puesto 2» y «Agregar puesto». `confirmRemoval` devuelve la pregunta, o nada para borrar directo. `addAt="start"` es para las que van de lo más reciente a lo más antiguo: el nuevo va primero y el botón, arriba de la lista. `nested` es para una lista adentro de un elemento.
-- **`removalQuestion`** (`items/removal-question.ts`) arma esa pregunta para un elemento con una lista adentro: sin nada cargado en ella, no pregunta.
+- **`ItemList`** (`items/item-list.tsx`) agrega, reordena con botones o arrastrando, borra, anima, lleva el foco y anuncia. `noun` va en singular y sin artículo, porque arma «Subir puesto 2» y «Agregar puesto». `confirmRemoval` devuelve la pregunta, o nada para borrar directo. `addAt="start"` es para las que van de lo más reciente a lo más antiguo: el nuevo va primero y el botón, arriba de la lista. `nested` es para una lista adentro de un elemento. `of` dice de qué es la lista, para que sus botones no se llamen igual que los de otra: «Subir elemento 1 de «Premios»».
+- **`removalQuestion`** (`items/removal-question.ts`) arma esa pregunta con cuántos elementos se borran también: con cero, no pregunta. Se cuentan solo los que tienen algo escrito, con `countFilled`. La excepción es borrar una sección del usuario, que cuenta todos: el ticket pide confirmar si tiene elementos.
 - **`BulletList`** (`items/bullet-list.tsx`): los bullets de un elemento. Pegar varios renglones arma un bullet por renglón y les saca las viñetas, Enter sigue en uno nuevo y Backspace al principio lo une con el anterior.
 - **`TextList`** (`items/text-list.tsx`): cualquier lista de textos que se escribe de corrido, como los bullets y las skills. `rules` dice qué separa un elemento de otro al tipear y al pegar: en las skills, una coma o un renglón, salvo dentro de un paréntesis o entre dos dígitos (`items/skill-text.ts`). `inline` pone todo en un renglón, para textos cortos.
 - **`CvNamesField`** (`cv-names-field.tsx`): nombres sin `id` en un solo campo, separados por comas, como las tecnologías de un proyecto. Uno que ya tenía una coma no se parte.
@@ -82,11 +82,18 @@ Reglas:
 - **Todo texto del CV se edita con `CvTextField`.** Es texto simple hasta que cierre S3 (#9).
 - Los botones del editor (exportar, deshacer) van en la barra, `toolbar.tsx`.
 
+## Las secciones que suma el usuario
+
+`customSections` es una lista de secciones, cada una con su `id`, su título y sus elementos (`sections/custom-sections.tsx` en el editor, `sections/custom-sections.ts` en el papel). Van después de las fijas, en el orden en que se agregaron.
+
+- **El título sale en el papel con las palabras del usuario, en mayúsculas como los demás y sin traducir**: «iOS» se imprime «IOS». Es provisorio y lo confirma el equipo. Se dejó así porque dos estilos de título en el mismo papel parecerían un error. Puede repetirse o ser el de una fija: la sección se reconoce por su `id`, nunca por su título.
+- **Sin título, la sección se guarda y no sale en el papel** (provisorio, T06b). El campo lo dice, con un aviso como el de cualquier campo obligatorio, y si tiene algo cargado también un aviso junto a la vista previa que lleva a ella (`preview/untitled-sections.tsx`). Rechazar el guardado frenaría también el resto de las ediciones, porque se manda el documento entero. Imprimirla sin título dejaría sus elementos como si fueran de la sección de arriba.
+
 ## Llevar el foco a un elemento
 
 `reveal(target)` (`reveal.ts`) lleva el foco a un elemento del CV y lo deja a la vista. Sirve con el editor en pantalla, para cualquier sección, y devuelve si encontró algo.
 
 - `target` es el `id` de un elemento o una ruta: de un campo (`experience.0.role`), de un elemento (`experience.0`), de una lista (`experience.0.bullets`) o de una sección (`experience`). Si el dato se leyó de un CV que pudo cambiar, conviene el `id`: el índice de una ruta puede ser ya el de otro elemento.
 - El foco va al campo. Con un elemento de varios campos, va al elemento, salvo que ya esté adentro de él; con uno de un solo campo, como un bullet, a ese campo.
-- **Si ya no existe**, un `id` no hace nada, y una ruta lleva a lo que lo contenía: el puesto o la sección.
+- **Si ya no existe**, un `id` no hace nada, y una ruta lleva a lo que lo contenía: el puesto o la sección. Nunca a otro elemento de la misma lista.
 - **Desde otra pantalla**, el link lleva el `target` después del `#`: `` `${editorPath(id)}#${bullet.id}` ``. El editor lo lee al abrirse, con los borradores ya retomados. Si el `#` cambia con el editor ya abierto no hace nada: ahí se llama a `reveal`.

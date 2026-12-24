@@ -9,18 +9,14 @@ import { useSection } from '../editor-context';
 import { EditorSection } from '../editor-section';
 import { BulletList } from '../items/bullet-list';
 import { ItemList } from '../items/item-list';
-import { placedName, removalQuestion } from '../items/removal-question';
+import { countFilled, placedName, removalQuestion } from '../items/removal-question';
 
 type Project = CvContent['projects'][number];
 
 const emptyProject = (): Project => ({ id: crypto.randomUUID(), name: '', technologies: [], bullets: [] });
 
 const confirmRemoval = ({ name, bullets }: Project) =>
-  removalQuestion(
-    placedName(name) || 'este proyecto',
-    bullets.map(({ text }) => text),
-    'bullet',
-  );
+  removalQuestion(placedName(name) || 'este proyecto', countFilled(bullets.map(({ text }) => text)), 'bullet');
 
 export function ProjectsSection() {
   const [projects, changeProjects] = useSection('projects');

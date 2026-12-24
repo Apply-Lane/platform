@@ -38,7 +38,7 @@ The complete loop under the user's control: adapt the base CV to a posting, appl
 
 ## Capabilities and Constraints
 
-- Entities and vocabulary come from `GLOSSARY.md`: Base CV, CV Version, Submitted CV, Section, Generic Section (to be confirmed), CV Element, Template, Content Editor, Job Posting, Application, Application Status, Update, Analysis, Suggestion (states: pendiente, aceptada, modificada, rechazada), Clarifying Question, ATS Analysis, Requirement, Knockout Question, Keyword.
+- Entities and vocabulary come from `GLOSSARY.md`: Base CV, CV Version, Submitted CV, Section, Custom Section (to be confirmed), CV Element, Template, Content Editor, Job Posting, Application, Application Status, Update, Analysis, Suggestion (states: pendiente, aceptada, modificada, rechazada), Clarifying Question, ATS Analysis, Requirement, Knockout Question, Keyword.
 - A saved posting is not an application. "Pendiente de aplicar" does not exist as a status.
 - The analysis reports findings by category (parsing, keywords, requirements with evidence, knockout questions, heuristics marked as such). Never a score. If a number is ever needed it is "N de M requisitos cubiertos".
 - The AI never invents experience, skills or achievements; suggestions without a user answer to a clarifying question do not exist.

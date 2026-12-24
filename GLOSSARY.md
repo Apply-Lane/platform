@@ -32,9 +32,9 @@ _Avoid_: confundirla con las labels del tracker de GitHub.
 Bloque de contenido de un CV: resumen, experiencia, educación, skills, proyectos, idiomas, certificaciones. Agrupa elementos; las sugerencias apuntan a elementos, no a la sección entera.
 _Avoid_: «campo» o «parte» como sinónimos.
 
-**Sección genérica (Generic Section)** _(a confirmar, T06b, #73)_:
-Sección que el usuario suma a su CV cuando el contenido no entra en ninguna de las fijas, como voluntariado, publicaciones o premios. Lleva el título que el usuario le pone y agrupa elementos como cualquier otra sección.
-_Avoid_: «sección libre» (no es texto libre, ADR-0001); «sección extra» o «sección personalizada» como sinónimos.
+**Sección genérica (Custom Section)** _(a confirmar, T06b, #73)_:
+Sección que el usuario suma a su CV cuando el contenido no entra en ninguna de las fijas, como voluntariado, publicaciones o premios. Lleva el título que el usuario le pone y agrupa elementos, cada uno con su título, dónde fue, sus fechas y sus bullets. En la interfaz se la llama «sección» a secas, con su título («Agregar sección», «Voluntariado»), y el lugar donde se suman es «Otras secciones»: «genérica» no se le muestra al usuario.
+_Avoid_: «sección libre» (no es texto libre, ADR-0001); «sección extra» como sinónimo.
 
 **Estudio (Education)** _(a confirmar, T06, #22)_:
 Elemento de la sección educación: una carrera, un curso largo o el secundario, con su institución y sus fechas.

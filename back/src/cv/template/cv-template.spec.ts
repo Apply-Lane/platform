@@ -29,6 +29,7 @@ const noDates = { start: null, end: null, current: false };
 /** El texto de cada párrafo y bullet, en orden. */
 const lines = (html: string) =>
   [...html.matchAll(/<(p|li)[^>]*>(.*?)<\/\1>/g)].map(([, , inner]) => visibleText(inner));
+const titles = (html: string) => [...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(([, title]) => visibleText(title));
 const bullet = (text: string) => ({ id: '0d7e4c33-6a52-4d0e-8a56-0f4b7a4b8f11', text });
 const link = (url: string) => ({ id: '52ba7ffd-29ce-4619-b25d-d981e35908c6', label: '', url });
 const visibleText = (html: string) => html.replace(/<[^>]+>/g, '');
@@ -66,6 +67,7 @@ describe('Template del CV', () => {
       ...cv.skills.flatMap((group) => [group, ...group.skills]),
       ...cv.languages,
       ...cv.certifications,
+      ...cv.customSections.flatMap(({ items }) => items.flatMap((item) => [item, ...item.bullets])),
     ];
 
     for (const { id } of elements) expect(html.split(`data-id="${id}"`)).toHaveLength(2);
@@ -118,11 +120,12 @@ describe('Template del CV', () => {
   it.each([
     ['es', ['Resumen', 'Experiencia laboral', 'Educación', 'Proyectos', 'Habilidades', 'Idiomas', 'Certificaciones']],
     ['en', ['Summary', 'Work Experience', 'Education', 'Projects', 'Skills', 'Languages', 'Certifications']],
-  ] as const)('en un CV en «%s» las secciones salen en orden y con su título en ese idioma', (language, titles) => {
-    const html = renderCvBody(sample('cv-es'), language);
-
-    expect([...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(([, title]) => title)).toEqual(titles);
-  });
+  ] as const)(
+    'en un CV en «%s» las secciones salen en orden y con su título en ese idioma, y las del usuario al final',
+    (language, sectionTitles) => {
+      expect(titles(renderCvBody(sample('cv-es'), language))).toEqual([...sectionTitles, 'Voluntariado']);
+    },
+  );
 
   it('la educación va como un puesto: «Título · Institución | fechas», con el área y los bullets debajo', () => {
     const education = [
@@ -221,6 +224,54 @@ describe('Template del CV', () => {
     expect(lines(withContent({ certifications }, 'en'))[0]).toBe('CKAD · Fundación Ejemplo | Nov 2023');
   });
 
+  it('una sección del usuario va como las demás: «Título · Dónde | fechas», con los bullets debajo', () => {
+    const items = [
+      {
+        id: id(),
+        title: 'Mentora',
+        subtitle: 'Programa Ejemplo',
+        dates: { start: '2022', end: null, current: true },
+        bullets: [bullet('Acompaño a estudiantes.')],
+      },
+      { id: id(), title: 'Colecta anual', bullets: [bullet(' ')] },
+      { id: id(), title: '', bullets: [] },
+    ];
+    const content = { customSections: [{ id: id(), title: 'Voluntariado', items }] };
+
+    expect(lines(withContent(content))).toEqual([
+      'Mentora · Programa Ejemplo | 2022 – Actualidad',
+      'Acompaño a estudiantes.',
+      'Colecta anual',
+    ]);
+    expect(lines(withContent(content, 'en'))[0]).toBe('Mentora · Programa Ejemplo | 2022 – Present');
+  });
+
+  it('cada sección del usuario lleva su título como lo escribió, aunque se repita o sea el de una fija', () => {
+    const section = (title: string) => ({ id: id(), title, items: [{ id: id(), title: 'Uno', bullets: [] }] });
+    const customSections = ['Premios', 'Premios', 'Experiencia laboral', ' Charlas & más '].map(section);
+
+    expect(titles(withContent({ experience: [job()], customSections }))).toEqual([
+      'Experiencia laboral',
+      'Premios',
+      'Premios',
+      'Experiencia laboral',
+      'Charlas &amp; más',
+    ]);
+    expect(titles(withContent({ customSections }, 'en'))).toContain('Premios');
+  });
+
+  it('una sección del usuario sin elementos o sin título no aparece en el papel', () => {
+    const item = { id: id(), title: 'Mentora', bullets: [] };
+    const blank = { id: id(), title: ' ', bullets: [bullet('')] };
+    const paper = (title: string, items: CvContentDto['customSections'][number]['items']) =>
+      visibleText(withContent({ customSections: [{ id: id(), title, items }] }));
+
+    expect(paper('Voluntariado', [])).toBe('');
+    expect(paper('Voluntariado', [blank])).toBe('');
+    expect(paper(' ', [item])).toBe('');
+    expect(paper('Voluntariado', [item])).toBe('VoluntariadoMentora');
+  });
+
   it('un CV vacío o con espacios no muestra secciones ni separadores', () => {
     expect(visibleText(renderCvBody(emptyCvContent(), 'es'))).toBe('');
     expect(visibleText(withSummary('  \n '))).toBe('');
@@ -261,6 +312,13 @@ describe('Template del CV', () => {
         skills: [{ id: id(), name: attack, skills: [{ id: id(), name: attack }] }],
         languages: [{ id: id(), language: attack, level: attack }],
         certifications: [{ id: id(), name: attack, issuer: attack, url: `https://example.com/${attack}` }],
+        customSections: [
+          {
+            id: id(),
+            title: attack,
+            items: [{ id: id(), title: attack, subtitle: attack, bullets: [bullet(attack)] }],
+          },
+        ],
       });
 
     expect(html).not.toMatch(/<(img|script|\/style)/i);
@@ -272,6 +330,13 @@ describe('Template del CV', () => {
 
     expect(html).toContain('<a href=');
     expect(html).not.toMatch(/["'] ?(onfocus|autofocus)=/);
+  });
+
+  it('un título largo no parte una palabra con guion', () => {
+    expect(renderSection({ title: 'Charlas semi-públicas', html: '' })).toContain(
+      '<h2>Charlas <span class="nowrap">semi-públicas</span></h2>',
+    );
+    expect(renderSection({ title: `semi-${'a'.repeat(40)}`, html: '' })).not.toContain('nowrap');
   });
 
   it('escapa el título de una sección', () => {
@@ -322,7 +387,7 @@ describe('Template del CV', () => {
     const shell = renderCvShell();
 
     expect(shell).toMatch(/body {[^}]*font-variant-ligatures: no-common-ligatures;/);
-    expect(shell).toMatch(/h2 {[^}]*break-after: avoid;/);
+    expect(shell).toMatch(/h2 {[^}]*break-after: avoid; break-inside: avoid;/);
     expect(shell).toMatch(/p, li {[^}]*orphans: 2; widows: 2;/);
     expect(shell).toMatch(/\.entry {[^}]*break-inside: avoid;/);
     expect(shell).not.toMatch(/float|flex|text-align: right/);

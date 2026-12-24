@@ -2,6 +2,8 @@ import { linkHref } from '../contact-format.js';
 
 /** Una palabra más larga que esto puede no entrar en un renglón: se deja cortar, para que no desborde el papel. */
 const LONGEST_UNBROKEN = 80;
+/** En el título de una sección, que va en mayúsculas y espaciado, entran menos letras. */
+const LONGEST_UNBROKEN_IN_TITLE = 40;
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -11,16 +13,21 @@ export function escapeHtml(value: string): string {
 }
 
 /** Texto corrido. Una palabra con guion no se parte: algunos lectores de PDF borran el guion al unir los renglones. */
-export function prose(value: string): string {
+export function prose(value: string, longest = LONGEST_UNBROKEN): string {
   return value
     .trim()
     .split(/(\s+)/)
-    .map((word) => (/[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(word) ? unbroken(word) : escapeHtml(word)))
+    .map((word) => (/[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(word) ? unbroken(word, undefined, longest) : escapeHtml(word)))
     .join('');
 }
 
-export function unbroken(text: string, html = escapeHtml(text)): string {
-  return text.length > LONGEST_UNBROKEN ? html : `<span class="nowrap">${html}</span>`;
+/** El título de una sección, que en las del usuario puede ser cualquier texto. */
+export function sectionTitle(title: string): string {
+  return prose(title, LONGEST_UNBROKEN_IN_TITLE);
+}
+
+export function unbroken(text: string, html = escapeHtml(text), longest = LONGEST_UNBROKEN): string {
+  return text.length > longest ? html : `<span class="nowrap">${html}</span>`;
 }
 
 /** Un elemento del CV, con su `id`. `html` ya viene escapado. */

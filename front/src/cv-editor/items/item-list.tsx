@@ -1,14 +1,16 @@
 'use client';
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Icon, type IconName } from '@/shell/icons';
+import { Icon } from '@/shell/icons';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { afterPress } from '../after-press';
 import { useEditor } from '../editor-context';
 import { FreshContext } from './fresh-context';
+import { ItemButton } from './item-button';
 import { scrollerOf } from './scroller';
 import { clearSlide, positionsOf, slideFrom } from './slide';
+import { useAnnouncement } from './use-announcement';
 import { useDrag } from './use-drag';
 
 export interface ItemActions<Item> {
@@ -33,6 +35,8 @@ interface ItemListProps<Item extends { id: string }> {
   confirmRemoval?: (item: Item) => { title: string; text: string } | undefined;
   /** Para una lista dentro de un elemento de otra. */
   nested?: boolean;
+  /** De qué es la lista, para los botones, si en la página hay otra con el mismo `noun`: «Premios». */
+  of?: string;
   /** Todo en un renglón, para elementos cortos: el campo va entre la manija y los botones. */
   inline?: boolean;
   children: (item: Item, actions: ItemActions<Item>) => ReactNode;
@@ -47,6 +51,7 @@ export function ItemList<Item extends { id: string }>({
   addAt = 'end',
   confirmRemoval,
   nested,
+  of,
   inline,
   children,
 }: ItemListProps<Item>) {
@@ -56,7 +61,7 @@ export function ItemList<Item extends { id: string }>({
   const labelId = useId();
   const [fresh, setFresh] = useState<string>();
   const [removing, setRemoving] = useState<{ item: Item; number: number; title: string; text: string }>();
-  const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
+  const { announce, announcement } = useAnnouncement();
   const afterRender = useRef<() => void>(undefined);
   const startDrag = useDrag(list, (from, to) => move(from, to));
 
@@ -66,7 +71,7 @@ export function ItemList<Item extends { id: string }>({
     afterRender.current = undefined;
   }, [items]);
 
-  const announce = (text: string) => setAnnouncement(({ count }) => ({ text, count: count + 1 }));
+  const ofList = of ? ` de ${of}` : '';
   const Noun = noun[0]!.toUpperCase() + noun.slice(1);
   const find = <Found extends HTMLElement>(id: string, selector: string) =>
     list.current?.querySelector<Found>(`:scope > [data-item="${id}"] ${selector}`);
@@ -130,7 +135,7 @@ export function ItemList<Item extends { id: string }>({
 
   const addNew = (
     <div ref={addButton}>
-      <Button variant="secondary" onClick={add}>
+      <Button variant="secondary" aria-label={of && `Agregar ${noun} a ${of}`} onClick={add}>
         <Icon name="plus" size={16} />
         Agregar {noun}
       </Button>
@@ -201,13 +206,13 @@ export function ItemList<Item extends { id: string }>({
                   <>
                     <ItemButton
                       icon="arrow-up"
-                      label={`Subir ${noun} ${number}`}
+                      label={`Subir ${noun} ${number}${ofList}`}
                       disabled={index === 0}
                       onClick={() => move(index, index - 1, '[data-icon="arrow-up"]')}
                     />
                     <ItemButton
                       icon="arrow-down"
-                      label={`Bajar ${noun} ${number}`}
+                      label={`Bajar ${noun} ${number}${ofList}`}
                       disabled={number === items.length}
                       onClick={() => move(index, index + 1, '[data-icon="arrow-down"]')}
                     />
@@ -215,7 +220,7 @@ export function ItemList<Item extends { id: string }>({
                 )}
                 <ItemButton
                   icon="trash"
-                  label={`Borrar ${noun} ${number}`}
+                  label={`Borrar ${noun} ${number}${ofList}`}
                   onClick={() => {
                     const question = confirmRemoval?.(item);
                     if (question) setRemoving({ item, number, ...question });
@@ -228,10 +233,7 @@ export function ItemList<Item extends { id: string }>({
           );
         })}
       </ol>
-      <p role="status" className="sr-only">
-        {/* Con otra `key` es un nodo nuevo: el mismo texto dos veces seguidas se anuncia las dos. */}
-        <span key={announcement.count}>{announcement.text}</span>
-      </p>
+      {announcement}
       {addAt === 'end' && addNew}
       {removing && (
         <ConfirmDialog
@@ -247,32 +249,6 @@ export function ItemList<Item extends { id: string }>({
 }
 
 const FIELD = ':is(input, textarea)';
-
-/** `aria-disabled` y no `disabled`: al llegar a la punta, el botón que se está usando no pierde el foco. */
-function ItemButton({
-  icon,
-  label,
-  disabled,
-  onClick,
-}: {
-  icon: IconName;
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      data-icon={icon}
-      aria-label={label}
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onClick}
-      className="flex size-[44px] shrink-0 items-center justify-center rounded-full text-icon-default focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand not-aria-disabled:hover:bg-surface-secondary-hover not-aria-disabled:active:scale-[.98] aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled"
-    >
-      <Icon name={icon} size={16} />
-    </button>
-  );
-}
 
 /** Si al moverse el elemento quedó fuera de la vista, la página lo acompaña: el botón sigue bajo el puntero. */
 function keepInView(element: HTMLElement, previousTop: number) {

@@ -227,6 +227,17 @@ describe('Guardar el contenido de un CV base', () => {
       { id: randomUUID(), name: '', date: '9999', url: 'mi certificado' },
       { id: randomUUID(), name: 'CKAD' },
     ];
+    content.customSections = [
+      { id: randomUUID(), title: 'Premios', items: [] },
+      {
+        id: randomUUID(),
+        title: ' ',
+        items: [
+          { id: randomUUID(), title: 'Hackatón', bullets: [] },
+          { id: randomUUID(), title: '', dates: { start: '2021', end: '2020', current: false }, bullets: [] },
+        ],
+      },
+    ];
 
     const { body } = await save(id, { revision: 1, content }).expect(200);
 
@@ -242,7 +253,11 @@ describe('Guardar el contenido de un CV base', () => {
       ['content.certifications.0.name', 'required'],
       ['content.certifications.0.date', 'invalid'],
       ['content.certifications.0.url', 'invalid'],
+      ['content.customSections.1.title', 'required'],
+      ['content.customSections.1.items.1.title', 'required'],
+      ['content.customSections.1.items.1.dates', 'invalid'],
     ]);
+    expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
   });
 
   it('un año imposible se guarda igual y se avisa en su fecha', async () => {
