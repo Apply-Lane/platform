@@ -4,9 +4,15 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { ProblemException } from '../problem/index.js';
 
+/** `trim()` no saca los caracteres de ancho cero, como U+200B. */
+const VISIBLE = /[^\p{C}\p{Z}]/u;
+
 /** PostgreSQL no acepta el carácter nulo, que a veces viene en un texto pegado. */
 const clean = () =>
-  Transform(({ value }) => (typeof value === 'string' ? value.replaceAll('\u0000', '').trim() : value));
+  Transform(({ value }) => {
+    if (typeof value !== 'string') return value;
+    return VISIBLE.test(value) ? value.replaceAll('\u0000', '').trim() : '';
+  });
 
 export const requiredText = (max: number, description: string) => (target: object, key: string) => {
   ApiProperty({ minLength: 1, maxLength: max, description })(target, key);

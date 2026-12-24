@@ -7,7 +7,10 @@ export const metadata = { title: 'Nuevo CV base · Apply Lane' };
 export default function NewBaseCvPage() {
   return (
     <>
-      <PageHeader title="Nuevo CV base" description="Uno por idioma o por perfil, por ejemplo backend y datos." />
+      <PageHeader
+        title="Nuevo CV base"
+        description="Podés crear todos los que quieras, por ejemplo por idioma o por perfil."
+      />
       <CreateBaseCvForm action={createBaseCv} />
     </>
   );

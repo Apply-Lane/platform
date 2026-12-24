@@ -12,7 +12,7 @@ export function BaseCvList({ baseCvs }: { baseCvs: BaseCvSummary[] }) {
       {baseCvs.map(({ id, name, language, updatedAt }) => (
         <li
           key={id}
-          className="relative flex min-w-0 flex-col gap-75 card transition-[background-color] duration-[var(--dur-color)] ease-brand hover:bg-surface-primary-hover"
+          className="relative flex min-w-0 flex-col gap-75 card transition-[background-color,scale] duration-[var(--dur-color)] ease-brand hover:bg-surface-primary-hover active:scale-[.98]"
         >
           <h2 className="title-2 wrap-break-word">
             <Link
