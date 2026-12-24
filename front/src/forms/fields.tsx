@@ -1,12 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Icon } from '@/shell/icons';
+import { control, FieldLabel } from '@/ui/field';
 import { InlineError } from '@/ui/inline-error';
 import type { ActionForm } from './use-action-form';
-
-const control =
-  'w-full min-w-0 rounded-r12 border border-border-primary bg-surface-secondary px-100 py-75 body-6 text-text-primary ' +
-  'placeholder:text-text-tertiary focus-ring transition-[background-color,border-color] duration-[var(--dur-color)] ' +
-  'ease-brand hover:bg-surface-secondary-hover aria-invalid:border-text-error';
 
 interface FieldOptions {
   form: ActionForm;
@@ -64,10 +60,9 @@ export function SelectField({ form, name, label, optional, help, ...props }: Fie
 function Field({ form, name, label, optional, help, children }: FieldOptions & { children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-50">
-      <label htmlFor={name} className="title-4 whitespace-nowrap text-text-primary">
+      <FieldLabel htmlFor={name} optional={optional}>
         {label}
-        {optional && <span className="body-6 text-text-tertiary"> (opcional)</span>}
-      </label>
+      </FieldLabel>
       {children}
       {help && (
         <p id={helpId(name)} className="caption-5 text-text-tertiary">

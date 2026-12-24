@@ -1,0 +1,71 @@
+'use client';
+
+import { useId, type ComponentProps } from 'react';
+import { control, FieldLabel } from '@/ui/field';
+import { useEditor, useFieldProblem } from './editor-context';
+
+interface CvTextFieldProps extends Pick<
+  ComponentProps<'input'>,
+  'autoComplete' | 'autoFocus' | 'inputMode' | 'placeholder'
+> {
+  /** Dónde está en el documento, con puntos: `contact.links.0.url`. */
+  path: string;
+  label: string;
+  hideLabel?: boolean;
+  value: string | undefined;
+  onChange: (value: string) => void;
+  /** Qué decir si el back avisa que el formato no es válido. */
+  warning?: string;
+  multiline?: boolean;
+}
+
+/** Todo texto del CV se edita acá, sin formato (ADR-0005, decisión 3). Es provisorio hasta que cierre S3 (#9). */
+export function CvTextField({
+  path,
+  label,
+  hideLabel,
+  value = '',
+  onChange,
+  warning,
+  multiline,
+  ...props
+}: CvTextFieldProps) {
+  const id = useId();
+  const { language, ready } = useEditor();
+  const problem = useFieldProblem(path, warning);
+  const shared = {
+    id,
+    value,
+    readOnly: !ready,
+    lang: language,
+    'aria-invalid': problem ? true : undefined,
+    'aria-describedby': problem ? `${id}-problem` : undefined,
+    ...props,
+  };
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-50">
+      <FieldLabel htmlFor={id} hidden={hideLabel}>
+        {label}
+      </FieldLabel>
+      {multiline ? (
+        <textarea
+          {...shared}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${control} field-sizing-content min-h-[144px] resize-y`}
+        />
+      ) : (
+        <input
+          {...shared}
+          type="text"
+          onChange={(event) => onChange(event.target.value)}
+          className={`${control} h-500`}
+        />
+      )}
+      {/* Sin `role="alert"`: el aviso llega mientras se tipea y no tiene que interrumpir. */}
+      <p id={`${id}-problem`} aria-live="polite" className="body-6 text-text-error empty:hidden">
+        {problem}
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,112 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Skeleton } from '@/ui/skeleton';
+import { useEditor } from '../editor-context';
+import { showPaper, type PaperSize } from './paper';
+import { PREVIEW_URL, usePaper } from './use-paper';
+
+const SHELL_RETRY_MS = 3_000;
+
+export function CvPreview() {
+  const { content, language } = useEditor();
+  const { html, outdated } = usePaper(content, language);
+  const shell = useShell();
+  const { frame, ready } = shell;
+  const [column, columnWidth] = useWidth();
+  const [size, setSize] = useState<PaperSize>();
+
+  useEffect(() => {
+    const paper = frame.current?.contentDocument;
+    if (!ready || html === undefined || !paper) return;
+    return showPaper(paper, html, setSize);
+  }, [frame, ready, html]);
+
+  const scale = size && columnWidth ? columnWidth / size.width : undefined;
+  const pages = (size?.pageStarts.length ?? 0) + 1;
+
+  return (
+    <section aria-labelledby="cv-preview-title" className="flex min-h-0 min-w-0 flex-col gap-100">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-200">
+        <h2 id="cv-preview-title" className="title-2 text-text-primary">
+          Vista previa
+        </h2>
+        {pages > 1 && <p className="body-6 text-text-tertiary">{pages} páginas</p>}
+      </div>
+      <p role="status" className="body-6 text-text-tertiary empty:hidden">
+        {outdated && 'La vista previa no muestra tus últimos cambios. Se actualiza sola cuando pueda.'}
+      </p>
+      <div
+        role="group"
+        aria-label="Papel del CV"
+        tabIndex={0}
+        className="min-h-0 overflow-y-auto rounded-r8 border border-border-primary focus-ring"
+      >
+        <div
+          ref={column}
+          className="relative overflow-hidden"
+          style={scale ? { height: size!.height * scale } : undefined}
+        >
+          {!scale && <Skeleton className="h-[680px] w-full" />}
+          <iframe
+            key={shell.attempt}
+            ref={frame}
+            onLoad={shell.onLoad}
+            src={PREVIEW_URL}
+            title="Vista previa del CV"
+            sandbox="allow-same-origin"
+            tabIndex={-1}
+            className={`absolute top-0 left-0 origin-top-left bg-surface-paper ${scale ? '' : 'invisible'}`}
+            style={scale ? { width: size!.width, height: size!.height, transform: `scale(${scale})` } : undefined}
+          />
+          {scale &&
+            size!.pageStarts.map((top, index) => (
+              <div
+                key={index}
+                aria-hidden="true"
+                className="absolute inset-x-0 border-t border-dashed border-text-on-paper-muted"
+                style={{ top: top * scale }}
+              >
+                <span className="absolute right-50 bottom-0 caption-5 text-text-on-paper-muted">Pág. {index + 2}</span>
+              </div>
+            ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** El iframe con los estilos y la tipografía del papel, que se carga una sola vez. */
+function useShell() {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const check = useCallback(() => {
+    clearTimeout(retry.current);
+    if (frame.current?.contentDocument?.querySelector('style')) setReady(true);
+    else retry.current = setTimeout(() => setAttempt((current) => current + 1), SHELL_RETRY_MS);
+  }, []);
+
+  useEffect(() => {
+    // Con el HTML del servidor, el iframe puede terminar de cargar antes de que React escuche `onLoad`.
+    const paper = frame.current?.contentDocument;
+    if (paper?.readyState === 'complete' && paper.querySelector('style')) check();
+    return () => clearTimeout(retry.current);
+  }, [attempt, check]);
+
+  return { frame, ready, attempt, onLoad: check };
+}
+
+function useWidth() {
+  const [width, setWidth] = useState<number>();
+  const observer = useRef<ResizeObserver>(undefined);
+  const ref = useCallback((element: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    if (!element) return;
+    observer.current = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
+    observer.current.observe(element);
+  }, []);
+  return [ref, width] as const;
+}
