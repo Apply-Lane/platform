@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import createClient from 'openapi-fetch';
 import { createApiClient } from './client';
 import { ApiError, type Problem } from './problem';
-import { read, relayDownload, toResult } from './server';
+import { cancelledBy, read, relayDownload, toResult } from './server';
 
 vi.mock('next/navigation', () => ({
   notFound: () => {
@@ -107,6 +107,43 @@ describe('toResult, para cambiar datos desde una acción', () => {
       },
     });
     expect(log).toHaveBeenCalled();
+  });
+});
+
+describe('cancelledBy, para que un pedido al back se corte', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['GET', 'DELETE'] as const)('sirve para un %s, que no tiene cuerpo', async (method) => {
+    const sent: Request[] = [];
+    // `Request` valida lo mismo que `fetch`: un `GET` con cuerpo tira.
+    vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+      sent.push(new Request(url, options));
+      return Response.json(account);
+    });
+    const leave = new AbortController();
+
+    const response = await cancelledBy(leave.signal).fetch(new Request('http://backend.test/api/account', { method }));
+
+    expect(await response.json()).toEqual(account);
+    expect(sent[0]).toMatchObject({ url: 'http://backend.test/api/account', method, body: null });
+    leave.abort();
+    expect(sent[0]!.signal.aborted).toBe(true);
+  });
+
+  it('manda el cuerpo de un POST', async () => {
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', async (_: string, { body }: RequestInit) => {
+      bodies.push(body);
+      return Response.json(account);
+    });
+
+    await cancelledBy(new AbortController().signal).fetch(
+      new Request('http://backend.test/api/account', { method: 'POST', body: '{"name":"Nubix"}' }),
+    );
+
+    expect(bodies).toEqual(['{"name":"Nubix"}']);
   });
 });
 

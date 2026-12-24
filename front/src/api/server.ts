@@ -21,7 +21,9 @@ export function cancelledBy(signal: AbortSignal) {
   return {
     fetch: async (request: Request) => {
       const { url, method, headers } = request;
-      return fetch(url, { method, headers, body: await request.text(), cache: 'no-store', signal });
+      // `fetch` rechaza un `GET` con cuerpo, aunque esté vacío.
+      const body = request.body ? await request.text() : undefined;
+      return fetch(url, { method, headers, body, cache: 'no-store', signal });
     },
   };
 }
