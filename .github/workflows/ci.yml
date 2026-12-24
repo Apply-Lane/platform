@@ -20,6 +20,7 @@ jobs:
     outputs:
       back: ${{ steps.filter.outputs.back }}
       front: ${{ steps.filter.outputs.front }}
+      pdf: ${{ steps.filter.outputs.pdf }}
       docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,7 +33,7 @@ jobs:
         id: filter
         run: |
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
-            printf 'back=true\nfront=true\ndocker=true\n' >> "$GITHUB_OUTPUT"
+            printf 'back=true\nfront=true\npdf=true\ndocker=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           files=$(git diff --name-only HEAD^1 HEAD)
@@ -42,7 +43,8 @@ jobs:
           {
             echo "back=$(match "^back/|^\.nvmrc$|$workflow")"
             echo "front=$(match "^front/|^back/openapi\.json$|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
-            echo "docker=$(match "^back/|^front/|^e2e/|^compose(\.[a-z]+)?\.yaml$|^\.nvmrc$|$workflow")"
+            echo "pdf=$(match "^pdf/|^\.nvmrc$|$workflow")"
+            echo "docker=$(match "^back/|^front/|^pdf/|^e2e/|^compose(\.[a-z]+)?\.yaml$|^\.nvmrc$|$workflow")"
           } | tee -a "$GITHUB_OUTPUT"
 
   back:
@@ -167,6 +169,52 @@ jobs:
             exit 1
           }
 
+  pdf:
+    name: Servicio pdf
+    needs: changes
+    if: needs.changes.outputs.pdf == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pdf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: pdf/package-lock.json
+      - name: Instalar dependencias
+        id: install
+        run: npm ci
+      # Corren aunque falle uno anterior, para ver todos los rojos de una vez.
+      - name: Tipos
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Formato
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+      - name: Tests con el Chrome que fija Puppeteer
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run browser
+          npm test
+      - name: Dependencias de producción sin vulnerabilidades altas
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run audit || {
+            npm audit --omit=dev --audit-level=high --json \
+              | jq -r '.vulnerabilities[] | select(.severity == "high" or .severity == "critical")
+                  | "::error::Dependencia vulnerable: \(.name) \(.range) (\(.severity)) \([.via[] | objects | .url] | unique | join(" "))"' || true
+            exit 1
+          }
+
   docker:
     name: Stack de producción
     needs: changes
@@ -244,7 +292,7 @@ jobs:
   # El único chequeo que hace falta mirar (y exigir para mergear, D01 #67).
   result:
     name: Resultado
-    needs: [changes, back, front, docker, secrets]
+    needs: [changes, back, front, pdf, docker, secrets]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
