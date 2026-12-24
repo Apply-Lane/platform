@@ -30,7 +30,7 @@ export function ExperienceSection() {
   const [experience, changeExperience] = useSection('experience');
 
   return (
-    <EditorSection title="Experiencia">
+    <EditorSection path="experience" title="Experiencia">
       {experience.length === 0 && (
         <p className="body-6 text-text-secondary">Cargá tus puestos, del más reciente al más antiguo.</p>
       )}

@@ -44,6 +44,7 @@ function incomplete({ month, year }: Draft): string | undefined {
  * en el documento sigue la última completa.
  */
 export function DateField({
+  path,
   label,
   name,
   value,
@@ -51,6 +52,8 @@ export function DateField({
   disabled,
   problem,
 }: {
+  /** Dónde está en el documento: `experience.0.dates.start`. */
+  path: string;
   label: string;
   /** Para nombrar los dos controles: «de inicio» da «Mes de inicio» y «Año de inicio». */
   name: string;
@@ -85,6 +88,7 @@ export function DateField({
 
   return (
     <fieldset
+      data-path={path}
       onBlur={({ currentTarget, relatedTarget }) => {
         if (currentTarget.contains(relatedTarget)) return;
         afterPress(() => setTyped((current) => current && { ...current, left: true }));

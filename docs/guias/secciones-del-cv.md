@@ -17,7 +17,7 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
    export function SummarySection() {
      const [summary, changeSummary] = useSection('summary');
      return (
-       <EditorSection title="Resumen">
+       <EditorSection path="summary" title="Resumen">
          <CvTextField
            path="summary.text"
            label="Resumen"
@@ -78,5 +78,15 @@ Reglas:
 - **Un cambio se calcula del valor actual** (`change((current) => …)`), no del que se leyó al renderizar, y devuelve un objeto nuevo sin mutar el anterior: así se sabe qué falta guardar.
 - **Los elementos de una lista se buscan por `id`**, que genera `crypto.randomUUID()` al crearlos y no cambia más, tampoco al reordenar.
 - **`path` es la ruta del dato en el documento**, con el índice actual en las listas (`contact.links.0.url`). Con ella el campo muestra su aviso o su error.
+  También es como lo encuentra `reveal`: un control que no sea de estas piezas lleva `data-path` con su ruta, y un elemento fuera de `ItemList`, `data-item` con su `id`.
 - **Todo texto del CV se edita con `CvTextField`.** Es texto simple hasta que cierre S3 (#9).
 - Los botones del editor (exportar, deshacer) van en la barra, `toolbar.tsx`.
+
+## Llevar el foco a un elemento
+
+`reveal(target)` (`reveal.ts`) lleva el foco a un elemento del CV y lo deja a la vista. Sirve con el editor en pantalla, para cualquier sección, y devuelve si encontró algo.
+
+- `target` es el `id` de un elemento o una ruta: de un campo (`experience.0.role`), de un elemento (`experience.0`), de una lista (`experience.0.bullets`) o de una sección (`experience`). Si el dato se leyó de un CV que pudo cambiar, conviene el `id`: el índice de una ruta puede ser ya el de otro elemento.
+- El foco va al campo. Con un elemento de varios campos, va al elemento, salvo que ya esté adentro de él; con uno de un solo campo, como un bullet, a ese campo.
+- **Si ya no existe**, un `id` no hace nada, y una ruta lleva a lo que lo contenía: el puesto o la sección.
+- **Desde otra pantalla**, el link lleva el `target` después del `#`: `` `${editorPath(id)}#${bullet.id}` ``. El editor lo lee al abrirse, con los borradores ya retomados.

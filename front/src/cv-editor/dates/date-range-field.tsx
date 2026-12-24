@@ -39,6 +39,7 @@ export function DateRangeField({
     <div className="flex flex-col gap-75">
       <div className="flex flex-wrap items-start gap-x-200 gap-y-100">
         <DateField
+          path={`${path}.start`}
           label="Inicio"
           name="de inicio"
           value={value.start}
@@ -48,6 +49,7 @@ export function DateRangeField({
         <DateField
           // Al marcar «actual» se descarta también lo que estuviera a medio escribir.
           key={String(value.current)}
+          path={`${path}.end`}
           label="Fin"
           name="de fin"
           value={value.end}
@@ -59,6 +61,7 @@ export function DateRangeField({
       <label className="-mx-75 flex min-h-[44px] w-fit cursor-pointer items-center gap-75 rounded-r12 px-75 body-6 text-text-primary transition-[background-color,scale] duration-[var(--dur-color)] ease-brand not-has-disabled:hover:bg-surface-secondary-hover not-has-disabled:active:scale-[.98] has-disabled:cursor-not-allowed has-disabled:text-text-disabled">
         <input
           type="checkbox"
+          data-path={`${path}.current`}
           checked={value.current}
           disabled={!ready}
           onChange={({ target }) => change(target.checked ? { end: null, current: true } : { current: false })}

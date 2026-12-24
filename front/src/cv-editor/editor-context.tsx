@@ -5,6 +5,7 @@ import type { BaseCv, CvContent, Language } from '@/api/client';
 import type { SaveState } from './autosave';
 import { useCvSessions } from './cv-sessions';
 import { useFresh } from './items/fresh-context';
+import { reveal } from './reveal';
 import type { EditorSession } from './sessions';
 
 interface Editor {
@@ -49,6 +50,10 @@ export function EditorProvider({
     () => false,
   );
   useEffect(() => enter(session), [enter, session]);
+  // Un link puede llevar a un elemento: `/base-cvs/<id>#experience.0.role`. Hasta hidratar puede faltar un borrador.
+  useEffect(() => {
+    if (ready) reveal(window.location.hash.slice(1));
+  }, [ready]);
 
   const editor = useMemo(
     () => ({ content, change: document.change, language, session, save, ready }),
