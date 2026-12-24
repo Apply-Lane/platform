@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { LlmCheck, LlmProvider, LlmSettings, LlmStatus } from '@/api/client';
 import { describeError, type Problem } from '@/api/problem';
 import type { FormAction } from '@/api/result';
 import { SelectField, TextField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
+import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 import { PROVIDER_NAMES } from './provider';
@@ -174,15 +175,5 @@ export function LlmSettingsForm({
         </div>
       </div>
     </form>
-  );
-}
-
-const never = () => () => {};
-
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
   );
 }

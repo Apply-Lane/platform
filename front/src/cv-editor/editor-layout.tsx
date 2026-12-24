@@ -42,6 +42,10 @@ export function EditorSkeleton() {
                   </div>
                 ))}
               </div>
+              <div className="flex flex-col gap-50">
+                <Skeleton className="h-[20px] w-[48px] rounded-r4" />
+                <Skeleton className="h-[42px] w-[144px] rounded-full" />
+              </div>
             </div>
             <div className="flex flex-col gap-200 card">
               <Skeleton className="h-[28px] w-[96px] rounded-r4" />

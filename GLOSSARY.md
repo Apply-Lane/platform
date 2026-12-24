@@ -57,7 +57,7 @@ Herramienta para cambiar la disposición y el estilo visual de un template: bloq
 _Avoid_: llamarlo «editor».
 
 **Oferta (Job Posting)**:
-Descripción de un puesto en una empresa, ingresada por el usuario o descubierta por una integración, con su fecha de publicación cuando se conoce. Es el insumo del análisis. Se puede guardar sin postular: una oferta guardada no es una postulación.
+Descripción de un puesto en una empresa, ingresada por el usuario o descubierta por una integración, con su fecha de publicación cuando se conoce y, _a confirmar en D02 (#68)_, su lugar (location). Es el insumo del análisis. Se puede guardar sin postular: una oferta guardada no es una postulación.
 _Avoid_: «puesto» o «trabajo» a secas para nombrar la entidad; tratar una oferta guardada como postulación.
 
 **Postulación (Application)**:

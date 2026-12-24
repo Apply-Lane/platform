@@ -9,6 +9,7 @@ const spanish = {
   company: 'Nubix Pagos',
   role: 'Backend junior',
   text: 'Buscamos una persona para el equipo de pagos.\n\nRequisitos: Node y SQL.',
+  location: 'Córdoba, Argentina',
   publishedOn: '2026-12-01',
 };
 const english = {
@@ -45,10 +46,19 @@ describe('Ofertas', () => {
     expect((await api().get(`/api/job-postings/${body.id}`).expect(200)).body).toEqual(body);
   });
 
-  it('funciona en inglés y sin fecha de publicación', async () => {
+  it('funciona en inglés, sin lugar y sin fecha de publicación', async () => {
     const { body } = await api().post('/api/job-postings').send(english).expect(201);
 
-    expect(body).toMatchObject({ language: 'en', publishedOn: null });
+    expect(body).toMatchObject({ language: 'en', location: null, publishedOn: null });
+  });
+
+  it('un lugar en blanco es una oferta sin lugar', async () => {
+    const { body } = await api()
+      .post('/api/job-postings')
+      .send({ ...spanish, location: '  ' })
+      .expect(201);
+
+    expect(body.location).toBeNull();
   });
 
   it('el idioma elegido por el usuario gana sobre el detectado', async () => {
@@ -79,7 +89,13 @@ describe('Ofertas', () => {
 
   it('corrige los datos, y el texto y la fecha de carga no cambian', async () => {
     const before = (await api().post('/api/job-postings').send(spanish)).body;
-    const changes = { company: 'Nubix', role: 'Backend semi senior', publishedOn: null, language: 'en' };
+    const changes = {
+      company: 'Nubix',
+      role: 'Backend semi senior',
+      location: 'Remoto',
+      publishedOn: null,
+      language: 'en',
+    };
 
     const { body } = await api().put(`/api/job-postings/${before.id}`).send(changes).expect(200);
 
@@ -100,7 +116,7 @@ describe('Ofertas', () => {
     const id = await create();
     await api()
       .put(`/api/job-postings/${id}`)
-      .send({ company: 'Nubix', role: 'Backend', publishedOn: null, language: 'es' })
+      .send({ company: 'Nubix', role: 'Backend', location: null, publishedOn: null, language: 'es' })
       .expect(200);
     await api().delete(`/api/job-postings/${id}`).expect(204);
 
@@ -117,6 +133,7 @@ describe('Validación de una oferta', () => {
     ['sin puesto', { role: '' }, 'role', 'required'],
     ['sin texto', { text: ' \n ' }, 'text', 'required'],
     ['con un texto más largo que el máximo', { text: 'a'.repeat(50_001) }, 'text', 'too_long'],
+    ['con un lugar más largo que el máximo', { location: 'a'.repeat(201) }, 'location', 'too_long'],
     ['con una fecha que no existe', { publishedOn: '2026-02-30' }, 'publishedOn', 'invalid'],
     ['con una fecha con hora', { publishedOn: '2026-02-20T10:00:00Z' }, 'publishedOn', 'invalid'],
     ['con un idioma no soportado', { language: 'pt' }, 'language', 'invalid'],
@@ -145,7 +162,10 @@ describe('Validación de una oferta', () => {
       .send({ company: 'Nubix', role: 'Backend', language: 'es' })
       .expect(400);
 
-    expect(body.errors).toMatchObject([{ field: 'publishedOn', code: 'required' }]);
+    expect(body.errors).toMatchObject([
+      { field: 'location', code: 'required' },
+      { field: 'publishedOn', code: 'required' },
+    ]);
   });
 });
 
@@ -162,7 +182,7 @@ describe('Una oferta de otra cuenta', () => {
 
   it('no aparece en la lista, y leerla, editarla o borrarla responde 404', async () => {
     const id = await create();
-    const changes = { company: 'Otra', role: 'Otro', publishedOn: null, language: 'en' };
+    const changes = { company: 'Otra', role: 'Otro', location: null, publishedOn: null, language: 'en' };
 
     expect((await api(other).get('/api/job-postings').expect(200)).body).toEqual([]);
     for (const attempt of [

@@ -16,9 +16,11 @@ export function isPhone(value: string): boolean {
   return PHONE.test(value.trim()) && digits >= 7 && digits <= 15;
 }
 
-/** Solo `https:`, `mailto:` y `tel:` (nota de S2, §10, punto 9). Sin esquema se toma como `https:`. */
+/** Solo `https:`, `mailto:` y `tel:` (nota de S2, §10, punto 9). Sin esquema es un email o se toma como `https:`. */
 export function linkHref(value: string): string | null {
   const raw = value.trim();
+  const email = emailHref(raw);
+  if (email) return email;
   const url = URL.parse(SCHEME.test(raw) && !HOST_WITH_PORT.test(raw) ? raw : `https://${raw}`);
   if (!url) return null;
   if (url.protocol === 'https:') return url.hostname.includes('.') ? url.href : null;

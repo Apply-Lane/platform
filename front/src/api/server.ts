@@ -13,6 +13,21 @@ export function serverApi(): ApiClient {
   return client;
 }
 
+/**
+ * Opciones para que un pedido al back se corte con `signal`. Va a `fetch` como URL y opciones: a un `Request`, Next lo
+ * copia, y en Node 24 la copia deja de cortar si antes pasa el recolector de memoria.
+ */
+export function cancelledBy(signal: AbortSignal) {
+  return {
+    fetch: async (request: Request) => {
+      const { url, method, headers } = request;
+      // `fetch` rechaza un `GET` con cuerpo, aunque esté vacío.
+      const body = request.body ? await request.text() : undefined;
+      return fetch(url, { method, headers, body, cache: 'no-store', signal });
+    },
+  };
+}
+
 interface ApiResponse<T> {
   data?: T;
   error?: unknown;
@@ -27,14 +42,15 @@ export async function read<T>(request: Promise<ApiResponse<T>>): Promise<T> {
 }
 
 /** Nunca tira: todo error vuelve como `{ ok: false, error }`. */
-export async function toResult<T>(request: Promise<ApiResponse<T>>): Promise<ActionResult<T>> {
+export async function toResult<T>(request: Promise<ApiResponse<T>>, signal?: AbortSignal): Promise<ActionResult<T>> {
   try {
     const { data, error, response } = await request;
     if (!response.ok) return failure(new ApiError(response.status, error));
     // Con una respuesta sin cuerpo (204), `data` es `undefined`: el endpoint que responde así no usa `data`.
     return { ok: true, data: data as T };
   } catch (error) {
-    console.error('El pedido al back no tuvo respuesta:', error);
+    // Un pedido que cortó el navegador no es una falla.
+    if (!signal?.aborted) console.error('El pedido al back no tuvo respuesta:', error);
     return failure(error);
   }
 }
@@ -49,12 +65,15 @@ const UNAVAILABLE: Problem = {
 };
 
 /** Pasa el archivo a medida que llega, sin cargarlo entero en memoria. El pedido va con `parseAs: 'stream'`. */
-export async function relayDownload(request: Promise<ApiResponse<ReadableStream | null>>): Promise<Response> {
+export async function relayDownload(
+  request: Promise<ApiResponse<ReadableStream | null>>,
+  signal?: AbortSignal,
+): Promise<Response> {
   let outcome: ApiResponse<ReadableStream | null>;
   try {
     outcome = await request;
   } catch (error) {
-    console.error('El pedido al back no tuvo respuesta:', error);
+    if (!signal?.aborted) console.error('El pedido al back no tuvo respuesta:', error);
     return problemResponse(UNAVAILABLE.status, UNAVAILABLE);
   }
 

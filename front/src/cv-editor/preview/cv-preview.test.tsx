@@ -27,7 +27,8 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     (_url: string, { signal }: { signal: AbortSignal }) =>
-      new Promise<Response>((resolve) => {
+      new Promise<Response>((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason as Error));
         requests.push({ signal, answer: async (response) => act(async () => resolve(response)) });
       }),
   );
@@ -39,7 +40,7 @@ afterEach(() => {
 });
 
 const cv: BaseCv = { ...baseCv, content: emptyContent };
-const open = () => render(<CvEditor cv={cv} save={() => new Promise(() => {})} />, { wrapper: CvSessionsProvider });
+const open = () => render(<CvEditor cv={cv} />, { wrapper: CvSessionsProvider });
 const frame = () => screen.getByTitle<HTMLIFrameElement>('Vista previa del CV');
 const paper = (html: string) => Response.json({ html });
 const problem = (status: number, code: ProblemCode, field: 'too_long' | 'invalid') =>
@@ -77,6 +78,22 @@ describe('Vista previa', () => {
     await first!.answer(paper('<p>Viejo</p>'));
 
     expect(shell.body.textContent).toBe('Nuevo');
+  });
+
+  it('si nadie contesta, avisa y vuelve a pedirlo', async () => {
+    // El reloj de `AbortSignal.timeout` no es el de los tests.
+    let expire = () => {};
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const controller = new AbortController();
+      expire = () => controller.abort();
+      return controller.signal;
+    });
+    open();
+    await act(async () => expire());
+
+    expect(await screen.findByText(/Se actualiza sola cuando pueda/)).toBeInTheDocument();
+    await waitFor(() => expect(requests).toHaveLength(2), { timeout: 4000 });
+    vi.mocked(AbortSignal.timeout).mockRestore();
   });
 
   it('un link del papel no se puede seguir', async () => {

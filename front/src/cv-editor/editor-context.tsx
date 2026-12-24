@@ -1,7 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import type { CvContent, Language } from '@/api/client';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { BaseCv, CvContent, Language } from '@/api/client';
 import type { SaveState } from './autosave';
 import { useCvSessions } from './cv-sessions';
 import { useFresh } from './items/fresh-context';
@@ -23,17 +23,26 @@ const never = () => () => {};
 
 export function EditorProvider({
   session,
-  language,
+  cv,
   children,
 }: {
   session: EditorSession;
-  language: Language;
+  /** Lo que trajo el servidor. */
+  cv: BaseCv;
   children: ReactNode;
 }) {
   const { document, autosave } = session;
   const { enter } = useCvSessions();
-  const content = useSyncExternalStore(document.subscribe, document.current, document.current);
-  const save = useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
+  const { language } = cv;
+  // Al hidratar se muestra lo mismo que el HTML del servidor, aunque la sesión ya haya retomado un borrador.
+  const [initial] = useState<SaveState>(() => ({
+    status: 'saved',
+    checked: cv.content,
+    warnings: cv.warnings,
+    errors: {},
+  }));
+  const content = useSyncExternalStore(document.subscribe, document.current, () => initial.checked);
+  const save = useSyncExternalStore(autosave.subscribe, autosave.state, () => initial);
   const ready = useSyncExternalStore(
     never,
     () => true,

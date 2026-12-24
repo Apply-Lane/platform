@@ -1,0 +1,18 @@
+QA Analyst Trainee
+Tramontana Software
+Montevideo, Uruguay (Remoto)
+Hace 3 días · Más de 100 postulantes
+
+Acerca del empleo
+Tramontana Software busca una persona para sumarse al equipo de calidad de su producto de turnos médicos.
+
+Responsabilidades
+- Diseñar y ejecutar casos de prueba manuales.
+- Automatizar los recorridos principales con Playwright.
+- Reportar errores con pasos claros.
+
+Requisitos
+- Estudiante o graduado reciente de carreras de sistemas.
+- Inglés intermedio.
+
+El contrato es por 12 meses, con revisión salarial a los 90 días.

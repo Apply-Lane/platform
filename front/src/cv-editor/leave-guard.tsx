@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { Button } from '@/ui/button';
 import type { Autosave } from './autosave';
-import { useCvSessions } from './cv-sessions';
 import { useEditor } from './editor-context';
 
 /** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
@@ -12,9 +11,7 @@ const GRACE_MS = 500;
 
 /** Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. */
 export function LeaveGuard() {
-  const { session } = useEditor();
-  const { autosave } = session;
-  const { discard } = useCvSessions();
+  const { autosave } = useEditor().session;
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const leaving = useRef<() => void>(undefined);
@@ -99,7 +96,7 @@ export function LeaveGuard() {
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Seguir editando
           </Button>
-          <Button variant="danger" onClick={() => discard(session)}>
+          <Button variant="danger" onClick={autosave.discard}>
             Salir sin guardar
           </Button>
         </div>
