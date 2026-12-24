@@ -102,7 +102,6 @@
         <button class="iconbtn ghost" type="button" aria-label="${body.classList.contains('m') ? 'Abrir menú' : 'Colapsar sidebar'}" data-toggle-rail>${icon('menu')}</button>
         <span class="mtitle">${esc(body.dataset.title || 'Apply Lane')}</span>
         <label class="search"><span class="sr-only">Buscar</span>${icon('search')}<input type="search" placeholder="Buscar CVs, ofertas o postulaciones"><kbd>⌘K</kbd></label>
-        <span class="chip tag samplechip" title="${esc(AL.sample)}">${icon('info')}Datos de ejemplo</span>
         <span id="actslot"></span>
         <button class="iconbtn" type="button" aria-label="Cuenta" aria-haspopup="menu" aria-expanded="false" data-toggle-menu><span class="avatar sm">${esc(u.initials)}</span></button>
       </div>

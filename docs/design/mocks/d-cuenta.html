@@ -71,7 +71,14 @@ AL.render = function () {
     /* 3 · Postulaciones por semana (línea) */
     const s3 = M.perWeek, W3 = 520, H3 = 160, max3 = 3, sx = (W3 - pad.l - pad.r) / (s3.length - 1), sy = (H3 - pad.t - pad.b) / max3;
     const pts = s3.map((d, i) => [pad.l + i * sx, H3 - pad.b - d.v * sy]);
-    const line3 = `<polyline class="line" points="${pts.map((p) => p.join(',')).join(' ')}"/>` + pts.map((p, i) => `<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="4"/>${T(p[0], H3 - 8, s3[i].w)}`).join('');
+    const curve = (p) => { /* curva monótona: pasa por cada punto sin inventar picos */
+      const n = p.length, dx = [], m = [], t = [];
+      for (let i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; m[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
+      t[0] = m[0]; t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 2 * m[i - 1] * m[i] / (m[i - 1] + m[i]);
+      return `M${p[0]}` + p.slice(1).map((q, i) => ` C${p[i][0] + dx[i] / 3},${p[i][1] + t[i] * dx[i] / 3} ${q[0] - dx[i] / 3},${q[1] - t[i + 1] * dx[i] / 3} ${q}`).join('');
+    };
+    const line3 = `<path class="line" d="${curve(pts)}"/>` + pts.map((p, i) => `<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="4"/>${T(p[0], H3 - 8, s3[i].w)}`).join('');
     const grid3 = [0, 1, 2, 3].map((g) => { const y = H3 - pad.b - g * sy; return `<line class="gridline" x1="${pad.l}" x2="${W3 - pad.r}" y1="${y}" y2="${y}"/>${T(pad.l - 6, y + 4, g, '', 'end')}`; }).join('');
     const c3 = `<svg viewBox="0 0 ${W3} ${H3}" role="img" aria-label="Postulaciones registradas por semana">${grid3}${line3}</svg>`;
 
