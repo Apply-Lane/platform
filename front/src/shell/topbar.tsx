@@ -36,7 +36,10 @@ export function Topbar() {
           <ButtonLink href={area.primaryActionHref}>{area.primaryAction}</ButtonLink>
         )
       )}
-      <ThemeToggle />
+      {/* En pantallas chicas no entra; el menú de cuenta tiene la misma opción. */}
+      <div className="max-sm:hidden">
+        <ThemeToggle />
+      </div>
       <AccountMenu />
     </header>
   );

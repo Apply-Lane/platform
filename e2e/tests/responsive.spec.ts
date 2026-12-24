@@ -11,7 +11,7 @@ test.describe('Anchos', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       for (const width of widths) {
         await page.setViewportSize({ width, height: 800 });
-        expect(await outsideScreen(page), `elementos fuera de la pantalla a ${width} px`).toEqual([]);
+        expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);
       }
       await expectScreenOk(page);
     });
@@ -33,12 +33,13 @@ test.describe('Anchos', () => {
   });
 });
 
-function outsideScreen(page: Page) {
+function overflowing(page: Page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('header *, main *')]
       .filter((element) => {
         const { left, right, width } = element.getBoundingClientRect();
-        return width > 1 && (right > window.innerWidth + 1 || left < -1);
+        const container = element.closest('header, main')!.getBoundingClientRect();
+        return width > 1 && (right > container.right + 1 || left < container.left - 1);
       })
       .map((element) => element.outerHTML.slice(0, 120)),
   );
