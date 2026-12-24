@@ -153,6 +153,34 @@ updates:
       - dependency-name: node
         update-types: [version-update:semver-major]
 
+  - package-ecosystem: docker
+    directory: /e2e/text-extractors
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # Para Python, 3.14 es una versión «menor» que puede romper pdfminer.six: se sube a mano.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: pip
+    directory: /e2e/text-extractors
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Argentina/Buenos_Aires
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: build
+      include: scope
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

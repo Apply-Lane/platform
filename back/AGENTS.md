@@ -70,7 +70,7 @@ Exportar dos veces la misma `revision` con el mismo template devuelve la misma e
 
 ## Servicios externos
 
-El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa; la de `pdf` se elige con `PDF_URL=fake`. La única excepción es la CI del template, que exporta con el `pdf` real en un job propio (ADR-0007, decisión 10).
+El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa; la de `pdf` se elige con `PDF_URL=fake`. La única excepción es la CI del template, que exporta con el `pdf` real en el job «Stack de producción» (ADR-0007, actualización del 2026-12-24).
 
 ### Usar el LLM
 
