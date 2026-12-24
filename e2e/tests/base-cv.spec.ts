@@ -334,10 +334,65 @@ test.describe('CVs base', () => {
       await page.clock.fastForward(30_000);
       await expect(dialog.getByRole('alert')).toContainText('Apply Lane tardó demasiado en responder.');
       await expectScreenOk(page);
+      await expect(dialog.getByRole('button')).toHaveText(['Cancelar', 'Recargar la página']);
       await dialog.getByRole('button', { name: 'Cancelar' }).click();
       await expect(menu(page, name)).toBeFocused();
       await page.getByRole('link', { name: 'Ofertas' }).click();
       await expect(page).toHaveURL('/job-postings');
+    });
+
+    test('un idioma nuevo que llega con el CV ya abierto no pierde lo que se escribe', async ({ page }) => {
+      const name = unique('Idioma tarde');
+      await createCv(page, name);
+      await nav(page).click();
+      await expect(card(page, name)).toHaveCount(1);
+      await page.clock.install();
+      let answer = () => Promise.resolve();
+      await page.route(isAction, (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        answer = () => route.continue();
+      });
+      const dialog = await choose(page, name, 'Cambiar nombre o idioma');
+      await dialog.getByLabel('Idioma del CV').selectOption('Inglés');
+      await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(dialog.getByRole('button', { name: 'Guardando cambios' })).toBeDisabled();
+      await page.clock.fastForward(30_000);
+      await dialog.getByRole('button', { name: 'Cancelar' }).click();
+      await page.getByRole('link', { name, exact: true }).click();
+      await expect(summary(page)).toBeEditable();
+
+      const answered = page.waitForResponse(
+        (response) => response.request().method() === 'POST' && isAction(new URL(response.url())),
+      );
+      await answer();
+      await (await answered).finished();
+      await summary(page).fill('Escrito después.');
+
+      await expect(page.getByRole('status').filter({ hasText: 'Este CV cambió en otra pestaña' })).toBeVisible();
+      await expect(summary(page)).toHaveValue('Escrito después.');
+      expect(await page.evaluate(() => Object.keys(sessionStorage))).toHaveLength(1);
+      await page.getByRole('button', { name: 'Recargar CV' }).click();
+      await expect(paper(page).getByRole('heading', { name: 'Summary' })).toBeVisible();
+      await summary(page).fill('Escrito en inglés.');
+      await saved(page);
+    });
+
+    test('un pedido vencido se puede dejar atrás recargando la página', async ({ page }) => {
+      const name = unique('Recargar');
+      await createCv(page, name);
+      await nav(page).click();
+      await expect(card(page, name)).toHaveCount(1);
+      await page.clock.install();
+      await page.route(isAction, (route) => (route.request().method() === 'POST' ? undefined : route.continue()));
+      const dialog = await choose(page, name, 'Duplicar');
+      await dialog.getByRole('button', { name: 'Duplicar CV base' }).click();
+      await expect(dialog.getByRole('button', { name: 'Duplicando CV base' })).toBeDisabled();
+      await page.clock.fastForward(30_000);
+
+      await dialog.getByRole('button', { name: 'Recargar la página' }).click();
+
+      await expect(dialog).toHaveCount(0);
+      await expect(card(page, name)).toHaveCount(1);
     });
   });
 });
