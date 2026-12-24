@@ -1,0 +1,36 @@
+{
+  "name": "apply-lane-pdf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "browser": "node scripts/install-chrome.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "3.3.3",
+    "puppeteer-core": "26.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "pdfjs-dist": "^6.5.438",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

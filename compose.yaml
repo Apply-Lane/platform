@@ -29,6 +29,9 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
       PORT: "3001"
       LOG_LEVEL: ${LOG_LEVEL:-log}
+      PDF_URL: http://pdf:3002
+    # `default` es la que tiene salida a internet: la usa el LLM.
+    networks: [default, pdf]
     ports:
       - "127.0.0.1:${API_PORT:-3001}:3001"
     depends_on:
@@ -50,6 +53,26 @@ services:
         - path: back/prisma
           action: rebuild
         - path: back/package.json
+          action: rebuild
+
+  # Imprime HTML en PDF con Chrome. Solo le habla `backend`: sin puertos al host y en una red sin salida a internet.
+  # `backend` no lo espera: si está caído, falla la exportación y el resto de la app sigue.
+  pdf:
+    build:
+      context: ./pdf
+      target: dev
+    networks: [pdf]
+    # Chrome corre sin su sandbox (ADR-0007, decisión 3): el contenedor no tiene ningún permiso de más.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Un SVG de 2 KB puede pedir más de 1 GB. Con el tope falla ese pedido y no la máquina.
+    mem_limit: 1g
+    develop:
+      watch:
+        - path: pdf/src
+          target: /app/src
+          action: sync
+        - path: pdf/package.json
           action: rebuild
 
   frontend:
@@ -77,6 +100,10 @@ services:
           action: rebuild
         - path: front/instrumentation.ts
           action: rebuild
+
+networks:
+  pdf:
+    internal: true
 
 volumes:
   db-data:

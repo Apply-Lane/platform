@@ -362,7 +362,7 @@ export interface components {
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {

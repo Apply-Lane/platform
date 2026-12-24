@@ -1119,7 +1119,12 @@
           "conflict",
           "payload_too_large",
           "internal_error",
-          "service_unavailable"
+          "service_unavailable",
+          "pdf_unavailable",
+          "pdf_busy",
+          "pdf_timeout",
+          "pdf_too_large",
+          "pdf_failed"
         ],
         "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
       },

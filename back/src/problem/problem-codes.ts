@@ -35,6 +35,31 @@ export const PROBLEMS = {
     title: 'Servicio no disponible',
     detail: 'El back no puede atender el pedido ahora.',
   },
+  pdf_unavailable: {
+    status: 503,
+    title: 'PDF no disponible',
+    detail: 'El servicio que genera el PDF no responde.',
+  },
+  pdf_busy: {
+    status: 503,
+    title: 'Demasiados PDF a la vez',
+    detail: 'El servicio que genera el PDF tiene la cola llena.',
+  },
+  pdf_timeout: {
+    status: 504,
+    title: 'El PDF tardó demasiado',
+    detail: 'El PDF no se terminó de generar dentro del tiempo máximo.',
+  },
+  pdf_too_large: {
+    status: 413,
+    title: 'Contenido demasiado grande para el PDF',
+    detail: 'El HTML a imprimir supera el máximo de 2 MB.',
+  },
+  pdf_failed: {
+    status: 500,
+    title: 'No se pudo generar el PDF',
+    detail: 'El servicio que genera el PDF falló con este contenido.',
+  },
 } as const satisfies Record<string, { status: number; title: string; detail: string }>;
 
 export type ProblemCode = keyof typeof PROBLEMS;
