@@ -38,7 +38,7 @@ export function JobPostingList({ jobPostings }: { jobPostings: JobPostingSummary
             >
               <td className={cell}>
                 <Link
-                  href={`/ofertas/${id}`}
+                  href={`/job-postings/${id}`}
                   className="rounded-r4 title-4 text-text-primary focus-ring after:absolute after:inset-0"
                 >
                   {role}

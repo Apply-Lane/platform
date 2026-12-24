@@ -19,7 +19,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 
 ## Convenciones
 
-- Documentación en español. Nombres de entidades, código e identificadores en inglés; el glosario los lista entre paréntesis.
+- **Idioma**: todo lo interno del sistema va en inglés: código, identificadores, archivos, rutas del front y del back, parámetros, claves, proyectos de test y artefactos. Los nombres de las entidades salen del glosario, que los lista entre paréntesis. En español queda solo lo que se ve en la página y las explicaciones para el equipo: documentación, comentarios, commits y títulos de los tests.
 - **Comentarios en el código**: el código se explica con sus nombres y sus tipos. Un comentario dice solo lo que el código no puede: un porqué que no es obvio, una trampa o una directiva que lee una herramienta. Una o dos líneas; la explicación larga va en la descripción del PR o en un ADR.
 - El trabajo se trackea en GitHub Issues de `Apply-Lane/platform`. Cambios por PR a `main`.
 - Ramas, commits y títulos de PR siguen un formato que la CI valida en cada PR (`.github/workflows/conventions.yml`). Los PRs se mergean con merge commit, así que cada commit de la rama llega tal cual a `main`.

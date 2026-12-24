@@ -5,6 +5,8 @@ import type { components, paths } from './schema';
 
 /** Tipos generados desde `back/openapi.json` (`npm run api:types`): no se escriben a mano. */
 export type Account = components['schemas']['AccountDto'];
+export type BaseCv = components['schemas']['BaseCvDto'];
+export type BaseCvSummary = components['schemas']['BaseCvSummaryDto'];
 export type JobPosting = components['schemas']['JobPostingDto'];
 export type JobPostingSummary = components['schemas']['JobPostingSummaryDto'];
 export type Language = components['schemas']['Language'];

@@ -3,6 +3,7 @@ import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { BaseCvCount } from '@/base-cv/base-cv-count';
 import { JobPostingCount } from '@/job-posting/job-posting-count';
 import { AppShell } from '@/shell/app-shell';
 import { parseSidebar, parseTheme, SIDEBAR_COOKIE, THEME_COOKIE } from '@/shell/preferences';
@@ -21,11 +22,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <AppShell
           initialLayout={sidebar}
           initialTheme={theme}
-          jobPostingCount={
-            <Suspense>
-              <JobPostingCount />
-            </Suspense>
-          }
+          counts={{
+            '/base-cvs': (
+              <Suspense>
+                <BaseCvCount />
+              </Suspense>
+            ),
+            '/job-postings': (
+              <Suspense>
+                <JobPostingCount />
+              </Suspense>
+            ),
+          }}
         >
           {children}
         </AppShell>

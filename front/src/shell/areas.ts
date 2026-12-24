@@ -17,6 +17,7 @@ export const areas = [
     label: 'Inicio',
     icon: 'house',
     primaryAction: 'Nuevo CV base',
+    primaryActionHref: '/base-cvs/new',
     description: 'Tus CVs, ofertas y postulaciones en un solo lugar.',
     empty: {
       title: 'Empezá por tu CV base',
@@ -24,22 +25,23 @@ export const areas = [
     },
   },
   {
-    href: '/cvs-base',
+    href: '/base-cvs',
     label: 'CVs base',
     icon: 'file',
     primaryAction: 'Nuevo CV base',
+    primaryActionHref: '/base-cvs/new',
     description: 'Todo empieza acá: cargá tu CV genérico y de él salen las versiones para cada oferta.',
     empty: {
       title: 'Todavía no hay CVs base',
-      text: 'Cargá uno desde el editor o importá tu PDF o DOCX. Después configurás el LLM en Cuenta; sin eso igual podés editar y exportar.',
+      text: 'Creá el primero con un nombre y un idioma. Podés tener todos los que quieras.',
     },
   },
   {
-    href: '/ofertas',
+    href: '/job-postings',
     label: 'Ofertas',
     icon: 'briefcase',
     primaryAction: 'Nueva oferta',
-    primaryActionHref: '/ofertas/nueva',
+    primaryActionHref: '/job-postings/new',
     description: 'Pegá una oferta y el análisis la compara con tu CV base.',
     empty: {
       title: 'Todavía no hay ofertas',
@@ -47,7 +49,7 @@ export const areas = [
     },
   },
   {
-    href: '/postulaciones',
+    href: '/applications',
     label: 'Postulaciones',
     icon: 'board',
     primaryAction: 'Registrar postulación',
@@ -58,11 +60,11 @@ export const areas = [
     },
   },
   {
-    href: '/versiones',
+    href: '/cv-versions',
     label: 'Versiones',
     icon: 'clock',
     primaryAction: 'Nueva oferta',
-    primaryActionHref: '/ofertas/nueva',
+    primaryActionHref: '/job-postings/new',
     description: 'Las versiones de tus CVs base, cada una adaptada a una oferta.',
     empty: {
       title: 'Todavía no hay versiones',
@@ -70,7 +72,7 @@ export const areas = [
     },
   },
   {
-    href: '/cuenta',
+    href: '/account',
     label: 'Cuenta',
     icon: 'gear',
     primaryAction: 'Configurar LLM',

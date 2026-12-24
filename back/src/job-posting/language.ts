@@ -1,5 +1,4 @@
-export const LANGUAGES = ['es', 'en'] as const;
-export type Language = (typeof LANGUAGES)[number];
+import type { Language } from '../language/index.js';
 
 const COMMON_WORDS: Record<Language, Set<string>> = {
   es: new Set('el la los las de del en y que con para por un una es su se al como más o nuestro sobre'.split(' ')),

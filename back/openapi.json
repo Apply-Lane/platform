@@ -229,6 +229,122 @@
           "job-postings"
         ]
       }
+    },
+    "/api/base-cvs": {
+      "post": {
+        "operationId": "createBaseCv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBaseCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Crea un CV base con el contenido vacío",
+        "tags": [
+          "base-cvs"
+        ]
+      },
+      "get": {
+        "operationId": "listBaseCvs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BaseCvSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "CVs base, del último editado al primero",
+        "tags": [
+          "base-cvs"
+        ]
+      }
+    },
+    "/api/base-cvs/{id}": {
+      "get": {
+        "operationId": "getBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseCvDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Un CV base con su contenido",
+        "tags": [
+          "base-cvs"
+        ]
+      }
     }
   },
   "info": {
@@ -432,95 +548,27 @@
           "language"
         ]
       },
-      "ProblemCode": {
-        "type": "string",
-        "enum": [
-          "bad_request",
-          "validation_failed",
-          "not_found",
-          "conflict",
-          "payload_too_large",
-          "internal_error",
-          "service_unavailable",
-          "pdf_unavailable",
-          "pdf_busy",
-          "pdf_timeout",
-          "pdf_too_large"
-        ],
-        "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
-      },
-      "FieldProblemCode": {
-        "type": "string",
-        "enum": [
-          "unknown",
-          "required",
-          "invalid",
-          "too_short",
-          "too_long"
-        ]
-      },
-      "FieldProblemDto": {
+      "CreateBaseCvDto": {
         "type": "object",
         "properties": {
-          "field": {
+          "name": {
             "type": "string",
-            "description": "Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`."
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Nombre con el que el usuario reconoce el CV base. No sale en el CV."
           },
-          "code": {
+          "language": {
+            "description": "Idioma en el que está escrito el CV.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/FieldProblemCode"
+                "$ref": "#/components/schemas/Language"
               }
             ]
-          },
-          "detail": {
-            "type": "string",
-            "description": "Explicación para quien lee la respuesta cruda."
           }
         },
         "required": [
-          "field",
-          "code",
-          "detail"
-        ]
-      },
-      "ProblemDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "number",
-            "description": "Estado HTTP de la respuesta.",
-            "example": 404
-          },
-          "code": {
-            "description": "Identificador estable del error. El front elige el texto a mostrar según este valor.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProblemCode"
-              }
-            ]
-          },
-          "title": {
-            "type": "string",
-            "description": "Resumen corto, igual para todos los errores con el mismo `code`."
-          },
-          "detail": {
-            "type": "string",
-            "description": "Qué pasó en este pedido. Nunca incluye detalles internos."
-          },
-          "errors": {
-            "description": "Solo en `validation_failed`: los campos con problemas.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldProblemDto"
-            }
-          }
-        },
-        "required": [
-          "status",
-          "code",
-          "title",
-          "detail"
+          "name",
+          "language"
         ]
       },
       "CvLinkDto": {
@@ -990,6 +1038,167 @@
           "languages",
           "certifications",
           "customSections"
+        ]
+      },
+      "BaseCvDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la última edición, ISO 8601 en UTC."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Sube con cada guardado del contenido."
+          },
+          "content": {
+            "$ref": "#/components/schemas/CvContentDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "updatedAt",
+          "revision",
+          "content"
+        ]
+      },
+      "BaseCvSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "language": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fecha y hora de la última edición, ISO 8601 en UTC."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "language",
+          "updatedAt"
+        ]
+      },
+      "ProblemCode": {
+        "type": "string",
+        "enum": [
+          "bad_request",
+          "validation_failed",
+          "not_found",
+          "conflict",
+          "payload_too_large",
+          "internal_error",
+          "service_unavailable",
+          "pdf_unavailable",
+          "pdf_busy",
+          "pdf_timeout",
+          "pdf_too_large"
+        ],
+        "description": "Identificador estable del error. El front elige el texto a mostrar según este valor."
+      },
+      "FieldProblemCode": {
+        "type": "string",
+        "enum": [
+          "unknown",
+          "required",
+          "invalid",
+          "too_short",
+          "too_long"
+        ]
+      },
+      "FieldProblemDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Campo del cuerpo con el problema. Los anidados van con puntos: `items.0.title`."
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FieldProblemCode"
+              }
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Explicación para quien lee la respuesta cruda."
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "detail"
+        ]
+      },
+      "ProblemDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "number",
+            "description": "Estado HTTP de la respuesta.",
+            "example": 404
+          },
+          "code": {
+            "description": "Identificador estable del error. El front elige el texto a mostrar según este valor.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProblemCode"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Resumen corto, igual para todos los errores con el mismo `code`."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Qué pasó en este pedido. Nunca incluye detalles internos."
+          },
+          "errors": {
+            "description": "Solo en `validation_failed`: los campos con problemas.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "code",
+          "title",
+          "detail"
         ]
       }
     }

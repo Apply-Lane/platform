@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AccountModule } from './account/index.js';
+import { CvModule } from './cv/index.js';
 import { HealthModule } from './health/index.js';
 import { JobPostingModule } from './job-posting/index.js';
 import { MetricsModule } from './metrics/index.js';
 import { PdfModule } from './pdf/index.js';
 import { PrismaModule } from './prisma/index.js';
 
-@Module({ imports: [PrismaModule, HealthModule, AccountModule, MetricsModule, JobPostingModule, PdfModule] })
+@Module({
+  imports: [PrismaModule, HealthModule, AccountModule, MetricsModule, JobPostingModule, CvModule, PdfModule],
+})
 export class AppModule {}

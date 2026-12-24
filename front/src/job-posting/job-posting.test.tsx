@@ -54,7 +54,7 @@ describe('Lista de ofertas', () => {
     const row = screen.getAllByRole('row')[1]!;
     expect(within(row).getByRole('link', { name: 'Backend junior' })).toHaveAttribute(
       'href',
-      `/ofertas/${jobPosting.id}`,
+      `/job-postings/${jobPosting.id}`,
     );
     expect(row).toHaveTextContent('Nubix Pagos');
     expect(row).toHaveTextContent('1 dic 2026');

@@ -9,7 +9,7 @@ const ENGLISH = 'We are looking for an engineer to join our payments team.\n<img
 const unique = (role: string) => `${role} ${randomUUID().slice(0, 8)}`;
 
 async function load(page: Page, { role, text }: { role: string; text: string }) {
-  await page.goto('/ofertas/nueva');
+  await page.goto('/job-postings/new');
   await page.getByLabel('Empresa').fill('Nubix Pagos');
   await page.getByLabel('Puesto').fill(role);
   await page.getByLabel('Texto de la oferta').fill(text);
@@ -23,16 +23,16 @@ async function remove(page: Page, role: string) {
   await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
   await expectScreenOk(page);
   await dialog.getByRole('button', { name: 'Borrar oferta' }).click();
-  await expect(page).toHaveURL('/ofertas');
+  await expect(page).toHaveURL('/job-postings');
   await expect(page.getByRole('link', { name: role })).toHaveCount(0);
 }
 
 test.describe('Ofertas', () => {
   test('carga una oferta en español, la encuentra en la lista, la corrige y la borra', async ({ page }) => {
     const role = unique('Backend junior');
-    await page.goto('/ofertas');
+    await page.goto('/job-postings');
     await page.getByRole('banner').getByRole('link', { name: 'Nueva oferta' }).click();
-    await expect(page).toHaveURL('/ofertas/nueva');
+    await expect(page).toHaveURL('/job-postings/new');
     await expectScreenOk(page);
 
     await load(page, { role, text: SPANISH });
@@ -53,7 +53,7 @@ test.describe('Ofertas', () => {
     await expect(page.getByText('Cambios guardados.')).toBeVisible();
     await expectScreenOk(page);
 
-    await page.goto('/ofertas');
+    await page.goto('/job-postings');
     await expect(row).toContainText('1 dic 2026');
 
     await row.getByRole('link').click();
@@ -70,7 +70,7 @@ test.describe('Ofertas', () => {
   });
 
   test('marca los campos que faltan y conserva lo escrito', async ({ page }) => {
-    await page.goto('/ofertas/nueva');
+    await page.goto('/job-postings/new');
     await page.getByLabel('Texto de la oferta').fill(SPANISH);
     await page.getByRole('button', { name: 'Guardar oferta' }).click();
 
@@ -81,7 +81,7 @@ test.describe('Ofertas', () => {
   });
 
   test('una oferta que no existe lleva a «Esta página no existe»', async ({ page }) => {
-    await page.goto(`/ofertas/${randomUUID()}`);
+    await page.goto(`/job-postings/${randomUUID()}`);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
   });
