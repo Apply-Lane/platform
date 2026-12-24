@@ -1,0 +1,15 @@
+# Se suma a los demás solo en los recorridos (scripts/stack.sh). Las rutas son relativas a la raíz del repo.
+services:
+  fake-anthropic:
+    image: node:24.24-bookworm-slim
+    command: ['node', '/fake-anthropic.mjs']
+    init: true
+    volumes:
+      - ./e2e/fake-anthropic.mjs:/fake-anthropic.mjs:ro
+
+  backend:
+    environment:
+      ANTHROPIC_API_URL: http://fake-anthropic:4010
+    depends_on:
+      fake-anthropic:
+        condition: service_started

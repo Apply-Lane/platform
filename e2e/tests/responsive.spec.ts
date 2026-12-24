@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
-const paths = ['/', '/cvs-base', '/ofertas', '/ofertas/nueva', '/postulaciones', '/versiones', '/cuenta'];
+const paths = [
+  '/',
+  '/cvs-base',
+  '/ofertas',
+  '/ofertas/nueva',
+  '/postulaciones',
+  '/versiones',
+  '/account',
+  '/account/llm',
+];
 const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
 
 test.describe('Anchos', () => {
@@ -28,7 +37,7 @@ test.describe('Anchos', () => {
     await expectScreenOk(page);
 
     await nav.getByRole('link', { name: 'Cuenta' }).click();
-    await expect(page).toHaveURL('/cuenta');
+    await expect(page).toHaveURL('/account');
     await expect(nav).toBeHidden();
   });
 });

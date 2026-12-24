@@ -7,7 +7,7 @@ const areas = [
   { href: '/ofertas', label: 'Ofertas' },
   { href: '/postulaciones', label: 'Postulaciones' },
   { href: '/versiones', label: 'Versiones' },
-  { href: '/cuenta', label: 'Cuenta' },
+  { href: '/account', label: 'Cuenta' },
 ];
 
 test.describe('Shell', () => {
@@ -60,7 +60,7 @@ test.describe('Shell', () => {
   });
 
   test('muestra la fecha de creación de la cuenta local', async ({ page }) => {
-    await page.goto('/cuenta');
+    await page.goto('/account');
     const created = page.getByText('Cuenta local creada el');
     await expect(created).toBeVisible();
     await expect(created.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
