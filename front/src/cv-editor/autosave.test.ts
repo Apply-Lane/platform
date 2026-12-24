@@ -319,6 +319,21 @@ describe('Descartar los cambios', () => {
     expect(requests).toHaveLength(2);
   });
 
+  it('si lo descartado se rechaza cuando ya se escribió otra cosa, no se lo achaca a lo nuevo', async () => {
+    const { requests, autosave, type, saved } = setUp();
+    type('Ana'.repeat(100));
+    await pause();
+    autosave.discard();
+    type('Ana');
+    await requests[0]!.answer(problem('validation_failed', ['content.contact.fullName']));
+
+    expect(autosave.state()).toMatchObject({ status: 'saving', errors: {} });
+    await pause();
+    expect(requests[1]).toMatchObject({ revision: 1, name: 'Ana' });
+    await requests[1]!.answer(saved(2));
+    expect(autosave.state().status).toBe('saved');
+  });
+
   it('si se perdió la respuesta de lo descartado, averigua si entró sin mostrar un conflicto', async () => {
     const { requests, autosave, type, saved } = setUp();
     type('Ana');

@@ -145,11 +145,12 @@ export function createAutosave({
     } else if (REJECTIONS.includes(error.code)) {
       unconfirmed = undefined;
       if (content === discarded) discarded = undefined;
-      if (pending()) {
+      if (document.current() === content) {
         publish({ status: 'rejected', message: error.message, checked: content, warnings: [], errors: error.fields });
-        if (document.current() !== content) sendIfPauseEnded();
       } else {
-        publish({ status: 'saved', checked: saved.content, warnings: saved.warnings, errors: {} });
+        // El rechazo es de un documento que ya cambió: el nuevo puede estar bien.
+        publish({ status: progress(), checked: saved.content, warnings: saved.warnings, errors: {} });
+        sendIfPauseEnded();
       }
     } else {
       // Si lo que falta es resolver un descarte, el usuario no tiene nada sin guardar.
