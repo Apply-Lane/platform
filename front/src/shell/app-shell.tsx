@@ -44,7 +44,8 @@ function Frame({
       <Sidebar counts={counts} llmStatus={llmStatus} />
       <div
         inert={drawerOpen}
-        className="flex min-w-0 flex-1 flex-col gap-300 overflow-y-auto px-200 pt-200 pb-300 sm:px-300"
+        // `relative`: sin eso, los textos `sr-only` del contenido alargan la página por fuera de este recuadro.
+        className="relative flex min-w-0 flex-1 flex-col gap-300 overflow-y-auto px-200 pt-200 pb-300 sm:px-300"
       >
         <Topbar llmStatus={llmStatus} />
         <main className="@container flex flex-col gap-300">{children}</main>
