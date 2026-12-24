@@ -1,5 +1,5 @@
 import { rejectForeignRequest, rejection } from '@/api/request-guard';
-import { serverApi, toResult } from '@/api/server';
+import { cancelledBy, serverApi, toResult } from '@/api/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     serverApi().POST('/api/job-postings/extraction', {
       body,
       // Si el navegador corta, se corta también el pedido al back, que corta el del proveedor.
-      signal: request.signal,
+      ...cancelledBy(request.signal),
     }),
   );
   return Response.json(result, { headers: { 'cache-control': 'no-store' } });

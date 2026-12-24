@@ -13,6 +13,19 @@ export function serverApi(): ApiClient {
   return client;
 }
 
+/**
+ * Opciones para que un pedido al back se corte con `signal`. Va a `fetch` como URL y opciones: a un `Request`, Next lo
+ * copia, y en Node 24 la copia deja de cortar si antes pasa el recolector de memoria.
+ */
+export function cancelledBy(signal: AbortSignal) {
+  return {
+    fetch: async (request: Request) => {
+      const { url, method, headers } = request;
+      return fetch(url, { method, headers, body: await request.text(), cache: 'no-store', signal });
+    },
+  };
+}
+
 interface ApiResponse<T> {
   data?: T;
   error?: unknown;

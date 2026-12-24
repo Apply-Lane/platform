@@ -1,4 +1,8 @@
 // @vitest-environment node
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from './route';
 
@@ -15,7 +19,8 @@ let answer: (request: Request) => Promise<Response>;
 beforeEach(() => {
   vi.stubEnv('API_URL', 'http://backend:3001');
   answer = async () => Response.json(EXTRACTION);
-  vi.stubGlobal('fetch', (request: Request) => {
+  vi.stubGlobal('fetch', (input: Request | string, init?: RequestInit) => {
+    const request = new Request(input, init);
     sent.push(request);
     return answer(request);
   });
@@ -28,22 +33,22 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function post(headers: Record<string, string> = {}, init: RequestInit = {}) {
-  return POST(
-    new Request('http://127.0.0.1:3000/job-postings/extraction', {
-      method: 'POST',
-      headers: {
-        host: '127.0.0.1:3000',
-        origin: 'http://127.0.0.1:3000',
-        'sec-fetch-site': 'same-origin',
-        'content-type': 'application/json',
-        ...headers,
-      },
-      body: JSON.stringify({ text: 'Nubix Pagos', today: '2026-12-23', accountId: 'otra' }),
-      ...init,
-    }),
-  );
+function incoming(headers: Record<string, string> = {}, init: RequestInit = {}) {
+  return new Request('http://127.0.0.1:3000/job-postings/extraction', {
+    method: 'POST',
+    headers: {
+      host: '127.0.0.1:3000',
+      origin: 'http://127.0.0.1:3000',
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify({ text: 'Nubix Pagos', today: '2026-12-23', accountId: 'otra' }),
+    ...init,
+  });
 }
+
+const post = (...args: Parameters<typeof incoming>) => POST(incoming(...args));
 
 describe('Ruta que completa los datos de una oferta', () => {
   it('le pasa al back solo el texto y el día, sin los encabezados del navegador', async () => {
@@ -99,5 +104,38 @@ describe('Ruta que completa los datos de una oferta', () => {
 
     expect(sent[0]!.signal.aborted).toBe(true);
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it('el corte llega al back aunque en el medio pase el recolector de memoria', async () => {
+    vi.unstubAllGlobals();
+    // Como el `fetch` de Next: un `Request` lo copia. En Node 24, la copia pierde la cancelación.
+    const { fetch } = globalThis;
+    vi.stubGlobal('fetch', (input: Request | string, init?: RequestInit) =>
+      typeof input === 'string' ? fetch(input, init) : fetch(new Request(new Request(input, init))),
+    );
+    setFlagsFromString('--expose-gc');
+    const collectGarbage = runInNewContext('gc') as () => void;
+    const arrived = vi.fn();
+    const closed = vi.fn();
+    const back = createServer((request, response) => {
+      request.resume();
+      response.once('close', closed);
+      arrived();
+    });
+    await new Promise<void>((resolve) => back.listen(0, '127.0.0.1', resolve));
+    vi.stubEnv('API_URL', `http://127.0.0.1:${(back.address() as AddressInfo).port}`);
+    vi.resetModules();
+    const route = await import('./route');
+    const leave = new AbortController();
+    void route.POST(incoming({}, { signal: leave.signal }));
+    await vi.waitFor(() => expect(arrived).toHaveBeenCalled());
+    collectGarbage();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    collectGarbage();
+
+    leave.abort();
+
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    back.close();
   });
 });
