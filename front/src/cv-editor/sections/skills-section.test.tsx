@@ -155,4 +155,15 @@ describe('Skills', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(names()).toEqual(['Go', 'SQL', ' ', 'C']);
   });
+
+  it('un texto enorme pegado queda entero en su campo, sin repartirlo en miles de skills', async () => {
+    openEditor({ skills: [{ id: 'group', name: '', skills: [{ id: 'skill', name: '' }] }] });
+    const huge = 'ab, '.repeat(3_000);
+
+    await userEvent.click(screen.getByRole('textbox', { name: 'Skill 1' }));
+    await userEvent.paste(huge);
+
+    expect(screen.getAllByRole('textbox', { name: /^Skill \d+$/ })).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Skill 1' })).toHaveValue(huge);
+  });
 });
