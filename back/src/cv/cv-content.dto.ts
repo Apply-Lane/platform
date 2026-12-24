@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsDefined,
   IsObject,
-  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -14,7 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { storableText } from '../validation/index.js';
+import { ifSent, storableText } from '../validation/index.js';
 
 export const CV_SCHEMA_VERSION = 1;
 
@@ -43,7 +42,7 @@ const text = (max: number, description?: string) => (target: object, key: string
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
   storableText()(target, key);
-  IsOptional()(target, key);
+  ifSent()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
@@ -51,6 +50,8 @@ const optionalText = (max: number, description?: string) => (target: object, key
 const list = (type: () => new () => object) => (target: object, key: string) => {
   ApiProperty({ type: type(), isArray: true })(target, key);
   IsArray()(target, key);
+  // `ValidateNested` entra en una lista adentro de otra sin decir que está mal.
+  IsObject({ each: true })(target, key);
   ValidateNested({ each: true })(target, key);
   Type(type)(target, key);
 };
@@ -59,7 +60,7 @@ const nested =
   (type: () => new () => object, options: { optional?: boolean; nullable?: boolean } = {}) =>
   (target: object, key: string) => {
     (options.optional ? ApiPropertyOptional : ApiProperty)({ type: type(), nullable: options.nullable })(target, key);
-    if (options.optional) IsOptional()(target, key);
+    if (options.optional) ifSent()(target, key);
     if (options.nullable) ValidateIf((object) => object[key] !== null)(target, key);
     IsObject()(target, key);
     ValidateNested()(target, key);
@@ -163,7 +164,7 @@ export class CvCertificationDto {
   @optionalText(SHORT) issuer?: string;
 
   @ApiPropertyOptional({ pattern: PARTIAL_DATE.source, description: '`YYYY` o `YYYY-MM`.' })
-  @IsOptional()
+  @ifSent()
   @Matches(PARTIAL_DATE)
   date?: string;
 

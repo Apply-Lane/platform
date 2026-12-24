@@ -295,6 +295,49 @@ describe('Guardar el contenido de un CV base', () => {
     expect((await read(id)).revision).toBe(1);
   });
 
+  it('una revisión más grande que las que guarda la base responde 400, no 500', async () => {
+    const id = await create();
+
+    const { body } = await save(id, { revision: 2 ** 31, content: sample() }).expect(400);
+
+    expect(body).toMatchObject({ code: 'validation_failed', errors: [{ field: 'revision' }] });
+    await save(id, { revision: 2 ** 31 - 1, content: sample() }).expect(409);
+  });
+
+  it.each<[string, (cv: Sample) => void, string]>([
+    ['un puesto que es una lista', (cv) => (cv.experience = [[]]), 'content.experience'],
+    ['un puesto adentro de otra lista', (cv) => (cv.experience = [cv.experience]), 'content.experience'],
+    ['bullets en otra lista', (cv) => (cv.experience[0].bullets = [[]]), 'content.experience.0.bullets'],
+    ['un estudio que es una lista', (cv) => (cv.education = [[]]), 'content.education'],
+    ['un proyecto que es una lista', (cv) => (cv.projects = [[]]), 'content.projects'],
+    ['un grupo de skills que es una lista', (cv) => (cv.skills = [cv.skills]), 'content.skills'],
+    ['una skill que es una lista', (cv) => (cv.skills[0].skills = [[]]), 'content.skills.0.skills'],
+    ['un idioma que es una lista', (cv) => (cv.languages = [[]]), 'content.languages'],
+    ['una certificación que es una lista', (cv) => (cv.certifications = [[]]), 'content.certifications'],
+    ['una sección que es una lista', (cv) => (cv.customSections = [[]]), 'content.customSections'],
+    ['un link que es una lista', (cv) => (cv.contact.links = [cv.contact.links]), 'content.contact.links'],
+    ['`email` en `null`', (cv) => (cv.contact.email = null), 'content.contact.email'],
+    ['`phone` en `null`', (cv) => (cv.contact.phone = null), 'content.contact.phone'],
+    ['`headline` en `null`', (cv) => (cv.contact.headline = null), 'content.contact.headline'],
+    ['`location` en `null`', (cv) => (cv.contact.location = null), 'content.contact.location'],
+    ['el link de un proyecto en `null`', (cv) => (cv.projects[0].url = null), 'content.projects.0.url'],
+    ['las fechas de un proyecto en `null`', (cv) => (cv.projects[0].dates = null), 'content.projects.0.dates'],
+    [
+      'la fecha de una certificación en `null`',
+      (cv) => (cv.certifications = [{ id: randomUUID(), name: 'CKAD', date: null }]),
+      'content.certifications.0.date',
+    ],
+  ])('%s responde 400, no se guarda y el CV se sigue leyendo', async (_, mutate, field) => {
+    const id = await create();
+    const content = sample();
+    mutate(content);
+
+    const { body } = await save(id, { revision: 1, content }).expect(400);
+
+    expect(body).toMatchObject({ code: 'validation_failed', errors: [{ field }] });
+    expect((await read(id)).revision).toBe(1);
+  });
+
   it('un texto pegado con caracteres que PostgreSQL no acepta se guarda sin ellos y sin recortar espacios', async () => {
     const id = await create();
     const content = sample();

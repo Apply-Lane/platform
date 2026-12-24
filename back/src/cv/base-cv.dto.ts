@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDefined, IsIn, IsInt, IsObject, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { IsDefined, IsIn, IsInt, IsObject, Max, Min, ValidateNested } from 'class-validator';
 import { LANGUAGE_PROPERTY, LANGUAGES, type Language } from '../language/index.js';
 import { FieldProblemDto } from '../problem/index.js';
-import { requiredText } from '../validation/index.js';
+import { ifSent, requiredText } from '../validation/index.js';
 import { CvContentDto } from './cv-content.dto.js';
 
 export class CreateBaseCvDto {
@@ -16,9 +16,6 @@ export class CreateBaseCvDto {
 }
 
 export class DuplicateBaseCvDto extends CreateBaseCvDto {}
-
-/** `IsOptional` dejaría pasar también `null`. */
-const ifSent = () => ValidateIf((_, value) => value !== undefined);
 
 export class UpdateBaseCvDto {
   @requiredText(200, 'Si falta, no cambia.') @ApiPropertyOptional() @ifSent() name?: string;
@@ -55,10 +52,19 @@ export class BaseCvDto extends BaseCvSummaryDto {
   @ApiProperty(WARNINGS) warnings: FieldProblemDto[];
 }
 
+/** La revisión más alta que entra en su columna, un entero de 32 bits. */
+const MAX_REVISION = 2 ** 31 - 1;
+
 export class SaveCvContentDto {
-  @ApiProperty({ type: 'integer', minimum: 1, description: 'La revisión que se leyó. Si ya no es la última, 409.' })
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: MAX_REVISION,
+    description: 'La revisión que se leyó. Si ya no es la última, 409.',
+  })
   @IsInt()
   @Min(1)
+  @Max(MAX_REVISION)
   revision: number;
 
   @ApiProperty({ type: CvContentDto, description: 'El documento entero: lo que no viene se borra.' })

@@ -9,6 +9,9 @@ const KEY_LENGTH = { minLength: 20, maxLength: 500 };
 /** ASCII visible, sin espacios: lo que entra en un encabezado HTTP. */
 const HEADER_SAFE = /^[\x21-\x7e]+$/;
 
+/** Sin caracteres de control ni surrogates sueltos, que PostgreSQL no acepta. */
+const PRINTABLE = /^\P{C}*$/u;
+
 const PROVIDER = { enum: LLM_PROVIDERS, enumName: 'LlmProvider' } as const;
 
 const trimmed = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -37,6 +40,7 @@ export class SaveLlmSettingsDto extends LlmProviderInputDto {
   @trimmed()
   @IsNotEmpty()
   @IsString()
+  @Matches(PRINTABLE)
   @MaxLength(MODEL_MAX_LENGTH)
   model: string;
 }
@@ -51,6 +55,7 @@ export class CheckLlmDto extends LlmProviderInputDto {
   @IsOptional()
   @IsNotEmpty()
   @IsString()
+  @Matches(PRINTABLE)
   @MaxLength(MODEL_MAX_LENGTH)
   model?: string;
 }

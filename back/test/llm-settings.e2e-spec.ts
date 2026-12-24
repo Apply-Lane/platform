@@ -102,6 +102,8 @@ describe('Configuración del LLM', () => {
     ['una key con espacios', { apiKey: 'sk-ant prueba con espacios en el medio' }, 'apiKey', 'invalid'],
     ['un proveedor que no existe', { provider: 'otro' }, 'provider', 'invalid'],
     ['sin modelo', { model: ' ' }, 'model', 'required'],
+    ['un modelo con un carácter nulo', { model: 'claude-test\u0000-large' }, 'model', 'invalid'],
+    ['un modelo con medio emoji', { model: 'claude-test\ud83d' }, 'model', 'invalid'],
   ])('rechaza %s', async (_, change, field, code) => {
     const { body } = await save({ ...settings, ...change }).expect(400);
 
