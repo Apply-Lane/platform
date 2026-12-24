@@ -38,7 +38,7 @@ export function SkillsSection() {
   const [groups, changeGroups] = useSection('skills');
 
   return (
-    <EditorSection title="Skills">
+    <EditorSection path="skills" title="Skills">
       <p className="body-6 text-text-secondary">
         Agrupalas por tema, como lenguajes o herramientas, o cargalas todas en un grupo sin nombre. Con una coma o Enter
         seguís en la próxima, y podés pegar una lista entera.

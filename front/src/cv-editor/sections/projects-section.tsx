@@ -26,7 +26,7 @@ export function ProjectsSection() {
   const [projects, changeProjects] = useSection('projects');
 
   return (
-    <EditorSection title="Proyectos">
+    <EditorSection path="projects" title="Proyectos">
       {projects.length === 0 && (
         <p className="body-6 text-text-secondary">Cargá proyectos propios, de estudio o de código abierto.</p>
       )}

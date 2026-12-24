@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import type { Language } from '@/api/client';
 import { Icon } from '@/shell/icons';
 import { control } from '@/ui/field';
@@ -44,6 +44,7 @@ function incomplete({ month, year }: Draft): string | undefined {
  * en el documento sigue la última completa.
  */
 export function DateField({
+  path,
   label,
   name,
   value,
@@ -51,6 +52,8 @@ export function DateField({
   disabled,
   problem,
 }: {
+  /** Dónde está en el documento: `experience.0.dates.start`. */
+  path: string;
   label: string;
   /** Para nombrar los dos controles: «de inicio» da «Mes de inicio» y «Año de inicio». */
   name: string;
@@ -61,12 +64,20 @@ export function DateField({
   problem?: string;
 }) {
   const id = useId();
-  const { language, ready } = useEditor();
+  const { language, ready, session } = useEditor();
   const [typed, setTyped] = useState<{ draft: Draft; over: typeof value; left: boolean }>();
   // El documento también cambia por otro lado, como al descartar: lo que estaba a medio escribir ya no vale.
   if (typed && typed.over !== value) setTyped(undefined);
   const draft = typed?.draft ?? parse(value);
   const unfinished = incomplete(draft);
+  const isUnfinished = unfinished !== undefined;
+  // El documento no la tiene: sin esto, «Deshacer» la saltearía.
+  const trackUnfinished = useEffectEvent(() => {
+    const part = draft.year === parse(value).year ? 'month' : 'year';
+    return session.history.unfinished(`${path}.${part}`, () => setTyped(undefined));
+  });
+  useEffect(() => (isUnfinished ? trackUnfinished() : undefined), [isUnfinished]);
+
   const kept = value ? ` Mientras tanto queda ${written(value, language)}.` : '';
   // Mientras se escribe por primera vez no se avisa. Desde que se sale del campo, hasta que la fecha esté completa.
   const message = unfinished ? (typed?.left ? unfinished + kept : undefined) : problem;
@@ -85,6 +96,7 @@ export function DateField({
 
   return (
     <fieldset
+      data-path={path}
       onBlur={({ currentTarget, relatedTarget }) => {
         if (currentTarget.contains(relatedTarget)) return;
         afterPress(() => setTyped((current) => current && { ...current, left: true }));
@@ -96,6 +108,7 @@ export function DateField({
         <span className="relative block min-w-0 flex-1">
           <select
             {...shared}
+            data-path={`${path}.month`}
             aria-label={`Mes ${name}`}
             value={draft.month}
             onChange={({ target }) => change({ ...draft, month: target.value })}
@@ -116,6 +129,7 @@ export function DateField({
         </span>
         <input
           {...shared}
+          data-path={`${path}.year`}
           type="text"
           inputMode="numeric"
           autoComplete="off"

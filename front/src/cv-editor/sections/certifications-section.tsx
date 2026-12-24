@@ -16,7 +16,7 @@ export function CertificationsSection() {
   const [certifications, changeCertifications] = useSection('certifications');
 
   return (
-    <EditorSection title="Certificaciones">
+    <EditorSection path="certifications" title="Certificaciones">
       {certifications.length === 0 && (
         <p className="body-6 text-text-secondary">Cargá tus certificaciones, de la más reciente a la más antigua.</p>
       )}
@@ -58,6 +58,7 @@ function CertificationFields({
         onChange={(next) => set({ issuer: next })}
       />
       <DateField
+        path={`${path}.date`}
         label="Fecha de emisión"
         name="de emisión"
         value={date}

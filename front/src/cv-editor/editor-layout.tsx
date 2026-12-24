@@ -8,7 +8,10 @@ import { Skeleton } from '@/ui/skeleton';
 export function EditorLayout({ toolbar, form, preview }: { toolbar: ReactNode; form: ReactNode; preview: ReactNode }) {
   return (
     <div className="flex flex-col gap-200">
-      <div className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass">
+      <div
+        data-editor-bar
+        className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass"
+      >
         {toolbar}
       </div>
       <div className="grid items-start gap-300 @min-[860px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -32,7 +35,8 @@ export function EditorSkeleton() {
         toolbar={
           <>
             <Skeleton className="h-[20px] w-[96px] rounded-r4" />
-            <Skeleton className="ml-auto h-[42px] w-[152px] rounded-full" />
+            <Skeleton className="ml-auto h-[20px] w-[96px] rounded-r4 @min-[720px]:w-[264px]" />
+            <Skeleton className="ml-200 h-[42px] w-[152px] rounded-full" />
           </>
         }
         form={

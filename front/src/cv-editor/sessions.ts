@@ -3,12 +3,14 @@ import { createAutosave, type Autosave } from './autosave';
 import { createDocument, type CvDocument } from './document';
 import { readDrafts, storeDraft, type StoredDraft } from './drafts';
 import { createExporter, type Exporter } from './export/exporter';
+import { createHistory, type EditHistory } from './history/history';
 import type { SaveContent } from './save-content';
 
 export interface EditorSession {
   id: string;
   name: string;
   document: CvDocument;
+  history: EditHistory;
   autosave: Autosave;
   exporter: Exporter;
 }
@@ -23,7 +25,7 @@ export interface Notices {
 export interface Sessions {
   /** La sesión que ya había de ese CV, o una nueva con lo que trajo el servidor. */
   open: (cv: BaseCv) => EditorSession;
-  /** El editor está en pantalla. Lo que devuelve avisa que ya no. */
+  /** El editor está en pantalla. Lo que devuelve avisa que ya no: sigue guardando, y no queda nada para deshacer. */
   enter: (session: EditorSession) => () => void;
   /** Retoma lo que faltaba guardar antes de recargar la página, de todos los CVs. */
   restore: () => void;
@@ -61,6 +63,7 @@ export function createSessions(save: SaveContent): Sessions {
 
   function start({ id, name, content, revision, warnings }: Omit<BaseCv, 'language' | 'updatedAt'>): EditorSession {
     const document = createDocument(content);
+    const history = createHistory(document);
     const autosave = createAutosave({
       document,
       revision,
@@ -71,7 +74,7 @@ export function createSessions(save: SaveContent): Sessions {
       storeDraft(id, name, autosave.draft());
       update();
     });
-    const session = { id, name, document, autosave, exporter: createExporter(id, autosave) };
+    const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave) };
     sessions.set(id, session);
     return session;
   }
@@ -88,6 +91,7 @@ export function createSessions(save: SaveContent): Sessions {
       return () => {
         onScreen.delete(session);
         session.autosave.flush();
+        session.history.clear();
         update();
       };
     },
