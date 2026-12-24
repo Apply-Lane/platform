@@ -123,6 +123,7 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **Una exportación por `revision` y versión del template**, con una restricción única. Exportar otra vez lo mismo devuelve la fila que ya está, con su PDF: un doble clic no deja dos exportaciones ni dos eventos.
 - **Quien exporta manda la `revision` que ve.** Si no es la última, 409: nadie se lleva un PDF distinto de lo que tenía en pantalla.
 - **Volver a imprimir no reproduce el sha256 del PDF.** Chrome escribe la fecha de creación en el archivo, como sospechaba la actualización anterior. El PDF guardado es la única copia exacta. El sha256 del contenido sí se puede repetir: se calcula con las claves en orden, porque `jsonb` no conserva el que tenían.
+- **Provisorio: el evento `cv.exported` se registra después de guardar la fila**, y solo si es nueva, porque `record` no entra en la transacción del área. Si el back se cae justo entre las dos cosas, ese evento falta y volver a exportar no lo repone.
 - **Un CV con exportaciones no se borra** (la clave foránea lo impide). Qué pasa con ellas al borrar un CV lo decide el ticket que sume el borrado.
 
 ## Actualización (2026-12-24): qué avisos trae el CV
