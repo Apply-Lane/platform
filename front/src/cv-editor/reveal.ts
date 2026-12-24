@@ -24,9 +24,18 @@ function find(target: string): HTMLElement | undefined {
   const named = document.querySelector<HTMLElement>(`[data-item=${exact}], [data-path=${exact}]`);
   if (named) return named;
   const inside = document.querySelector<HTMLElement>(`[data-path^=${JSON.stringify(`${target}.`)}]`);
-  if (inside) return /\.\d+$/.test(target) ? (inside.closest<HTMLElement>('[data-item]') ?? inside) : inside;
-  const parent = target.slice(0, Math.max(0, target.lastIndexOf('.')));
-  return parent ? find(parent) : undefined;
+  if (inside) return isItem(target) ? (inside.closest<HTMLElement>('[data-item]') ?? inside) : inside;
+  return findContainer(target);
+}
+
+const isItem = (path: string) => /\.\d+$/.test(path);
+
+/** Lo más cercano que contenía a `path`. Una lista se saltea: su primer campo ya es de otro elemento. */
+function findContainer(path: string): HTMLElement | undefined {
+  const parent = path.slice(0, Math.max(0, path.lastIndexOf('.')));
+  if (!parent) return undefined;
+  const exists = isItem(parent) || document.querySelector(`[data-path=${JSON.stringify(parent)}]`);
+  return exists ? find(parent) : findContainer(parent);
 }
 
 /** Un elemento con un solo campo, como un bullet, se edita directo. */

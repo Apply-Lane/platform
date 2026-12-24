@@ -73,6 +73,25 @@ describe('Llevar el foco a un elemento del CV', () => {
     expect(region('Experiencia')).toHaveFocus();
   });
 
+  it('la ruta de un elemento que ya no existe nunca lleva a otro de la misma lista', () => {
+    openEditor(fullContent);
+
+    reveal('experience.0.bullets.40.text');
+    expect(job(1)).toHaveFocus();
+
+    reveal('experience.40.bullets.2');
+    expect(region('Experiencia')).toHaveFocus();
+
+    reveal('skills.0.skills.40.name');
+    expect(within(region('Skills')).getByRole('listitem', { name: 'Grupo 1' })).toHaveFocus();
+
+    reveal('contact.links.40.url');
+    expect(region('Contacto')).toHaveFocus();
+
+    reveal('customSections.0.items.5.title');
+    expect(region('Voluntariado')).toHaveFocus();
+  });
+
   it('no mueve el foco si ya está adentro del elemento', () => {
     openEditor(fullContent);
     within(job(1)).getByLabelText('Empresa').focus();
