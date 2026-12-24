@@ -1,7 +1,7 @@
 import { act, cleanup, render as renderAlone, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { redirect } from 'next/navigation';
-import { Component, useEffect, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, AnalysisSummary, BaseCvSummary, Finding } from '@/api/client';
 import { ApiError } from '@/api/problem';
@@ -9,14 +9,18 @@ import { failure, type FormAction } from '@/api/result';
 import { CvSessionsProvider, useCvSessions } from '@/cv-editor/cv-sessions';
 import type { SaveContent } from '@/cv-editor/save-content';
 import type { Sessions } from '@/cv-editor/sessions';
+import { RefreshAfterEdits } from '@/cv-editor/refresh-after-edits';
 import { baseCv, fullContent } from '@/cv-editor/test-content';
 import { AnalysisDescription } from './analysis-description';
-import { AnalysisReport } from './analysis-report';
+import { AnalysisScreen } from './analysis-screen';
 import { AnalysisSection } from './analysis-section';
 import { AnalysisUpdated } from './analysis-updated';
 import { cvLocationPath } from './paths';
-import { Reanalyze } from './reanalyze';
+import { Reanalyze, ReanalyzeForm } from './reanalyze';
 import { CHECK_TEXTS, durationText, fieldLinkText, findingText } from './texts';
+
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }));
 
 const uuid = (last: string) => `00000000-0000-4000-8000-0000000000${last}`;
 const JOB_POSTING = uuid('a1');
@@ -97,7 +101,15 @@ function GrabSessions() {
 const render = (page: ReactNode) => renderAlone(page, { wrapper: WithSessions });
 
 const noAction = vi.fn<FormAction<Analysis>>();
-const showReport = (shown: Analysis) => render(<AnalysisReport analysis={shown} action={noAction} />);
+const screenOf = (shown: Analysis, action: FormAction<Analysis> = noAction) => (
+  <AnalysisScreen jobPosting={{ role: 'Backend junior', company: 'Nubix' }} analysis={shown} action={action} />
+);
+const showReport = (shown: Analysis) => render(screenOf(shown));
+const reanalyzeButton = (action: FormAction<Analysis>, from = analysis) => (
+  <ReanalyzeForm key={`${from.createdAt}-form`} analysis={from} action={action}>
+    <Reanalyze variant="secondary" />
+  </ReanalyzeForm>
+);
 const showSection = (props: Partial<Parameters<typeof AnalysisSection>[0]> = {}) =>
   render(<AnalysisSection baseCvs={[backend]} analyses={[]} hasText action={noAction} {...props} />);
 
@@ -110,6 +122,7 @@ afterEach(() => {
   vi.useRealTimers();
   noAction.mockReset();
   save.mockReset();
+  router.refresh.mockReset();
   sessionStorage.clear();
 });
 
@@ -205,11 +218,7 @@ describe('Pedir un análisis desde la oferta', () => {
 
     it.each([
       ['analizar', 'Analizar oferta', (action: FormAction<Analysis>) => showSection({ action })],
-      [
-        'volver a analizar',
-        'Volver a analizar',
-        (action: FormAction<Analysis>) => render(<Reanalyze analysis={analysis} variant="primary" action={action} />),
-      ],
+      ['volver a analizar', 'Volver a analizar', (action: FormAction<Analysis>) => render(reanalyzeButton(action))],
     ])('si no se puede guardar, %s no sigue y dice por qué', async (_, button, show) => {
       const { action, sent } = recordingAction();
       save.mockResolvedValue(failure(new TypeError('sin conexión')));
@@ -220,6 +229,85 @@ describe('Pedir un análisis desde la oferta', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('Este CV tiene cambios sin guardar.');
       expect(sent).toEqual([]);
+    });
+
+    it('si al guardar resulta que se borró en otra pestaña, lo dice y pide la lista nueva', async () => {
+      const { action, sent } = recordingAction();
+      const gone = { status: 404, code: 'not_found', title: 'No encontrado', detail: 'No existe.' };
+      save.mockResolvedValue(failure(new ApiError(404, gone)));
+      showSection({ action, baseCvs: [backend, frontend] });
+      await edit();
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'CV base' }), 'Backend (español)');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Este CV ya no existe: se borró en otra pestaña. Elegí otro.',
+      );
+      expect(router.refresh).toHaveBeenCalledOnce();
+      expect(sent).toEqual([]);
+    });
+
+    describe('la pantalla del análisis se entera de que el CV cambió mientras se vuelve a analizar', () => {
+      const saved = (revision: number) => ({
+        ok: true as const,
+        data: { revision: revision + 1, updatedAt: '2026-12-24T12:01:00.000Z', warnings: [] },
+      });
+      const OUTDATED = { name: 'El CV cambió después de este análisis' };
+
+      /** La página, con `refresh()` como la de Next: trae el análisis marcado como viejo. */
+      function Page({ action }: { action: FormAction<Analysis> }) {
+        const [cvChanged, setCvChanged] = useState(false);
+        useEffect(() => {
+          router.refresh.mockImplementation(() => setCvChanged(true));
+        }, []);
+        return (
+          <>
+            <RefreshAfterEdits loadedAt={Date.parse(`2026-12-24T12:0${cvChanged ? 2 : 0}:00.000Z`)} />
+            {screenOf({ ...analysis, cvChanged }, action)}
+          </>
+        );
+      }
+
+      it('si después falla, dice por qué', async () => {
+        save.mockImplementation(async (_id, { revision }) => saved(revision));
+        let finish = () => {};
+        const answered = new Promise<void>((resolve) => (finish = resolve));
+        render(<Page action={() => answered.then(() => failure(new TypeError('sin conexión')))} />);
+        await edit();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+        expect(await screen.findByRole('heading', OUTDATED)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Analizando' })).toBeDisabled();
+
+        await act(async () => finish());
+        expect(await screen.findByRole('alert')).not.toBeEmptyDOMElement();
+        expect(screen.getByRole('button', { name: 'Volver a analizar' })).toBeEnabled();
+      });
+
+      it('si todavía faltaba guardar algo más, analiza cuando termina', async () => {
+        const { action, sent } = recordingAction();
+        let finish = () => {};
+        const second = new Promise<void>((resolve) => (finish = resolve));
+        save.mockImplementationOnce(async (_id, { revision }) => {
+          // Se siguió escribiendo mientras se guardaba lo anterior.
+          sessions
+            .open({ ...baseCv, id: CV })
+            .document.change((content) => ({ ...content, summary: { id: uuid('e1'), text: 'Algo más' } }));
+          return saved(revision);
+        });
+        save.mockImplementationOnce(async (_id, { revision }) => second.then(() => saved(revision)));
+        render(<Page action={action} />);
+        await edit();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+        expect(await screen.findByRole('heading', OUTDATED)).toBeInTheDocument();
+        await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 3_000 });
+        expect(sent).toEqual([]);
+
+        await act(async () => finish());
+        await waitFor(() => expect(sent).toHaveLength(1));
+      });
     });
   });
 
@@ -332,7 +420,7 @@ describe('Pantalla del análisis', () => {
 
   it('avisa que el CV cambió y deja volver a analizar con el mismo', async () => {
     const { action, sent } = recordingAction();
-    render(<AnalysisReport analysis={{ ...analysis, cvChanged: true }} action={action} />);
+    render(screenOf({ ...analysis, cvChanged: true }, action));
 
     expect(screen.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
@@ -554,7 +642,7 @@ describe('Volver a analizar', () => {
     <main>
       <h1>Análisis de Backend junior</h1>
       <AnalysisUpdated key={createdAt} createdAt={createdAt} />
-      <Reanalyze key={`${createdAt}-form`} analysis={{ ...analysis, createdAt }} variant="secondary" action={action} />
+      {reanalyzeButton(action, { ...analysis, createdAt })}
     </main>
   );
   const announcement = () => within(screen.getByRole('main')).getByRole('status');
@@ -590,9 +678,7 @@ describe('Volver a analizar', () => {
 
   it('también si la página nueva llega después de la redirección', async () => {
     const { unmount } = render(
-      <RedirectBoundary>
-        <Reanalyze analysis={analysis} variant="secondary" action={async () => redirect('/analyses/new')} />
-      </RedirectBoundary>,
+      <RedirectBoundary>{reanalyzeButton(async () => redirect('/analyses/new'))}</RedirectBoundary>,
     );
     await reanalyze();
     expect(await screen.findByText('Redirigiendo')).toBeInTheDocument();
@@ -612,7 +698,7 @@ describe('Volver a analizar', () => {
       },
     ],
   ])('si la acción %s no anuncia nada, tampoco al abrir después otro análisis', async (_, action) => {
-    const { unmount } = render(<Reanalyze analysis={analysis} variant="secondary" action={action} />);
+    const { unmount } = render(reanalyzeButton(action));
     await reanalyze();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     unmount();

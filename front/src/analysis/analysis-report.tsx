@@ -1,5 +1,4 @@
 import type { Analysis } from '@/api/client';
-import type { FormAction } from '@/api/result';
 import { Icon } from '@/shell/icons';
 import { ParsingCard } from './parsing-card';
 import { Reanalyze } from './reanalyze';
@@ -9,7 +8,7 @@ import { RequirementsCard } from './requirements-card';
 export const isOutdated = ({ cvChanged, jobPostingChanged }: Analysis) => cvChanged || jobPostingChanged;
 
 /** Las categorías que hay, una por tarjeta. Una categoría nueva suma la suya. */
-export function AnalysisReport({ analysis, action }: { analysis: Analysis; action: FormAction<Analysis> }) {
+export function AnalysisReport({ analysis }: { analysis: Analysis }) {
   return (
     <>
       {isOutdated(analysis) && (
@@ -26,7 +25,7 @@ export function AnalysisReport({ analysis, action }: { analysis: Analysis; actio
               Lo de abajo es de antes del cambio. Volvé a analizar para ver cómo quedó.
             </p>
           </div>
-          <Reanalyze analysis={analysis} variant="primary" action={action} />
+          <Reanalyze variant="primary" />
         </section>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-300 @min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
