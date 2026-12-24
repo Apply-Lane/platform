@@ -298,6 +298,20 @@ describe('Renovar la sesión de ChatGPT', () => {
     expect(openAi.to(openAi.paths.MODELS)).toHaveLength(2);
   });
 
+  it('un rechazo que llega tarde, con la sesión ya renovada por otro pedido, no la renueva de nuevo', async () => {
+    const check = () => api().post('/api/llm/check').send({ provider: 'openai' }).expect(200);
+    openAi.rejectAccessTokens();
+    const release = openAi.holdAnswer(openAi.paths.MODELS);
+    const late = check().then(({ body }) => body);
+    await vi.waitFor(() => expect(openAi.to(openAi.paths.MODELS)).toHaveLength(1));
+
+    expect((await check()).body.problem).toBeNull();
+    release();
+
+    expect((await late).problem).toBeNull();
+    expect(openAi.refreshes()).toHaveLength(1);
+  });
+
   it('si lo rechaza también después de renovar, pide volver a conectar y no insiste', async () => {
     for (let count = 0; count < 2; count++) {
       openAi.reply(openAi.paths.RESPONSES, 401, openAiError('subscription_sharing_invalid_user'));
