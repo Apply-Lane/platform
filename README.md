@@ -59,6 +59,7 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 | `pdf` | Chrome headless (`pdf/`), imprime HTML en PDF para `backend` | ninguno: red interna, sin salida a internet |
 
 - `--watch` sincroniza el código de `front/`, `back/` y `pdf/` con los contenedores: recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
+- Datos de ejemplo para ver las pantallas con contenido: `npm run db:seed`, con la app levantada. Correrlo de nuevo no duplica ni pisa nada, y vuelve a crear los ejemplos que hayas borrado. `npm run db:seed -- --reset` los borra y los vuelve a cargar, sin tocar lo que creaste vos; conserva y nombra los editados, que son los que ya no coinciden con el código: porque los cambiaste vos o porque cambió el ejemplo. Con `--reset --discard-edits` borra también esos. Se niega con las imágenes de producción y con una base que no sea local.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).

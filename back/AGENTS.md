@@ -44,6 +44,14 @@ El lint no ve, y se cuida a mano:
 
 Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja cambios sin commitear.
 
+## Datos de ejemplo
+
+`npm run db:seed` (raíz) carga los de `src/sample-data/`. El ticket que agrega una entidad suma los suyos: un archivo con los datos y su `SampleSet` en `sample-data.service.ts`, sobre el servicio del módulo (`list`, `find`, `create` con `id` y `deleteIfUnchanged`).
+
+- El id sale de la clave de cada ejemplo, y por él se reconoce qué cargó el comando: una clave no se renombra ni se reutiliza.
+- Un ejemplo del que cuelga algo del usuario (una versión, una postulación) se trata como editado: se conserva y se avisa, también con `--discard-edits`. Lo implementa el ticket que suma la primera relación.
+- Cargar un ejemplo no registra eventos de las métricas: no es un hecho del usuario, y el registro no se puede borrar. Si hacen falta métricas de ejemplo (#37, #38), lo decide el equipo.
+
 ## Configuración y logs
 
 - **Quién puede llamar a la API** (`src/request-guard.ts`): solo JSON, desde el mismo origen o sin navegador, y con un `Host` conocido. Un contenedor nuevo que le hable al back por otro nombre, o una ruta que reciba archivos, se suma ahí.
