@@ -1,10 +1,12 @@
 import type { Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
 
 const SEED = 20261223;
+const CVS = 150;
 
 /** La primera palabra de cada página desde la segunda, según las marcas de la vista previa. */
 function firstWordsInPreview(page: Page) {
@@ -34,25 +36,30 @@ function firstWordsInPreview(page: Page) {
 
 /** Desde el contenedor `backend`, porque `pdf` no publica puertos. */
 const PRINT = `
-  fetch(process.env.PDF_URL + '/pdf', {
-    method: 'POST',
-    headers: { 'content-type': 'text/html; charset=utf-8' },
-    body: require('node:fs').readFileSync(0),
-  }).then(async (response) => {
+  const print = async (body) => {
+    const headers = { 'content-type': 'text/html; charset=utf-8' };
+    const response = await fetch(process.env.PDF_URL + '/pdf', { method: 'POST', headers, body });
     if (!response.ok) throw new Error('pdf respondió ' + response.status);
-    process.stdout.write(Buffer.from(await response.arrayBuffer()));
-  });
+    return Buffer.from(await response.arrayBuffer()).toString('base64');
+  };
+  (async () => {
+    const printed = [];
+    for (const html of JSON.parse(require('node:fs').readFileSync(0))) printed.push(await print(html));
+    process.stdout.write(JSON.stringify(printed));
+  })();
 `;
 
-const print = (html: string) =>
-  execFileSync('docker', ['compose', 'exec', '-T', 'backend', 'node', '-e', PRINT], {
+function printAll(documents: string[]): string[] {
+  const printed = execFileSync('docker', ['compose', 'exec', '-T', 'backend', 'node', '-e', PRINT], {
     cwd: new URL('../..', import.meta.url),
-    input: html,
-    maxBuffer: 32 * 1024 * 1024,
+    input: JSON.stringify(documents),
+    maxBuffer: 256 * 1024 * 1024,
   });
+  return JSON.parse(printed.toString());
+}
 
-async function firstWordsInPdf(pdf: Buffer) {
-  const document = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
+async function firstWordsInPdf(pdf: string) {
+  const document = await getDocument({ data: new Uint8Array(Buffer.from(pdf, 'base64')), verbosity: 0 }).promise;
   const words: (string | undefined)[] = [];
   for (let number = 2; number <= document.numPages; number++) {
     const { items } = await (await document.getPage(number)).getTextContent();
@@ -65,7 +72,7 @@ async function firstWordsInPdf(pdf: Buffer) {
 // ADR-0007, decisión 8.
 test('la vista previa corta las páginas donde las corta el PDF', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'notebook-dark', 'El papel es igual en todos los tamaños y modos.');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto('/base-cvs/new');
   await page.getByLabel('Nombre').fill('Saltos de página');
   await page.getByRole('button', { name: 'Crear CV base' }).click();
@@ -79,9 +86,9 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page 
     await route.continue({ postData: JSON.stringify({ language, content: { ...content, ...generated } }) });
   });
 
-  const wrong: unknown[] = [];
-  let pages = 0;
-  for (const [index, cv] of generateCvs(60, SEED).entries()) {
+  const previews: (string | undefined)[][] = [];
+  const documents: string[] = [];
+  for (const [index, cv] of generateCvs(CVS, SEED).entries()) {
     generated = cv;
     const answer = page.waitForResponse(
       (response) => response.request().method() === 'POST' && response.url().endsWith('/cv-preview'),
@@ -89,13 +96,14 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page 
     await page.getByLabel('Título').fill(`CV ${index}`);
     const { html } = await (await answer).json();
     await expect(page.frameLocator('iframe').locator('main')).toContainText(cv.contact.headline);
-    const preview = await firstWordsInPreview(page);
-
-    const pdf = await firstWordsInPdf(print(shell.replace('<body></body>', `<body>${html}</body>`)));
-    pages += pdf.length;
-    if (JSON.stringify(preview) !== JSON.stringify(pdf)) wrong.push({ index, preview, pdf });
+    previews.push(await firstWordsInPreview(page));
+    documents.push(shell.replace('<body></body>', `<body>${html}</body>`));
   }
 
+  const pdfs = await Promise.all(printAll(documents).map(firstWordsInPdf));
+  const wrong = pdfs.flatMap((pdf, index) =>
+    isDeepStrictEqual(pdf, previews[index]) ? [] : [{ index, pdf, preview: previews[index] }],
+  );
   expect(wrong).toEqual([]);
-  expect(pages, 'los CVs generados tienen que ocupar varias páginas').toBeGreaterThan(60);
+  expect(pdfs.flat().length, 'los CVs generados tienen que ocupar varias páginas').toBeGreaterThan(CVS);
 });

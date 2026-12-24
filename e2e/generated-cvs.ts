@@ -3,6 +3,9 @@ const WORDS = (
   'observabilidad a en end-to-end colas ñandú'
 ).split(' ');
 
+/** Aproximado, en el resumen. */
+const CHARACTERS_PER_LINE = 105;
+
 /** Mulberry32: la misma semilla da siempre los mismos CVs. */
 function seededRandom(seed: number) {
   let state = seed;
@@ -28,9 +31,16 @@ export function generateCvs(count: number, seed: number) {
       label: '',
       url: `https://example.com/${'p'.repeat(between(1, 30))}-${index}`,
     }));
-    const length = between(300, 1950);
-    let text = '';
-    while (text.length < length) text += word() + (random() < 0.06 ? '\n' : ' ');
+    // Muchos de tres renglones: Chrome los corta sin cumplir `widows`.
+    const paragraph = () => {
+      const length = CHARACTERS_PER_LINE * (random() < 0.6 ? 2.5 : between(1, 6));
+      let text = word();
+      while (text.length < length) text += ` ${word()}`;
+      return text;
+    };
+    const length = between(300, 1300);
+    let text = paragraph();
+    while (text.length < length) text += `\n${paragraph()}`;
     return {
       contact: { fullName: 'Ana Ejemplo', headline: `Backend ${word()}`, email: 'ana@example.com', links },
       summary: { id: uuid(0), text },
