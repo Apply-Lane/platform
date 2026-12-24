@@ -2,7 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
-import { paperText, readCv, type Cv, type Language } from '../paper-text';
+import { jobs, paperText, readCv, readTwoPageCv, type Cv, type Language } from '../paper-text';
 import { readPdf } from '../pdf';
 
 const API_URL = process.env.E2E_API_URL;
@@ -37,19 +37,24 @@ async function exportCv(request: APIRequestContext, name: string, language: Lang
   return file.body();
 }
 
-/** Sin NFKC y sin tocar los espacios duros: una ligadura o un carácter invisible tienen que verse como diferencia. */
+/**
+ * Sin NFKC y sin tocar los espacios duros: una ligadura o un carácter invisible tienen que verse como diferencia.
+ * La viñeta cuenta como espacio: según el sistema, Chrome la escribe o la dibuja.
+ */
 const asRead = (text: string) =>
   text
-    .replace(/[ \n\r\t\f]+/g, ' ')
+    .replace(/[ \n\r\t\f•]+/g, ' ')
     .trim()
     .toLowerCase();
 
 const longest = generateCvs(20, 24).reduce((a, b) => (paperText(b, 'es').length > paperText(a, 'es').length ? b : a));
 
-const CASES: { name: string; language: Language; cv: Cv }[] = [
-  { name: 'cv-es', language: 'es', cv: readCv('cv-es') },
-  { name: 'cv-en', language: 'en', cv: readCv('cv-en') },
-  { name: 'uno de varias páginas', language: 'es', cv: longest },
+/** Los generados tienen puestos más altos que una página, que sí se parten. */
+const CASES: { name: string; language: Language; cv: Cv; pages?: number }[] = [
+  { name: 'cv-es', language: 'es', cv: readCv('cv-es'), pages: 2 },
+  { name: 'cv-en', language: 'en', cv: readCv('cv-en'), pages: 1 },
+  { name: 'dos páginas con todas las secciones', language: 'es', cv: await readTwoPageCv(), pages: 2 },
+  { name: 'uno muy largo, generado', language: 'es', cv: longest },
 ];
 
 // ADR-0007, decisión 10.
@@ -59,7 +64,7 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
     test.skip(testInfo.project.name !== 'notebook-dark', 'El PDF es igual en todos los tamaños y modos.');
   });
 
-  for (const { name, language, cv } of CASES) {
+  for (const { name, language, cv, pages } of CASES) {
     test(`dice todo y en orden, sin caracteres raros: ${name}`, async ({ request }) => {
       const pdf = await exportCv(request, name, language, cv);
 
@@ -79,7 +84,11 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
       expect(read).toMatchObject({ language, tagged: true, title: cv.contact.fullName, pageSizes: ['0 0 595 842'] });
       // Si algo desborda el papel, Chrome achica la página entera sin avisar.
       expect(read.fontSizes).toEqual([9, 10, 18]);
-      if (cv === longest) expect(read.pages.length).toBeGreaterThan(1);
+      if (!pages) return;
+      expect(read.pages).toHaveLength(pages);
+      const whole = (job: string) => read.pages.some((page) => asRead(page).includes(job));
+      const split = jobs(cv, language).filter((job) => !whole(asRead(job)));
+      expect(split, 'puestos partidos entre dos páginas').toEqual([]);
     });
   }
 });
