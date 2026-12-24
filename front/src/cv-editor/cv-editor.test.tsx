@@ -13,7 +13,7 @@ import type { SaveContent } from './save-content';
 import { baseCv, emptyContent, fullContent } from './test-content';
 
 let nextId = 0;
-const router = { push: vi.fn(), prefetch: vi.fn() };
+const router = { push: vi.fn(), prefetch: vi.fn(), refresh: vi.fn() };
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }));
 
 let nextTest = 0;
