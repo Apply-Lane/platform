@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,11 +70,10 @@ const saves: SaveContent = async (_id, { revision }) => ({
 
 function open(save: SaveContent = saves) {
   const cv = { ...baseCv, id: `cv-${nextId++}`, content: fullContent, revision: 4 };
-  render(
-    <CvSessionsProvider save={save}>
-      <CvEditor cv={cv} />
-    </CvSessionsProvider>,
-  );
+  const { rerender } = render(<CvEditor cv={cv} />, {
+    wrapper: ({ children }: { children: ReactNode }) => <CvSessionsProvider save={save}>{children}</CvSessionsProvider>,
+  });
+  return { leave: () => rerender(<h1>Ofertas</h1>), comeBack: () => rerender(<CvEditor cv={cv} />) };
 }
 
 const button = () => screen.getByRole('button', { name: /^Export/ });
@@ -153,17 +153,31 @@ describe('Exportar PDF', () => {
     expect(requested).toEqual([]);
   });
 
-  it('si el CV cambió en otra pestaña no exporta, lo descubra el guardado o la exportación', async () => {
-    const message = 'No se exportó: este CV cambió en otra pestaña. Recargá la página y volvé a exportar.';
+  it('si el CV cambió en otra pestaña y no hay nada sin guardar, alcanza con recargar la página', async () => {
     answerExport = () => Response.json(problem('conflict'));
     open();
-    await userEvent.click(button());
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(requested).toEqual([4]);
-    cleanup();
 
+    await userEvent.click(button());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se exportó: este CV cambió en otra pestaña. Recargá la página y volvé a exportar.',
+    );
+    expect(requested).toEqual([4]);
+  });
+
+  it('con algo sin guardar, recargar la página no alcanza: manda a «Recargar CV» y avisa qué se pierde', async () => {
+    const message =
+      'No se exportó: este CV cambió en otra pestaña. Copiá lo que quieras conservar, porque se pierde lo que no se guardó, tocá «Recargar CV» y volvé a exportar.';
+    answerExport = () => Response.json(problem('conflict'));
     open(async () => problem('conflict'));
+    await userEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Recargá la página');
+
+    // Escribir después del aviso cambia lo que hay que hacer.
     await edit();
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(message), { timeout: 3000 });
+    expect(screen.getByRole('button', { name: 'Recargar CV' })).toBeInTheDocument();
+
     await userEvent.click(button());
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(requested).toEqual([4]);
@@ -205,5 +219,56 @@ describe('Exportar PDF', () => {
     await waitFor(() => expect(savedFiles).toHaveLength(1));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(requested).toEqual([4, 5]);
+  });
+
+  it('anuncia que está exportando y que terminó', async () => {
+    let respond: () => void = () => {};
+    answerExport = (revision) => new Promise((resolve) => (respond = () => resolve(exported(revision))));
+    open();
+    const regions = screen.getAllByRole('status');
+
+    await userEvent.click(button());
+
+    const announcement = regions.find((region) => region.textContent === 'Exportando PDF');
+    expect(announcement).toBeDefined();
+    respond();
+    await waitFor(() => expect(announcement).toHaveTextContent('PDF exportado'));
+  });
+
+  it('salir del editor y volver retoma la exportación en curso: no sale otra, y si falla se avisa', async () => {
+    let respond: (response: Response) => void = () => {};
+    answerExport = () => new Promise((resolve) => (respond = resolve));
+    const { leave, comeBack } = open();
+    await userEvent.click(button());
+    await waitFor(() => expect(requested).toEqual([4]));
+
+    leave();
+    comeBack();
+    expect(button()).toHaveTextContent('Exportando PDF');
+    await userEvent.click(button());
+    leave();
+    respond(Response.json(problem('pdf_failed')));
+    await vi.waitFor(() => expect(requested).toEqual([4]));
+    comeBack();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos generar el PDF.');
+    expect(button()).toHaveTextContent('Exportar PDF');
+    expect(savedFiles).toEqual([]);
+  });
+
+  it('si la exportación termina con el editor cerrado, el archivo baja igual, una vez', async () => {
+    let respond: (response: Response) => void = () => {};
+    answerExport = () => new Promise((resolve) => (respond = resolve));
+    const { leave, comeBack } = open();
+    await userEvent.click(button());
+    await waitFor(() => expect(requested).toEqual([4]));
+
+    leave();
+    respond(exported(4));
+    await waitFor(() => expect(savedFiles).toHaveLength(1));
+    comeBack();
+
+    expect(button()).toHaveTextContent('Exportar PDF');
+    expect(savedFiles).toHaveLength(1);
   });
 });

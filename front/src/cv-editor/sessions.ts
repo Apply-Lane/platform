@@ -2,6 +2,7 @@ import type { BaseCv } from '@/api/client';
 import { createAutosave, type Autosave } from './autosave';
 import { createDocument, type CvDocument } from './document';
 import { readDrafts, storeDraft, type StoredDraft } from './drafts';
+import { createExporter, type Exporter } from './export/exporter';
 import type { SaveContent } from './save-content';
 
 export interface EditorSession {
@@ -9,6 +10,7 @@ export interface EditorSession {
   name: string;
   document: CvDocument;
   autosave: Autosave;
+  exporter: Exporter;
 }
 
 export interface Notices {
@@ -69,7 +71,7 @@ export function createSessions(save: SaveContent): Sessions {
       storeDraft(id, name, autosave.draft());
       update();
     });
-    const session = { id, name, document, autosave };
+    const session = { id, name, document, autosave, exporter: createExporter(id, autosave) };
     sessions.set(id, session);
     return session;
   }
