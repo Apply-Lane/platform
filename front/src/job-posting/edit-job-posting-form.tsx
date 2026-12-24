@@ -28,6 +28,8 @@ export function EditJobPostingForm({
   ref?: Ref<JobPostingDraft>;
 }) {
   const element = useRef<HTMLFormElement>(null);
+  // Con otro `defaultValue`, React borraría una fecha a medio escribir: lo nuevo lo escribe `show`.
+  const [opened] = useState(jobPosting);
   /** Lo guardado, hasta donde sabe este formulario. */
   const known = useRef(valuesOf(jobPosting));
   const sent = useRef(valuesOf(jobPosting));
@@ -36,17 +38,19 @@ export function EditJobPostingForm({
   const unsaved = () => changedFields(known.current, current()).length > 0;
   useImperativeHandle(ref, () => ({ unsaved }));
 
-  const write = (name: keyof JobPostingValues, value: string) => {
-    (element.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement).value = value;
-  };
-
-  /** Lo que la página trajo de nuevo va a los campos que la persona no tocó: lo escrito queda, y sin guardar. */
-  const update = useEffectEvent((latest: JobPostingValues) => {
+  /** Lo guardado va a los campos que siguen como en `before`: lo escrito después queda, y sin guardar. */
+  function show(latest: JobPostingValues, before: JobPostingValues) {
     const now = current();
-    for (const name of changedFields(known.current, latest))
-      if (now[name] === known.current[name]) write(name, latest[name]);
-    known.current = latest;
-  });
+    const next = { ...latest };
+    for (const name of changedFields(now, latest)) {
+      const input = element.current!.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+      // Una fecha a medio escribir tiene `value` vacío. Como si no hubiera llegado otra: guardar la borraría.
+      if (input.validity.badInput) next[name] = known.current[name];
+      else if (now[name] === before[name]) input.value = latest[name];
+    }
+    known.current = next;
+  }
+  const update = useEffectEvent((latest: JobPostingValues) => show(latest, known.current));
   useLayoutEffect(() => update(valuesOf(jobPosting)), [jobPosting]);
 
   const form = useActionForm(
@@ -56,12 +60,7 @@ export function EditJobPostingForm({
     },
     {
       onSuccess: (updated) => {
-        const now = current();
-        known.current = valuesOf(updated);
-        for (const name of changedFields(now, known.current)) {
-          // Lo que se escribió mientras se guardaba queda, y sin guardar.
-          if (now[name] === sent.current[name]) write(name, known.current[name]);
-        }
+        show(valuesOf(updated), sent.current);
         const complete = !unsaved();
         setSaved(complete);
         if (complete) onSaved?.();
@@ -82,7 +81,7 @@ export function EditJobPostingForm({
         <h2 id="job-posting-data" className="title-2 text-text-primary">
           Datos de la oferta
         </h2>
-        <JobPostingFields form={form} jobPosting={jobPosting} />
+        <JobPostingFields form={form} jobPosting={opened} />
         <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
           <Button type="submit" variant="secondary" busy={form.pending}>
             {form.pending ? 'Guardando cambios' : 'Guardar cambios'}
