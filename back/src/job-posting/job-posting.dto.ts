@@ -100,7 +100,7 @@ export class JobPostingExtractionDto {
     type: String,
     nullable: true,
     description:
-      'El fragmento del que se calculó `publishedOn`, si la oferta no da la fecha exacta («hace 3 días»). Hay que revisarla.',
+      'El fragmento del que salió `publishedOn`, si hay que revisarla: no es una fecha exacta («hace 3 días») o la oferta no dice que sea la de publicación.',
   })
   publishedOnEstimatedFrom: string | null;
 }

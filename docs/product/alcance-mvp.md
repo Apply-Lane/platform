@@ -60,7 +60,7 @@ Fracasos aunque el producto funcione:
 ### 5.2 Ofertas
 
 - Se cargan pegando el texto. La IA completa empresa, puesto y fecha de publicación desde el texto; el usuario corrige.
-- **Supuesto a confirmar en [D02 (#68)](https://github.com/Apply-Lane/platform/issues/68), no decidido:** la oferta tiene además un lugar, opcional, que también completa la IA; la IA completa sola al pegar el texto, sin pisar lo que escribió el usuario; una fecha relativa («hace 3 días») se calcula desde el día de la carga y se marca para revisar, y una ambigua queda vacía.
+- **Supuesto a confirmar en [D02 (#68)](https://github.com/Apply-Lane/platform/issues/68), no decidido:** la oferta tiene además un lugar, opcional, que también completa la IA; la IA completa sola al pegar el texto, sin pisar lo que escribió el usuario; una fecha relativa («hace 3 días») se calcula desde el día de la carga y se marca para revisar, igual que una que la oferta no dice que sea la de publicación, y una ambigua queda vacía.
 - Pegar una URL se intenta como atajo sin garantías; si falla, cae a pegar texto.
 - Una oferta se puede guardar sin postular. Una oferta guardada no es una postulación ([ADR-0002](../adr/0002-oferta-postulacion-cv-enviado.md)).
 

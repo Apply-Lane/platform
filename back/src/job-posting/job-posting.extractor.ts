@@ -96,10 +96,14 @@ function toExtraction({ company, role, location, publishedQuote }: Reply, text: 
 /** Lo que contesta un modelo cuando no encontró el dato, y que casi cualquier texto también dice. */
 const NO_ANSWER = /^(?:no|si|yes|n\/?[ad]|s\/?d|none|null|nil|unknown|undefined|not specified|no especificad[oa])$/i;
 
+/** Más repetido que esto, no se sabe a qué parte de la oferta se refiere. */
+const MAX_REPEATS = 20;
+
 /** El dato tal como está en la oferta, no como lo escribió el modelo. */
 function stated(text: string, value: string | null): string | null {
-  if (value === null) return null;
-  const found = findLiterals(text, value).map((literal) => oneLine(literal.text));
+  if (value === null || oneLine(value).length > SHORT_TEXT_LENGTH) return null;
+  // El nombre de la empresa se puede repetir mucho: alcanza con los primeros.
+  const found = findLiterals(text, value, MAX_REPEATS).map((literal) => oneLine(literal.text));
   const line = found.find((each) => each === oneLine(value)) ?? found[0];
   if (line === undefined || line.length > SHORT_TEXT_LENGTH) return null;
   const hasContent = /\p{L}/u.test(line) && (line.match(/[\p{L}\p{N}]/gu) ?? []).length > 1;
@@ -108,8 +112,12 @@ function stated(text: string, value: string | null): string | null {
 
 function readPublished(text: string, quote: string, today: string) {
   if (quote.length > SHORT_TEXT_LENGTH) return null;
+  const literals = findLiterals(text, quote, MAX_REPEATS + 1);
+  if (literals.length > MAX_REPEATS) return null;
   const context = { today, dayFirst: isClearlySpanish(text) };
   // Si la oferta repite el fragmento, no se sabe cuál copió el modelo: sirve si todos dan la misma fecha.
-  const [first, ...others] = findLiterals(text, quote).map((literal) => readPublicationDate(literal, context));
-  return first && others.every((other) => other?.date === first.date) ? first : null;
+  const readings = literals.map((literal) => readPublicationDate(literal, context));
+  const [first] = readings;
+  if (!first || readings.some((reading) => reading?.date !== first.date)) return null;
+  return readings.find((reading) => !reading?.estimated) ?? first;
 }

@@ -167,6 +167,17 @@ describe('Completar los datos de una oferta', () => {
     ['Application deadline: December 15, 2026', 'December 15, 2026'],
     ['Posted by Nubix. Apply by December 15, 2026', 'December 15, 2026'],
     ['Posted 3 days ago\nReposted 3 days ago', '3 days ago'],
+    ['Última modificación: 10 de diciembre de 2026', '10 de diciembre de 2026'],
+    ['Last edited December 10, 2026', 'December 10, 2026'],
+    ['Postulate antes del 20 de diciembre de 2026', '20 de diciembre de 2026'],
+    ['Postulaciones: del 1 al 20 de diciembre de 2026', '20 de diciembre de 2026'],
+    ['20 de diciembre de 2026 (fecha de cierre)', '20 de diciembre de 2026'],
+    ['December 15, 2026 is the deadline', 'December 15, 2026'],
+    ['Fecha límite:\n20 de diciembre de 2026', '20 de diciembre de 2026'],
+    ['Fecha límite para postular\n\n20 de diciembre de 2026', '20 de diciembre de 2026'],
+    ['Fecha de cierre de la publicación: 15/12/2026', '15/12/2026'],
+    ['Cierre\tPublicada\n15/12/2026\t01/12/2026', '15/12/2026'],
+    ['A partir del 1 de diciembre de 2026', '1 de diciembre de 2026'],
   ])('otra fecha de la oferta no pasa por la de publicación: «%s», con la cita «%s»', async (text, quote) => {
     expect(await published(text, quote)).toEqual(VAGUE);
   });
@@ -175,13 +186,60 @@ describe('Completar los datos de una oferta', () => {
     ['Cierra el 15/01/2027. Publicada el 30/11/2026', '30/11/2026', ['2026-11-30', null]],
     ['Front End Developer · 3 days ago', '3 days ago', ['2026-12-20', '3 days ago']],
     ['Startup Nubix · Posted 3 days ago', 'Posted 3 days ago', ['2026-12-20', '3 days ago']],
+    ['Inicio > Empleos > Sistemas · hace 3 días', 'hace 3 días', ['2026-12-20', 'hace 3 días']],
+    ['45 postulantes hasta el momento · hace 3 días', 'hace 3 días', ['2026-12-20', 'hace 3 días']],
+    ['Trabajo desde casa, publicada hace 3 días', 'hace 3 días', ['2026-12-20', 'hace 3 días']],
+    [
+      'Publicada el 30/11/2026 - Cierra el 15/01/2027',
+      'Publicada el 30/11/2026 - Cierra el 15/01/2027',
+      ['2026-11-30', null],
+    ],
+    ['Publicada el 5 dic. 2026. Inicio inmediato', '5 dic. 2026', ['2026-12-05', null]],
+    ['Publicada el:\n5 de diciembre de 2026', '5 de diciembre de 2026', ['2026-12-05', null]],
   ])('una fecha de publicación se lee aunque la línea diga otra cosa: «%s»', async (text, quote, expected) => {
     expect(await published(text, quote)).toEqual(expected);
   });
 
-  it('si el modelo recorta una duración compuesta, no se lee la mitad', async () => {
+  it('si el modelo recorta una fecha relativa, no se lee la mitad', async () => {
     expect(await published('Posted 2 weeks and 3 days ago', '3 days ago')).toEqual(VAGUE);
-    expect(await published('Posted the day before yesterday', 'yesterday')).toEqual(VAGUE);
+    expect(await published('Posted the day before yesterday', 'yesterday')).toEqual([
+      '2026-12-21',
+      'the day before yesterday',
+    ]);
+  });
+
+  it('si nada dice que la fecha es la de publicación, se completa para revisar', async () => {
+    const date = '5 de diciembre de 2026';
+    expect(await published(`Nubix Pagos · Remoto · ${date}`, date)).toEqual(['2026-12-05', date]);
+    expect(await published(`Charla informativa: ${date}`, date)).toEqual(['2026-12-05', date]);
+  });
+
+  it('una oferta puede repetir su fecha, pero no más de 20 veces', async () => {
+    expect(await published('Posted today. '.repeat(20), 'Posted today')).toEqual([TODAY, 'today']);
+    expect(await published('Posted today. '.repeat(21), 'Posted today')).toEqual(VAGUE);
+  });
+
+  it('el nombre de la empresa se completa aunque se repita mucho', async () => {
+    llm.reply(TASK, { ...NOTHING, company: 'Nubix' });
+
+    expect((await extract('Nubix busca. '.repeat(100)).expect(200)).body.company).toBe('Nubix');
+  });
+
+  it.each([
+    ['muy repetido', 'a '.repeat(25_000), 'a'],
+    ['con una fecha muy repetida', 'Posted today '.repeat(3_800), 'Posted today'],
+    ['que se repite a sí mismo', 'a '.repeat(25_000), 'a '.repeat(100)],
+    ['de una sola palabra', 'a'.repeat(50_000), 'aa'],
+    ['con un hueco enorme', `Posted${' '.repeat(49_900)}today`, 'Posted today'],
+    ['con saltos de línea', `Posted${' \n'.repeat(24_900)}today`, 'Posted today'],
+    ['con tildes sueltas', `e${'\u0301\u0316'.repeat(24_900)} today`, 'today'],
+  ])('un texto hostil de 50.000 caracteres no traba el back: %s', async (_, text, quote) => {
+    llm.reply(TASK, { company: quote, role: quote, location: quote, publishedQuote: quote });
+    const start = performance.now();
+
+    await extract(text).expect(200);
+
+    expect(performance.now() - start).toBeLessThan(1_500);
   });
 
   it('día y mes en números se leen solo si la oferta está claramente en español', async () => {

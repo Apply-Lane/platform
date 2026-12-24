@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { readPublicationDate } from './publication-date.js';
 
 const read = (text: string, language: 'es' | 'en' = 'es', today = '2026-12-23') => {
-  const result = readPublicationDate({ text, before: '', after: '' }, { today, dayFirst: language === 'es' });
+  const result = readPublicationDate(
+    { text, around: text, start: 0, end: text.length },
+    { today, dayFirst: language === 'es' },
+  );
   return result && { date: result.date, estimated: result.estimated };
 };
 
@@ -10,8 +13,6 @@ describe('Fecha de publicación que dice un fragmento', () => {
   it.each([
     ['Publicada el 30 de noviembre de 2026', '2026-11-30'],
     ['Publicado: 5 dic. 2026', '2026-12-05'],
-    ['1º de diciembre del 2026', '2026-12-01'],
-    ['1° de diciembre de 2026', '2026-12-01'],
     ['Published on November 30, 2026', '2026-11-30'],
     ['Posted Nov 30th, 2026', '2026-11-30'],
     ['Posted 30 November 2026', '2026-11-30'],
@@ -19,9 +20,18 @@ describe('Fecha de publicación que dice un fragmento', () => {
     ['Publicada el 30/11/2026', '2026-11-30'],
     ['Posted 11/30/2026', '2026-11-30'],
     ['Posted 12/12/2026', '2026-12-12'],
-    ['30-nov-2026', '2026-11-30'],
-    ['30-nov-26', '2026-11-30'],
-    ['30/Nov/2026', '2026-11-30'],
+    ['Publicada el 1º de diciembre del 2026', '2026-12-01'],
+    ['Publicada el 1° de diciembre de 2026', '2026-12-01'],
+    ['Publicada el 1.º de diciembre de 2026', '2026-12-01'],
+    ['Publicada: 30-nov-2026', '2026-11-30'],
+    ['Publicada: 30-nov-26', '2026-11-30'],
+    ['Publicada: 30/Nov/2026', '2026-11-30'],
+    ['Publicada el mar. 1 de diciembre de 2026', '2026-12-01'],
+    ['Posted Mar 1, 2026', '2026-03-01'],
+    ['Posted December 5,2026', '2026-12-05'],
+    ['Publicado el 15/12/2026 10.30 hs', '2026-12-15'],
+    ['"datePosted": "2026-12-05T23:30:00-03:00"', '2026-12-05'],
+    ['Publicada desde el 5 de diciembre de 2026', '2026-12-05'],
   ])('completa: «%s»', (text, date) => {
     expect(read(text, 'en')).toEqual({ date, estimated: false });
   });
@@ -42,6 +52,8 @@ describe('Fecha de publicación que dice un fragmento', () => {
     ['Publicada anteayer', '2026-12-21'],
     ['Posted the day before yesterday', '2026-12-21'],
     ['Hace 3 días · Más de 100 postulantes', '2026-12-20'],
+    ['Publicada hace aproximadamente 2 semanas', '2026-12-09'],
+    ['Publicada 3 días atrás', '2026-12-20'],
   ])('relativa, desde el día de la carga: «%s»', (text, date) => {
     expect(read(text)).toEqual({ date, estimated: true });
   });
@@ -65,6 +77,15 @@ describe('Fecha de publicación que dice un fragmento', () => {
   });
 
   it.each([
+    ['5 de diciembre de 2026', '2026-12-05'],
+    ['mar 1 dic 2026', '2026-12-01'],
+    ['Entrevistas el 15 de diciembre de 2026', '2026-12-15'],
+    ['Publicada por Nubix, charla el 5 de diciembre de 2026', '2026-12-05'],
+  ])('si nada dice que es la de publicación, hay que revisarla: «%s»', (text, date) => {
+    expect(read(text)).toEqual({ date, estimated: true });
+  });
+
+  it.each([
     'Hace más de 30 días',
     'Posted 30+ days ago',
     'more than 30 days ago',
@@ -82,6 +103,9 @@ describe('Fecha de publicación que dice un fragmento', () => {
     'Publicada el 30 de febrero de 2026',
     'Se publica el 15 de enero de 2027',
     'Publicada en 2026',
+    'Publicada hace más de 3 días atrás',
+    'Publicada entre el 1 y el 5 de diciembre de 2026',
+    'Del 1 al 20 de diciembre de 2026',
     '',
   ])('queda vacía: «%s»', (text) => {
     expect(read(text)).toBeNull();

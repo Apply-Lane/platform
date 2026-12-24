@@ -1,6 +1,5 @@
 /** No se ven, pero parten una palabra o la muestran al revés. */
 const INVISIBLE = /\uFEFF|(?!\s)[\p{Cf}\p{Cc}\p{Default_Ignorable_Code_Point}]/gu;
-const LINE_BREAK = /[\n\v\f\r\u2028\u2029]/;
 
 /** Un texto sin mayúsculas, tildes, marcas ni caracteres invisibles, y con una sola forma de comillas y guiones. */
 export interface Comparable {
@@ -9,8 +8,11 @@ export interface Comparable {
   source: (start: number, end: number) => { start: number; end: number; text: string };
 }
 
+/** Normalizar una letra con miles de tildes cuesta el cuadrado: ningún idioma usa más de unas pocas. */
+const normalize = (original: string) => original.replace(/(\p{M}{10})\p{M}+/gu, '$1').normalize('NFC');
+
 export function toComparable(original: string): Comparable {
-  const text = original.normalize('NFC');
+  const text = normalize(original);
   let value = '';
   let offset = 0;
   const origin: { start: number; end: number }[] = [];
@@ -49,29 +51,36 @@ export const oneLine = (text: string) => text.replace(INVISIBLE, '').replace(/\s
 export interface Literal {
   /** El fragmento tal como está en el texto. */
   text: string;
-  /** Lo que hay antes y después en la misma línea. */
-  before: string;
-  after: string;
+  /** El texto que lo rodea, con el fragmento entre `start` y `end`. */
+  around: string;
+  start: number;
+  end: number;
 }
 
-/** Los lugares donde un texto dice un fragmento, sin cortar palabras ni números. */
-export function findLiterals(original: string, fragment: string): Literal[] {
+/** Lo que se mira a cada lado de un fragmento: alcanza para su línea y la de arriba. */
+const AROUND = 300;
+
+/**
+ * Los primeros `limit` lugares donde un texto dice un fragmento, sin cortar palabras ni números. El texto es de
+ * terceros y esto corre sin pausas: cada lugar tiene que costar lo mismo, sin importar el largo del texto.
+ */
+export function findLiterals(original: string, fragment: string, limit: number): Literal[] {
   const haystack = toComparable(original);
   const needle = toComparable(fragment).value.trim();
   if (needle === '') return [];
-  const text = original.normalize('NFC');
+  const text = normalize(original);
   const found: Literal[] = [];
   const { value } = haystack;
-  for (let start = value.indexOf(needle); start !== -1; start = value.indexOf(needle, start + 1)) {
-    const end = start + needle.length;
-    const cutsStart = /[\p{L}\p{N}]$/u.test(value.slice(0, start)) && /^[\p{L}\p{N}]/u.test(needle);
-    const cutsEnd = /^[\p{L}\p{N}]/u.test(value.slice(end)) && /[\p{L}\p{N}]$/u.test(needle);
-    if (cutsStart || cutsEnd) continue;
-    const source = haystack.source(start, end);
+  const cuts = (at: number) => /^[\p{L}\p{N}]{2}$/u.test(value.slice(at - 1, at + 1));
+  for (let at = value.indexOf(needle); at !== -1 && found.length < limit; at = value.indexOf(needle, at + 1)) {
+    if (cuts(at) || cuts(at + needle.length)) continue;
+    const source = haystack.source(at, at + needle.length);
+    const from = Math.max(0, source.start - AROUND);
     found.push({
       text: source.text,
-      before: text.slice(0, source.start).split(LINE_BREAK).at(-1) ?? '',
-      after: text.slice(source.end).split(LINE_BREAK, 1)[0],
+      around: text.slice(from, source.end + AROUND),
+      start: source.start - from,
+      end: source.end - from,
     });
   }
   return found;
