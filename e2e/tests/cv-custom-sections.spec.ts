@@ -24,7 +24,7 @@ async function addSection(page: Page, title: string, ...items: string[]) {
   await expect(titleField(page).last()).toBeFocused();
   await page.keyboard.type(title);
   for (const item of items) {
-    const add = section(page, title).last().getByRole('button', { name: 'Agregar elemento' });
+    const add = section(page, title).last().getByRole('button', { name: 'Agregar elemento a' });
     await add.press('Enter');
     await expect(section(page, title).last().getByLabel('Título del elemento').first()).toBeFocused();
     await page.keyboard.type(item);
@@ -86,7 +86,7 @@ test.describe('Secciones que suma el usuario', () => {
     await addSection(page, 'Premios');
     await saved(page);
     await expect(paperTitles(page)).toHaveCount(0);
-    await button(page, 'Agregar elemento').click();
+    await button(page, 'Agregar elemento a «Premios»').click();
     await page.keyboard.type('Hackatón');
     await expect(paperTitles(page)).toHaveText(['Premios']);
 
@@ -95,6 +95,11 @@ test.describe('Secciones que suma el usuario', () => {
     await expect(titleField(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(paperTitles(page)).toHaveCount(0);
     await page.getByRole('textbox', { name: 'Resumen' }).fill('Se guarda.');
+    const preview = section(page, 'Vista previa');
+    await expect(preview.getByText('Hay una sección sin título que no sale en el CV.')).toBeInViewport();
+    await preview.getByRole('button', { name: 'Ir a la sección' }).click();
+    await expect(section(page, 'Sección sin título')).toBeFocused();
+    await expect(titleField(page)).toBeInViewport();
     await saved(page);
     await expectScreenOk(page);
 
@@ -104,6 +109,28 @@ test.describe('Secciones que suma el usuario', () => {
     await expect(page.getByRole('textbox', { name: 'Resumen' })).toHaveValue('Se guarda.');
     await titleField(page).fill('Premios');
     await expect(paperTitles(page)).toHaveText(['Resumen', 'Premios']);
+    await expect(preview.getByText(/sin título/)).toHaveCount(0);
+  });
+
+  test('reordena los elementos de una sección con el teclado, y el foco sigue en el botón', async ({ page }) => {
+    await openNewCv(page);
+    await addSection(page, 'Charlas', 'Tres', 'Dos', 'Uno');
+    const lines = paper(page).locator('p');
+    await expect(lines).toHaveText(['Uno', 'Dos', 'Tres']);
+
+    await button(page, 'Bajar elemento 1 de «Charlas»').press('Enter');
+    await expect(button(page, 'Bajar elemento 2 de «Charlas»')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Bajar elemento 3 de «Charlas»')).toBeFocused();
+    await expect(lines).toHaveText(['Dos', 'Tres', 'Uno']);
+
+    await button(page, 'Subir elemento 2 de «Charlas»').press('Space');
+    await expect(button(page, 'Subir elemento 1 de «Charlas»')).toBeFocused();
+    await expect(lines).toHaveText(['Tres', 'Dos', 'Uno']);
+    await saved(page);
+    await page.reload();
+    await expect(titleField(page)).toBeEditable();
+    await expect(lines).toHaveText(['Tres', 'Dos', 'Uno']);
   });
 
   test('un título repetido, uno igual al de una fija y uno larguísimo entran en el editor y en el papel', async ({
