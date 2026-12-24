@@ -68,3 +68,33 @@ Al construir T10 (#26). Donde §2 dice otra cosa, manda esta actualización.
 - Los dos son `quota_exceeded`.
 
 Fuente: Anthropic, «Rate limits», secciones «Reaching your spend cap» y «Setting your own spend limit», https://platform.claude.com/docs/en/api/rate-limits, consultada el 2026-12-23.
+
+## Actualización (2026-12-24): el plan de ChatGPT
+
+Al construir T30 (#167). Donde §2, §4 o las consecuencias dicen otra cosa, manda esta actualización. El contrato es el de OpenAI, «Sign in with ChatGPT», https://developers.openai.com/siwc/token-sharing-open-source y sus páginas, consultadas el 2026-12-24.
+
+**El callback lo recibe el front, en `http://127.0.0.1:<WEB_PORT>/auth/chatgpt/callback`.** OpenAI fija el esquema, el host y la ruta con el primer registro y deja cambiar solo el puerto: **esa ruta no se puede mover**. El puerto sale del `Host` con el que se abrió la app, así que no hay un puerto ni una variable más. La ruta le pasa lo que llegó al back por POST y redirige con 303 a Cuenta › LLM: el código no queda en la pantalla ni en un log. *Descartado: recibirlo en el back* (el navegador hablaría con el back, que hoy no pasa nunca, y el back no conoce el puerto que publica Compose). *Descartado: un puerto propio, como el 1455 de Codex* (uno más para publicar, y choca con otras apps que lo usan).
+
+**La sesión vive en su propia tabla, `chatgpt_connections`, y no en la credencial de `llm_settings`.** `llm_settings` dice qué se usa (`credential_type`) y con el plan no guarda ninguna credencial. Así:
+
+- renovar un token no toca la configuración ni compite con quien la está cambiando;
+- estar conectado y no haber elegido un modelo es un estado posible, y mientras tanto sigue andando la API key que había. Recién al guardar un modelo se borra la otra credencial;
+- volver a entrar conserva el modelo.
+
+La sesión (los dos tokens, el vencimiento y el cliente) va cifrada con la misma clave maestra. Al desconectar quedan el `client_id` y el `ext_agent_host_id`, que OpenAI pide reutilizar y no son secretos, y un hash del `sub`, para avisar si se vuelve con otra cuenta. El ID token se valida (firma, `iss`, `aud`, `exp` y `nonce`) y se descarta. El email y el nombre, que vienen con los scopes que pide OpenAI, no se guardan.
+
+**Un inicio de sesión por cuenta, que sirve una vez y vence a los 10 minutos.** `state`, `nonce` y verificador viven solo en la memoria del back; en la base queda un id del intento. Abrir la sesión exige que ese id siga ahí, y cancelar, desconectar, empezar otro o guardar una API key lo borran. El `state` y el `nonce` salen del back una sola vez, dentro de la URL de autorización: el protocolo los pone ahí.
+
+**Se renueva una vez por cuenta aunque haya varios pedidos, y se guarda antes de usar.** La renovación no se corta si se cancela el pedido que la empezó, el back la espera al apagarse, y si la base falla al guardar, insiste. Si el proceso muere entre la respuesta de OpenAI y el guardado, el token se pierde y hay que volver a entrar: no hay forma de evitarlo con un token que rota. Una falla pasajera no desconecta. Lo renovado se guarda solo si la conexión sigue siendo la misma; si no, se da de baja.
+
+Vale para un solo proceso del back, que es como corre la app. Con varios, la renovación necesita un bloqueo en la base.
+
+**Al desconectar se borra primero y después se le pide la baja a OpenAI.** Si no la confirma, la pantalla dice cómo terminarla desde ChatGPT.
+
+**Códigos nuevos de `LlmError`:** `session_expired`, `plan_quota_exceeded`, `plan_not_eligible` y `plan_permission_denied`. Hablan de la cuenta y no de un pedido, y probar la conexión no los ve: `generate` los deja anotados como última prueba, y los saca cuando un pedido sale bien.
+
+**El adaptador** no puede mandar `max_output_tokens`, que el plan no admite: corta por su cuenta una respuesta que pasa de 8 caracteres por token pedido. `text.format` con un esquema estricto y `reasoning.effort` no figuran en la documentación de este flujo, ni entre lo no soportado; el primero lo probó el equipo el 2026-12-23.
+
+**`OPENAI_AUTH_URL` y `OPENAI_API_URL`** existen para los tests, como `ANTHROPIC_API_URL`: aceptan `http` solo hacia la propia máquina y avisan en el log.
+
+El back suma `openai` y `jose` (la firma del ID token).
