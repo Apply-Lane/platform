@@ -29,6 +29,10 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
       PORT: "3001"
       LOG_LEVEL: ${LOG_LEVEL:-log}
+      SECRETS_DIR: /secrets
+    volumes:
+      # La clave que cifra la API key del LLM. No lo monta nadie más (ADR-0008).
+      - backend-secrets:/secrets
     ports:
       - "127.0.0.1:${API_PORT:-3001}:3001"
     depends_on:
@@ -80,3 +84,4 @@ services:
 
 volumes:
   db-data:
+  backend-secrets:

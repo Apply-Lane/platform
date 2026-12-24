@@ -6,6 +6,8 @@ FROM node:24.24-bookworm-slim AS base
 # openssl: lo necesita el motor de migraciones de Prisma.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl \
   && rm -rf /var/lib/apt/lists/*
+# El volumen de la clave maestra (compose.yaml) hereda este dueño.
+RUN install -d -o node -g node -m 700 /secrets
 ENV CHECKPOINT_DISABLE=1
 WORKDIR /app
 

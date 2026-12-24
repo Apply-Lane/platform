@@ -63,11 +63,13 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
 - Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`; sin nombre, todos). Los del back son JSON, una línea por registro con su `requestId`, y nunca llevan el contenido de un pedido; el nivel se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
-- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
+- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos. El único pedido que sale de tu máquina es del back al proveedor de LLM que configures en Cuenta › LLM; sin configurar uno, no sale ninguno.
 
 ## Tus datos
 
 Todo lo que cargás vive en PostgreSQL, en el volumen de Docker `db-data` (`apply-lane_db-data`). Sobrevive a `docker compose down`, a reconstruir las imágenes y a reiniciar la máquina. Lo borran `docker compose down -v`, borrar el volumen a mano (Docker Desktop, `docker volume rm`, `docker system prune --volumes`), y una migración que sale mal puede dañarlos.
+
+La API key del LLM se guarda cifrada en la base. La clave que la descifra está aparte, en el volumen `backend-secrets`, que solo monta el back: un respaldo de la base no la incluye. Si se pierde ese volumen (`down -v` también lo borra) o restaurás un respaldo en otra máquina, la app vuelve a «LLM sin configurar» y hay que cargar la API key de nuevo; el resto de los datos no cambia.
 
 **Respaldá antes de actualizar la app** (un `git pull` puede traer migraciones) y antes de cualquier `down -v`. Con la base levantada:
 
