@@ -22,7 +22,7 @@ function firstWordsInPreview(page: Page) {
     const words: { word: string; middle: number }[] = [];
     while (texts.nextNode()) {
       const text = texts.currentNode as Text;
-      for (const match of text.data.matchAll(/[^\s·]+/g)) {
+      for (const match of text.data.matchAll(/[^\s·|,:]+/g)) {
         const range = paper.createRange();
         range.setStart(text, match.index);
         range.setEnd(text, match.index + match[0].length);
@@ -60,7 +60,8 @@ function printAll(documents: string[]): string[] {
 
 async function firstWordsInPdf(pdf: string) {
   const { pages } = await readPdf(Buffer.from(pdf, 'base64'));
-  return pages.slice(1).map((text) => /[^\s·]+/.exec(text)?.[0].toUpperCase());
+  // El PDF trae la viñeta como texto, y el papel no.
+  return pages.slice(1).map((text) => /[^\s·|•,:]+/.exec(text)?.[0].toUpperCase());
 }
 
 // ADR-0007, decisión 8.

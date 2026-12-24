@@ -578,7 +578,7 @@ export interface components {
             /** @description Sube con cada guardado del contenido. */
             revision: number;
             content: components["schemas"]["CvContentDto"];
-            /** @description Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar. */
+            /** @description Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar. */
             warnings: components["schemas"]["FieldProblemDto"][];
         };
         BaseCvSummaryDto: {
@@ -603,7 +603,7 @@ export interface components {
             revision: number;
             /** Format: date-time */
             updatedAt: string;
-            /** @description Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar. */
+            /** @description Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar. */
             warnings: components["schemas"]["FieldProblemDto"][];
         };
         PreviewCvDto: {

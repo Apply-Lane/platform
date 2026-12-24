@@ -11,6 +11,8 @@ export interface Block extends Line {
   orphans: number;
   widows: number;
   keepWithNext: boolean;
+  /** Dónde termina el elemento que empieza acá, si pide no partirse y es más alto que una página. */
+  wholeUntil?: number;
 }
 
 /** La posición donde empieza cada página, desde la segunda. */
@@ -20,11 +22,17 @@ export function pageStarts(blocks: Block[], pageHeight: number): number[] {
 
   for (let index = 0; index < blocks.length; index++) {
     const block = blocks[index]!;
-    if (block.bottom - start <= pageHeight) continue;
-
     let first = index;
     while (first > 0 && blocks[first - 1]!.keepWithNext) first--;
     const canMove = blocks[first]!.top > start;
+
+    // Como Chrome: aunque igual se vaya a partir, primero lo pasa a una página nueva.
+    if (canMove && block.wholeUntil !== undefined && block.wholeUntil - start > pageHeight) {
+      starts.push((start = blocks[first]!.top));
+      index = first - 1;
+      continue;
+    }
+    if (block.bottom - start <= pageHeight) continue;
 
     const next = splitAt(block, start + pageHeight, canMove) ?? (canMove ? blocks[first]!.top : undefined);
     if (next === undefined) {
@@ -61,10 +69,13 @@ export function readBlocks(root: HTMLElement, pageHeight: number): Block[] {
     const style = view.getComputedStyle(element);
     const rect = element.getBoundingClientRect();
     const children = [...element.children].filter((child) => isBlock(view.getComputedStyle(child)));
-    const whole = style.breakInside.startsWith('avoid') && rect.height <= pageHeight;
+    const avoidsBreak = style.breakInside.startsWith('avoid');
+    const whole = avoidsBreak && rect.height <= pageHeight;
 
     if (children.length > 0 && !whole) {
+      const first = blocks.length;
       children.forEach(visit);
+      if (avoidsBreak && blocks[first]) blocks[first].wholeUntil = rect.bottom - origin;
     } else if (rect.height > 0) {
       const box = { top: rect.top - origin, bottom: rect.bottom - origin };
       blocks.push({
@@ -90,17 +101,23 @@ const lineCount = (value: string | undefined) => Number.parseInt(value ?? '', 10
 
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 
+/** Un `span` de varios renglones los repite: vienen los suyos y después los de su texto. */
+export function countLines(tops: number[]): number {
+  let count = 0;
+  let last = -Infinity;
+  for (const top of tops) {
+    if (top - last <= 2) continue;
+    last = top;
+    count++;
+  }
+  return count;
+}
+
 /** Chrome corta por la caja del renglón, que es más alta que la del texto: se reparte el alto del bloque. */
 function readLines(element: Element, box: Line, style: CSSStyleDeclaration): Line[] {
   const range = element.ownerDocument.createRange();
   range.selectNodeContents(element);
-  let count = 0;
-  let last = -Infinity;
-  for (const rect of range.getClientRects()) {
-    if (rect.height === 0 || Math.abs(rect.top - last) <= 2) continue;
-    last = rect.top;
-    count++;
-  }
+  const count = countLines([...range.getClientRects()].filter(({ height }) => height > 0).map(({ top }) => top));
   const top = box.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
   const bottom = box.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
   const height = (bottom - top) / count;

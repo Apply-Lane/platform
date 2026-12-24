@@ -11,7 +11,19 @@ export const KEYS = {
 };
 
 const API_URL = process.env.E2E_API_URL;
+/** El `ANTHROPIC_API_URL` con el que corre el back. `scripts/stack.sh` lo lee del contenedor. */
+const PROVIDER_URL = process.env.E2E_ANTHROPIC_API_URL ?? '';
 const LOCK_PORT = 47_326;
+
+/** Sin el proveedor falso, el back le mandaría estos pedidos a la API de Claude de verdad. */
+function requireFakeProvider() {
+  if (/^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(PROVIDER_URL)) return;
+  throw new Error(
+    `El back no apunta al proveedor falso (E2E_ANTHROPIC_API_URL es «${PROVIDER_URL}»): estos recorridos no corren ` +
+      'contra la API de Claude. Usá `npm run stack`, o sin Docker levantá `node e2e/fake-anthropic.mjs` y el back con ' +
+      'ANTHROPIC_API_URL=http://127.0.0.1:4010, y pasá ese mismo valor en E2E_ANTHROPIC_API_URL.',
+  );
+}
 
 /** La cuenta local tiene una sola configuración y los cuatro proyectos corren a la vez: un puerto hace de turno. */
 async function takeTurn(): Promise<() => Promise<void>> {
@@ -40,6 +52,7 @@ export const test = base.extend<{ llm: LlmConfiguration }>({
   llm: [
     async ({ playwright }, use) => {
       test.skip(!API_URL, 'Reemplaza la configuración del LLM: corre solo con `npm run stack`');
+      requireFakeProvider();
       const release = await takeTurn();
       const api = await playwright.request.newContext();
       const url = `${API_URL}/api/llm/settings`;

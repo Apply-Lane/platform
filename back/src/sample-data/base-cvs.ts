@@ -286,7 +286,7 @@ const eightMonthGap: SampleCvContent = {
     },
   ],
   projects: [],
-  skills: [skillGroup('Skills', 'React', 'TypeScript', 'Node.js', 'CSS', 'Playwright', 'Git')],
+  skills: [skillGroup('', 'React', 'TypeScript', 'Node.js', 'CSS', 'Playwright', 'Git')],
   languages: [
     { language: 'Español', level: 'nativo' },
     { language: 'Inglés', level: 'intermedio (B1)' },
@@ -339,7 +339,7 @@ const noWorkExperience: SampleCvContent = {
       ),
     },
   ],
-  skills: [skillGroup('Skills', 'Python', 'pandas', 'SQL', 'scikit-learn', 'Git', 'Excel')],
+  skills: [skillGroup('', 'Python', 'pandas', 'SQL', 'scikit-learn', 'Git', 'Excel')],
   languages: [
     { language: 'Español', level: 'nativo' },
     { language: 'Inglés', level: 'intermedio (B1)' },

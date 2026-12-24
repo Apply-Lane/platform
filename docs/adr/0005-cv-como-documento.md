@@ -124,3 +124,14 @@ Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)) se revisaron las decisione
 - **Quien exporta manda la `revision` que ve.** Si no es la última, 409: nadie se lleva un PDF distinto de lo que tenía en pantalla.
 - **Volver a imprimir no reproduce el sha256 del PDF.** Chrome escribe la fecha de creación en el archivo, como sospechaba la actualización anterior. El PDF guardado es la única copia exacta. El sha256 del contenido sí se puede repetir: se calcula con las claves en orden, porque `jsonb` no conserva el que tenían.
 - **Un CV con exportaciones no se borra** (la clave foránea lo impide). Qué pasa con ellas al borrar un CV lo decide el ticket que sume el borrado.
+
+## Actualización (2026-12-24): qué avisos trae el CV
+
+**Propuesta, a confirmar por el equipo.** La actualización anterior dice que los avisos cubren solo el formato de un campo. Al hacer editable la experiencia (T05, #21) hicieron falta otros dos, que el back ya devuelve. Si se confirma, este punto reemplaza al de «Avisos» de esa actualización.
+
+- **Un aviso cubre lo que se decide mirando un solo elemento del CV**, sea el contacto o un puesto:
+  - el formato de un campo, que incluye un año imposible;
+  - un campo obligatorio vacío;
+  - el orden de sus fechas: un fin anterior al inicio.
+- **Lo que depende de la oferta o del CV entero sigue siendo del análisis** (T12, #28): por ejemplo, puestos que se superponen, huecos entre fechas o una sección que falta.
+- Lo demás no cambia: se calculan, no se guardan y no bloquean el guardado.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageStarts, type Block } from './page-breaks';
+import { countLines, pageStarts, type Block } from './page-breaks';
 
 const PAGE = 100;
 
@@ -19,6 +19,17 @@ function stack(...blocks: { lines: number; splits?: boolean; keepWithNext?: bool
     return block;
   });
 }
+
+describe('Renglones de un bloque', () => {
+  it.each([
+    ['sin texto', [], 0],
+    ['con letras de distinta altura en el mismo', [10, 11.5, 10], 1],
+    ['con un `span` que ocupa dos, que los trae repetidos', [10, 30, 10, 30], 2],
+    ['con texto antes y después de ese `span`', [10, 10, 30, 10, 30, 30, 50], 3],
+  ])('%s', (_case, tops, count) => {
+    expect(countLines(tops)).toBe(count);
+  });
+});
 
 describe('Saltos de página', () => {
   it('lo que entra justo en una página no se corta', () => {
@@ -53,5 +64,13 @@ describe('Saltos de página', () => {
 
   it('un bloque indivisible más alto que la página no cuelga el cálculo', () => {
     expect(pageStarts(stack({ lines: 1, keepWithNext: true }, { lines: 15 }, { lines: 2 }), PAGE)).toEqual([160]);
+  });
+
+  it('un puesto más alto que una página empieza en una nueva con su título, como en Chrome, y ahí se parte', () => {
+    const blocks = stack({ lines: 3 }, { lines: 1, keepWithNext: true }, { lines: 1 }, ...Array(12).fill({ lines: 1 }));
+    blocks[2]!.wholeUntil = blocks.at(-1)!.bottom;
+
+    expect(pageStarts(blocks, PAGE)).toEqual([30, 130]);
+    expect(pageStarts(blocks.slice(2), PAGE)).toEqual([140]);
   });
 });
