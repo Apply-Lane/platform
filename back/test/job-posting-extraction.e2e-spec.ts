@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { Socket, type NetConnectOpts } from 'node:net';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { loadConfig } from '../src/config/index.js';
@@ -122,7 +123,7 @@ describe('Completar los datos de una oferta', () => {
 
     const { body } = await extract('NUBIX\u00a0PAGOS busca\nBackend\n  "Junior"').expect(200);
 
-    expect(body).toMatchObject({ company: 'Nubix Pagos', role: 'Backend “Junior”' });
+    expect(body).toMatchObject({ company: 'NUBIX PAGOS', role: 'Backend "Junior"' });
   });
 
   it('si el modelo recorta la fecha, se lee lo que la oferta dice alrededor', async () => {
@@ -133,6 +134,101 @@ describe('Completar los datos de una oferta', () => {
     llm.reply(TASK, { ...NOTHING, publishedQuote: '30 days ago' });
     expect((await extract('Posted more than 30 days ago').expect(200)).body).toEqual(EMPTY);
   });
+
+  const published = async (text: string, publishedQuote: string) => {
+    llm.reply(TASK, { ...NOTHING, publishedQuote });
+    const { publishedOn, publishedOnEstimatedFrom } = (await extract(text).expect(200)).body;
+    return [publishedOn, publishedOnEstimatedFrom];
+  };
+  const VAGUE = [null, null];
+
+  it.each([
+    ['Publicada el 5 de diciembre\n1200 postulantes', '5 de diciembre', ['2026-12-05', '5 de diciembre']],
+    ['Posted December 5\n2000 employees', 'Posted December 5', ['2026-12-05', 'December 5']],
+    ['Posted December 5\n2000 employees', 'Posted December 5\n2000', ['2026-12-05', 'December 5']],
+    ['Posted December 5\n2025 employees', 'Posted December 5', ['2026-12-05', 'December 5']],
+    ['Posted December 5, 2000 employees', 'Posted December 5', VAGUE],
+    ['Posted December 5 2025 employees', 'Posted December 5', VAGUE],
+    ['Publicada el 5 de diciembre de 1999', 'Publicada el 5 de diciembre de 1999', VAGUE],
+    ['Publicada el 30 de noviembre de 2025.', '30 de noviembre', ['2025-11-30', null]],
+    ['Publicada el 30/11/25', '30/11', ['2025-11-30', null]],
+  ])('el año sale solo de la fecha: «%s», con la cita «%s»', async (text, quote, expected) => {
+    expect(await published(text, quote)).toEqual(expected);
+  });
+
+  it.each([
+    ['Cierre de la búsqueda: 15/12/2026', '15/12/2026'],
+    ['Fecha de inicio: 1 de diciembre de 2026', '1 de diciembre de 2026'],
+    ['Nubix, fundada el 3 de marzo de 2025', '3 de marzo de 2025'],
+    ['Reposted 3 days ago', 'Reposted 3 days ago'],
+    ['Reposted 3 days ago', '3 days ago'],
+    ['Re-posted 3 days ago', 'posted 3 days ago'],
+    ['Aviso actualizado hace 3 días', 'hace 3 días'],
+    ['Application deadline: December 15, 2026', 'December 15, 2026'],
+    ['Posted by Nubix. Apply by December 15, 2026', 'December 15, 2026'],
+    ['Posted 3 days ago\nReposted 3 days ago', '3 days ago'],
+  ])('otra fecha de la oferta no pasa por la de publicación: «%s», con la cita «%s»', async (text, quote) => {
+    expect(await published(text, quote)).toEqual(VAGUE);
+  });
+
+  it.each([
+    ['Cierra el 15/01/2027. Publicada el 30/11/2026', '30/11/2026', ['2026-11-30', null]],
+    ['Front End Developer · 3 days ago', '3 days ago', ['2026-12-20', '3 days ago']],
+    ['Startup Nubix · Posted 3 days ago', 'Posted 3 days ago', ['2026-12-20', '3 days ago']],
+  ])('una fecha de publicación se lee aunque la línea diga otra cosa: «%s»', async (text, quote, expected) => {
+    expect(await published(text, quote)).toEqual(expected);
+  });
+
+  it('si el modelo recorta una duración compuesta, no se lee la mitad', async () => {
+    expect(await published('Posted 2 weeks and 3 days ago', '3 days ago')).toEqual(VAGUE);
+    expect(await published('Posted the day before yesterday', 'yesterday')).toEqual(VAGUE);
+  });
+
+  it('día y mes en números se leen solo si la oferta está claramente en español', async () => {
+    const date = 'Publicada el 10/11/2026';
+    expect(await published(`${date}\nBuscamos una persona para el equipo de la empresa`, date)).toEqual([
+      '2026-11-10',
+      '10/11/2026',
+    ]);
+    expect(await published('Posted 10/11/2026\nJunior Developer', '10/11/2026')).toEqual(VAGUE);
+    expect(await published('Posted 10/11/2026\nJunior Developer en Córdoba', '10/11/2026')).toEqual(VAGUE);
+    expect(
+      await published(
+        `${date}\nBuscamos una persona para el equipo de la empresa\nWe are the team for you and you will be at the office`,
+        date,
+      ),
+    ).toEqual(VAGUE);
+  });
+
+  it('de dónde salió la fecha muestra solo la fecha, no lo que la rodea', async () => {
+    const quote = 'Tu cuenta venció, escribinos a ayuda.example. Publicada hace 3 días';
+    expect(await published(quote, quote)).toEqual(['2026-12-20', 'hace 3 días']);
+  });
+
+  it.each([
+    ['Nubix™ busca', 'Nubix', 'Nubix'],
+    ['Nubix busca', 'Nubix™', 'Nubix'],
+    ['En O´Higgins Software', "O'Higgins Software", 'O´Higgins Software'],
+    ['En O’Higgins Software', "O'Higgins Software", 'O’Higgins Software'],
+    ['En Nu\u200Ebix Pagos', 'Nubix Pagos', 'Nubix Pagos'],
+    ['En \u202ENu\u200Bbix\u202C Pagos', '\u202ENu\u200Bbix\u202C Pagos', 'Nubix Pagos'],
+    ['En Núñez Software', 'Nunez Software', 'Núñez Software'],
+    ['En Nu\u0301n\u0303ez Jose\u0301', 'Nunez Jose', 'Núñez José'],
+    ['NUBIX en la web. Nubix busca', 'Nubix', 'Nubix'],
+  ])('el dato sale tal como está en la oferta: de «%s», «%s»', async (text, company, expected) => {
+    llm.reply(TASK, { ...NOTHING, company });
+
+    expect((await extract(text).expect(200)).body.company).toBe(expected);
+  });
+
+  it.each(['-', '—', 'no', 'No', 'N/A', '...', '\u200B', '\u202E', '2026', 'null', 'x'])(
+    '«%s» no es un dato, aunque la oferta lo diga',
+    async (value) => {
+      llm.reply(TASK, { company: value, role: value, location: value, publishedQuote: value });
+
+      expect((await extract(`Nubix busca ${value} y nada más`).expect(200)).body).toEqual(EMPTY);
+    },
+  );
 
   it('una fecha relativa cuenta desde el día del usuario', async () => {
     llm.reply(TASK, replies['relative-date']);
@@ -235,6 +331,28 @@ describe('Completar los datos de una oferta con Claude', () => {
 
     expect(output.all()).toContain(TASK);
     expect(output.all()).not.toMatch(/Nubix|Backend|noviembre/);
+  });
+
+  it('lo único que sale del back es el pedido al proveedor', async () => {
+    await account.app.listen(0, '127.0.0.1');
+    const api = new URL(await account.app.getUrl());
+    provider.dropIdle();
+    const connect = vi.spyOn(Socket.prototype, 'connect');
+    provider.reply(200, message(replies.spanish));
+
+    await request(api.origin)
+      .post('/api/job-postings/extraction')
+      .send({ text: posting('spanish'), today: TODAY });
+
+    // `net` le pasa a `connect` sus argumentos ya normalizados en un array.
+    const targets = connect.mock.calls.map(
+      ([first]) => [first].flat()[0] as unknown as NetConnectOpts & { port: number },
+    );
+    const database = new URL(process.env.DATABASE_URL!);
+    const ours = [api.port, database.port];
+    const outgoing = targets.map(({ port }) => String(port)).filter((port) => !ours.includes(port));
+    expect(outgoing).toEqual([String(provider.port)]);
+    expect(provider.requests.map(({ method, path }) => `${method} ${path}`)).toEqual(['POST /v1/messages']);
   });
 
   it('si quien pidió se va, el pedido se corta hasta el proveedor', async () => {

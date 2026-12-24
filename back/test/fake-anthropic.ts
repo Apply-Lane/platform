@@ -92,6 +92,8 @@ export async function startFakeAnthropic() {
     },
     /** No contesta. `onClose` avisa cuando quien pidió corta. */
     hang: (onClose = () => {}) => void queue.push({ onClose }),
+    /** Cierra las conexiones que quedaron abiertas: el próximo pedido abre otra. */
+    dropIdle: () => server.closeIdleConnections(),
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve());

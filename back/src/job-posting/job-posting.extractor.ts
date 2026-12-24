@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { LlmClient, LlmValidationError, type JsonSchema } from '../llm/index.js';
 import { SHORT_TEXT_LENGTH, type JobPostingExtractionDto } from './job-posting.dto.js';
-import { detectLanguage } from './language.js';
-import { findLiteral } from './literal.js';
+import { isClearlySpanish } from './language.js';
+import { findLiterals, oneLine } from './literal.js';
 import { readPublicationDate } from './publication-date.js';
 
 /** Con Claude tarda de 1 a 4 segundos (nota de S5, §5): el resto es margen para un reintento. */
@@ -89,23 +89,27 @@ function toExtraction({ company, role, location, publishedQuote }: Reply, text: 
     role: stated(text, role),
     location: stated(text, location),
     publishedOn: published ? published.date : null,
-    publishedOnEstimatedFrom: published && published.estimated ? oneLine(publishedQuote) : null,
+    publishedOnEstimatedFrom: published && published.estimated ? published.source : null,
   };
 }
 
+/** Lo que contesta un modelo cuando no encontró el dato, y que casi cualquier texto también dice. */
+const NO_ANSWER = /^(?:no|si|yes|n\/?[ad]|s\/?d|none|null|nil|unknown|undefined|not specified|no especificad[oa])$/i;
+
+/** El dato tal como está en la oferta, no como lo escribió el modelo. */
 function stated(text: string, value: string | null): string | null {
-  if (value === null || findLiteral(text, value) === null) return null;
-  const line = oneLine(value);
-  return line.length <= SHORT_TEXT_LENGTH ? line : null;
+  if (value === null) return null;
+  const found = findLiterals(text, value).map((literal) => oneLine(literal.text));
+  const line = found.find((each) => each === oneLine(value)) ?? found[0];
+  if (line === undefined || line.length > SHORT_TEXT_LENGTH) return null;
+  const hasContent = /\p{L}/u.test(line) && (line.match(/[\p{L}\p{N}]/gu) ?? []).length > 1;
+  return hasContent && !NO_ANSWER.test(line) ? line : null;
 }
 
 function readPublished(text: string, quote: string, today: string) {
-  const found = findLiteral(text, quote);
-  if (found === null || quote.length > SHORT_TEXT_LENGTH) return null;
-  // Un recorte del modelo cambiaría la fecha: «30 de noviembre» de 2024, «30 days ago» de «more than 30 days ago».
-  const [before] = /(?:mas de|more than|over) $/.exec(found.before) ?? [''];
-  const [year] = /^(?:,? (?:del? )?|[-/.])\d{4}\b/.exec(found.after) ?? [''];
-  return readPublicationDate(`${before}${quote}${year}`, { today, language: detectLanguage(text) });
+  if (quote.length > SHORT_TEXT_LENGTH) return null;
+  const context = { today, dayFirst: isClearlySpanish(text) };
+  // Si la oferta repite el fragmento, no se sabe cuál copió el modelo: sirve si todos dan la misma fecha.
+  const [first, ...others] = findLiterals(text, quote).map((literal) => readPublicationDate(literal, context));
+  return first && others.every((other) => other?.date === first.date) ? first : null;
 }
-
-const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
