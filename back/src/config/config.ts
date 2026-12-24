@@ -8,6 +8,7 @@ export abstract class AppConfig {
   declare readonly databaseUrl: string;
   declare readonly port: number;
   declare readonly logLevel: LogLevel;
+  declare readonly isProduction: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -45,6 +46,11 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       fallback: 'log',
       parse: (raw) => LOG_LEVELS.find((level) => level === raw),
     },
+  ],
+  // La define la imagen de producción (Dockerfile), no compose.yaml.
+  isProduction: [
+    'NODE_ENV',
+    { description: 'production en producción', fallback: false, parse: (raw) => raw === 'production' },
   ],
 };
 

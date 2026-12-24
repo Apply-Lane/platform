@@ -19,10 +19,12 @@ export class JobPostingService {
     private readonly metrics: MetricsService,
   ) {}
 
-  async create(accountId: string, input: CreateJobPostingDto): Promise<JobPostingDto> {
+  /** `id` lo pasan solo los datos de ejemplo. */
+  async create(accountId: string, input: CreateJobPostingDto, id?: string): Promise<JobPostingDto> {
     const { company, role, text } = input;
     const row = await this.prisma.jobPosting.create({
       data: {
+        id,
         accountId,
         company,
         role,

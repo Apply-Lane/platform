@@ -11,10 +11,11 @@ const SUMMARY = { id: true, name: true, language: true, updatedAt: true } as con
 export class CvRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createBase(accountId: string, input: { name: string; language: Language; content: CvContentDto }) {
+  async createBase(accountId: string, input: { id?: string; name: string; language: Language; content: CvContentDto }) {
     const content = validContent(input.content);
     const row = await this.prisma.cv.create({
       data: {
+        id: input.id,
         accountId,
         kind: 'BASE',
         name: input.name,
@@ -37,6 +38,10 @@ export class CvRepository {
   async findBase(accountId: string, id: string) {
     const row = await this.prisma.cv.findUniqueOrThrow({ where: { id, accountId, kind: 'BASE' } });
     return { ...row, content: validContent(row.content) };
+  }
+
+  async deleteBase(accountId: string, id: string): Promise<void> {
+    await this.prisma.cv.delete({ where: { id, accountId, kind: 'BASE' } });
   }
 }
 

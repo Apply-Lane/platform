@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { BaseCvDto, BaseCvSummaryDto, CreateBaseCvDto } from './base-cv.dto.js';
+import type { CvContentDto } from './cv-content.dto.js';
 import { emptyCvContent } from './cv-content.js';
 import { CvRepository } from './cv.repository.js';
 
@@ -7,8 +8,13 @@ import { CvRepository } from './cv.repository.js';
 export class BaseCvService {
   constructor(private readonly cvs: CvRepository) {}
 
-  async create(accountId: string, { name, language }: CreateBaseCvDto): Promise<BaseCvDto> {
-    return toDto(await this.cvs.createBase(accountId, { name, language, content: emptyCvContent() }));
+  /** Por la API un CV base nace vacío y con un id al azar: `content` e `id` los pasan solo los datos de ejemplo. */
+  async create(
+    accountId: string,
+    { name, language, content = emptyCvContent() }: CreateBaseCvDto & { content?: CvContentDto },
+    id?: string,
+  ): Promise<BaseCvDto> {
+    return toDto(await this.cvs.createBase(accountId, { id, name, language, content }));
   }
 
   async list(accountId: string): Promise<BaseCvSummaryDto[]> {
@@ -17,6 +23,10 @@ export class BaseCvService {
 
   async find(accountId: string, id: string): Promise<BaseCvDto> {
     return toDto(await this.cvs.findBase(accountId, id));
+  }
+
+  async delete(accountId: string, id: string): Promise<void> {
+    await this.cvs.deleteBase(accountId, id);
   }
 }
 
