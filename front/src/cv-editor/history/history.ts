@@ -114,11 +114,12 @@ export function createHistory(document: CvDocument): EditHistory {
       const { target, kind } = differenceBetween(before, after);
       if (kind === 'none') return;
 
-      const isTyping = kind === 'typing' || (kind === 'text' && composition !== 'none');
+      const isTyping = kind === 'typing' || (composition !== 'none' && kind !== 'other');
       const now = Date.now();
       const continues = isTyping && typing?.path === target && (composition === 'going' || now - typing.at < PAUSE_MS);
       const last = past.at(-1);
-      typing = isTyping ? { path: target, at: now } : undefined;
+      // Lo que se escribe encima de una selección sigue en el paso que la borró.
+      typing = isTyping || kind === 'replacing' ? { path: target, at: now } : undefined;
       if (composition === 'started') composition = 'going';
       if (!continues || !last || !('content' in last)) remember({ content: before });
       else if (differenceBetween(last.content, after).kind === 'none') {
@@ -149,6 +150,7 @@ export function createHistory(document: CvDocument): EditHistory {
     unfinished(target, reset) {
       const entry = { target, reset };
       typing = undefined;
+      future = [];
       remember(entry);
       publish();
       return () => {

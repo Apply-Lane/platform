@@ -96,4 +96,4 @@ Reglas:
 - `target` es el `id` de un elemento o una ruta: de un campo (`experience.0.role`), de un elemento (`experience.0`), de una lista (`experience.0.bullets`) o de una sección (`experience`). Si el dato se leyó de un CV que pudo cambiar, conviene el `id`: el índice de una ruta puede ser ya el de otro elemento.
 - El foco va al campo. Con un elemento de varios campos, va al elemento, salvo que ya esté adentro de él; con uno de un solo campo, como un bullet, a ese campo.
 - **Si ya no existe**, un `id` no hace nada, y una ruta lleva a lo que lo contenía: el puesto o la sección.
-- **Desde otra pantalla**, el link lleva el `target` después del `#`: `` `${editorPath(id)}#${bullet.id}` ``. El editor lo lee al abrirse, con los borradores ya retomados.
+- **Desde otra pantalla**, el link lleva el `target` después del `#`: `` `${editorPath(id)}#${bullet.id}` ``. El editor lo lee al abrirse, con los borradores ya retomados. Si el `#` cambia con el editor ya abierto no hace nada: ahí se llama a `reveal`.
