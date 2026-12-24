@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { emptyCvContent } from '../cv-content.js';
-import type { CvContactDto, CvContentDto } from '../cv-content.dto.js';
+import type { CvContactDto, CvContentDto, CvDateRangeDto, CvExperienceDto } from '../cv-content.dto.js';
 import { renderCvBody, renderCvDocument, renderCvShell } from './index.js';
 import { renderSection } from './sections/section.js';
 
@@ -11,6 +11,17 @@ const withContact = (contact: Partial<CvContactDto>) =>
   renderCvBody({ ...emptyCvContent(), contact: { fullName: '', links: [], ...contact } }, 'es');
 const withSummary = (text: string) =>
   renderCvBody({ ...emptyCvContent(), summary: { id: 'a3764302-b105-483d-8076-1d9b86a71f2e', text } }, 'es');
+const job = (change: Partial<CvExperienceDto> = {}): CvExperienceDto => ({
+  id: '3f0c4f0e-5a1b-4d53-9a51-6f1a3f7f9d10',
+  role: 'Backend',
+  company: 'Ejemplo SA',
+  dates: { start: '2024-03', end: null, current: true },
+  bullets: [],
+  ...change,
+});
+const withJobs = (jobs: CvExperienceDto[], language: 'es' | 'en' = 'es') =>
+  renderCvBody({ ...emptyCvContent(), experience: jobs }, language);
+const bullet = (text: string) => ({ id: '0d7e4c33-6a52-4d0e-8a56-0f4b7a4b8f11', text });
 const link = (url: string) => ({ id: '52ba7ffd-29ce-4619-b25d-d981e35908c6', label: '', url });
 const visibleText = (html: string) => html.replace(/<[^>]+>/g, '');
 
@@ -37,11 +48,54 @@ describe('Template del CV', () => {
     expect(html).toContain(`lang="${language}"`);
   });
 
-  it('el resumen y cada link llevan su id', () => {
+  it('el resumen, los links, los puestos y los bullets llevan su id', () => {
     const cv = sample('cv-es');
     const html = renderCvBody(cv, 'es');
 
-    for (const { id } of [cv.summary!, ...cv.contact.links]) expect(html).toContain(`data-id="${id}"`);
+    for (const { id } of [cv.summary!, ...cv.contact.links, ...cv.experience.flatMap((job) => [job, ...job.bullets])])
+      expect(html).toContain(`data-id="${id}"`);
+  });
+
+  it('cada puesto va en una línea, «Título · Empresa | mes año – mes año», con su ubicación y sus bullets debajo', () => {
+    const html = renderCvBody(sample('cv-es'), 'es');
+
+    expect(html).toContain('<h2>Experiencia laboral</h2>');
+    const paragraphs = [...html.matchAll(/<(p|li)[^>]*>(.*?)<\/\1>/g)].map(([, , inner]) => visibleText(inner));
+    expect(paragraphs).toContain('Desarrolladora backend semi-senior · Fintech Ejemplo S.A. | mar 2024 – Actualidad');
+    expect(paragraphs).toContain('Córdoba (híbrido)');
+    expect(paragraphs).toContain('Desarrolladora backend · Logística Ficticia SRL | ene 2022 – feb 2024');
+    expect(paragraphs).toContain('Implementé autenticación con OAuth 2.0 y OpenID Connect para clientes B2B.');
+  });
+
+  it.each<[Partial<CvDateRangeDto>, string, string]>([
+    [{ start: '2021-08', end: '2022-01' }, 'ago 2021 – ene 2022', 'Aug 2021 – Jan 2022'],
+    [{ start: '2021-04', current: true }, 'abr 2021 – Actualidad', 'Apr 2021 – Present'],
+    [{ start: '2019', end: '2021-12' }, '2019 – dic 2021', '2019 – Dec 2021'],
+    [{ start: '2019', end: '2019' }, '2019', '2019'],
+    [{ start: '2019-09' }, 'sep 2019', 'Sep 2019'],
+    [{ end: '2020' }, '2020', '2020'],
+  ])('las fechas %j salen en el idioma del CV', (dates, spanish, english) => {
+    const jobs = [job({ dates: { start: null, end: null, current: false, ...dates } })];
+
+    expect(visibleText(withJobs(jobs, 'es'))).toBe(`Experiencia laboralBackend · Ejemplo SA | ${spanish}`);
+    expect(visibleText(withJobs(jobs, 'en'))).toBe(`Work ExperienceBackend · Ejemplo SA | ${english}`);
+  });
+
+  it('un bullet vacío no aparece, y un puesto sin bullets muestra solo su línea', () => {
+    const html = withJobs([job({ bullets: [bullet(' '), bullet('')] })]);
+
+    expect(visibleText(html)).toBe('Experiencia laboralBackend · Ejemplo SA | mar 2024 – Actualidad');
+    expect(html).not.toContain('<ul>');
+    expect(withJobs([job({ bullets: [bullet(''), bullet('Uno.')] })]).match(/<li/g)).toHaveLength(1);
+  });
+
+  it('un puesto a medio cargar no deja separadores sueltos, y uno vacío no aparece', () => {
+    const noDates = { start: null, end: null, current: false };
+
+    expect(visibleText(withJobs([job({ company: ' ', dates: noDates })]))).toBe('Experiencia laboralBackend');
+    expect(visibleText(withJobs([job({ role: '' })]))).toBe('Experiencia laboralEjemplo SA | mar 2024 – Actualidad');
+    expect(visibleText(withJobs([job({ role: '', company: '' })]))).toBe('Experiencia laboralmar 2024 – Actualidad');
+    expect(visibleText(withJobs([job({ role: '', company: '', dates: noDates, bullets: [bullet('')] })]))).toBe('');
   });
 
   it('un CV vacío o con espacios no muestra secciones ni separadores', () => {
@@ -74,7 +128,8 @@ describe('Template del CV', () => {
         phone: attack,
         location: attack,
         links: [link(attack), link(`https://example.com/${attack}`)],
-      });
+      }) +
+      withJobs([job({ role: attack, company: attack, location: attack, bullets: [bullet(attack)] })]);
 
     expect(html).not.toMatch(/<(img|script|\/style)/i);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;&amp;');
@@ -135,7 +190,9 @@ describe('Template del CV', () => {
 
     expect(shell).toMatch(/body {[^}]*font-variant-ligatures: no-common-ligatures;/);
     expect(shell).toMatch(/h2 {[^}]*break-after: avoid;/);
-    expect(shell).toMatch(/p {[^}]*orphans: 2; widows: 2;/);
+    expect(shell).toMatch(/p, li {[^}]*orphans: 2; widows: 2;/);
+    expect(shell).toMatch(/\.entry {[^}]*break-inside: avoid;/);
+    expect(shell).not.toMatch(/float|flex|text-align: right/);
     expect(shell).not.toContain('text-wrap: pretty');
   });
 

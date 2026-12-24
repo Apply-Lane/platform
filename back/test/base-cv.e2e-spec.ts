@@ -179,6 +179,29 @@ describe('Guardar el contenido de un CV base', () => {
     expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
   });
 
+  it('lo que le falta a un puesto y un fin anterior al inicio se guardan igual y se avisan', async () => {
+    const id = await create();
+    const content = sample();
+    const [first, second, third, fourth] = content.experience;
+    Object.assign(first, { role: ' ', company: '' });
+    first.dates.start = null;
+    second.dates = { start: '2024-03', end: '2024-02', current: false };
+    third.dates = { start: '2024', end: '2023-12', current: false };
+    // No se sabe si es anterior: puede ser más tarde ese mismo año.
+    fourth.dates = { start: '2024-03', end: '2024', current: false };
+
+    const { body } = await save(id, { revision: 1, content }).expect(200);
+
+    expect(body.warnings.map(({ field, code }: { field: string; code: string }) => [field, code])).toEqual([
+      ['content.experience.0.role', 'required'],
+      ['content.experience.0.company', 'required'],
+      ['content.experience.0.dates.start', 'required'],
+      ['content.experience.1.dates.end', 'invalid'],
+      ['content.experience.2.dates.end', 'invalid'],
+    ]);
+    expect(await read(id)).toMatchObject({ content, warnings: body.warnings });
+  });
+
   it.each([
     ['un campo que el esquema no tiene', (cv: Sample) => (cv.contact.age = 30), 'content.contact.age', 'unknown'],
     ['un resumen larguísimo', (cv: Sample) => (cv.summary.text = 'a'.repeat(2001)), 'content.summary.text', 'too_long'],

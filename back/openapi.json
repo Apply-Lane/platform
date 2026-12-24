@@ -1366,7 +1366,7 @@
             "$ref": "#/components/schemas/CvContentDto"
           },
           "warnings": {
-            "description": "Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar.",
+            "description": "Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FieldProblemDto"
@@ -1448,7 +1448,7 @@
             "format": "date-time"
           },
           "warnings": {
-            "description": "Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar.",
+            "description": "Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FieldProblemDto"

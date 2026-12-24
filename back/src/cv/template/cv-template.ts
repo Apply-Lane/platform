@@ -4,14 +4,15 @@ import type { CvContentDto } from '../cv-content.dto.js';
 import { escapeHtml } from './html.js';
 import { PAPER_TOKENS } from './paper-tokens.js';
 import { renderContact } from './sections/contact.js';
+import { experience } from './sections/experience.js';
 import { renderSection, type TemplateSection } from './sections/section.js';
 import { summary } from './sections/summary.js';
 
 /** Sube con cada cambio en lo que se ve en el papel: cada exportación guarda con cuál se hizo (ADR-0007). */
-export const CV_TEMPLATE_VERSION = 1;
+export const CV_TEMPLATE_VERSION = 2;
 
 /** En el orden en que salen en el papel. */
-const SECTIONS: TemplateSection[] = [summary];
+const SECTIONS: TemplateSection[] = [summary, experience];
 
 /** A4, en milímetros. */
 const PAGE = { width: 210, height: 297, marginY: 16, marginX: 18 };
@@ -72,8 +73,15 @@ h1 { margin: 0; font-size: 18pt; line-height: 1.2; font-weight: 600; }
 h2 { margin: 0 0 var(--space-50); padding-bottom: var(--space-25); border-bottom: 1px solid var(--gray-200);
   color: var(--text-on-paper-muted); font-size: 9pt; line-height: 1.3; font-weight: 600; letter-spacing: .08em;
   text-transform: uppercase; break-after: avoid; }
-p { margin: 0; orphans: 2; widows: 2; }
+p, li { margin: 0; orphans: 2; widows: 2; }
+ul { margin: var(--space-25) 0 0; padding-left: 14pt; }
 section { margin-top: var(--space-200); }
+.entry { break-inside: avoid; }
+.entry + .entry { margin-top: var(--space-100); }
+.entry > :not(ul, :last-child) { break-after: avoid; }
+.name { font-weight: 600; }
+.dates { color: var(--text-on-paper-muted); }
+.detail { color: var(--text-on-paper-muted); font-size: 9pt; }
 .headline { margin-top: var(--space-25); }
 .contact { margin-top: var(--space-50); color: var(--text-on-paper-muted); font-size: 9pt; }`;
   return cachedCss;
