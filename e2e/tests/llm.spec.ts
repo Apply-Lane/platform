@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, expectScreenOk } from '../fixtures';
 import { KEYS, test } from '../llm';
 
+// Comparten la única configuración del LLM: en un solo proceso por proyecto, los demás siguen con otros tests.
+test.describe.configure({ mode: 'default' });
 test.beforeEach(({ llm }) => void llm);
 
 const sidebar = (page: Page) => page.getByRole('complementary');

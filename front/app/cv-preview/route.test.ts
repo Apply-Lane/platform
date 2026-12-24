@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { POST } from './route';
 
 const sent: Request[] = [];
+/** La señal del pedido y no la de `sent`: en Node 24, la de una copia deja de avisar cuando pasa el recolector. */
+let signal: AbortSignal;
 let answer: (request: Request) => Promise<Response>;
 
 beforeEach(() => {
@@ -12,6 +14,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (input: string, init: RequestInit) => {
     const request = new Request(input, init);
     sent.push(request);
+    signal = init.signal!;
     return answer(request);
   });
 });
@@ -53,14 +56,13 @@ it('un pedido de otro sitio o que no es JSON no llega al back', async () => {
 
 it('si llega otro cambio, corta el pedido al back y no lo registra como una falla', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  answer = (request) =>
-    new Promise((_, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
+  answer = () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
   const change = new AbortController();
   const pending = post({ signal: change.signal });
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   change.abort();
   await pending;
 
-  expect(sent[0]!.signal.aborted).toBe(true);
+  expect(signal.aborted).toBe(true);
   expect(log).not.toHaveBeenCalled();
 });

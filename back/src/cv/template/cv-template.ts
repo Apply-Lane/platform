@@ -28,6 +28,9 @@ const CONTENT = {
   height: Math.round(toPixels(PAGE.height - 2 * PAGE.marginY)),
 };
 
+/** En Linux, el navegador redondea el ancho de cada letra y el PDF no: sin esto, la vista previa corta en otro lado. */
+const TEXT_RENDERING = 'geometricPrecision';
+
 /** Lo único que cambia al editar. */
 export function renderCvBody(content: CvContentDto, language: Language): string {
   const sections = SECTIONS.flatMap((section) => section.render(content, language)).map(renderSection);
@@ -68,7 +71,7 @@ ${fontFace(600, 'Geist-SemiBold')}
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { background: var(--surface-paper); color: var(--text-on-paper); font-family: 'Geist', sans-serif; font-size: 10pt;
-  line-height: 1.4; font-variant-ligatures: no-common-ligatures; overflow-wrap: anywhere; }
+  line-height: 1.4; font-variant-ligatures: no-common-ligatures; overflow-wrap: anywhere; text-rendering: ${TEXT_RENDERING}; }
 @media screen {
   .page { width: calc(${CONTENT.width}px + ${2 * PAGE.marginX}mm); min-height: ${PAGE.height}mm; padding: ${PAGE.marginY}mm ${PAGE.marginX}mm; }
 }

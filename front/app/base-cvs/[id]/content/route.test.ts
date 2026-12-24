@@ -4,6 +4,8 @@ import { PUT } from './route';
 
 const SAVED = { revision: 2, updatedAt: '2026-12-24T12:00:00.000Z', warnings: [] };
 const sent: Request[] = [];
+/** La señal del pedido y no la de `sent`: en Node 24, la de una copia deja de avisar cuando pasa el recolector. */
+let signal: AbortSignal;
 let answer: (request: Request) => Promise<Response>;
 
 beforeEach(() => {
@@ -13,6 +15,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', (input: string, init: RequestInit) => {
     const request = new Request(input, init);
     sent.push(request);
+    signal = init.signal!;
     return answer(request);
   });
 });
@@ -39,8 +42,7 @@ function put(init: RequestInit = {}, headers: Record<string, string> = {}) {
 }
 
 /** Un back que no contesta: solo termina si le cortan el pedido. */
-const hang = (request: Request) =>
-  new Promise<Response>((_, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
+const hang = () => new Promise<Response>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
 
 it('guarda en el CV de la ruta y devuelve lo que respondió el back, o su error', async () => {
   expect(await (await put()).json()).toEqual({ ok: true, data: SAVED });
@@ -78,7 +80,7 @@ it('cerrar la pestaña no corta un guardado que ya salió', async () => {
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   closing.abort();
 
-  expect(sent[0]!.signal.aborted).toBe(false);
+  expect(signal.aborted).toBe(false);
   respond!(Response.json(SAVED));
   expect(await (await pending).json()).toEqual({ ok: true, data: SAVED });
 });
