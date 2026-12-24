@@ -51,7 +51,7 @@ export function generateCvs(count: number, seed: number) {
     const experience = list(random() < 0.3 ? 0 : between(1, 14), () => ({
       id: id(),
       role: phrase(between(1, 4)),
-      company: phrase(between(1, 12)),
+      company: phrase(between(1, 10)),
       ...(random() < 0.6 && { location: phrase(2) }),
       dates: dates(),
       bullets: bullets(random() < 0.1 ? between(30, 60) : between(0, 8)),
@@ -59,8 +59,8 @@ export function generateCvs(count: number, seed: number) {
     const education = list(between(0, 4), () => ({
       id: id(),
       degree: phrase(between(1, 5)),
-      institution: phrase(between(1, 12)),
-      ...(random() < 0.6 && { area: phrase(between(1, 20)) }),
+      institution: phrase(between(1, 10)),
+      ...(random() < 0.6 && { area: phrase(between(1, 10)) }),
       dates: dates(),
       bullets: bullets(between(0, 3)),
     }));
@@ -88,7 +88,7 @@ export function generateCvs(count: number, seed: number) {
     }));
     const certifications = list(between(0, 8), () => ({
       id: id(),
-      name: phrase(between(1, 14)),
+      name: phrase(between(1, 10)),
       ...(random() < 0.7 && { issuer: phrase(between(1, 4)) }),
       ...(random() < 0.7 && { date: '2024-06' }),
       ...(random() < 0.5 && { url: `https://example.com/${word()}` }),

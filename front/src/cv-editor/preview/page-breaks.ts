@@ -108,7 +108,8 @@ function readLines(element: Element, box: Line, style: CSSStyleDeclaration): Lin
   let count = 0;
   let last = -Infinity;
   for (const rect of range.getClientRects()) {
-    if (rect.height === 0 || Math.abs(rect.top - last) <= 2) continue;
+    // Un `span` de varios renglones los repite: vienen los suyos y después los de su texto.
+    if (rect.height === 0 || rect.top - last <= 2) continue;
     last = rect.top;
     count++;
   }
