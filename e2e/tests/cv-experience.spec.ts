@@ -136,7 +136,7 @@ test.describe('Experiencia', () => {
     await expect(paper(page)).toContainText('Otra SA | mar 2022');
     await expect(year).toHaveValue('202');
     await expect(year).toHaveAccessibleDescription('El año lleva cuatro números. Mientras tanto queda mar 2022.');
-    await saved(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Falta completar una fecha' })).toBeVisible();
     await page.reload();
     await expect(year).toHaveValue('2022');
     await expect(page.getByLabel('Mes de inicio')).toHaveValue('03');
@@ -306,12 +306,12 @@ test.describe('Experiencia', () => {
           ]);
       });
 
-    expect(await move('Bajar bullet 1')).toEqual([
+    expect(await move('Bajar bullet 1 de puesto 1')).toEqual([
       ['transform', 500],
       ['transform', 500],
     ]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const [, duration] of await move('Subir bullet 3')) expect(duration).toBeLessThanOrEqual(1);
+    for (const [, duration] of await move('Subir bullet 3 de puesto 1')) expect(duration).toBeLessThanOrEqual(1);
   });
 
   test('el teclado alcanza para cargar una lista entera: Enter sigue en un bullet nuevo y Backspace une', async ({
@@ -319,7 +319,7 @@ test.describe('Experiencia', () => {
   }) => {
     await openNewCv(page);
     await addJob(page, 'Backend');
-    await button(page, 'Agregar bullet').press('Enter');
+    await button(page, 'Agregar bullet a puesto 1').press('Enter');
     await page.keyboard.type('Uno.');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
