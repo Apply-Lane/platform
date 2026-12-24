@@ -12,6 +12,7 @@
     "dev": "npm run db:generate && prisma migrate deploy && nest start --watch --preserveWatchOutput",
     "db:generate": "CHECKPOINT_DISABLE=1 prisma generate",
     "openapi": "npm run build && node dist/openapi.js",
+    "tokens:sync": "node scripts/paper-tokens.mjs",
     "typecheck": "npm run db:generate && tsc --noEmit",
     "lint": "eslint .",
     "test": "npm run db:generate && vitest run",

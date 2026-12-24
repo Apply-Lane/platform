@@ -40,7 +40,7 @@ jobs:
           workflow='^\.github/workflows/ci\.yml$'
           match() { grep -qE "$1" <<< "$files" && echo true || echo false; }
           {
-            echo "back=$(match "^back/|^\.nvmrc$|$workflow")"
+            echo "back=$(match "^back/|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
             echo "front=$(match "^front/|^back/openapi\.json$|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
             echo "docker=$(match "^back/|^front/|^e2e/|^compose(\.[a-z]+)?\.yaml$|^\.nvmrc$|$workflow")"
           } | tee -a "$GITHUB_OUTPUT"
@@ -101,6 +101,11 @@ jobs:
         run: |
           npm run openapi
           git diff --exit-code openapi.json || (echo "::error::openapi.json no coincide con el código: correr 'npm run openapi' en back/ y commitear" && exit 1)
+      - name: Tokens del papel al día con docs/design/mocks/tokens.css
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          npm run tokens:sync
+          git diff --exit-code src/cv/template/paper-tokens.ts || (echo "::error::paper-tokens.ts no coincide con docs/design/mocks/tokens.css: correr 'npm run tokens:sync' en back/ y commitear" && exit 1)
       - name: Dependencias de producción sin vulnerabilidades altas
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
