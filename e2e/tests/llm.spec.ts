@@ -1,47 +1,8 @@
-import { createServer } from 'node:net';
 import type { Page } from '@playwright/test';
-import { expect, expectScreenOk, test as base } from '../fixtures';
+import { expect, expectScreenOk } from '../fixtures';
+import { KEYS, test } from '../llm';
 
-const VALID_KEY = 'sk-ant-e2e-valid-not-a-real-key-A1b2';
-const INVALID_KEY = 'sk-ant-e2e-wrong-not-a-real-key-Z9y8';
-const SLOW_KEY = 'sk-ant-e2e-slow-not-a-real-key-Q7w6';
-
-const API_URL = process.env.E2E_API_URL;
-const LOCK_PORT = 47_326;
-
-/** La cuenta local tiene una sola configuración y los cuatro proyectos corren a la vez: un puerto hace de turno. */
-async function takeTurn(): Promise<() => Promise<void>> {
-  for (;;) {
-    const server = createServer();
-    const taken = await new Promise<boolean>((resolve) => {
-      server.once('error', () => resolve(false));
-      server.listen(LOCK_PORT, '127.0.0.1', () => resolve(true));
-    });
-    if (taken) return () => new Promise((resolve) => server.close(() => resolve()));
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-}
-
-const test = base.extend<{ cleanSettings: void }>({
-  cleanSettings: [
-    async ({ playwright }, use) => {
-      const release = await takeTurn();
-      const api = await playwright.request.newContext();
-      const reset = () => api.delete(`${API_URL}/api/llm/settings`);
-      try {
-        await reset();
-        await use();
-        await reset();
-      } finally {
-        await api.dispose();
-        await release();
-      }
-    },
-    { auto: true, timeout: 240_000 },
-  ],
-});
-
-test.skip(!API_URL, 'Reemplaza la configuración del LLM: corre solo con `npm run stack`');
+test.beforeEach(({ llm }) => void llm);
 
 const sidebar = (page: Page) => page.getByRole('complementary');
 
@@ -62,11 +23,11 @@ test.describe('LLM', () => {
     await expect(page.getByLabel('Modelo')).toBeDisabled();
     await expectScreenOk(page);
 
-    await check(page, INVALID_KEY);
+    await check(page, KEYS.invalid);
     await expect(page.getByText('La clave no es válida. Revisá que esté completa')).toBeVisible();
     await expectScreenOk(page);
 
-    await check(page, VALID_KEY);
+    await check(page, KEYS.valid);
     await expect(page.getByText('La conexión funciona. Elegí un modelo y guardá.')).toBeVisible();
     await page.getByLabel('Modelo').selectOption('Claude Prueba Grande');
     await page.getByRole('button', { name: 'Guardar' }).click();
@@ -84,7 +45,7 @@ test.describe('LLM', () => {
     await expectScreenOk(page);
     await page.keyboard.press('Escape');
 
-    await page.getByLabel('API key').fill(INVALID_KEY);
+    await page.getByLabel('API key').fill(KEYS.invalid);
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Configuración guardada, pero la prueba falló.')).toBeVisible();
     await expect(page.getByText('••••Z9y8')).toBeVisible();
@@ -96,21 +57,43 @@ test.describe('LLM', () => {
     await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
     await expectScreenOk(page);
     await dialog.getByRole('button', { name: 'Borrar configuración' }).click();
+    await expect(page.getByText('Configuración borrada.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conectar Claude' })).toBeFocused();
     await expect(page.getByText('LLM configurado')).toHaveCount(0);
     await expect(sidebar(page)).toContainText('LLM sin configurar');
     await expect(page.getByLabel('Modelo')).toBeDisabled();
 
     const bodies = (await Promise.all(received)).join('\n');
     expect(bodies).toContain('A1b2');
-    for (const key of [VALID_KEY, INVALID_KEY]) expect(bodies).not.toContain(key.slice(0, -4));
+    for (const key of [KEYS.valid, KEYS.invalid]) expect(bodies).not.toContain(key.slice(0, -4));
   });
 
   test('si el proveedor no responde, muestra que está probando y después «sin conexión»', async ({ page }) => {
     await page.goto('/account/llm');
-    await check(page, SLOW_KEY);
+    await check(page, KEYS.slow);
 
     await expect(page.getByRole('button', { name: 'Probando conexión' })).toBeDisabled();
     await expect(page.getByText('Sin conexión con el proveedor.')).toBeVisible({ timeout: 15_000 });
+    await expectScreenOk(page);
+  });
+
+  test('si se borra en otra pestaña mientras se guarda, no vuelve', async ({ page, llm, context }) => {
+    await llm.configure();
+    await page.goto('/account/llm');
+    const other = await context.newPage();
+    await other.goto('/account/llm');
+
+    await page.getByLabel('API key').fill(KEYS.slow);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('button', { name: 'Guardando' })).toBeDisabled();
+    await other.getByRole('button', { name: 'Borrar configuración' }).click();
+    await other.getByRole('dialog').getByRole('button', { name: 'Borrar configuración' }).click();
+    await expect(other.getByText('Configuración borrada.')).toBeVisible();
+
+    await expect(page.getByText('La configuración cambió mientras probábamos')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Conectar Claude' })).toBeVisible();
+    await expect(page.getByLabel('API key')).toHaveValue('');
+    await expect(sidebar(page)).toContainText('LLM sin configurar');
     await expectScreenOk(page);
   });
 });

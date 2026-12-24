@@ -4,12 +4,11 @@ services:
     image: node:24.24-bookworm-slim
     command: ['node', '/fake-anthropic.mjs']
     init: true
+    # Comparte la red de `backend`: el back acepta `http` solo hacia su propia máquina.
+    network_mode: service:backend
     volumes:
       - ./e2e/fake-anthropic.mjs:/fake-anthropic.mjs:ro
 
   backend:
     environment:
-      ANTHROPIC_API_URL: http://fake-anthropic:4010
-    depends_on:
-      fake-anthropic:
-        condition: service_started
+      ANTHROPIC_API_URL: http://127.0.0.1:4010

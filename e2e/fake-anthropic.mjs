@@ -19,4 +19,4 @@ const server = createServer((request, response) => {
   const [status, body] = key.includes('-valid-') ? [200, models] : [401, invalidKey];
   response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
 });
-server.listen(PORT);
+server.listen(PORT, '127.0.0.1');
