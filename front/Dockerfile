@@ -16,7 +16,7 @@ EXPOSE 3000
 CMD ["npm", "run", "dev"]
 
 FROM deps AS build
-COPY next.config.ts instrumentation.ts tsconfig.json postcss.config.mjs ./
+COPY next.config.ts instrumentation.ts proxy.ts tsconfig.json postcss.config.mjs ./
 COPY app ./app
 COPY src ./src
 RUN --mount=type=cache,target=/app/.next/cache npm run build

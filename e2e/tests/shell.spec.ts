@@ -25,6 +25,17 @@ test.describe('Shell', () => {
     }
   });
 
+  test('otro sitio no la puede abrir con su nombre ni mostrarla adentro de una página suya', async ({ request }) => {
+    const foreign = await request.get('/base-cvs', { headers: { host: 'cv.example' } });
+    expect(foreign.status()).toBe(403);
+    expect(await foreign.text()).toBe('Apply Lane solo se abre desde esta máquina, en localhost.');
+
+    for (const path of ['/', '/base-cvs', '/cv-preview']) {
+      const response = await request.get(path);
+      expect(response.headers()['content-security-policy'], path).toBe("frame-ancestors 'self'");
+    }
+  });
+
   test('colapsa y expande la sidebar, y lo recuerda al recargar', async ({ page }) => {
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Principal' });
