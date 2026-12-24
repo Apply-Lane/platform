@@ -96,6 +96,10 @@ describe('Template del CV', () => {
     expect(visibleText(withJobs(jobs, 'en'))).toBe(`Work ExperienceBackend · Ejemplo SA | ${english}`);
   });
 
+  it('el espacio que queda al final de un bullet no sale en el papel', () => {
+    expect(withJobs([job({ bullets: [bullet('hola ')] })])).toBe(withJobs([job({ bullets: [bullet('hola')] })]));
+  });
+
   it('un bullet vacío no aparece, y un puesto sin bullets muestra solo su línea', () => {
     const html = withJobs([job({ bullets: [bullet(' '), bullet('')] })]);
 

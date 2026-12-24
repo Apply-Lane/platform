@@ -47,6 +47,12 @@ describe('Pegar en un bullet', () => {
     expect(isList(' y medio', 'Uno')).toBe(false);
   });
 
+  it('un renglón solo con un guion en medio de un texto lo conserva', () => {
+    expect(paste('– 2024\n', 8, 8, 'De 2020 ').texts).toEqual(['De 2020 – 2024']);
+    expect(paste('– 2024\n').texts).toEqual(['2024']);
+    expect(paste('• Uno.\n', 7, 7, 'Antes. ').texts).toEqual(['Antes. Uno.']);
+  });
+
   it('un renglón solo, o ninguno, no parte el bullet', () => {
     expect(paste('Uno.\n', 0, 0, 'Dos.')).toEqual({ texts: ['Uno.Dos.'], kept: 0, caret: 4 });
     expect(paste(' y medio\n', 3, 3, 'Uno.')).toEqual({ texts: ['Uno y medio.'], kept: 0, caret: 11 });
@@ -55,8 +61,9 @@ describe('Pegar en un bullet', () => {
 });
 
 describe('Enter en un bullet', () => {
-  it('lo parte sin dejar espacios en el corte', () => {
-    expect(splitAt('Uno. Dos.', { start: 4, end: 4 })).toEqual({ texts: ['Uno.', 'Dos.'], kept: 0, caret: 0 });
+  it('lo parte, y el espacio del corte queda al final del primero', () => {
+    expect(splitAt('hola mundo', { start: 4, end: 4 })).toEqual({ texts: ['hola ', 'mundo'], kept: 0, caret: 0 });
+    expect(splitAt('hola mundo', { start: 5, end: 5 })).toEqual({ texts: ['hola ', 'mundo'], kept: 0, caret: 0 });
     expect(splitAt('Uno.', { start: 0, end: 0 })).toEqual({ texts: ['', 'Uno.'], kept: 1, caret: 0 });
   });
 

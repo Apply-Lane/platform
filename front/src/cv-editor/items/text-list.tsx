@@ -83,7 +83,10 @@ export function TextList<Field extends string>({
               const { selectionStart: start, selectionEnd: end } = event.currentTarget;
               if (event.key !== 'Backspace' || event.nativeEvent.isComposing || start || end || !previous) return;
               event.preventDefault();
-              joinPrevious(write(previous[field] ? previous : item, previous[field] + text), previous[field].length);
+              joinPrevious(
+                write(previous[field].trim() ? previous : item, previous[field] + text),
+                previous[field].length,
+              );
             }}
           />
         );

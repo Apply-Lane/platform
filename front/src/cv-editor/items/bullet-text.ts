@@ -34,7 +34,7 @@ export function pasteInto(bullet: string, { start, end, text }: Selection & { te
   if (lines.length < 2) {
     const [only] = lines;
     // Una palabra pegada en medio de una oración puede traer su espacio.
-    const line = (only?.marked ? only.text : only?.row) ?? '';
+    const line = (only?.marked && isList(only.row, before) ? only.text : only?.row) ?? '';
     return { texts: [before + line + after], kept: 0, caret: before.length + line.length };
   }
 
@@ -60,11 +60,16 @@ export function isList(pasted: string, before: string): boolean {
   return BREAK.test(pasted) || (MARKER.test(pasted) && (!before.trim() || !/^\s*[*·–-]/.test(pasted)));
 }
 
-/** Enter: lo que sigue al cursor pasa a otro bullet. En uno vacío no hace nada. */
+/**
+ * Enter: lo que sigue al cursor pasa a otro bullet. En uno vacío no hace nada. El espacio del corte queda en el primero,
+ * para que Backspace los una como estaban.
+ */
 export function splitAt(bullet: string, { start, end }: Selection): Edit | undefined {
   if (!bullet.trim()) return undefined;
-  const texts = [bullet.slice(0, start).trimEnd(), bullet.slice(end).trimStart()];
-  return { texts, kept: texts[0] ? 0 : 1, caret: 0 };
+  const after = bullet.slice(end);
+  const rest = after.trimStart();
+  const first = bullet.slice(0, start) + after.slice(0, after.length - rest.length);
+  return { texts: [first, rest], kept: first.trim() ? 0 : 1, caret: 0 };
 }
 
 /** Qué se tipeó, dictó o soltó entre `previous` y `text`, con el cursor en `caret`. */

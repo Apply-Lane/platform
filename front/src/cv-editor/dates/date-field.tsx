@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import type { Language } from '@/api/client';
 import { Icon } from '@/shell/icons';
 import { control } from '@/ui/field';
+import { afterPress } from '../after-press';
 import { useEditor } from '../editor-context';
 
 /** Los mismos que usa el papel (`back/src/cv/template/dates.ts`). */
@@ -26,6 +27,11 @@ function parse(date: string | null | undefined): Draft {
 }
 
 const format = ({ month, year }: Draft) => (month ? `${year}-${month}` : year) || undefined;
+
+function written(date: string, language: Language): string {
+  const { month, year } = parse(date);
+  return month ? `${MONTHS[language][Number(month) - 1]} ${year}` : year;
+}
 
 /** Qué le falta a una fecha a medio escribir. El back no guarda un documento con una así. */
 function incomplete({ month, year }: Draft): string | undefined {
@@ -56,13 +62,14 @@ export function DateField({
 }) {
   const id = useId();
   const { language, ready } = useEditor();
-  const [typed, setTyped] = useState<{ draft: Draft; over: typeof value }>();
-  const [focused, setFocused] = useState(false);
+  const [typed, setTyped] = useState<{ draft: Draft; over: typeof value; left: boolean }>();
   // El documento también cambia por otro lado, como al descartar: lo que estaba a medio escribir ya no vale.
   if (typed && typed.over !== value) setTyped(undefined);
   const draft = typed?.draft ?? parse(value);
   const unfinished = incomplete(draft);
-  const message = unfinished ? (focused ? undefined : unfinished) : problem;
+  const kept = value ? ` Mientras tanto queda ${written(value, language)}.` : '';
+  // Mientras se escribe por primera vez no se avisa. Desde que se sale del campo, hasta que la fecha esté completa.
+  const message = unfinished ? (typed?.left ? unfinished + kept : undefined) : problem;
   const shared = {
     disabled: disabled || !ready,
     'aria-invalid': message ? true : undefined,
@@ -70,15 +77,17 @@ export function DateField({
   };
 
   function change(next: Draft) {
-    if (incomplete(next)) return setTyped({ draft: next, over: value });
+    if (incomplete(next)) return setTyped({ draft: next, over: value, left: typed?.left ?? false });
     setTyped(undefined);
     onChange(format(next));
   }
 
   return (
     <fieldset
-      onFocus={() => setFocused(true)}
-      onBlur={({ currentTarget, relatedTarget }) => setFocused(currentTarget.contains(relatedTarget))}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (currentTarget.contains(relatedTarget)) return;
+        afterPress(() => setTyped((current) => current && { ...current, left: true }));
+      }}
       className="flex min-w-0 flex-1 basis-[160px] flex-col gap-50"
     >
       <legend className="mb-50 title-4 text-text-primary">{label}</legend>

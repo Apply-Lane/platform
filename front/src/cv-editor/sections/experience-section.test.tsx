@@ -212,7 +212,15 @@ describe('Experiencia', () => {
     await userEvent.type(screen.getByLabelText('Empresa'), '!');
     expect(await savedDates()).toEqual(dates);
     expect(year).toHaveValue('202');
-    expect(year).toHaveAccessibleDescription('El año lleva cuatro números.');
+    expect(year).toHaveAccessibleDescription('El año lleva cuatro números. Mientras tanto queda mar 2022.');
+
+    // Al volver para corregirlo, el aviso sigue hasta que la fecha esté completa.
+    await userEvent.click(year);
+    expect(year).toBeInvalid();
+    await userEvent.keyboard('{Backspace}');
+    expect(year).toHaveAccessibleDescription('El año lleva cuatro números. Mientras tanto queda mar 2022.');
+    await userEvent.keyboard('2');
+    expect(year).toBeInvalid();
 
     await userEvent.type(year, '1');
     expect(await savedDates()).toEqual({ ...dates, start: '2021-03' });
@@ -220,7 +228,7 @@ describe('Experiencia', () => {
 
     await userEvent.clear(year);
     await userEvent.type(screen.getByLabelText('Empresa'), '!');
-    expect(year).toHaveAccessibleDescription('Falta el año.');
+    expect(year).toHaveAccessibleDescription('Falta el año. Mientras tanto queda mar 2021.');
     expect(await savedDates()).toEqual({ ...dates, start: '2021-03' });
     await userEvent.selectOptions(screen.getByLabelText('Mes de inicio'), 'Sin mes');
     expect(await savedDates()).toEqual({ ...dates, start: null });
@@ -377,6 +385,30 @@ describe('Experiencia', () => {
       bulletTexts()[0]!.setSelectionRange(0, 0);
       await userEvent.keyboard('{Backspace}');
       expect(texts()).toEqual(['progrmación', 'Dos.']);
+    });
+
+    it('Enter y Backspace entre dos palabras las dejan como estaban, y salir del campo no cambia nada', async () => {
+      const { savedBullets } = openBullets(['hola mundo'], 4);
+      await userEvent.keyboard('{Enter}');
+      expect((await savedBullets()).map(({ text }) => text)).toEqual(['hola ', 'mundo']);
+      await userEvent.click(screen.getByLabelText('Empresa'));
+      expect(screen.getByText('Guardado')).toBeInTheDocument();
+
+      bulletTexts()[1]!.focus();
+      bulletTexts()[1]!.setSelectionRange(0, 0);
+      await userEvent.keyboard('{Backspace}');
+
+      expect(texts()).toEqual(['hola mundo']);
+    });
+
+    it('al unirse con uno que solo tiene espacios, el texto conserva su id', async () => {
+      const { savedBullets } = openBullets([' ', 'Dos.'], 0);
+      bulletTexts()[1]!.focus();
+      bulletTexts()[1]!.setSelectionRange(0, 0);
+
+      await userEvent.keyboard('{Backspace}');
+
+      expect(await savedBullets()).toEqual([{ id: 'bullet-Dos.', text: ' Dos.' }]);
     });
 
     it('Backspace en un bullet vacío lo saca, y unido a uno vacío conserva su id', async () => {
