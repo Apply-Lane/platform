@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, AnalysisSummary, BaseCvSummary, Finding } from '@/api/client';
 import { ApiError } from '@/api/problem';
 import { failure, type FormAction } from '@/api/result';
+import { AnalysisDescription } from './analysis-description';
 import { AnalysisReport } from './analysis-report';
 import { AnalysisSection } from './analysis-section';
 import { AnalysisUpdated } from './analysis-updated';
 import { cvLocationPath } from './paths';
 import { Reanalyze } from './reanalyze';
-import { CHECK_TEXTS, durationText, findingText } from './texts';
+import { CHECK_TEXTS, durationText, fieldLinkText, findingText } from './texts';
 
 const uuid = (last: string) => `00000000-0000-4000-8000-0000000000${last}`;
 const JOB_POSTING = uuid('a1');
@@ -122,6 +123,7 @@ describe('Pedir un análisis desde la oferta', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
     await waitFor(() => expect(select).toHaveAccessibleDescription('Completá este campo.'));
+    expect(select).toHaveFocus();
 
     await userEvent.selectOptions(select, 'Frontend (inglés)');
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
@@ -184,9 +186,31 @@ describe('Pantalla del análisis', () => {
     const jobs = row('Datos de cada puesto');
     expect(jobs).toHaveTextContent('Para corregir:');
     expect(jobs).toHaveTextContent('Falta la fecha de fin. Completala con mes y año.');
-    expect(within(jobs).getByRole('link', { name: 'Experiencia: Tester · Nubix' })).toHaveAttribute(
+    expect(within(jobs).getByRole('link', { name: 'Experiencia: Tester · Nubix, fecha de fin' })).toHaveAttribute(
       'href',
       `/base-cvs/${CV}#experience.1.dates.end`,
+    );
+  });
+
+  it('dos hallazgos del mismo puesto llevan links que se distinguen', () => {
+    const startMissing: Finding = { ...endMissing, code: 'start_missing', field: 'content.experience.1.dates.start' };
+    showReport({
+      ...analysis,
+      parsing: { checks: [{ check: 'jobs', status: 'failed', findings: [startMissing, endMissing] }] },
+    });
+
+    const links = within(row('Datos de cada puesto')).getAllByRole('link', { name: /^Experiencia/ });
+    expect(links.map(({ textContent }) => textContent)).toEqual([
+      'Experiencia: Tester · Nubix, fecha de inicio',
+      'Experiencia: Tester · Nubix, fecha de fin',
+    ]);
+  });
+
+  it('el encabezado dice que se comparó la oferta, no la empresa', () => {
+    render(<AnalysisDescription company="Nubix Pagos" analysis={analysis} />);
+
+    expect(screen.getByText(/^Oferta de/)).toHaveTextContent(
+      /^Oferta de Nubix Pagos, comparada con el CV base «Backend» el 24 de diciembre de 2026/,
     );
   });
 
@@ -254,13 +278,17 @@ describe('Pantalla del análisis', () => {
     expect(row('Brechas de más de 6 meses')).toHaveTextContent(
       '8 meses sin un puesto, de enero de 2025 a agosto de 2025.',
     );
+    expect(screen.getByRole('link', { name: 'Revisar la fecha de fin de Tester · Nubix' })).toBeInTheDocument();
   });
 
   it('una brecha que puede cubrir un puesto con las fechas incompletas no se da por cierta', () => {
-    const gap = { ...endMissing, from: '2017-01', to: '2018-12', months: 24, untilToday: false, mayBeCovered: true };
+    const start = { ...endMissing, field: 'content.experience.1.dates.start', name: null };
+    const gap = { ...start, from: '2017-01', to: '2018-12', months: 24, untilToday: false, mayBeCovered: true };
     showReport(computed({ gaps: [gap] }));
 
     const gaps = row('Brechas de más de 6 meses');
+    expect(gaps).toHaveTextContent('Quizás haya una brecha, de enero de 2017 a diciembre de 2018.');
+    expect(within(gaps).getByRole('link', { name: 'Revisar la fecha de inicio del puesto 2' })).toBeInTheDocument();
     expect(gaps).toHaveTextContent('Puede cubrirla un puesto al que le faltan fechas o las tiene mal.');
     expect(gaps).not.toHaveTextContent('sin un puesto');
     expect(gaps).not.toHaveTextContent('Si en ese tiempo');
@@ -291,6 +319,15 @@ describe('Pantalla del análisis', () => {
     expect(experience).toHaveTextContent('Las pasantías también cuentan');
     expect(experience).not.toHaveTextContent(/Para (corregir|revisar)/);
     expect(screen.queryByRole('heading', { name: 'Brechas de más de 6 meses' })).not.toBeInTheDocument();
+  });
+
+  it('con puestos que no se suman, los años son un mínimo', () => {
+    showReport(computed({ experience: { months: 12, uncountedJobs: 1, notStartedJobs: 0 } }));
+    expect(row('Años de experiencia')).toHaveTextContent('Al menos 1 año');
+    cleanup();
+
+    showReport(computed({ experience: { months: 12, uncountedJobs: 0, notStartedJobs: 0 } }));
+    expect(row('Años de experiencia')).not.toHaveTextContent('Al menos');
   });
 
   it('con todas las fechas incompletas no dice cero años', () => {
@@ -335,6 +372,24 @@ describe('Textos', () => {
     [28, '2 años y 4 meses'],
   ])('%i meses se leen «%s»', (months, text) => {
     expect(durationText(months)).toBe(text);
+  });
+
+  it.each([
+    ['contact.email', null, 'Contacto, email'],
+    ['contact.phone', null, 'Contacto, teléfono'],
+    ['contact.links.1.url', null, 'Contacto, link 2'],
+    ['contact.links.1.label', null, 'Contacto, link 2, nombre'],
+    ['summary.text', null, 'Resumen'],
+    ['experience.0.bullets.1.text', 'Tester · Nubix', 'Experiencia: Tester · Nubix, bullet 2'],
+    ['experience.0.dates', 'Tester · Nubix', 'Experiencia: Tester · Nubix, fechas'],
+    ['experience.2.role', null, 'Experiencia 3, título del puesto'],
+    ['projects.0.url', 'Turnos', 'Proyectos: Turnos, link'],
+    ['projects.0.technologies.3', 'Turnos', 'Proyectos: Turnos, tecnologías'],
+    ['skills.0.skills.2.name', 'Lenguajes', 'Skills: Lenguajes, skill 3'],
+    ['customSections.1.title', null, 'Sección 2, título'],
+    ['customSections.1.items.0.bullets.1.text', 'Charlas', 'Sección: Charlas, elemento 1, bullet 2'],
+  ])('el link a %s dice qué campo abre', (field, name, text) => {
+    expect(fieldLinkText({ field: `content.${field}`, elementId: null, name })).toBe(text);
   });
 
   const TITLES = 'como «Voluntariado» o «Publicaciones»';

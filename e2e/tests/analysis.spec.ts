@@ -28,13 +28,16 @@ test.describe('Análisis', () => {
     await expect(row(page, 'Brechas de más de 6 meses')).toContainText(
       '8 meses sin un puesto, de mayo de 2024 a diciembre de 2024.',
     );
-    await expect(row(page, 'Años de experiencia')).toContainText('1 año');
+    await expect(row(page, 'Años de experiencia')).toContainText('Al menos 1 año');
+    await expect(page.getByText(/^Oferta de Nubix Pagos, comparada con el CV base/)).toBeVisible();
     const jobs = row(page, 'Datos de cada puesto');
     await expect(jobs).toContainText('Falta la fecha de fin.');
     await expectScreenOk(page);
     const analysisUrl = page.url();
 
-    await jobs.getByRole('link', { name: 'Experiencia: Desarrolladora backend · Almendra Software' }).click();
+    await jobs
+      .getByRole('link', { name: 'Experiencia: Desarrolladora backend · Almendra Software, fecha de fin' })
+      .click();
     await expect(page).toHaveURL(`${cv.url}#experience.0.dates.end`);
     await expect(page.getByRole('listitem', { name: 'Puesto 1' }).getByLabel('Mes de fin')).toBeFocused();
 
@@ -87,9 +90,9 @@ test.describe('Análisis', () => {
     await analyze(page, cvName, role);
 
     const gaps = row(page, 'Brechas de más de 6 meses');
-    await expect(gaps).toContainText('Quizás haya una, de enero de 2017 a diciembre de 2018.');
+    await expect(gaps).toContainText('Quizás haya una brecha, de enero de 2017 a diciembre de 2018.');
     const analysisUrl = page.url();
-    await gaps.getByRole('link', { name: 'Experiencia: Analista · Kiosco Digital' }).click();
+    await gaps.getByRole('link', { name: 'Revisar la fecha de inicio de Analista · Kiosco Digital' }).click();
     await expect(page).toHaveURL(`${cv.url}#experience.1.dates.start`);
     await expect(page.getByRole('listitem', { name: 'Puesto 2' }).getByLabel('Mes de inicio')).toBeFocused();
 

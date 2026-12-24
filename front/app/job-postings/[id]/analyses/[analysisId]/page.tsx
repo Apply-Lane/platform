@@ -1,11 +1,10 @@
 import { createAnalysis } from '@/analysis/actions';
+import { AnalysisDescription } from '@/analysis/analysis-description';
 import { AnalysisReport, isOutdated } from '@/analysis/analysis-report';
-import { AnalysisUpdated } from '@/analysis/analysis-updated';
 import { loadAnalysis } from '@/analysis/load';
 import { Reanalyze } from '@/analysis/reanalyze';
 import { loadJobPosting } from '@/job-posting/load';
 import { ButtonLink } from '@/ui/button';
-import { LocalDate } from '@/ui/local-date';
 import { PageHeader } from '@/ui/page-header';
 
 export const metadata = { title: 'Análisis · Apply Lane' };
@@ -20,13 +19,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
     <>
       <PageHeader
         title={`Análisis de ${jobPosting.role}`}
-        description={
-          <>
-            {jobPosting.company}. Comparada con el CV base «{analysis.cvName}» el{' '}
-            <LocalDate value={analysis.createdAt} format="withTime" />.{' '}
-            <AnalysisUpdated key={analysis.id} createdAt={analysis.createdAt} />
-          </>
-        }
+        description={<AnalysisDescription company={jobPosting.company} analysis={analysis} />}
         actions={
           <>
             <ButtonLink variant="secondary" href={`/job-postings/${id}`}>

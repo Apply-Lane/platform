@@ -3,7 +3,7 @@ import { LANGUAGE_NAMES } from '@/forms/language';
 import { CalendarDate, CalendarMonth } from '@/ui/local-date';
 import { AnalysisRow, CvLocationLink } from './analysis-row';
 import { EXPERIENCE_SOURCES, GAP_SOURCES, LANGUAGE_SOURCES } from './sources';
-import { durationText, notStartedText, uncountedText } from './texts';
+import { durationText, gapLinkText, notStartedText, uncountedText } from './texts';
 
 export function RequirementsCard({ analysis }: { analysis: Analysis }) {
   const { experience, gaps, language } = analysis.requirements.computed;
@@ -43,11 +43,11 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
                   {gaps.map((gap) => (
                     <li key={gap.from} className="flex flex-col">
                       <span>
-                        {gap.mayBeCovered ? 'Quizás haya una' : `${durationText(gap.months)} sin un puesto`}, de{' '}
+                        {gap.mayBeCovered ? 'Quizás haya una brecha' : `${durationText(gap.months)} sin un puesto`}, de{' '}
                         <CalendarMonth value={gap.from} /> a <CalendarMonth value={gap.to} />.{' '}
                         {gap.mayBeCovered ? <MayBeCovered /> : <FillGap untilToday={gap.untilToday} />}
                       </span>
-                      <CvLocationLink analysis={analysis} location={gap} />
+                      <CvLocationLink analysis={analysis} location={gap} text={gapLinkText(gap)} />
                     </li>
                   ))}
                 </ul>
@@ -78,7 +78,10 @@ function Experience({ months, uncountedJobs, notStartedJobs }: Analysis['require
   if (months === 0 && uncounted) return <p>Sin calcular. {uncounted}</p>;
   return (
     <>
-      <p className="title-1 text-text-primary tabular-nums">{durationText(months)}</p>
+      <p className="title-1 text-text-primary tabular-nums">
+        {uncounted && 'Al menos '}
+        {durationText(months)}
+      </p>
       {months > 0 && <p>Meses con algún puesto o pasantía. Dos a la vez cuentan una sola vez.</p>}
       {months === 0 && notStartedJobs === 0 && (
         <p>Las pasantías también cuentan: si hiciste alguna, sumala en Experiencia.</p>

@@ -97,10 +97,69 @@ const SECTIONS: Record<string, string> = {
   customSections: 'Sección',
 };
 
-/** «Experiencia: Desarrolladora backend · Almendra Software». */
-export function locationText({ field, name }: CvLocation): string {
-  const section = SECTIONS[field.split('.')[1] ?? ''] ?? 'CV';
-  return name ? `${section}: ${name}` : section;
+/** «Experiencia: Desarrolladora backend · Almendra Software», o «Experiencia 2» si no tiene nombre. */
+export function locationText(location: CvLocation): string {
+  const { section, number } = partsOf(location);
+  const title = SECTIONS[section] ?? 'CV';
+  if (location.name) return `${title}: ${location.name}`;
+  return number ? `${title} ${number}` : title;
+}
+
+/** Los campos de un elemento, como los llama el editor. */
+const FIELDS: Record<string, string> = {
+  fullName: 'nombre completo',
+  headline: 'título',
+  email: 'email',
+  phone: 'teléfono',
+  location: 'ubicación',
+  role: 'título del puesto',
+  company: 'empresa',
+  degree: 'título o carrera',
+  institution: 'institución',
+  area: 'área',
+  technologies: 'tecnologías',
+  language: 'idioma',
+  level: 'nivel',
+  issuer: 'emitida por',
+  date: 'fecha de emisión',
+  title: 'título',
+  subtitle: 'subtítulo',
+  dates: 'fechas',
+  'dates.start': 'fecha de inicio',
+  'dates.end': 'fecha de fin',
+  label: 'nombre',
+  name: 'nombre',
+  url: 'link',
+};
+/** Las listas de adentro de un elemento, y el campo que se edita directo en cada uno. */
+const LISTS: Record<string, { noun: string; own?: string }> = {
+  bullets: { noun: 'bullet', own: 'text' },
+  links: { noun: 'link', own: 'url' },
+  skills: { noun: 'skill', own: 'name' },
+  items: { noun: 'elemento' },
+};
+
+/** `['bullets', '1', 'text']` → `['bullet 2']`. */
+function fieldTexts([key = '', index, ...rest]: string[]): string[] {
+  const list = LISTS[key];
+  if (list && index) return [`${list.noun} ${Number(index) + 1}`, ...(rest[0] === list.own ? [] : fieldTexts(rest))];
+  const text = FIELDS[index ? `${key}.${index}` : key] ?? FIELDS[key];
+  return text ? [text] : [];
+}
+
+function partsOf({ field }: CvLocation) {
+  const [, section = '', ...path] = field.split('.');
+  const isItem = /^\d+$/.test(path[0] ?? '');
+  return { section, number: isItem ? Number(path[0]) + 1 : null, fields: fieldTexts(isItem ? path.slice(1) : path) };
+}
+
+/** «Experiencia: Desarrolladora backend · Almendra Software, fecha de fin». */
+export const fieldLinkText = (location: CvLocation) => [locationText(location), ...partsOf(location).fields].join(', ');
+
+/** El puesto no tiene nada mal: el link dice para qué es. */
+export function gapLinkText(location: CvLocation): string {
+  const { number, fields } = partsOf(location);
+  return `Revisar la ${fields.join(', ')} ${location.name ? `de ${location.name}` : `del puesto ${number}`}`;
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

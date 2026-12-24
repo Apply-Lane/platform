@@ -4,7 +4,7 @@ import type { Analysis, CvLocation } from '@/api/client';
 import { Icon, type IconName } from '@/shell/icons';
 import { cvLocationPath } from './paths';
 import type { Source } from './sources';
-import { locationText } from './texts';
+import { fieldLinkText, locationText } from './texts';
 
 type Mark = 'met' | 'failed' | 'notice';
 
@@ -61,10 +61,17 @@ function Sources({ sources }: { sources: Source[] }) {
 }
 
 /** El link que abre el editor en el elemento. Si se borró después del análisis, queda solo su nombre. */
-export function CvLocationLink({ analysis, location }: { analysis: Analysis; location: CvLocation }) {
+export function CvLocationLink({
+  analysis,
+  location,
+  text = fieldLinkText(location),
+}: {
+  analysis: Analysis;
+  location: CvLocation;
+  text?: string;
+}) {
   const href = cvLocationPath(analysis, location);
-  const text = locationText(location);
-  if (!href) return <span className="text-text-tertiary">{text}. Ya no está en el CV.</span>;
+  if (!href) return <span className="text-text-tertiary">{locationText(location)}. Ya no está en el CV.</span>;
   return (
     <Link href={href} className="self-start rounded-r4 text-text-primary underline underline-offset-2 focus-ring">
       {text}
