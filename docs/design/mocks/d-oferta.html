@@ -39,7 +39,7 @@ AL.render = function () {
           ${ia('Fecha de publicación', 'fecha', '2026-10-24', 'date')}
           ${ia('Lugar', 'lugar', o.place)}
           <hr class="divider">
-          <div class="field"><label for="cvsel">CV a comparar</label><div class="selectwrap"><select class="input" id="cvsel"><option>Backend · español (principal)</option><option>Backend · inglés</option><option>Datos · pasantía</option></select>${icon('caret')}</div></div>
+          <div class="field"><label for="cvsel">CV a comparar</label><div class="selectwrap"><select class="input" id="cvsel"><option>Backend · español</option><option>Backend · inglés</option><option>Datos · pasantía</option></select>${icon('caret')}</div></div>
           <div class="stack tight"><a class="btn primary block" href="${href('d-analisis.html?estado=analizando')}">${icon('sparkle')}Analizar con Claude</a><a class="btn tertiary block" href="${href('d-oferta.html')}">Guardar sin analizar</a></div>
         </div>
         <div class="note">${icon('info')}<div class="body"><span class="body-6">Una oferta guardada no es una postulación. Cuando apliques afuera, registrá la postulación desde el tablero: ahí se guarda el CV enviado.</span></div></div>

@@ -34,7 +34,7 @@ AL.render = function () {
     }).join('');
     return `
       <div class="card stack">
-        <div class="row between"><span class="row"><span class="title-3">${esc(c.name)}</span>${c.principal ? `<span class="chip ia">${icon('star')}principal</span>` : ''}<span class="caption-5 muted num">${vs.length} ${vs.length === 1 ? 'versión' : 'versiones'}</span></span><a class="btn tertiary sm" href="${href('d-cvs.html')}">${icon('file')}Ver CV base</a></div>
+        <div class="row between"><span class="row"><span class="title-3">${esc(c.name)}</span><span class="caption-5 muted num">${vs.length} ${vs.length === 1 ? 'versión' : 'versiones'}</span></span><a class="btn tertiary sm" href="${href('d-cvs.html')}">${icon('file')}Ver CV base</a></div>
         <table class="table">
           <thead><tr><th>Etiqueta</th><th>Empresa</th><th>Puesto</th><th><button type="button">Fecha ${icon('sort')}</button></th><th>Postulaciones</th><th>Sugerencias</th><th></th></tr></thead>
           <tbody>${rows}</tbody>

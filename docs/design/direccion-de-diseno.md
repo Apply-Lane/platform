@@ -95,12 +95,13 @@ Los grises vienen de la referencia 10 (`#FFFFFF`, `#CCCCCC`, `#7D7D7D`, `#4D4D4D
 
 - **Espaciado**: 0, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96 (`--space-25` … `--space-900`). Botón principal: 8 vertical, 12 horizontal. Tarjeta: 24 de padding. Más aire arriba de un título que abajo.
 - **Radios**: 0, 2, 4, 6, 8, 12, 16, 24, full. Tarjeta 16, input 12, fila 12, chip y botón full, contenedor del shell 24. **Regla de anidado**: cuando algo está dentro de otra cosa con un gap menor a 32 px, radio interior = radio exterior − gap, solo si da más de 2 (tarjeta de 16 con padding de 8 → interior 8).
+- **Tarjetas de una misma grilla**: mismo ancho y mismo alto, con las acciones alineadas abajo, aunque una tenga menos contenido.
 - **Densidad**: media. Filas de 44 px mínimo donde hay interacción; tablas con 12 px de padding vertical. El sidebar expandido mide 240 px y colapsa a un rail de 72 px. Por debajo de 1024 px arranca en rail y se abre encima del contenido; por debajo de 640 px el rail se oculta. El MVP sigue siendo para escritorio: esto es para que una ventana angosta no se rompa.
 
 ## 7. Elevación y vidrio
 
 - Superficies **planas** por defecto, separadas por borde de 1 px completo (nunca un borde de un solo lado) o por el cambio de gris.
-- El **vidrio** se usa solo donde algo flota sobre contenido que sigue abajo: topbar, menú de cuenta, paneles laterales de detalle, diálogos. Receta: `--surface-glass` + `backdrop-filter: blur(24px) saturate(1.2)` + borde `--border-glass` + `--shadow-float`. Nunca como decoración sobre fondo liso, nunca con gradientes.
+- El **vidrio** se usa solo donde algo flota sobre contenido que sigue abajo: topbar, menú de cuenta, paneles laterales de detalle, diálogos. Receta: `--surface-glass` + `backdrop-filter: blur(24px) saturate(1.2)` + borde `--border-glass` + `--shadow-float`. La sombra cambia con el modo y no se dibuja detrás del vidrio: si se ve a través, lo oscurece. Nunca como decoración sobre fondo liso, nunca con gradientes.
 - **Sombras** solo en lo flotante (`--shadow-float`: desplazada y difusa). Las tarjetas en reposo no tienen sombra.
 - El fondo de página es liso. Sin gradientes, sin fotos de fondo (las referencias 07 y 13 las usan; acá no, porque el contenido ya es denso).
 
@@ -127,7 +128,7 @@ Todo elemento interactivo se entrega con hover, active (`scale(.98)`), focus vis
 Estados propios del producto que tienen que existir en cada pantalla donde aplican:
 
 - **LLM no configurado**: la acción de IA se muestra, deshabilitada, con un link a la configuración. Nada se oculta.
-- **Error del proveedor**: mensaje con el error real y una salida manual (seguir editando sin sugerencias).
+- **Error del proveedor**: qué pasó y qué hacer, en palabras de quien usa la app, y una salida manual (seguir editando sin sugerencias). La causa es la real (clave inválida, demasiados pedidos, sin conexión), pero nunca se muestran el JSON, el código HTTP ni el nombre interno del error.
 - **Analizando**: skeleton del análisis, con el texto «Analizando la oferta con Claude» (el proveedor configurado).
 
 ## 12. Patrones de interacción
@@ -158,7 +159,7 @@ Siempre con punto, color y texto. El cambio de estado es un select estándar, no
 - Botones con verbo y objeto: «Guardar versión», «Exportar PDF», «Registrar postulación». Nunca «Enviar» ni «OK».
 - Mensajes del sistema: qué pasó y qué hacer. «La clave no es válida. Revisá que esté completa y volvé a probar la conexión.» Sin exclamaciones.
 - Palabras prohibidas en la interfaz: «score», «puntaje», «optimizá tu carrera», «potenciá», «revoluciona», cualquier cifra sin fuente («el 75 % de los CVs…»).
-- Datos de ejemplo en mocks: ficticios y creíbles (nombres completos de Argentina y LATAM, empresas inventadas, números no redondos, fechas variadas), con la pill «Datos de ejemplo» visible.
+- Datos de ejemplo en mocks: ficticios y creíbles (nombres completos de Argentina y LATAM, empresas inventadas, números no redondos, fechas variadas). Las pantallas no llevan ninguna marca de «Datos de ejemplo»; el aviso va solo en la portada de la galería.
 
 ## 14. Qué tomamos de cada skill y qué descartamos
 
@@ -186,9 +187,9 @@ Desde el 2026-11-20 las dos se cargan en todo trabajo de diseño sobre una panta
 
 Archivo [«Apply Lane»](https://www.figma.com/design/RxMwV6UtR7c3IHpFsDGy2u/Apply-lane), construido el 2026-11-02 con `figma-designer` y las skills oficiales de Figma, a partir de `tokens.css`. Figma es espejo: si cambia un valor, se cambia primero en `tokens.css` y después acá.
 
-- **Página Foundations**: colecciones `spacing` (13), `radius` (9), `Core Colors` (51 crudos, incluidas las rampas alfa para vidrio y tintes) y `Color System` (49 tokens semánticos, aliases a Core Colors, modos **Dark** y **Light**, scopes por uso y sintaxis de código `var(--…)` con los mismos nombres que `tokens.css`). 27 text styles en Geist (`Heading`, `Title`, `Body`, `Button`, `Caption`, `Mono`). El frame `Foundations` muestra todo con muestras ligadas a las variables y las dos columnas de modo.
+- **Página Foundations**: colecciones `spacing` (13), `radius` (9), `Core Colors` (54 crudos, incluidas las rampas alfa para vidrio y tintes) y `Color System` (54 tokens semánticos, aliases a Core Colors, modos **Dark** y **Light**, scopes por uso y sintaxis de código `var(--…)` con los mismos nombres que `tokens.css`). El effect style `Float` reúne la sombra de `--shadow-float`, con color por modo (`Shadow/Float-Far` y `Shadow/Float-Near`), y el blur del vidrio. 27 text styles en Geist (`Heading`, `Title`, `Body`, `Button`, `Caption`, `Mono`). El frame `Foundations` muestra todo con muestras ligadas a las variables y las dos columnas de modo.
 - **Página Components**: `Button` (Type × State, 4 × 5, etiqueta como propiedad), `Chip/Status` (7 estados), `Chip/IA`, `Chip/Tag`, `Nav item` (Expanded y Rail × 3 estados, ícono por `INSTANCE_SWAP`), `Icons` (16 íconos Phosphor como componentes), `Input` (6 estados), `Requirement row` (3 coberturas), `Suggestion card` (4 estados, compuesta con instancias de los botones y chips), `Shell/Sidebar` y `Shell/Topbar`. Todo ligado a `Color System`, `spacing` y `radius`; nada con hex suelto. El frame `Review · Dark | Light` muestra instancias de todo en los dos modos.
-- **Página Screens**: las 22 pantallas y estados del MVP, a 1440 × 994 (más el tablero en phone a 390 × 844), armadas con instancias del shell y los componentes y con los mismos datos de ejemplo que los mocks HTML. Están en seis secciones, una por funcionalidad: CVs base (lista, primer uso, importar), Editor (base, modificar sugerencia, pregunta de la IA, guardar como versión, modo claro), Oferta y análisis (nueva oferta, análisis, analizando, sin LLM, error del proveedor), Versiones (lista, historial), Postulaciones (tablero, detalle, registrar, modo claro, phone) y Cuenta (resumen, LLM, métricas). Los componentes locales de pantalla (`Application card`, `Base CV card`, `Version row`) van en una sección aparte. Los modos claros son el mismo frame con el modo Light de `Color System`.
+- **Página Screens**: las 22 pantallas y estados del MVP, a 1440 × 994 (más el tablero en phone a 390 × 844), armadas con instancias del shell y los componentes y con los mismos datos de ejemplo que los mocks HTML. Están en seis secciones, una por funcionalidad: CVs base (lista, primer uso, importar), Editor (base, modificar sugerencia, pregunta de la IA, guardar como versión, modo claro), Oferta y análisis (nueva oferta, análisis, analizando, sin LLM, error del proveedor), Versiones (lista, historial), Postulaciones (tablero, detalle, registrar, modo claro, phone) y Cuenta (resumen, LLM, métricas). Métricas es la opción B, pasada desde `variantes/metricas/`; la A quedó solo en el mock `d-cuenta.html`. Los componentes locales de pantalla (`Application card`, `Base CV card`, `Version row`) van en una sección aparte. Los modos claros son el mismo frame con el modo Light de `Color System`.
 - **Cómo iterar**: duplicar el frame de la pantalla dentro de su sección, nombrarlo con la opción («Tablero · opción B · lista densa») y compararlo al lado del original. Si una opción gana, reemplaza al frame base y, si cambia un token, se actualiza primero `tokens.css`.
 - Fuera del alcance de esta base: botones en tamaño `sm`, variantes de tipo Warning, menú de cuenta y paneles laterales como componentes, Code Connect.
 

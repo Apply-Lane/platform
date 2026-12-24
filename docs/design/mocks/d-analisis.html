@@ -9,7 +9,7 @@
 <script src="data.js"></script>
 <script src="app.js"></script>
 </head>
-<body class="shell" data-active="ofertas" data-crumbs="Ofertas=d-oferta.html|Nubix Pagos" data-title="Análisis: Desarrolladora backend junior" data-sub="Nubix Pagos · CV comparado: Backend · español (principal) · analizado el 27 oct a las 21:14 con Claude. Sin un número único: cada requisito con su evidencia.">
+<body class="shell" data-active="ofertas" data-crumbs="Ofertas=d-oferta.html|Nubix Pagos" data-title="Análisis: Desarrolladora backend junior" data-sub="Nubix Pagos · CV comparado: Backend · español · analizado el 27 oct a las 21:14 con Claude. Sin un número único: cada requisito con su evidencia.">
 <div id="act"></div>
 <div id="page"></div>
 <script>
@@ -51,7 +51,7 @@ AL.render = function () {
       act.innerHTML = `<button class="btn primary sm" type="button" disabled title="Configurá un LLM en Cuenta">${icon('sparkle')}Analizar con Claude</button>`;
     } else {
       page.innerHTML = `
-        <div class="note error">${icon('warning')}<div class="body"><span class="body-5">El análisis no se pudo completar</span><span class="body-6">${esc(A.errorSample.message)} Esperá un minuto y volvé a intentar, o seguí editando sin sugerencias; lo que ya tenías no se perdió.</span><pre>${esc(A.errorSample.raw)}</pre><div class="row" style="margin-top: var(--space-50)"><a class="btn secondary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Reintentar análisis</a><a class="btn tertiary sm" href="${href('d-editor.html')}">Seguir editando a mano</a></div></div></div>
+        <div class="note error">${icon('warning')}<div class="body"><span class="body-5">El análisis no se pudo completar</span><span class="body-6">${esc(A.errorSample.message)} Esperá un minuto y volvé a intentar, o seguí editando sin sugerencias. Lo que ya tenías no se perdió.</span><div class="row" style="margin-top: var(--space-50)"><a class="btn secondary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Reintentar análisis</a><a class="btn tertiary sm" href="${href('d-editor.html')}">Seguir editando a mano</a></div></div></div>
         ${pendingList}`;
       act.innerHTML = `<a class="btn primary sm" href="${href('d-analisis.html?estado=analizando')}">${icon('refresh')}Reintentar análisis</a>`;
     }
@@ -119,9 +119,9 @@ AL.render = function () {
 };
 (function () {
   const Q = new URLSearchParams(location.search), b = document.body, e = Q.get('estado');
-  if (e === 'analizando') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Analizando la oferta con Claude.';
-  if (e === 'sin-llm') { b.dataset.llm = 'off'; b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Sin LLM configurado: el análisis se muestra deshabilitado, no escondido.'; }
-  if (e === 'error') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · El proveedor devolvió un error; podés reintentar o seguir a mano.';
+  if (e === 'analizando') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · Analizando la oferta con Claude.';
+  if (e === 'sin-llm') { b.dataset.llm = 'off'; b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · Sin LLM configurado: el análisis se muestra deshabilitado, no escondido.'; }
+  if (e === 'error') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · El proveedor devolvió un error; podés reintentar o seguir a mano.';
 })();
 </script>
 </body>

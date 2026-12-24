@@ -253,7 +253,6 @@ textarea.input.tall { min-height: 320px; }
 .note.warn svg { color: var(--status-review); }
 .note.ok { border-color: color-mix(in srgb, var(--status-offer) 45%, transparent); background: color-mix(in srgb, var(--status-offer) 10%, transparent); }
 .note.ok svg { color: var(--status-offer); }
-.note pre { margin: 0; font-family: var(--font-mono); font-size: 12px; line-height: 16px; white-space: pre-wrap; word-break: break-word; color: var(--text-secondary); }
 
 /* Tabla con cabecera */
 .table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
@@ -359,8 +358,9 @@ details.sug > summary .sugstate { margin-left: 0; }
 .empty .row { justify-content: center; margin-top: var(--space-75); }
 
 /* Tarjeta de CV base */
-.cvcard { display: grid; gap: var(--space-200); }
-.cvcard .vlist { display: grid; gap: var(--space-25); }
+.cvcard { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: var(--space-200); container-type: inline-size; }
+@container (max-width: 300px) { .cvcard .btn svg { display: none; } }
+.cvcard .vlist { display: grid; align-content: start; gap: var(--space-25); }
 .cvcard .vlist a { display: flex; justify-content: space-between; gap: var(--space-100); padding: var(--space-50) var(--space-75); border-radius: var(--radius-8); text-decoration: none; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
 .cvcard .vlist a:hover { background: var(--surface-secondary); color: var(--text-primary); }
 .cvcard .vlist a span:last-child { color: var(--text-tertiary); white-space: nowrap; }
@@ -508,7 +508,7 @@ body.m.drawer .drawer-scrim { opacity: 1; pointer-events: auto; }
 body.m .content { padding: var(--space-100) var(--space-200) var(--space-500); gap: var(--space-200); }
 body.m .topwrap { top: var(--space-100); }
 body.m .topbar { gap: var(--space-75); padding: var(--space-50) var(--space-75); }
-body.m .topbar .search, body.m .topbar #act, body.m .topbar .samplechip { display: none; }
+body.m .topbar .search, body.m .topbar #act { display: none; }
 body.m .topbar .mtitle { display: block; flex: 1; min-width: 0; font-size: 16px; line-height: 24px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.m .pagehead { flex-direction: column; align-items: stretch; gap: var(--space-100); padding-top: var(--space-50); }
 body.m .pagehead h1 { font-size: 24px; line-height: 32px; }
