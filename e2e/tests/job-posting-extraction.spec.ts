@@ -19,6 +19,9 @@ const fields = (page: Page) => ({
   text: page.getByLabel('Texto de la oferta'),
 });
 
+/** Cómo va la extracción. En el formulario, porque el layout tiene otra región de avisos. */
+const extraction = (page: Page) => page.locator('form').getByRole('status');
+
 /** Con Claude configurado, el botón se habilita al hidratar: antes, pegar no pide nada. */
 async function open(page: Page) {
   await page.goto('/job-postings/new');
@@ -51,11 +54,11 @@ test.describe('Completar los datos de una oferta con IA', () => {
     const id = newId();
     await open(page);
     const { company, role, location, publishedOn } = fields(page);
-    await expect(page.getByRole('status')).toHaveText('Al pegar la oferta, Claude completa estos datos.');
+    await expect(extraction(page)).toHaveText('Al pegar la oferta, Claude completa estos datos.');
     await expectScreenOk(page);
 
     await paste(page, `${posting('spanish')}\nhold-${id}`);
-    await expect(page.getByRole('status')).toHaveText('Completando con Claude');
+    await expect(extraction(page)).toHaveText('Completando con Claude');
     await expectScreenOk(page);
     await expect.poll(() => llm.statusOf(id)).toBe('waiting');
     await llm.release(id);
@@ -91,7 +94,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await paste(page, posting('no-date'));
     await expect(company).toHaveValue('Estudio Lapacho');
     await expect(publishedOn).toHaveValue('');
-    await expect(page.getByRole('status')).toContainText('No encontró: fecha de publicación.');
+    await expect(extraction(page)).toContainText('No encontró: fecha de publicación.');
     await expectScreenOk(page);
   });
 
@@ -131,7 +134,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await open(page);
     const { company, role, publishedOn } = fields(page);
     await paste(page, `${posting('spanish')}\nhold-${id}`);
-    await expect(page.getByRole('status')).toHaveText('Completando con Claude');
+    await expect(extraction(page)).toHaveText('Completando con Claude');
 
     await company.pressSequentially('Mi empresa');
     await publishedOn.focus();
@@ -170,7 +173,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
 
     await expect(text).toHaveValue('');
     await expect.poll(() => llm.statusOf(id)).toBe('cancelled');
-    await expect(page.getByRole('status')).toHaveText('Al pegar la oferta, Claude completa estos datos.');
+    await expect(extraction(page)).toHaveText('Al pegar la oferta, Claude completa estos datos.');
     await expect(company).toHaveValue('');
   });
 
