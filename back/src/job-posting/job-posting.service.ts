@@ -26,6 +26,7 @@ export class JobPostingService {
         accountId,
         company,
         role,
+        location: input.location ?? null,
         text,
         publishedOn: toDate(input.publishedOn ?? null),
         language: input.language ?? detectLanguage(text),
@@ -49,10 +50,10 @@ export class JobPostingService {
   }
 
   async update(accountId: string, id: string, input: UpdateJobPostingDto): Promise<JobPostingDto> {
-    const { company, role, language } = input;
+    const { company, role, location, language } = input;
     const row = await this.prisma.jobPosting.update({
       where: { id, accountId },
-      data: { company, role, language, publishedOn: toDate(input.publishedOn) },
+      data: { company, role, location, language, publishedOn: toDate(input.publishedOn) },
     });
     return toDto(row);
   }
@@ -82,8 +83,8 @@ function toSummary({ id, company, role, publishedOn, language, createdAt }: Summ
   };
 }
 
-function toDto(row: SummaryRow & { text: string }): JobPostingDto {
-  return { ...toSummary(row), text: row.text };
+function toDto(row: SummaryRow & { location: string | null; text: string }): JobPostingDto {
+  return { ...toSummary(row), location: row.location, text: row.text };
 }
 
 function toDate(calendarDate: string | null): Date | null {
