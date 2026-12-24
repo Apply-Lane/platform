@@ -8,6 +8,7 @@ import {
 } from './analysis-result.dto.js';
 import { finding } from './cv-location.js';
 import { hasMonth, isNotStarted, isPlausible, visibleJobs, type JobDates } from './jobs.js';
+import { mentionsPhone } from './phone-mentions.js';
 import { isReferencesTitle, offersReferences, sectionTitleProblem } from './section-titles.js';
 
 /** Un hallazgo antes de ubicarlo en el CV: código, ruta y fragmento. */
@@ -32,16 +33,8 @@ export function checkParsing(content: CvContentDto, today: string): ParsingDto {
 }
 
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.\p{L}{2,}/u;
-/** Dígitos con los separadores de un teléfono, en medio de un texto. */
-const DIGITS = /\+?\(?\d[\d\s().-]*\d/g;
-const DATE = String.raw`(?:\d{2}-)?(?:19|20)\d{2}(?:-\d{2})?`;
-/** Lo que tiene tantos dígitos como un teléfono y no lo es: un rango de fechas, los miles de un número y un CUIT. */
-const NOT_A_PHONE = new RegExp(String.raw`^(?:${DATE}\s*-?\s*${DATE}|\+?\d{1,3}(?:\.\d{3})+|\d{2}-\d{8}-\d)$`);
 
 const hasEmail = (text: string) => EMAIL.test(text);
-const hasPhone = (text: string) =>
-  (text.match(DIGITS) ?? []).some((digits) => isPhone(digits) && !NOT_A_PHONE.test(digits));
-
 function contactProblems({ contact }: CvContentDto): Problem[] {
   const { fullName, email, phone, headline, location, links } = contact;
   const others: [string, string | undefined][] = [
@@ -57,7 +50,7 @@ function contactProblems({ contact }: CvContentDto): Problem[] {
       : contactValue(phone, 'phone', isPhone)),
     ...others.flatMap(([field, text = '']): Problem[] => [
       ...(hasEmail(text) ? ([['email_repeated', `contact.${field}`]] as Problem[]) : []),
-      ...(hasPhone(text) ? ([['phone_repeated', `contact.${field}`]] as Problem[]) : []),
+      ...(mentionsPhone(text) ? ([['phone_repeated', `contact.${field}`]] as Problem[]) : []),
     ]),
     ...links.flatMap(({ url }, index): Problem[] => {
       const path = `contact.links.${index}.url`;
@@ -67,10 +60,13 @@ function contactProblems({ contact }: CvContentDto): Problem[] {
   ];
 }
 
-/** «351 555-1234 / 351 555-1235». */
+/** «351 555-1234 / 351 555-1235». Un guion también va adentro de un teléfono: separa dos si juntos no son uno válido. */
 function isPhoneList(value: string): boolean {
-  const phones = value.split(/[/,;|·]/);
-  return phones.length > 1 && phones.every(isPhone);
+  const separators = [/[/,;|·]|\s(?:y|e|o|and|or)\s/, ...(isPhone(value) ? [] : [/\s[–-]\s/])];
+  return separators.some((separator) => {
+    const phones = value.split(separator);
+    return phones.length > 1 && phones.every(isPhone);
+  });
 }
 
 function contactValue(

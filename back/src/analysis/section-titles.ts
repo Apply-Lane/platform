@@ -24,7 +24,8 @@ const STANDARD_TITLES = [
 
 /** De qué tema es cada título. */
 const TOPICS = new Map(STANDARD_TITLES.flatMap((titles, topic) => titles.map((title) => [title, topic] as const)));
-const SEPARATOR = /\s*[,/&+|·]\s*|\s+(?:y|e|and)\s+/;
+/** «Awards, honors, and achievements»: la coma y la «y» son un solo separador. */
+const SEPARATOR = /\s*[,/&+|·]\s*(?:(?:y|e|and|&)\s+)?|\s+(?:y|e|and)\s+/;
 
 const KIND = '(?:laborales|personales|profesionales|academicas|comerciales)';
 const ENGLISH_KIND = '(?:professional|personal|work|academic|character)';
@@ -33,15 +34,20 @@ const REFERENCES = new RegExp(
   `^(?:referencias(?: ${KIND}(?:(?:, | y | e | o )${KIND})*)?|(?:${ENGLISH_KIND}(?:(?:, | and | & | or )${ENGLISH_KIND})* )?(?:references|referees))$`,
 );
 const ON_REQUEST = '(?:a pedido|a solicitud|bajo pedido|si se solicitan|(?:up)?on request)';
+const AVAILABLE = '(?:disponibles|a (?:su |tu )?disposicion)';
+/** Los verbos enteros: con la raíz sola entraban «documenté» y «presenté», que cuentan algo que se hizo. */
+const GIVE = '(?:entregar|enviar|ofrecer|brindar|presentar|dar)';
+const GIVING = `(?:se (?:entregan|envian|ofrecen|brindan|presentan|dan)|entrego|envio|ofrezco|brindo|presento|doy|puedo ${GIVE}|podemos ${GIVE})`;
+const HAVING = '(?:cuento con|dispongo de|tengo)';
+/** El renglón entero: si sigue algo más, como «de rendimiento», habla de otra cosa. */
 const OFFERS = [
-  /^(?:referencias disponibles|references available|available references)$/,
-  new RegExp(`^(?:referencias|references)\\b[^.]{0,40}\\b${ON_REQUEST}\\b`),
-  // «Se entregan referencias a pedido»: el verbo es de entregarlas y no sigue nada.
-  new RegExp(
-    `^(?:(?:se|puedo|podemos) )?(?:entreg|envi|ofre[cz]|brind|present|d[ao]|cuento con|tengo)\\p{L}* (?:mis |las )?referencias(?: ${KIND})? ${ON_REQUEST}$`,
-    'u',
-  ),
-];
+  `referencias(?: ${KIND})? ${AVAILABLE}(?: ${ON_REQUEST})?`,
+  `(?:${ENGLISH_KIND} )?references available(?: ${ON_REQUEST})?|available references`,
+  `${GIVING} (?:mis |las )?referencias(?: ${KIND})? ${ON_REQUEST}`,
+  `${HAVING} (?:mis |las )?referencias(?: ${KIND})?(?: ${AVAILABLE})?(?: ${ON_REQUEST})?`,
+]
+  .map((line) => new RegExp(`^(?:${line})$`))
+  .concat(new RegExp(`^(?:referencias|references)\\b[^.]{0,40}\\b${ON_REQUEST}\\b`));
 
 export type SectionTitleProblem = 'missing' | 'combined' | 'unusual';
 

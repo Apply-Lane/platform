@@ -54,7 +54,7 @@ Ninguna fuente publica una lista cerrada de títulos. Lo que documentan:
 - Los tipos de sección que reconoce Textkernel: experiencia, educación, skills, resumen, objetivo, idiomas, certificaciones, licencias, cursos, publicaciones (artículos, libros, papers), charlas, patentes, asociaciones profesionales, intereses y referencias, entre otros [57].
 - RChilli: un encabezado que junta temas («Professional affiliations, community service, awards, training») no se reconoce, y uno inusual tampoco [35]. De ahí sale también el voluntariado, que Textkernel no lista. Las actividades extracurriculares y la investigación no las lista ninguna: son criterio propio.
 
-**Criterio propio:** qué palabras cuentan como título de cada tema, en español y en inglés (`back/src/analysis/section-titles.ts`). Un título que falta en la lista se marca como «no es habitual»: si aparece uno que sí lo es, se agrega ahí.
+**Criterio propio:** qué palabras cuentan como título de cada tema, en español y en inglés (`back/src/analysis/section-titles.ts`). Un título que falta en la lista se marca como «no es habitual»: si aparece uno que sí lo es, se agrega ahí. «Perfil y objetivo» pasa como un solo tema, aunque Textkernel los reconozca por separado: los dos van arriba del CV y dicen lo mismo en pocas líneas (provisorio, a confirmar por el equipo).
 
 ### Qué sostiene cada fuente que muestra el análisis (abiertas el 2026-12-24, T12, #28)
 
