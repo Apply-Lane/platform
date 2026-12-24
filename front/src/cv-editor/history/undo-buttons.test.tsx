@@ -227,15 +227,15 @@ describe('Deshacer y rehacer en el editor', () => {
     openEditor();
     await userEvent.click(screen.getByRole('button', { name: 'Agregar link' }));
     await userEvent.keyboard('ana.example.com');
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
-    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar link 1' }));
+    expect(screen.queryByRole('textbox', { name: 'Link 1' })).not.toBeInTheDocument();
 
     await userEvent.click(undoButton());
-    expect(screen.getByLabelText('Link 1')).toHaveValue('ana.example.com');
-    expect(screen.getByLabelText('Link 1')).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Link 1' })).toHaveValue('ana.example.com');
+    expect(screen.getByRole('textbox', { name: 'Link 1' })).toHaveFocus();
     await userEvent.click(undoButton());
     await userEvent.click(undoButton());
-    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Link 1' })).not.toBeInTheDocument();
     expect(undoButton()).toBeDisabled();
   });
 

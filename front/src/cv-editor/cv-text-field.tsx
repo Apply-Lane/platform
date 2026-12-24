@@ -6,10 +6,7 @@ import { useEditor, useFieldProblem } from './editor-context';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-interface CvTextFieldProps extends Pick<
-  ComponentProps<'input'>,
-  'autoComplete' | 'autoFocus' | 'inputMode' | 'placeholder'
-> {
+interface CvTextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 'inputMode' | 'placeholder'> {
   /** Dónde está en el documento, con puntos: `contact.links.0.url`. */
   path: string;
   label: string;

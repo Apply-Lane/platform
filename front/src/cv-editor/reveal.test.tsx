@@ -42,7 +42,7 @@ describe('Llevar el foco a un elemento del CV', () => {
     expect(within(job(1)).getByRole('textbox', { name: 'Bullet 2' })).toHaveFocus();
 
     reveal(fullContent.contact.links[1]!.id);
-    expect(screen.getByLabelText('Link 2')).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Link 2' })).toHaveFocus();
   });
 
   it('con la ruta de un elemento, de una lista o de una sección, va a cada uno', () => {
