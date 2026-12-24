@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CvContent } from '@/api/client';
@@ -58,6 +58,35 @@ describe('Skills', () => {
     expect(new Set(skills.map(({ id }) => id)).size).toBe(4);
   });
 
+  it('pegar solo «,» no cambia nada, y lo dictado de una vez no se junta', async () => {
+    openEditor({ skills: [group('Web', 'Go')] });
+    await userEvent.click(fields()[0]!);
+    const before = fields()[0];
+
+    await userEvent.paste(',');
+    expect(names()).toEqual(['Go']);
+    expect(fields()[0]).toBe(before);
+    expect(screen.getByText('Guardado')).toBeInTheDocument();
+
+    fireEvent.change(fields()[0]!, { target: { value: 'Go, Node' } });
+    expect(names()).toEqual(['Go', 'Node']);
+  });
+
+  it('pegar «Lenguajes: C#, Go» en un grupo vacío le pone nombre, y en uno que ya tiene, no', async () => {
+    const { saved } = openEditor({ skills: [group('', ''), group('Web', '')] });
+
+    await userEvent.click(fields()[0]!);
+    await userEvent.paste('Lenguajes: C#, Go');
+    await userEvent.click(fields()[2]!);
+    await userEvent.paste('Datos: SQL, R');
+
+    const skills = (await saved()).skills.map(({ name, skills }) => [name, ...skills.map((skill) => skill.name)]);
+    expect(skills).toEqual([
+      ['Lenguajes', 'C#', 'Go'],
+      ['Web', 'Datos: SQL', 'R'],
+    ]);
+  });
+
   it('Backspace en una vacía la saca y vuelve a la anterior', async () => {
     openEditor({ skills: [group('Web', 'Go', '')] });
     await userEvent.click(fields()[1]!);
@@ -82,6 +111,18 @@ describe('Skills', () => {
       { id: 'skill-SQL', name: 'SQL' },
       { id: 'skill-Go', name: 'Go' },
     ]);
+  });
+
+  it('los grupos se reordenan y se borran con el teclado, sin cambiar de id', async () => {
+    const { saved } = openEditor({ skills: [group('Web', 'Go'), group('Datos', 'SQL'), group('Vacío', '')] });
+
+    button('Subir grupo 2').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(button('Subir grupo 1')).toHaveFocus();
+    button('Borrar grupo 3').focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect((await saved()).skills).toEqual([group('Datos', 'SQL'), group('Web', 'Go')]);
   });
 
   it('borrar un grupo con skills pide confirmación', async () => {

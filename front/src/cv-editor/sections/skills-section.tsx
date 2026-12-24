@@ -18,6 +18,15 @@ const emptyGroup = (): SkillGroup => ({
   skills: [{ id: crypto.randomUUID(), name: '' }],
 });
 
+/** Pegar «Lenguajes: C#, Go» en un grupo vacío le pone nombre. */
+function withSkills(group: SkillGroup, skills: SkillGroup['skills']): SkillGroup {
+  const isEmpty = [group, ...group.skills].every(({ name }) => !name.trim());
+  const [first, ...others] = skills;
+  const [, name, skill] = /^([^:]+): +(.+)$/.exec(first?.name ?? '') ?? [];
+  if (!isEmpty || !first || !name || !skill || others.length === 0) return { ...group, skills };
+  return { ...group, name, skills: [{ ...first, name: skill }, ...others] };
+}
+
 const confirmRemoval = ({ name, skills }: SkillGroup) =>
   removalQuestion(
     placedName(name) || 'este grupo',
@@ -53,7 +62,7 @@ export function SkillsSection() {
                   field="name"
                   path={`${path}.skills`}
                   items={group.skills}
-                  onChange={(update) => change((current) => ({ ...current, skills: update(current.skills) }))}
+                  onChange={(update) => change((current) => withSkills(current, update(current.skills)))}
                   rules={SKILL_RULES}
                   inline
                 />

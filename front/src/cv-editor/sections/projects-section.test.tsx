@@ -81,6 +81,23 @@ describe('Proyectos', () => {
     expect((await saved()).projects[0]!.technologies).toEqual(['Go', 'Excel (tablas, macros)']);
   });
 
+  it('una tecnología que ya tenía una coma no se parte al editar las demás', async () => {
+    const { saved } = openEditor({ projects: [project('A', { technologies: ['Excel, Word', 'Go'] })] });
+
+    await userEvent.type(technologies(), ', SQL');
+
+    expect((await saved()).projects[0]!.technologies).toEqual(['Excel, Word', 'Go', 'SQL']);
+  });
+
+  it('al reordenarlos con el teclado, cada uno conserva su id', async () => {
+    const { saved } = openEditor({ projects: [project('A'), project('B')] });
+
+    button('Bajar proyecto 1').focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect((await saved()).projects).toEqual([project('B'), project('A')]);
+  });
+
   it('marca el nombre que falta y un link que no es válido', () => {
     const warnings = [
       { field: 'content.projects.0.name', code: 'required' as const, detail: '' },
