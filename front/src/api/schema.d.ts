@@ -93,6 +93,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/llm/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El LLM configurado, con la API key enmascarada */
+        get: operations["getLlmSettings"];
+        /** Guarda la configuración del LLM y la prueba */
+        put: operations["saveLlmSettings"];
+        post?: never;
+        /** Borra la configuración del LLM y su API key */
+        delete: operations["deleteLlmSettings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/llm/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prueba una configuración sin guardarla */
+        post: operations["checkLlm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -358,11 +394,18 @@ export interface components {
              */
             updatedAt: string;
         };
+        /** @enum {string} */
+        LlmProvider: "anthropic";
+        LlmModelDto: {
+            id: string;
+            /** @description Nombre para mostrar. */
+            name: string;
+        };
         /**
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "internal_error" | "service_unavailable" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {
@@ -386,6 +429,52 @@ export interface components {
             detail: string;
             /** @description Solo en `validation_failed`: los campos con problemas. */
             errors?: components["schemas"]["FieldProblemDto"][];
+        };
+        LlmCheckOutcomeDto: {
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
+             */
+            checkedAt: string;
+            /** @description Qué falló. `null` si la conexión funciona. */
+            problem: components["schemas"]["ProblemDto"] | null;
+        };
+        LlmSettingsDto: {
+            provider: components["schemas"]["LlmProvider"];
+            model: components["schemas"]["LlmModelDto"];
+            /** @description Los últimos 4 caracteres de la API key. */
+            apiKeyHint: string;
+            /** @description Última prueba de esta configuración. */
+            lastCheck: components["schemas"]["LlmCheckOutcomeDto"];
+        };
+        LlmStatusDto: {
+            /** @description `null` si no hay un LLM configurado. */
+            settings: components["schemas"]["LlmSettingsDto"] | null;
+        };
+        SaveLlmSettingsDto: {
+            provider: components["schemas"]["LlmProvider"];
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            apiKey?: string;
+            /** @description Id de un modelo de la lista del proveedor. */
+            model: string;
+        };
+        CheckLlmDto: {
+            provider: components["schemas"]["LlmProvider"];
+            /** @description API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. */
+            apiKey?: string;
+            /** @description Si falta, se prueba solo la API key. */
+            model?: string;
+        };
+        LlmCheckDto: {
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la prueba, ISO 8601 en UTC.
+             */
+            checkedAt: string;
+            /** @description Qué falló. `null` si la conexión funciona. */
+            problem: components["schemas"]["ProblemDto"] | null;
+            /** @description Modelos que se pueden elegir con esa API key. */
+            models: components["schemas"]["LlmModelDto"][];
         };
     };
     responses: never;
@@ -653,6 +742,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseCvDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getLlmSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmStatusDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    saveLlmSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLlmSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmStatusDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    deleteLlmSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    checkLlm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckLlmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmCheckDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 
-export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml:compose.prod.yaml}"
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml:compose.prod.yaml}:e2e/compose.yaml"
 web="http://127.0.0.1:${WEB_PORT:-3000}"
 api="http://127.0.0.1:${API_PORT:-3001}"
 build=--build
@@ -38,7 +38,7 @@ if ! sh e2e/scripts/pdf-network.sh; then
 fi
 
 echo '--- Recorridos de navegador'
-E2E_BASE_URL="$web" npm --prefix e2e test -- "$@"
+E2E_BASE_URL="$web" E2E_API_URL="$api" npm --prefix e2e test -- "$@"
 status=$?
 [ "$status" -ne 0 ] && logs
 exit "$status"

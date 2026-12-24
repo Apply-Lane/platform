@@ -6,6 +6,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Sin el indicador de Next en desarrollo: tapa la sidebar y se mete en el orden de Tab.
   devIndicators: false,
+  // En desarrollo, Next imprime los argumentos de cada acción: entre ellos, la API key.
+  logging: { serverFunctions: false },
   experimental: {
     serverActions: { bodySizeLimit: ACTION_BODY_LIMIT },
   },

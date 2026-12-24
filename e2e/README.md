@@ -17,6 +17,7 @@ npm run stack      # levanta el stack, prueba de humo, recorridos y lo baja con 
 - Argumentos para Playwright después de `--`: `npm run stack -- tests/shell.spec.ts --project notebook-dark`.
 - `E2E_NO_BUILD=1 npm run stack` usa las imágenes ya construidas.
 - Con el stack ya levantado (por ejemplo, el de desarrollo), `npm test` corre solo los recorridos. `E2E_BASE_URL` cambia la dirección de la app (por defecto `http://127.0.0.1:3000`, o el `WEB_PORT` de `.env`).
+- Los recorridos que cambian la configuración del LLM (los que usan el fixture de `llm.ts`) corren solo con `npm run stack`, que suma `e2e/compose.yaml`: el back le habla a `fake-anthropic.mjs` en vez de a Claude. Con un stack ya levantado se saltean, porque reemplazan y borran la configuración del LLM de la cuenta.
 - `npm run report` abre el último reporte: cada test con su captura, su video y su traza.
 - `npm run check`: formato y tipos de este proyecto.
 

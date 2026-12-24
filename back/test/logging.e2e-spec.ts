@@ -3,6 +3,7 @@ import { IsString } from 'class-validator';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/app.js';
+import { captureOutput } from './output.js';
 
 const CV_TEXT = 'Ana Pérez, desarrolladora backend con ocho años en Mendoza';
 const FAKE_KEY = 'sk-test-9f8e7d6c5b4a3210-no-es-real';
@@ -34,34 +35,6 @@ class ProbeController {
 
 @Module({ imports: [AppModule], controllers: [ProbeController] })
 class ProbeModule {}
-
-function captureOutput() {
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  vi.spyOn(process.stdout, 'write').mockImplementation((chunk: string | Uint8Array) => {
-    stdout.push(String(chunk));
-    return true;
-  });
-  vi.spyOn(process.stderr, 'write').mockImplementation((chunk: string | Uint8Array) => {
-    stderr.push(String(chunk));
-    return true;
-  });
-  const lines = () =>
-    stdout
-      .join('')
-      .split('\n')
-      .filter((line) => line.trim() !== '');
-  return {
-    clear: () => {
-      stdout.length = 0;
-      stderr.length = 0;
-    },
-    lines,
-    records: () => lines().map((line) => JSON.parse(line) as Record<string, unknown>),
-    all: () => stdout.join('') + stderr.join(''),
-    stderr: () => stderr.join(''),
-  };
-}
 
 describe('Logs del back', () => {
   let app: INestApplication;

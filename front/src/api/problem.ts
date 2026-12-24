@@ -16,8 +16,30 @@ const messages: Record<ProblemCode, string> = {
   not_found: 'No encontramos lo que buscabas. Puede que se haya borrado: volvé atrás y probá de nuevo.',
   conflict: 'Ya existe uno con ese valor. Cambialo y volvé a intentar.',
   payload_too_large: 'El contenido es demasiado grande para guardarlo. Acortalo y volvé a intentar.',
+  unsupported_media_type: 'No pudimos procesar el pedido. Recargá la página y volvé a intentar.',
+  cross_site_request: 'El pedido llegó desde otra página. Abrí Apply Lane y volvé a intentar.',
   internal_error: 'Algo falló en Apply Lane. Probá de nuevo en unos segundos.',
   service_unavailable: 'Apply Lane no puede atender el pedido ahora. Probá de nuevo en unos segundos.',
+  llm_not_configured: 'No hay un LLM configurado. Configuralo en Cuenta › LLM y volvé a intentar.',
+  llm_settings_changed:
+    'La configuración cambió mientras probábamos la conexión, y no guardamos lo tuyo. Revisá los datos y volvé a guardar.',
+  llm_invalid_credentials: 'La clave no es válida. Revisá que esté completa y volvé a probar la conexión.',
+  llm_permission_denied:
+    'La clave no tiene permiso para usar este modelo. Revisá sus permisos en la consola del proveedor o elegí otro modelo.',
+  llm_quota_exceeded:
+    'Tu cuenta del proveedor no tiene saldo o llegó a su tope de gasto. Cargá crédito o subí el tope en su consola.',
+  llm_model_not_found: 'El proveedor no ofrece ese modelo para tu cuenta. Elegí otro de la lista.',
+  llm_rate_limited: 'El proveedor recibió demasiados pedidos de tu cuenta. Esperá un minuto y volvé a intentar.',
+  llm_unavailable: 'El proveedor está caído o sobrecargado. Probá de nuevo en unos minutos.',
+  llm_unreachable: 'Sin conexión con el proveedor. Revisá tu conexión a internet y volvé a intentar.',
+  llm_timeout: 'El proveedor tardó demasiado en responder. Probá de nuevo en unos minutos.',
+  llm_cancelled: 'Se canceló el pedido. Volvé a intentar cuando quieras.',
+  llm_context_exceeded: 'El texto es demasiado largo para el modelo. Acortalo o elegí otro modelo en Cuenta › LLM.',
+  llm_output_truncated: 'La respuesta del modelo llegó cortada. Volvé a intentar o elegí otro modelo en Cuenta › LLM.',
+  llm_refused: 'El modelo no quiso responder este pedido. Revisá el texto o elegí otro modelo en Cuenta › LLM.',
+  llm_invalid_output:
+    'El modelo respondió algo que no pudimos usar. Volvé a intentar o elegí otro modelo en Cuenta › LLM.',
+  llm_provider_error: 'El proveedor devolvió un error inesperado. Probá de nuevo en unos minutos.',
   pdf_unavailable:
     'No pudimos generar el PDF: el servicio que lo arma no responde. Revisá que la app esté levantada completa y volvé a intentar.',
   pdf_busy: 'Hay demasiados PDF en espera. Probá de nuevo en unos segundos.',

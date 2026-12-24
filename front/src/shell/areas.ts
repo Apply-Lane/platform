@@ -76,10 +76,11 @@ export const areas = [
     label: 'Cuenta',
     icon: 'gear',
     primaryAction: 'Configurar LLM',
-    description: 'Tu cuenta local, el proveedor de LLM y tus datos.',
+    primaryActionHref: '/account/llm',
+    description: 'Tu cuenta local y el proveedor de LLM.',
     empty: {
       title: 'El LLM no está configurado',
-      text: 'Elegí Claude, OpenAI u Ollama y cargá tu clave. Sin LLM igual podés editar y exportar tus CVs.',
+      text: 'Cargá tu API key de Claude y elegí un modelo. Sin LLM, el resto de la app funciona igual.',
     },
   },
 ] as const satisfies readonly Area[];

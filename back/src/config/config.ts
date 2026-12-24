@@ -11,9 +11,13 @@ export abstract class AppConfig {
   declare readonly databaseUrl: string;
   declare readonly port: number;
   declare readonly logLevel: LogLevel;
+  declare readonly secretsDir: string;
+  declare readonly anthropicUrl: string;
   /** La URL del servicio `pdf`, o `FAKE_PDF`. */
   declare readonly pdfUrl: string;
 }
+
+export const DEFAULT_ANTHROPIC_URL = 'https://api.anthropic.com';
 
 type Env = Record<string, string | undefined>;
 
@@ -51,6 +55,23 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       parse: (raw) => LOG_LEVELS.find((level) => level === raw),
     },
   ],
+  secretsDir: [
+    'SECRETS_DIR',
+    {
+      description: 'la carpeta donde el back guarda su clave maestra',
+      fallback: '.secrets',
+      parse: (raw) => raw,
+    },
+  ],
+  // Existe para los tests: con otra dirección, la API key del usuario va a otro lado.
+  anthropicUrl: [
+    'ANTHROPIC_API_URL',
+    {
+      description: 'la URL de la API de Claude, con https (http solo en esta máquina)',
+      fallback: DEFAULT_ANTHROPIC_URL,
+      parse: (raw) => (isPrivateChannel(raw) ? raw : undefined),
+    },
+  ],
   pdfUrl: [
     'PDF_URL',
     {
@@ -59,6 +80,14 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
     },
   ],
 };
+
+const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/;
+
+function isPrivateChannel(raw: string): boolean {
+  if (!URL.canParse(raw)) return false;
+  const { protocol, hostname } = new URL(raw);
+  return protocol === 'https:' || (protocol === 'http:' && LOOPBACK.test(hostname));
+}
 
 function urlProtocol(raw: string): string | undefined {
   try {

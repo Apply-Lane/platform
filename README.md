@@ -65,11 +65,23 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 - Logs de cada contenedor: `docker compose logs -f backend` (o `frontend`, `db`, `pdf`; sin nombre, todos). Los del back y los de `pdf` son JSON, una línea por registro (en el back, con su `requestId`), y nunca llevan el contenido de un pedido; el nivel de los del back se cambia con `LOG_LEVEL`. Si un contenedor no arranca por configuración, el error está ahí y nombra la variable.
 - El back fuera de Compose necesita `PDF_URL`: `http://pdf:3002` solo resuelve adentro y el contenedor `pdf` no publica puertos. Con el servicio en el host (`npm ci`, `npm run browser` y `npm start` en `pdf/`) es `http://localhost:3002`; para no usarlo, `fake`, que no genera un PDF que se pueda abrir.
 - Salud del back: <http://localhost:3001/api/health/live> (el proceso atiende) y <http://localhost:3001/api/health/ready> (además llega a la base). Compose espera a que el back esté listo antes de levantar el front.
-- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos.
+- Sin telemetría: Next y Prisma la tienen apagada, y el front no carga nada de dominios externos. El único pedido que sale de tu máquina es del back al proveedor de LLM que configures en Cuenta › LLM; sin configurar uno, no sale ninguno.
+
+## Configurar el LLM
+
+Es opcional: sin LLM funciona todo lo que no usa IA. El único proveedor por ahora es Claude.
+
+1. Creá una API key en la [consola de Claude](https://platform.claude.com/settings/keys). Se paga por uso y va aparte de un plan Pro o Max.
+2. En Cuenta › LLM, pegala y tocá «Probar conexión»: aparecen los modelos de tu cuenta.
+3. Elegí uno y guardá.
+
+**Modelo sugerido: Claude Sonnet 5.5.** En las pruebas del equipo fue el más rápido en el análisis, no sobreestimó la cobertura de la oferta como Haiku y cuesta la mitad que Opus ([nota de S5, §16](docs/research/2026-12-02-s5-interfaz-del-llm.md#16-recomendación-primer-y-segundo-proveedor)). La app no preselecciona ninguno.
 
 ## Tus datos
 
 Todo lo que cargás vive en PostgreSQL, en el volumen de Docker `db-data` (`apply-lane_db-data`). Sobrevive a `docker compose down`, a reconstruir las imágenes y a reiniciar la máquina. Lo borran `docker compose down -v`, borrar el volumen a mano (Docker Desktop, `docker volume rm`, `docker system prune --volumes`), y una migración que sale mal puede dañarlos.
+
+La API key del LLM se guarda cifrada en la base. La clave que la descifra está aparte, en el volumen `backend-secrets`, que solo monta el back: un respaldo de la base no la incluye. Si se pierde ese volumen (`down -v` también lo borra) o restaurás un respaldo en otra máquina, la app vuelve a «LLM sin configurar» y hay que cargar la API key de nuevo; el resto de los datos no cambia.
 
 **Respaldá antes de actualizar la app** (un `git pull` puede traer migraciones) y antes de cualquier `down -v`. Con la base levantada:
 

@@ -171,4 +171,73 @@ describe('Errores de la API', () => {
     expect(document.components.schemas.ProblemDto.required).toEqual(['status', 'code', 'title', 'detail']);
     expect(document.components.schemas.ProblemCode.enum).toContain('not_found');
   });
+
+  describe('pedidos desde otra página del navegador', () => {
+    const body = { name: 'Nubix' };
+    const json = JSON.stringify(body);
+
+    it('acepta JSON', async () => {
+      await api().post('/api/probe/echo').set('Content-Type', 'application/json; charset=utf-8').send(json).expect(201);
+      await api().post('/api/probe/echo').set('Sec-Fetch-Site', 'same-origin').send(body).expect(201);
+    });
+
+    // Los tres tipos que un navegador manda a otro origen sin preguntarle antes al servidor.
+    it.each([
+      ['application/x-www-form-urlencoded', 'name=Nubix'],
+      ['text/plain', json],
+      ['multipart/form-data; boundary=x', '--x--'],
+    ])('rechaza un cuerpo %s', async (type, raw) => {
+      const response = await api().post('/api/probe/echo').set('Content-Type', type).send(raw).expect(415);
+
+      expect(response.type).toBe('application/problem+json');
+      expect(response.body.code).toBe('unsupported_media_type');
+    });
+
+    it('rechaza lo que manda otro sitio, tenga o no cuerpo', async () => {
+      const crossSite = (test: request.Test) =>
+        test.set('Sec-Fetch-Site', 'cross-site').set('Sec-Fetch-Mode', 'no-cors');
+
+      for (const test of [api().post('/api/probe/echo').send(body), api().post('/api/probe/duplicate')]) {
+        expect((await crossSite(test).expect(403)).body.code).toBe('cross_site_request');
+      }
+      await crossSite(api().get('/api/account')).expect(403);
+    });
+
+    it.each(['localhost:3001', 'LOCALHOST', '127.0.0.1:3226', '[::1]:3001', 'backend:3001'])(
+      'atiende con el Host %s',
+      async (host) => {
+        await api().get('/api/account').set('Host', host).expect(200);
+      },
+    );
+
+    // Con DNS rebinding, el navegador cree que es el mismo origen: el nombre del Host es lo único que lo delata.
+    it.each(['evil.test', 'evil.test:3001', 'localhost.evil.test', '127.0.0.1.evil.test', 'evil.test@localhost'])(
+      'no atiende con el Host %s',
+      async (host) => {
+        const response = await api().get('/api/account').set('Host', host).expect(403);
+
+        expect(response.body.code).toBe('cross_site_request');
+        await api().get('/api/docs').set('Host', host).set('Sec-Fetch-Mode', 'navigate').expect(403);
+      },
+    );
+
+    it('rechaza un POST sin cuerpo desde otro puerto de esta máquina', async () => {
+      await api().post('/api/probe/duplicate').set('Sec-Fetch-Site', 'same-site').expect(403);
+    });
+
+    it.each([
+      ['http://localhost:5173', 403],
+      ['http://evil.test', 403],
+      ['null', 403],
+      ['http://localhost:3001', 409],
+    ])('en un navegador sin Sec-Fetch-Site mira el Origin: %s responde %i', async (origin, status) => {
+      await api().post('/api/probe/duplicate').set('Host', 'localhost:3001').set('Origin', origin).expect(status);
+    });
+
+    it('un link desde otro sitio a la documentación funciona', async () => {
+      for (const site of ['cross-site', 'same-site']) {
+        await api().get('/api/docs').set('Sec-Fetch-Site', site).set('Sec-Fetch-Mode', 'navigate').expect(200);
+      }
+    });
+  });
 });

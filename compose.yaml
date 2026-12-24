@@ -29,7 +29,11 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-applylane}:${POSTGRES_PASSWORD:-applylane}@db:5432/${POSTGRES_DB:-applylane}
       PORT: "3001"
       LOG_LEVEL: ${LOG_LEVEL:-log}
+      SECRETS_DIR: /secrets
       PDF_URL: http://pdf:3002
+    volumes:
+      # La clave que cifra la API key del LLM. No lo monta nadie más (ADR-0008).
+      - backend-secrets:/secrets
     # `default` es la que tiene salida a internet: la usa el LLM.
     networks: [default, pdf]
     ports:
@@ -107,3 +111,4 @@ networks:
 
 volumes:
   db-data:
+  backend-secrets:
