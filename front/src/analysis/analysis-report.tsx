@@ -29,7 +29,7 @@ export function AnalysisReport({ analysis, action }: { analysis: Analysis; actio
           <Reanalyze analysis={analysis} variant="primary" action={action} />
         </section>
       )}
-      <div className="grid items-start gap-300 @min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-300 @min-[900px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ParsingCard analysis={analysis} />
         <RequirementsCard analysis={analysis} />
       </div>

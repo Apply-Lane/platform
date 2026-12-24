@@ -35,7 +35,7 @@ export function AnalysisRow({
           <span className="sr-only">{MARKS[mark].label}:</span>
         </span>
       )}
-      <div className="flex min-w-0 flex-col gap-50 body-6 wrap-break-word text-text-secondary">
+      <div className="flex min-w-0 flex-col gap-50 body-6 wrap-anywhere text-text-secondary">
         <h4 className="title-4 text-text-primary">{title}</h4>
         {children}
         <Sources sources={sources} />
