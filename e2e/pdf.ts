@@ -17,6 +17,8 @@ export async function readPdf(bytes: Uint8Array) {
     }
     pages.push(text);
   }
+  // Los tipos de pdf.js dicen que es un objeto, y es un `Map`.
+  const markInfo = (await document.getMarkInfo()) as unknown as Map<string, boolean> | null;
   const { info } = await document.getMetadata();
   return {
     pages,
@@ -25,6 +27,6 @@ export async function readPdf(bytes: Uint8Array) {
     fontSizes: [...fontSizes].sort((a, b) => a - b),
     language: (info as { Language?: string }).Language,
     title: (info as { Title?: string }).Title,
-    tagged: (await document.getMarkInfo())?.Marked === true,
+    tagged: markInfo?.get('Marked') === true,
   };
 }
