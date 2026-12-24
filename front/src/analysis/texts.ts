@@ -1,0 +1,111 @@
+import type { CvLocation, Finding, FindingCode, ParsingCheck } from '@/api/client';
+
+/** `met` se lee cuando el chequeo está bien, y también en los que garantiza el template. */
+export const CHECK_TEXTS: Record<ParsingCheck, { title: string; met: string }> = {
+  contact: {
+    title: 'Email y teléfono',
+    met: 'Están los dos, con un formato válido y sin repetirse en los datos de contacto.',
+  },
+  section_titles: { title: 'Títulos de sección', met: 'Todos son títulos habituales.' },
+  jobs: { title: 'Datos de cada puesto', met: 'Todos tienen título, empresa y fechas con mes y año.' },
+  plain_text: { title: 'Caracteres del texto', met: 'No hay emojis, símbolos raros ni letras separadas por espacios.' },
+  no_references: { title: 'Referencias', met: 'El CV no las incluye.' },
+  text_layer: { title: 'Texto seleccionable', met: 'El PDF lleva el texto, no una imagen del CV.' },
+  file_size: { title: 'Peso del archivo', met: 'El PDF no pasa los 2,5 MB que Greenhouse puede leer.' },
+  contact_in_body: {
+    title: 'Lugar de los datos de contacto',
+    met: 'Van en el cuerpo del CV, no en un encabezado, un pie ni un cuadro de texto.',
+  },
+  single_column: { title: 'Una sola columna', met: 'No hay tablas ni columnas que mezclen el orden del texto.' },
+  date_format: { title: 'Formato de las fechas', met: 'Todas se escriben igual, con el rango en un solo renglón.' },
+  no_graphics: { title: 'Sin gráficos', met: 'No hay fotos, íconos ni barras de skills.' },
+};
+
+const isStart = ({ field }: Finding) => field.endsWith('.start');
+const HABITUAL_TITLES = 'como «Voluntariado» o «Publicaciones»';
+
+/** Qué está mal y qué hacer. */
+const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding) => string); fix: string }> = {
+  email_missing: { problem: 'Falta el email.', fix: 'Agregalo en los datos de contacto.' },
+  email_invalid: { problem: 'El email no tiene un formato válido.', fix: 'Revisá que esté completo.' },
+  email_repeated: { problem: 'Hay un email fuera de su campo.', fix: 'Dejá uno solo, en el campo Email.' },
+  phone_missing: { problem: 'Falta el teléfono.', fix: 'Agregalo en los datos de contacto.' },
+  phone_invalid: { problem: 'El teléfono no tiene un formato válido.', fix: 'Revisá que esté completo.' },
+  phone_repeated: { problem: 'Hay un teléfono fuera de su campo.', fix: 'Dejá uno solo, en el campo Teléfono.' },
+  section_title_missing: { problem: 'Una sección no tiene título.', fix: `Ponele uno habitual, ${HABITUAL_TITLES}.` },
+  section_title_combined: {
+    problem: 'El título junta más de un tema.',
+    fix: 'Separá cada tema en su propia sección.',
+  },
+  section_title_unusual: {
+    problem: 'El título de la sección no es habitual.',
+    fix: `Cambialo por uno que lo sea, ${HABITUAL_TITLES}.`,
+  },
+  role_missing: { problem: 'Falta el título del puesto.', fix: 'Completalo con el nombre del cargo.' },
+  company_missing: { problem: 'Falta la empresa.', fix: 'Completala con el nombre de la empresa u organización.' },
+  start_missing: { problem: 'Falta la fecha de inicio.', fix: 'Completala con mes y año.' },
+  end_missing: {
+    problem: 'Falta la fecha de fin.',
+    fix: 'Completala con mes y año. Si seguís ahí, marcá «Trabajo actual».',
+  },
+  month_missing: {
+    problem: (finding) => `La fecha de ${isStart(finding) ? 'inicio' : 'fin'} tiene solo el año.`,
+    fix: 'Agregale el mes.',
+  },
+  date_invalid: {
+    problem: (finding) => `La fecha de ${isStart(finding) ? 'inicio' : 'fin'} no es posible.`,
+    fix: 'Revisá el año.',
+  },
+  dates_inverted: { problem: 'La fecha de fin es anterior a la de inicio.', fix: 'Revisá las dos fechas.' },
+  odd_characters: {
+    problem: ({ excerpt }) => `Hay caracteres que no todos los programas reconocen: ${excerpt}`,
+    fix: 'Borralos o reemplazalos por palabras.',
+  },
+  spaced_letters: {
+    problem: ({ excerpt }) => `Hay letras separadas por espacios: «${excerpt}».`,
+    fix: 'Escribí la palabra sin espacios.',
+  },
+  references: { problem: 'El CV incluye referencias.', fix: 'Borralas: un CV no las necesita.' },
+};
+
+export function findingText(finding: Finding): { problem: string; fix: string } {
+  const { problem, fix } = FINDING_TEXTS[finding.code];
+  return { problem: typeof problem === 'string' ? problem : problem(finding), fix };
+}
+
+/** Los títulos del editor de CV. */
+const SECTIONS: Record<string, string> = {
+  contact: 'Contacto',
+  summary: 'Resumen',
+  experience: 'Experiencia',
+  education: 'Educación',
+  projects: 'Proyectos',
+  skills: 'Skills',
+  languages: 'Idiomas',
+  certifications: 'Certificaciones',
+  customSections: 'Sección',
+};
+
+/** «Experiencia: Desarrolladora backend · Almendra Software». */
+export function locationText({ field, name }: CvLocation): string {
+  const section = SECTIONS[field.split('.')[1] ?? ''] ?? 'CV';
+  return name ? `${section}: ${name}` : section;
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** «2 años y 4 meses», «8 meses», «0 años». */
+export function durationText(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts = [
+    ...(years > 0 || months === 0 ? [plural(years, 'año', 'años')] : []),
+    ...(rest > 0 ? [plural(rest, 'mes', 'meses')] : []),
+  ];
+  return parts.join(' y ');
+}
+
+export const uncountedText = (jobs: number) =>
+  jobs === 1
+    ? 'Hay un puesto que no se suma porque sus fechas están incompletas o no son válidas.'
+    : `Hay ${jobs} puestos que no se suman porque sus fechas están incompletas o no son válidas.`;

@@ -52,6 +52,9 @@
   --color-action-primary-hover: var(--action-primary-hover);
   --color-action-primary-click: var(--action-primary-click);
   --color-focus-ring: var(--focus-ring);
+  --color-status-offer: var(--status-offer);
+  --color-status-rejected: var(--status-rejected);
+  --color-status-review: var(--status-review);
 
   --spacing: initial;
   --spacing-*: initial;

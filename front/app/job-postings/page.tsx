@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { loadLatestAnalyses } from '@/analysis/load';
 import { JobPostingList, JobPostingListSkeleton } from '@/job-posting/job-posting-list';
 import { loadJobPostings } from '@/job-posting/load';
 import { areaForPath } from '@/shell/areas';
@@ -27,12 +28,16 @@ export default function JobPostingsPage() {
 }
 
 async function JobPostings() {
-  const result = await loadJobPostings();
+  const [result, analyses] = await Promise.all([loadJobPostings(), loadLatestAnalyses()]);
   if (result.ok && result.data.length === 0) return <AreaPage area={area} />;
   return (
     <>
       <PageHeader title={area.label} description={area.description} />
-      {result.ok ? <JobPostingList jobPostings={result.data} /> : <LoadError message={result.error.message} />}
+      {result.ok ? (
+        <JobPostingList jobPostings={result.data} analyses={analyses.ok ? analyses.data : null} />
+      ) : (
+        <LoadError message={result.error.message} />
+      )}
     </>
   );
 }

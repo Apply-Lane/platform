@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { JobPostingExtraction } from '@/api/client';
 import { failure, type ActionResult } from '@/api/result';
+import { localToday } from '@/forms/local-today';
 
 const EXTRACTION_URL = '/job-postings/extraction';
 
@@ -203,10 +204,3 @@ async function extract(text: string, signal: AbortSignal): Promise<ActionResult<
 
 const control = (form: HTMLFormElement, name: string) =>
   form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
-
-/** `toISOString` da el día en UTC: en Argentina, después de las 21 ya es mañana. */
-function localToday(): string {
-  const now = new Date();
-  const [month, day] = [now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0'));
-  return `${now.getFullYear()}-${month}-${day}`;
-}

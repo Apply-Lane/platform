@@ -1,0 +1,86 @@
+import type { Analysis } from '@/api/client';
+import { LANGUAGE_NAMES } from '@/forms/language';
+import { CalendarDate, CalendarMonth } from '@/ui/local-date';
+import { AnalysisRow, CvLocationLink } from './analysis-row';
+import { EXPERIENCE_SOURCES, GAP_SOURCES, LANGUAGE_SOURCES } from './sources';
+import { durationText, uncountedText } from './texts';
+
+export function RequirementsCard({ analysis }: { analysis: Analysis }) {
+  const { experience, gaps, language } = analysis.requirements.computed;
+  const hasJobs = experience.months > 0 || experience.uncountedJobs > 0;
+
+  return (
+    <section aria-labelledby="requirements" className="flex flex-col gap-300 card">
+      <h2 id="requirements" className="title-2 text-text-primary">
+        Requisitos
+      </h2>
+      <div className="flex flex-col gap-200">
+        <div className="flex flex-col gap-25">
+          <h3 className="title-3 text-text-primary">Datos calculados</h3>
+          <p className="body-6 text-text-tertiary">
+            Salen de las fechas y del idioma del CV, al <CalendarDate value={analysis.analyzedOn} />.
+          </p>
+        </div>
+        <ul>
+          <AnalysisRow title="Años de experiencia" sources={EXPERIENCE_SOURCES}>
+            <Experience {...experience} />
+          </AnalysisRow>
+          {hasJobs && (
+            <AnalysisRow
+              mark={gaps.length > 0 ? 'notice' : undefined}
+              title="Brechas de más de 6 meses"
+              sources={GAP_SOURCES}
+            >
+              {gaps.length === 0 && (
+                <p>
+                  {experience.uncountedJobs > 0
+                    ? 'No se ven con las fechas que hay. Completá las que faltan para confirmarlo.'
+                    : 'No hay.'}
+                </p>
+              )}
+              {gaps.length > 0 && (
+                <ul className="flex flex-col gap-100">
+                  {gaps.map((gap) => (
+                    <li key={gap.from} className="flex flex-col">
+                      <span>
+                        {durationText(gap.months)} sin un puesto, de <CalendarMonth value={gap.from} /> a{' '}
+                        <CalendarMonth value={gap.to} />. {gap.untilToday && 'Si empezaste algo después, agregalo. '}
+                        Si en ese tiempo estudiaste o hiciste algún proyecto, mostralo en el CV con sus fechas.
+                      </span>
+                      <CvLocationLink analysis={analysis} location={gap} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AnalysisRow>
+          )}
+          <AnalysisRow mark={language.needsEnglishCv ? 'notice' : undefined} title="Idioma" sources={LANGUAGE_SOURCES}>
+            <p>
+              {language.cv === language.jobPosting
+                ? `La oferta y el CV están en ${LANGUAGE_NAMES[language.cv].toLowerCase()}.`
+                : `La oferta está en ${LANGUAGE_NAMES[language.jobPosting].toLowerCase()} y el CV, en ${LANGUAGE_NAMES[language.cv].toLowerCase()}.`}
+              {language.needsEnglishCv && ' Analizala con un CV base en inglés, o creá uno.'}
+            </p>
+          </AnalysisRow>
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Experience({ months, uncountedJobs }: { months: number; uncountedJobs: number }) {
+  if (months === 0 && uncountedJobs > 0) {
+    return <p>Sin calcular. {uncountedText(uncountedJobs)}</p>;
+  }
+  return (
+    <>
+      <p className="title-1 text-text-primary tabular-nums">{durationText(months)}</p>
+      {months === 0 ? (
+        <p>Las pasantías también cuentan: si hiciste alguna, sumala en Experiencia.</p>
+      ) : (
+        <p>Meses con algún puesto o pasantía. Dos a la vez cuentan una sola vez.</p>
+      )}
+      {uncountedJobs > 0 && <p>{uncountedText(uncountedJobs)}</p>}
+    </>
+  );
+}

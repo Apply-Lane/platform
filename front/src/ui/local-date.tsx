@@ -36,6 +36,12 @@ export function CalendarDate({ value, format = 'long' }: { value: string; format
   );
 }
 
+/** Un mes del calendario (`YYYY-MM`): «mayo de 2025». */
+export function CalendarMonth({ value }: { value: string }) {
+  const format = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return <time dateTime={value}>{format.format(new Date(`${value}-01T00:00:00Z`))}</time>;
+}
+
 const LOCALE = 'es';
 
 /** `medium` («23 dic 2026») es para tablas; en un texto va `long`. */
