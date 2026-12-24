@@ -1,9 +1,8 @@
 // La API de Claude para los recorridos: contesta según la key, así ningún test llama al proveedor de verdad.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { extraction, NOTHING } from './fake-extraction.mjs';
 
-const PORT = 4010;
-const POSTINGS = process.env.JOB_POSTINGS_DIR ?? '/job-postings';
+const PORT = Number(process.env.PORT ?? 4010);
 const supported = { supported: true };
 const capabilities = { structured_outputs: supported, effort: { ...supported, low: supported, medium: supported } };
 const model = (id, display_name) => ({ type: 'model', id, display_name, lifecycle: 'active', capabilities });
@@ -14,16 +13,6 @@ const models = {
   last_id: 'claude-test-small',
 };
 const invalidKey = { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } };
-
-const replies = existsSync(POSTINGS) ? JSON.parse(readFileSync(`${POSTINGS}/replies.json`, 'utf8')) : {};
-const postings = Object.keys(replies).length ? readdirSync(POSTINGS).filter((file) => file.endsWith('.txt')) : [];
-const NOTHING = { company: null, role: null, location: null, publishedQuote: null };
-
-/** La respuesta para una de las ofertas de ejemplo del back; para otro texto, que no encontró nada. */
-function extraction(input) {
-  const file = postings.find((name) => input.includes(readFileSync(`${POSTINGS}/${name}`, 'utf8').trim()));
-  return file ? replies[file.replace('.txt', '')] : NOTHING;
-}
 
 /** Pedidos que esperan: una oferta con «hold-<id>» no se contesta hasta que llega otra con «release-<id>». */
 const held = new Map();

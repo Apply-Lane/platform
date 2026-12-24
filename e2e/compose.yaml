@@ -8,11 +8,30 @@ services:
     network_mode: service:backend
     volumes:
       - ./e2e/fake-anthropic.mjs:/fake-anthropic.mjs:ro
+      - ./e2e/fake-extraction.mjs:/fake-extraction.mjs:ro
+      - ./back/test/fixtures/job-posting:/job-postings:ro
+
+  fake-openai:
+    image: node:24.24-bookworm-slim
+    command: ['node', '/fake-openai.mjs']
+    init: true
+    network_mode: service:backend
+    environment:
+      HOST: 0.0.0.0
+      PORT: ${E2E_OPENAI_PORT:-4011}
+    volumes:
+      - ./e2e/fake-openai.mjs:/fake-openai.mjs:ro
+      - ./e2e/fake-extraction.mjs:/fake-extraction.mjs:ro
       - ./back/test/fixtures/job-posting:/job-postings:ro
 
   backend:
     environment:
       ANTHROPIC_API_URL: http://127.0.0.1:4010
+      OPENAI_AUTH_URL: http://127.0.0.1:${E2E_OPENAI_PORT:-4011}
+      OPENAI_API_URL: http://127.0.0.1:${E2E_OPENAI_PORT:-4011}
+    # El navegador entra por la misma dirección que usa el back: adentro y afuera, el mismo puerto.
+    ports:
+      - '127.0.0.1:${E2E_OPENAI_PORT:-4011}:${E2E_OPENAI_PORT:-4011}'
 
   text-extractors:
     build:

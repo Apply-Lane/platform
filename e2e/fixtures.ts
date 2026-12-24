@@ -7,6 +7,8 @@ export interface Options {
   theme: Theme;
   /** Los errores de consola que provoca el propio test, como un pedido cortado a propósito. */
   expectedErrors: RegExp | undefined;
+  /** Otro sitio por el que pasa el recorrido, además de la app. */
+  allowedOrigin: string | undefined;
 }
 
 // La traza y axe se inyectan en todos los marcos, y el del papel del CV no deja correr scripts. La app no lo provoca.
@@ -33,6 +35,7 @@ async function deleteCreated(path: string) {
 export const test = base.extend<Options & { created: Set<string>; guards: void }>({
   theme: ['dark', { option: true }],
   expectedErrors: [undefined, { option: true }],
+  allowedOrigin: [undefined, { option: true }],
 
   /** Lo que se borra al terminar el test, como `base-cvs/<id>`. Lo que se abre en el navegador se anota solo. */
   created: async ({}, use) => {
@@ -55,7 +58,7 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
   },
 
   guards: [
-    async ({ context, page, baseURL, expectedErrors }, use) => {
+    async ({ context, page, baseURL, expectedErrors, allowedOrigin }, use) => {
       const appOrigin = new URL(baseURL!).origin;
       const consoleErrors: string[] = [];
       const externalRequests: string[] = [];
@@ -65,7 +68,7 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
       });
       page.on('pageerror', (error) => consoleErrors.push(error.message));
       await context.route(
-        (url) => url.origin !== appOrigin,
+        (url) => url.origin !== appOrigin && url.origin !== allowedOrigin,
         (route) => {
           externalRequests.push(route.request().url());
           return route.abort('blockedbyclient');
