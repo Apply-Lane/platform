@@ -13,10 +13,13 @@ interface CvTextFieldProps extends Pick<
   label: string;
   hideLabel?: boolean;
   value: string | undefined;
-  onChange: (value: string) => void;
+  onChange: (value: string, field: HTMLInputElement | HTMLTextAreaElement) => void;
   /** Qué decir si el back avisa que el formato no es válido. */
   warning?: string;
-  multiline?: boolean;
+  /** Qué decir si el campo es obligatorio y está vacío. */
+  missing?: string;
+  /** `paragraph` es un solo párrafo: arranca en un renglón y crece con el texto. */
+  multiline?: boolean | 'paragraph';
 }
 
 /** Todo texto del CV se edita acá, sin formato (ADR-0005, decisión 3). Es provisorio hasta que cierre S3 (#9). */
@@ -27,17 +30,19 @@ export function CvTextField({
   value = '',
   onChange,
   warning,
+  missing,
   multiline,
   ...props
 }: CvTextFieldProps) {
   const id = useId();
   const { language, ready } = useEditor();
-  const problem = useFieldProblem(path, warning);
+  const problem = useFieldProblem(path, { warning, missing });
   const shared = {
     id,
     value,
     readOnly: !ready,
     lang: language,
+    'aria-required': missing ? true : undefined,
     'aria-invalid': problem ? true : undefined,
     'aria-describedby': problem ? `${id}-problem` : undefined,
     ...props,
@@ -51,14 +56,15 @@ export function CvTextField({
       {multiline ? (
         <textarea
           {...shared}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${control} field-sizing-content min-h-[144px] resize-y`}
+          rows={multiline === 'paragraph' ? 1 : undefined}
+          onChange={(event) => onChange(event.target.value, event.target)}
+          className={`${control} field-sizing-content ${multiline === 'paragraph' ? 'min-h-500 resize-none' : 'min-h-[144px] resize-y'}`}
         />
       ) : (
         <input
           {...shared}
           type="text"
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => onChange(event.target.value, event.target)}
           className={`${control} h-500`}
         />
       )}
