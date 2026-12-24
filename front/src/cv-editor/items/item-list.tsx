@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/shell/icons';
 import { Button } from '@/ui/button';
-import { ConfirmDialog } from './confirm-dialog';
+import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { FreshContext } from './fresh-context';
 import { scrollerOf } from './scroller';
 import { positionsOf, slideFrom } from './slide';
@@ -14,6 +14,8 @@ export interface ItemActions<Item> {
   change: (update: (item: Item) => Item) => void;
   /** Pone varios en su lugar y deja el cursor en el último, en esa posición del texto. */
   replaceWith: (items: Item[], caret: number) => void;
+  /** Pone uno en lugar de este y del anterior, con el cursor en esa posición del texto. */
+  joinPrevious: (joined: Item, caret: number) => void;
 }
 
 interface ItemListProps<Item extends { id: string }> {
@@ -23,6 +25,8 @@ interface ItemListProps<Item extends { id: string }> {
   onChange: (update: (items: Item[]) => Item[]) => void;
   /** Un elemento nuevo y vacío, con su `id`. */
   create: () => Item;
+  /** Dónde va uno nuevo: `start` en las que van de lo más reciente a lo más antiguo. */
+  addAt?: 'start' | 'end';
   /** Qué se pregunta antes de borrar un elemento. Sin nada que preguntar, se borra directo. */
   confirmRemoval?: (item: Item) => { title: string; text: string } | undefined;
   /** Para una lista dentro de un elemento de otra. */
@@ -36,6 +40,7 @@ export function ItemList<Item extends { id: string }>({
   items,
   onChange,
   create,
+  addAt = 'end',
   confirmRemoval,
   nested,
   children,
@@ -64,7 +69,7 @@ export function ItemList<Item extends { id: string }>({
     const item = create();
     setFresh(item.id);
     afterRender.current = () => find(item.id, FIELD)?.focus();
-    onChange((current) => [...current, item]);
+    onChange((current) => (addAt === 'start' ? [item, ...current] : [...current, item]));
   }
 
   /** `focus` es el control que se usó. Sin él, el foco va al elemento. */
@@ -98,17 +103,34 @@ export function ItemList<Item extends { id: string }>({
     onChange((current) => current.filter((item) => item.id !== id));
   }
 
-  function replace({ id }: Item, replacements: Item[], caret: number) {
+  /** `index` es el primero de los `count` que se cambian por los otros. */
+  function replace(index: number, count: number, replacements: Item[], caret: number) {
+    const replaced = items.slice(index, index + count).map(({ id }) => id);
     afterRender.current = () => {
       const field = find<HTMLTextAreaElement>(replacements.at(-1)!.id, FIELD);
       field?.focus();
       field?.setSelectionRange(caret, caret);
     };
-    onChange((current) => current.flatMap((item) => (item.id === id ? replacements : [item])));
+    onChange((current) =>
+      current.flatMap((item) => {
+        if (item.id === replaced[0]) return replacements;
+        return replaced.includes(item.id) ? [] : [item];
+      }),
+    );
   }
+
+  const addNew = (
+    <div ref={addButton}>
+      <Button variant="secondary" onClick={add}>
+        <Icon name="plus" size={16} />
+        Agregar {noun}
+      </Button>
+    </div>
+  );
 
   return (
     <div className={`flex flex-col ${nested ? 'gap-75' : 'gap-200'}`}>
+      {addAt === 'start' && addNew}
       <ol ref={list} role="list" className={`flex flex-col empty:hidden ${nested ? 'gap-75' : 'gap-200'}`}>
         {items.map((item, index) => {
           const number = index + 1;
@@ -132,7 +154,7 @@ export function ItemList<Item extends { id: string }>({
                     data-drag-handle
                     aria-hidden="true"
                     onPointerDown={(event) => startDrag(event, index)}
-                    className="-ml-50 flex size-400 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-icon-subtle transition-[background-color] duration-[var(--dur-color)] ease-brand select-none hover:bg-surface-secondary-hover active:cursor-grabbing"
+                    className="-ml-100 flex size-[44px] shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-icon-subtle transition-[background-color] duration-[var(--dur-color)] ease-brand select-none hover:bg-surface-secondary-hover active:cursor-grabbing"
                   >
                     <Icon name="drag" size={16} />
                   </span>
@@ -174,7 +196,8 @@ export function ItemList<Item extends { id: string }>({
                   index,
                   change: (update) =>
                     onChange((current) => current.map((other) => (other.id === item.id ? update(other) : other))),
-                  replaceWith: (replacements, caret) => replace(item, replacements, caret),
+                  replaceWith: (replacements, caret) => replace(index, 1, replacements, caret),
+                  joinPrevious: (joined, caret) => replace(index - 1, 2, [joined], caret),
                 })}
               </FreshContext>
             </li>
@@ -185,12 +208,7 @@ export function ItemList<Item extends { id: string }>({
         {/* Con otra `key` es un nodo nuevo: el mismo texto dos veces seguidas se anuncia las dos. */}
         <span key={announcement.count}>{announcement.text}</span>
       </p>
-      <div ref={addButton}>
-        <Button variant="secondary" onClick={add}>
-          <Icon name="plus" size={16} />
-          Agregar {noun}
-        </Button>
-      </div>
+      {addAt === 'end' && addNew}
       {removing && (
         <ConfirmDialog
           title={removing.title}
@@ -225,7 +243,7 @@ function ItemButton({
       aria-label={label}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
-      className="flex size-400 shrink-0 items-center justify-center rounded-full text-icon-default focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand not-aria-disabled:hover:bg-surface-secondary-hover not-aria-disabled:active:scale-[.98] aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled"
+      className="flex size-[44px] shrink-0 items-center justify-center rounded-full text-icon-default focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand not-aria-disabled:hover:bg-surface-secondary-hover not-aria-disabled:active:scale-[.98] aria-disabled:cursor-not-allowed aria-disabled:text-text-disabled"
     >
       <Icon name={icon} size={16} />
     </button>

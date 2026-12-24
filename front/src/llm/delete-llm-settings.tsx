@@ -1,46 +1,31 @@
 'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import type { FormAction } from '@/api/result';
 import { useActionForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
-import { InlineError } from '@/ui/inline-error';
+import { ConfirmDialog } from '@/ui/confirm-dialog';
 
 export function DeleteLlmSettings({ action, onDeleted }: { action: FormAction<unknown>; onDeleted: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [asking, setAsking] = useState(false);
   const form = useActionForm(action, { onSuccess: onDeleted });
 
   return (
     <>
-      <Button variant="secondary" onClick={() => dialog.current?.showModal()}>
+      <Button variant="secondary" onClick={() => setAsking(true)}>
         Borrar configuración
       </Button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="delete-llm-title"
-        aria-describedby="delete-llm-text"
-        className="m-auto w-[calc(100%-2*var(--space-200))] max-w-[560px] rounded-r24 p-300 text-text-primary glass backdrop:bg-surface-base/60"
-      >
-        <form onSubmit={form.onSubmit} className="flex flex-col gap-300">
-          <div className="flex flex-col gap-75">
-            <h2 id="delete-llm-title" className="heading-6">
-              ¿Borrar la configuración del LLM?
-            </h2>
-            <p id="delete-llm-text" className="body-6 text-text-secondary">
-              Se borra la API key de esta máquina. Para volver a usar un LLM vas a tener que cargarla de nuevo.
-            </p>
-          </div>
-          <InlineError>{form.error?.message}</InlineError>
-          <div className="flex flex-wrap justify-end gap-75">
-            <Button variant="secondary" autoFocus onClick={() => dialog.current?.close()}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="danger" disabled={form.pending}>
-              {form.pending ? 'Borrando configuración' : 'Borrar configuración'}
-            </Button>
-          </div>
-        </form>
-      </dialog>
+      {asking && (
+        <ConfirmDialog
+          title="¿Borrar la configuración del LLM?"
+          text="Se borra la API key de esta máquina. Para volver a usar un LLM vas a tener que cargarla de nuevo."
+          action="Borrar configuración"
+          onConfirm={form.onSubmit}
+          onCancel={() => setAsking(false)}
+          pending={form.pending && 'Borrando configuración'}
+          error={form.error?.message}
+        />
+      )}
     </>
   );
 }
