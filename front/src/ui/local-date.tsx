@@ -6,9 +6,10 @@ import { useId } from 'react';
  * El servidor corre en UTC: un script inline corrige el texto antes de pintar, y `suppressHydrationWarning` hace que
  * React lo conserve. Con <Link> el script no corre: el componente se renderiza directo en el navegador.
  */
-export function LocalDate({ value, format = 'long' }: { value: string; format?: DateFormat }) {
+export function LocalDate({ value, format = 'long' }: { value: string; format?: DateFormat | 'withTime' }) {
   const id = useId();
-  const options = { dateStyle: format };
+  const options =
+    format === 'withTime' ? ({ dateStyle: 'long', timeStyle: 'short' } as const) : ({ dateStyle: format } as const);
   const script = `{var n=document.getElementById(${js(id)});if(n)n.textContent=new Intl.DateTimeFormat(${js(LOCALE)},${js(options)}).format(new Date(${js(value)}))}`;
 
   return (

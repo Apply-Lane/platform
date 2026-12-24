@@ -3,7 +3,7 @@ import { LANGUAGE_NAMES } from '@/forms/language';
 import { CalendarDate, CalendarMonth } from '@/ui/local-date';
 import { AnalysisRow, CvLocationLink } from './analysis-row';
 import { EXPERIENCE_SOURCES, GAP_SOURCES, LANGUAGE_SOURCES } from './sources';
-import { durationText, uncountedText } from './texts';
+import { durationText, notStartedText, uncountedText } from './texts';
 
 export function RequirementsCard({ analysis }: { analysis: Analysis }) {
   const { experience, gaps, language } = analysis.requirements.computed;
@@ -43,9 +43,9 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
                   {gaps.map((gap) => (
                     <li key={gap.from} className="flex flex-col">
                       <span>
-                        {durationText(gap.months)} sin un puesto, de <CalendarMonth value={gap.from} /> a{' '}
-                        <CalendarMonth value={gap.to} />. {gap.untilToday && 'Si ya empezaste otra cosa, agregala. '}
-                        Si en ese tiempo estudiaste o hiciste algún proyecto, mostralo en el CV con sus fechas.
+                        {gap.mayBeCovered ? 'Quizás haya una' : `${durationText(gap.months)} sin un puesto`}, de{' '}
+                        <CalendarMonth value={gap.from} /> a <CalendarMonth value={gap.to} />.{' '}
+                        {gap.mayBeCovered ? <MayBeCovered /> : <FillGap untilToday={gap.untilToday} />}
                       </span>
                       <CvLocationLink analysis={analysis} location={gap} />
                     </li>
@@ -68,19 +68,23 @@ export function RequirementsCard({ analysis }: { analysis: Analysis }) {
   );
 }
 
-function Experience({ months, uncountedJobs }: { months: number; uncountedJobs: number }) {
-  if (months === 0 && uncountedJobs > 0) {
-    return <p>Sin calcular. {uncountedText(uncountedJobs)}</p>;
-  }
+const MayBeCovered = () => 'Puede cubrirla un puesto al que le faltan fechas o las tiene mal. Corregilas para saberlo.';
+
+const FillGap = ({ untilToday }: { untilToday: boolean }) =>
+  `${untilToday ? 'Si ya empezaste otra cosa, agregala. ' : ''}Si en ese tiempo estudiaste o hiciste algún proyecto, mostralo en el CV con sus fechas.`;
+
+function Experience({ months, uncountedJobs, notStartedJobs }: Analysis['requirements']['computed']['experience']) {
+  const uncounted = uncountedJobs > 0 && uncountedText(uncountedJobs);
+  if (months === 0 && uncounted) return <p>Sin calcular. {uncounted}</p>;
   return (
     <>
       <p className="title-1 text-text-primary tabular-nums">{durationText(months)}</p>
-      {months === 0 ? (
+      {months > 0 && <p>Meses con algún puesto o pasantía. Dos a la vez cuentan una sola vez.</p>}
+      {months === 0 && notStartedJobs === 0 && (
         <p>Las pasantías también cuentan: si hiciste alguna, sumala en Experiencia.</p>
-      ) : (
-        <p>Meses con algún puesto o pasantía. Dos a la vez cuentan una sola vez.</p>
       )}
-      {uncountedJobs > 0 && <p>{uncountedText(uncountedJobs)}</p>}
+      {uncounted && <p>{uncounted}</p>}
+      {notStartedJobs > 0 && <p>{notStartedText(notStartedJobs)}</p>}
     </>
   );
 }

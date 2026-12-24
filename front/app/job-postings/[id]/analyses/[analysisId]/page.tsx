@@ -1,10 +1,11 @@
 import { createAnalysis } from '@/analysis/actions';
-import { AnalysisReport } from '@/analysis/analysis-report';
+import { AnalysisReport, isOutdated } from '@/analysis/analysis-report';
+import { AnalysisUpdated } from '@/analysis/analysis-updated';
 import { loadAnalysis } from '@/analysis/load';
 import { Reanalyze } from '@/analysis/reanalyze';
 import { loadJobPosting } from '@/job-posting/load';
 import { ButtonLink } from '@/ui/button';
-import { CalendarDate } from '@/ui/local-date';
+import { LocalDate } from '@/ui/local-date';
 import { PageHeader } from '@/ui/page-header';
 
 export const metadata = { title: 'Análisis · Apply Lane' };
@@ -22,7 +23,8 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
         description={
           <>
             {jobPosting.company}. Comparada con el CV base «{analysis.cvName}» el{' '}
-            <CalendarDate value={analysis.analyzedOn} />.
+            <LocalDate value={analysis.createdAt} format="withTime" />.{' '}
+            <AnalysisUpdated key={analysis.id} id={analysis.id} />
           </>
         }
         actions={
@@ -30,7 +32,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
             <ButtonLink variant="secondary" href={`/job-postings/${id}`}>
               Ver oferta
             </ButtonLink>
-            {!analysis.cvChanged && <Reanalyze cvId={analysis.cvId} variant="secondary" action={action} />}
+            {!isOutdated(analysis) && <Reanalyze analysis={analysis} variant="secondary" action={action} />}
           </>
         }
       />

@@ -77,6 +77,7 @@ describe('Análisis en la lista de ofertas', () => {
     cvId: '00000000-0000-4000-8000-0000000000b1',
     cvName: 'Backend',
     analyzedOn: '2026-12-24',
+    createdAt: '2026-12-24T13:05:00.000Z',
   };
 
   it('una oferta sin análisis lleva a pedirlo, y una analizada lleva a verlo', () => {

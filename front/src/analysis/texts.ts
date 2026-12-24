@@ -9,7 +9,7 @@ export const CHECK_TEXTS: Record<ParsingCheck, { title: string; met: string }> =
   section_titles: { title: 'Títulos de sección', met: 'Todos son títulos habituales.' },
   jobs: { title: 'Datos de cada puesto', met: 'Todos tienen título, empresa y fechas con mes y año.' },
   plain_text: { title: 'Caracteres del texto', met: 'No hay emojis, símbolos raros ni letras separadas por espacios.' },
-  no_references: { title: 'Referencias', met: 'El CV no las incluye.' },
+  no_references: { title: 'Referencias', met: 'El CV no las incluye ni las ofrece.' },
   text_layer: { title: 'Texto seleccionable', met: 'El PDF lleva el texto, no una imagen del CV.' },
   file_size: { title: 'Peso del archivo', met: 'El PDF no pasa los 2,5 MB que Greenhouse puede leer.' },
   contact_in_body: {
@@ -17,7 +17,10 @@ export const CHECK_TEXTS: Record<ParsingCheck, { title: string; met: string }> =
     met: 'Van en el cuerpo del CV, no en un encabezado, un pie ni un cuadro de texto.',
   },
   single_column: { title: 'Una sola columna', met: 'No hay tablas ni columnas que mezclen el orden del texto.' },
-  date_format: { title: 'Formato de las fechas', met: 'Todas se escriben igual, con el rango en un solo renglón.' },
+  date_format: {
+    title: 'Formato de las fechas',
+    met: 'El rango va en un solo renglón, y el mes se abrevia siempre igual.',
+  },
   no_graphics: { title: 'Sin gráficos', met: 'No hay fotos, íconos ni barras de skills.' },
 };
 
@@ -31,7 +34,11 @@ const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding)
   email_repeated: { problem: 'Hay un email fuera de su campo.', fix: 'Dejá uno solo, en el campo Email.' },
   phone_missing: { problem: 'Falta el teléfono.', fix: 'Agregalo en los datos de contacto.' },
   phone_invalid: { problem: 'El teléfono no tiene un formato válido.', fix: 'Revisá que esté completo.' },
-  phone_repeated: { problem: 'Hay un teléfono fuera de su campo.', fix: 'Dejá uno solo, en el campo Teléfono.' },
+  phone_repeated: {
+    problem: ({ field }) =>
+      field === 'content.contact.phone' ? 'Hay más de un teléfono en el campo.' : 'Hay un teléfono fuera de su campo.',
+    fix: 'Dejá uno solo, en el campo Teléfono.',
+  },
   section_title_missing: { problem: 'Una sección no tiene título.', fix: `Ponele uno habitual, ${HABITUAL_TITLES}.` },
   section_title_combined: {
     problem: 'El título junta más de un tema.',
@@ -57,6 +64,10 @@ const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding)
     fix: 'Revisá el año.',
   },
   dates_inverted: { problem: 'La fecha de fin es anterior a la de inicio.', fix: 'Revisá las dos fechas.' },
+  current_not_started: {
+    problem: 'Está marcado como trabajo actual y empieza en el futuro.',
+    fix: 'Revisá la fecha de inicio, o desmarcá «Trabajo actual».',
+  },
   odd_characters: {
     problem: ({ excerpt }) => `Hay caracteres que no todos los programas reconocen: «${excerpt}».`,
     fix: 'Borralos o reemplazalos por palabras.',
@@ -65,7 +76,7 @@ const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding)
     problem: ({ excerpt }) => `Hay letras separadas por espacios: «${excerpt}».`,
     fix: 'Escribí la palabra sin espacios.',
   },
-  references: { problem: 'El CV incluye referencias.', fix: 'Borralas: un CV no las necesita.' },
+  references: { problem: 'El CV ofrece o incluye referencias.', fix: 'Borralas: un CV no las necesita.' },
 };
 
 export function findingText(finding: Finding): { problem: string; fix: string } {
@@ -109,3 +120,8 @@ export const uncountedText = (jobs: number) =>
   jobs === 1
     ? 'Hay un puesto que no se suma porque sus fechas están incompletas o no son válidas.'
     : `Hay ${jobs} puestos que no se suman porque sus fechas están incompletas o no son válidas.`;
+
+export const notStartedText = (jobs: number) =>
+  jobs === 1
+    ? 'Hay un puesto que todavía no empezó y no se suma.'
+    : `Hay ${jobs} puestos que todavía no empezaron y no se suman.`;

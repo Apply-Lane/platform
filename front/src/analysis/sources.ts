@@ -5,7 +5,7 @@ export interface Source {
   url: string;
 }
 
-/** Salen de la nota de investigación, `docs/research/2026-11-01-filtros-ats.md`. */
+/** Cada una sostiene lo que dice su fila: están en `docs/research/2026-11-01-filtros-ats.md`, abiertas el 2026-12-24. */
 const greenhouse = {
   name: 'Greenhouse',
   url: 'https://support.greenhouse.io/hc/en-us/articles/200989175-Unsuccessful-resume-parse',
@@ -19,9 +19,15 @@ const roche = { name: 'Roche', url: 'https://careers.roche.com/global/en/resume-
 
 export const CHECK_SOURCES: Record<ParsingCheck, Source[]> = {
   contact: [textkernel],
-  section_titles: [greenhouse, textkernel, rchilli],
-  jobs: [greenhouse, textkernel, rchilli],
-  plain_text: [greenhouse],
+  section_titles: [textkernel, rchilli],
+  jobs: [textkernel, rchilli],
+  plain_text: [
+    { ...greenhouse, name: 'Greenhouse (letras separadas)' },
+    {
+      name: 'Greenhouse (caracteres)',
+      url: 'https://support.greenhouse.io/hc/en-us/articles/200721684-Why-didn-t-the-candidate-s-resume-import-correctly',
+    },
+  ],
   no_references: [textkernel],
   text_layer: [greenhouse, rchilli],
   file_size: [greenhouse],

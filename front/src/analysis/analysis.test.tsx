@@ -6,7 +6,9 @@ import { ApiError } from '@/api/problem';
 import { failure, type FormAction } from '@/api/result';
 import { AnalysisReport } from './analysis-report';
 import { AnalysisSection } from './analysis-section';
+import { AnalysisUpdated } from './analysis-updated';
 import { cvLocationPath } from './paths';
+import { Reanalyze } from './reanalyze';
 import { durationText, findingText } from './texts';
 
 const uuid = (last: string) => `00000000-0000-4000-8000-0000000000${last}`;
@@ -32,8 +34,10 @@ const analysis: Analysis = {
   cvName: 'Backend',
   cvRevision: 3,
   cvChanged: false,
+  jobPostingChanged: false,
   removedElementIds: [],
   analyzedOn: '2026-12-24',
+  createdAt: '2026-12-24T13:05:00.000Z',
   parsing: {
     checks: [
       { check: 'contact', status: 'passed', findings: [] },
@@ -43,7 +47,7 @@ const analysis: Analysis = {
   },
   requirements: {
     computed: {
-      experience: { months: 28, uncountedJobs: 0 },
+      experience: { months: 28, uncountedJobs: 0, notStartedJobs: 0 },
       gaps: [],
       language: { cv: 'es', jobPosting: 'es', needsEnglishCv: false },
     },
@@ -90,14 +94,23 @@ describe('Pedir un análisis desde la oferta', () => {
     await waitFor(() => expect(sent).toEqual([{ cvId: CV, today: '2026-12-24' }]));
   });
 
-  it('con varios no elige por el usuario: sin elegir, lo pide en el campo y no manda nada', async () => {
+  it('con varios no elige por el usuario: sin elegir, el back lo pide y se ve en el campo', async () => {
     const { action, sent } = recordingAction();
-    showSection({ baseCvs: [backend, frontend], action });
+    const problem = {
+      status: 400,
+      code: 'validation_failed',
+      title: 'Datos inválidos',
+      detail: 'Hay campos con problemas.',
+      errors: [{ field: 'cvId', code: 'required', detail: 'Falta este campo.' }],
+    };
+    showSection({
+      baseCvs: [backend, frontend],
+      action: async (form) => (form.get('cvId') ? action(form) : failure(new ApiError(400, problem))),
+    });
     const select = screen.getByRole('combobox', { name: 'CV base' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
-    await waitFor(() => expect(select).toHaveAccessibleDescription('Elegí un CV base.'));
-    expect(sent).toEqual([]);
+    await waitFor(() => expect(select).toHaveAccessibleDescription('Completá este campo.'));
 
     await userEvent.selectOptions(select, 'Frontend (inglés)');
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
@@ -129,16 +142,14 @@ describe('Pedir un análisis desde la oferta', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos lo que buscabas.');
   });
 
-  it('lista los guardados, cada uno con su link', () => {
+  it('dos del mismo CV en el mismo día se distinguen por la hora, también en el nombre del link', () => {
     const summary: AnalysisSummary = analysis;
-    showSection({ analyses: [summary, { ...summary, id: uuid('d2'), analyzedOn: '2026-12-01' }] });
+    showSection({ analyses: [summary, { ...summary, id: uuid('d2'), createdAt: '2026-12-24T12:40:00.000Z' }] });
 
-    const items = within(screen.getByRole('list', { name: 'Análisis guardados' })).getAllByRole('listitem');
-    expect(items.map((item) => item.textContent)).toEqual([
-      'Backend24 de diciembre de 2026',
-      'Backend1 de diciembre de 2026',
-    ]);
-    expect(within(items[1]!).getByRole('link')).toHaveAttribute(
+    const list = within(screen.getByRole('list', { name: 'Análisis guardados' }));
+    expect(list.getAllByRole('link')).toHaveLength(2);
+    expect(list.getByRole('link', { name: /^Backend.*24 de diciembre de 2026.*10:05/ })).toBeInTheDocument();
+    expect(list.getByRole('link', { name: /^Backend.*24 de diciembre de 2026.*9:40/ })).toHaveAttribute(
       'href',
       `/job-postings/${JOB_POSTING}/analyses/${uuid('d2')}`,
     );
@@ -200,6 +211,15 @@ describe('Pantalla del análisis', () => {
     await waitFor(() => expect(sent).toEqual([{ cvId: CV, today: '2026-12-24' }]));
   });
 
+  it('avisa si se corrigió el idioma de la oferta', () => {
+    showReport({ ...analysis, jobPostingChanged: true });
+
+    expect(
+      screen.getByRole('heading', { name: 'El idioma de la oferta cambió después de este análisis' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a analizar' })).toBeInTheDocument();
+  });
+
   it('un hallazgo de un elemento que ya no existe queda sin link y lo dice', () => {
     showReport({ ...analysis, cvChanged: true, removedElementIds: [JOB] });
 
@@ -209,7 +229,7 @@ describe('Pantalla del análisis', () => {
   });
 
   it('una brecha dice cuánto duró y entre qué meses', () => {
-    const gap = { ...endMissing, from: '2025-01', to: '2025-08', months: 8, untilToday: false };
+    const gap = { ...endMissing, from: '2025-01', to: '2025-08', months: 8, untilToday: false, mayBeCovered: false };
     showReport(computed({ gaps: [gap] }));
 
     expect(row('Brechas de más de 6 meses')).toHaveTextContent(
@@ -217,8 +237,35 @@ describe('Pantalla del análisis', () => {
     );
   });
 
+  it('una brecha que puede cubrir un puesto con las fechas incompletas no se da por cierta', () => {
+    const gap = { ...endMissing, from: '2017-01', to: '2018-12', months: 24, untilToday: false, mayBeCovered: true };
+    showReport(computed({ gaps: [gap] }));
+
+    const gaps = row('Brechas de más de 6 meses');
+    expect(gaps).toHaveTextContent('Puede cubrirla un puesto al que le faltan fechas o las tiene mal.');
+    expect(gaps).not.toHaveTextContent('sin un puesto');
+    expect(gaps).not.toHaveTextContent('Si en ese tiempo');
+  });
+
+  it('un puesto que todavía no empezó no se presenta como no tener experiencia cargada', () => {
+    showReport(computed({ experience: { months: 0, uncountedJobs: 0, notStartedJobs: 1 } }));
+
+    expect(row('Años de experiencia')).toHaveTextContent('Hay un puesto que todavía no empezó y no se suma.');
+    expect(row('Años de experiencia')).not.toHaveTextContent('Las pasantías también cuentan');
+    expect(screen.queryByRole('heading', { name: 'Brechas de más de 6 meses' })).not.toBeInTheDocument();
+  });
+
+  it('del formato de las fechas dice solo lo que hace el template', () => {
+    showReport({ ...analysis, parsing: { checks: [{ check: 'date_format', status: 'guaranteed', findings: [] }] } });
+
+    expect(row('Formato de las fechas')).toHaveTextContent(
+      'El rango va en un solo renglón, y el mes se abrevia siempre igual.',
+    );
+    expect(row('Formato de las fechas')).not.toHaveTextContent('Todas');
+  });
+
   it('sin experiencia muestra cero años, sin brechas ni marca de problema', () => {
-    showReport(computed({ experience: { months: 0, uncountedJobs: 0 } }));
+    showReport(computed({ experience: { months: 0, uncountedJobs: 0, notStartedJobs: 0 } }));
 
     const experience = row('Años de experiencia');
     expect(experience).toHaveTextContent('0 años');
@@ -228,7 +275,7 @@ describe('Pantalla del análisis', () => {
   });
 
   it('con todas las fechas incompletas no dice cero años', () => {
-    showReport(computed({ experience: { months: 0, uncountedJobs: 2 } }));
+    showReport(computed({ experience: { months: 0, uncountedJobs: 2, notStartedJobs: 0 } }));
 
     expect(row('Años de experiencia')).toHaveTextContent('Sin calcular. Hay 2 puestos que no se suman');
     expect(row('Años de experiencia')).not.toHaveTextContent('0 años');
@@ -266,11 +313,93 @@ describe('Textos', () => {
     expect(durationText(months)).toBe(text);
   });
 
-  it('una fecha dice cuál de las dos es', () => {
-    const monthMissing = { ...endMissing, code: 'month_missing' as const };
-    expect(findingText(monthMissing).problem).toBe('La fecha de fin tiene solo el año.');
-    expect(findingText({ ...monthMissing, field: 'content.experience.1.dates.start' }).problem).toBe(
-      'La fecha de inicio tiene solo el año.',
+  const TITLES = 'como «Voluntariado» o «Publicaciones»';
+  it.each([
+    ['email_missing', 'contact.email', 'Falta el email. Agregalo en los datos de contacto.'],
+    ['email_invalid', 'contact.email', 'El email no tiene un formato válido. Revisá que esté completo.'],
+    ['email_repeated', 'contact.headline', 'Hay un email fuera de su campo. Dejá uno solo, en el campo Email.'],
+    ['phone_missing', 'contact.phone', 'Falta el teléfono. Agregalo en los datos de contacto.'],
+    ['phone_invalid', 'contact.phone', 'El teléfono no tiene un formato válido. Revisá que esté completo.'],
+    ['phone_repeated', 'contact.location', 'Hay un teléfono fuera de su campo. Dejá uno solo, en el campo Teléfono.'],
+    ['phone_repeated', 'contact.phone', 'Hay más de un teléfono en el campo. Dejá uno solo, en el campo Teléfono.'],
+    ['section_title_missing', 'customSections.0.title', `Una sección no tiene título. Ponele uno habitual, ${TITLES}.`],
+    [
+      'section_title_combined',
+      'customSections.0.title',
+      'El título junta más de un tema. Separá cada tema en su propia sección.',
+    ],
+    [
+      'section_title_unusual',
+      'customSections.0.title',
+      `El título de la sección no es habitual. Cambialo por uno que lo sea, ${TITLES}.`,
+    ],
+    ['role_missing', 'experience.0.role', 'Falta el título del puesto. Completalo con el nombre del cargo.'],
+    [
+      'company_missing',
+      'experience.0.company',
+      'Falta la empresa. Completala con el nombre de la empresa u organización.',
+    ],
+    ['start_missing', 'experience.0.dates.start', 'Falta la fecha de inicio. Completala con mes y año.'],
+    [
+      'end_missing',
+      'experience.0.dates.end',
+      'Falta la fecha de fin. Completala con mes y año. Si seguís ahí, marcá «Trabajo actual».',
+    ],
+    ['month_missing', 'experience.0.dates.start', 'La fecha de inicio tiene solo el año. Agregale el mes.'],
+    ['month_missing', 'experience.0.dates.end', 'La fecha de fin tiene solo el año. Agregale el mes.'],
+    ['date_invalid', 'experience.0.dates.start', 'La fecha de inicio no es posible. Revisá el año.'],
+    ['date_invalid', 'experience.0.dates.end', 'La fecha de fin no es posible. Revisá el año.'],
+    ['dates_inverted', 'experience.0.dates', 'La fecha de fin es anterior a la de inicio. Revisá las dos fechas.'],
+    [
+      'current_not_started',
+      'experience.0.dates.start',
+      'Está marcado como trabajo actual y empieza en el futuro. Revisá la fecha de inicio, o desmarcá «Trabajo actual».',
+    ],
+    [
+      'odd_characters',
+      'summary.text',
+      'Hay caracteres que no todos los programas reconocen: «🚀». Borralos o reemplazalos por palabras.',
+    ],
+    ['spaced_letters', 'summary.text', 'Hay letras separadas por espacios: «🚀». Escribí la palabra sin espacios.'],
+    ['references', 'customSections.0.title', 'El CV ofrece o incluye referencias. Borralas: un CV no las necesita.'],
+  ] as [Finding['code'], string, string][])('%s en %s dice qué está mal y qué hacer', (code, field, text) => {
+    const { problem, fix } = findingText({ ...endMissing, code, field: `content.${field}`, excerpt: '🚀' });
+    expect(`${problem} ${fix}`).toBe(text);
+  });
+});
+
+describe('Volver a analizar', () => {
+  it('en el análisis nuevo lo anuncia y lleva el foco al título', async () => {
+    const page = (id: string, action: FormAction<Analysis>) => (
+      <main>
+        <h1>Análisis de Backend junior</h1>
+        <AnalysisUpdated key={id} id={id} />
+        <Reanalyze key={`${id}-form`} analysis={{ ...analysis, id }} variant="secondary" action={action} />
+      </main>
     );
+    // La página nueva llega antes de que termine la acción, como con `redirect()`.
+    let finish = () => {};
+    const redirecting = new Promise<void>((resolve) => (finish = resolve));
+    const { rerender } = render(page('first', () => redirecting.then(() => ({ ok: true, data: analysis }))));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+
+    rerender(page('second', noAction));
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Análisis actualizado.'));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    finish();
+  });
+
+  it('si falla no anuncia nada, tampoco al abrir después otro análisis', async () => {
+    const action = async () => failure(new TypeError('sin conexión'));
+    const { unmount } = render(<Reanalyze analysis={analysis} variant="secondary" action={action} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    unmount();
+
+    render(<AnalysisUpdated id="other" />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });

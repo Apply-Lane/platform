@@ -3,7 +3,7 @@ import type { Analysis, AnalysisSummary, BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { ButtonLink } from '@/ui/button';
 import { EmptyState } from '@/ui/empty-state';
-import { CalendarDate } from '@/ui/local-date';
+import { LocalDate } from '@/ui/local-date';
 import { AnalyzeForm } from './analyze-form';
 import { analysisPath } from './paths';
 
@@ -41,19 +41,18 @@ export function AnalysisSection({
           <h3 id="saved-analyses" className="title-4 text-text-primary">
             Análisis guardados
           </h3>
-          <ul aria-labelledby="saved-analyses" className="body-6 text-text-tertiary">
+          <ul aria-labelledby="saved-analyses" className="body-6">
             {analyses.map((analysis) => (
               <li
                 key={analysis.id}
-                className="flex flex-wrap gap-x-100 border-0 border-t border-solid border-border-primary py-100 last:pb-0"
+                className="border-0 border-t border-solid border-border-primary py-100 wrap-break-word last:pb-0"
               >
                 <Link
                   href={analysisPath(analysis)}
-                  className="min-w-0 rounded-r4 wrap-break-word text-text-primary underline underline-offset-2 focus-ring"
+                  className="rounded-r4 text-text-primary underline underline-offset-2 focus-ring"
                 >
-                  {analysis.cvName}
+                  {analysis.cvName}, <LocalDate value={analysis.createdAt} format="withTime" />
                 </Link>
-                <CalendarDate value={analysis.analyzedOn} />
               </li>
             ))}
           </ul>
