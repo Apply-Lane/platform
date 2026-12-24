@@ -10,7 +10,8 @@ export const skills: TemplateSection = {
       .map(({ id, name, skills }) => {
         const names = skills.filter(({ name }) => name.trim()).map(({ id, name }) => element('span', id, prose(name)));
         if (names.length === 0) return '';
-        const label = name.trim() && `<span class="name">${prose(name)}:</span> `;
+        const title = name.replace(/[\s:]+$/, '');
+        const label = title.trim() && `<span class="name">${prose(title)}:</span> `;
         return element('p', id, label + names.join(', '));
       })
       .join('');

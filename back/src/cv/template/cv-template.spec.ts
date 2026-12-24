@@ -183,6 +183,10 @@ describe('Template del CV', () => {
 
     expect(lines(html)).toEqual(['Lenguajes: C#, Go', 'Docker']);
     expect(visibleText(withContent({ skills: [group('Datos', '')] }))).toBe('');
+    expect(lines(withContent({ skills: [group('Lenguajes: ', 'Go'), group(':', 'Docker')] }))).toEqual([
+      'Lenguajes: Go',
+      'Docker',
+    ]);
   });
 
   it('los idiomas van en una línea, cada uno con su nivel', () => {
