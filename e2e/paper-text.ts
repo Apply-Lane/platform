@@ -28,6 +28,7 @@ export interface Cv {
   skills: { name: string; skills: { name: string }[] }[];
   languages: { language: string; level: string }[];
   certifications: { name: string; issuer?: string; date?: string | null; url?: string }[];
+  customSections: { title: string; items: ({ title: string; subtitle?: string; dates?: Dates } & Bullets)[] }[];
 }
 
 /** Los CVs de ejemplo del esquema (ADR-0005). */
@@ -76,7 +77,7 @@ export const jobs = (cv: Cv, language: Language) =>
 
 type Lines = (string | undefined)[];
 
-/** En el orden del papel. Una sección nueva suma la suya acá: cada línea es un renglón o un párrafo, como se lee. */
+/** Las fijas, en el orden del papel. Una nueva suma la suya acá: cada línea es un renglón o un párrafo, como se lee. */
 const SECTIONS: { title: Record<Language, string>; lines: (cv: Cv, language: Language) => Lines }[] = [
   { title: { es: 'Resumen', en: 'Summary' }, lines: ({ summary }) => [summary?.text] },
   { title: { es: 'Experiencia laboral', en: 'Work Experience' }, lines: (cv, language) => jobs(cv, language) },
@@ -122,12 +123,23 @@ const SECTIONS: { title: Record<Language, string>; lines: (cv: Cv, language: Lan
   },
 ];
 
+/** Las que sumó el usuario van al final, con el título que les puso. */
+const customSections = (cv: Cv, language: Language) =>
+  cv.customSections.map(({ title, items: entries }) => ({
+    title,
+    lines: entries.flatMap((entry) => [
+      joined(' | ', joined(' · ', entry.title, entry.subtitle), period(entry.dates, language)),
+      ...items(entry),
+    ]),
+  }));
+
 /** Todo lo que tiene que decir el PDF de un CV y nada más, en orden de lectura. */
 export function paperText(cv: Cv, language: Language): string {
   const { fullName, headline, email, phone, location, links } = cv.contact;
-  const sections = SECTIONS.flatMap(({ title, lines }) => {
-    const text = lines(cv, language).filter(Boolean);
-    return text.length > 0 ? [title[language], ...text] : [];
+  const fixed = SECTIONS.map(({ title, lines }) => ({ title: title[language], lines: lines(cv, language) }));
+  const sections = [...fixed, ...customSections(cv, language)].flatMap(({ title, lines }) => {
+    const text = lines.filter(Boolean);
+    return text.length > 0 ? [title, ...text] : [];
   });
   const details = joined(' · ', email, phone, location, ...links.map(({ url }) => visible(url)));
   return joined('\n', fullName, headline, details, ...sections);

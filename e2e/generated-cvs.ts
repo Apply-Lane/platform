@@ -93,6 +93,18 @@ export function generateCvs(count: number, seed: number) {
       ...(random() < 0.7 && { date: '2024-06' }),
       ...(random() < 0.5 && { url: `https://example.com/${word()}` }),
     }));
+    // Uno de cada tres títulos ocupa varios renglones.
+    const customSections = list(between(0, 4), () => ({
+      id: id(),
+      title: phrase(random() < 0.3 ? between(12, 18) : between(1, 3)).slice(0, 200),
+      items: list(between(1, 4), () => ({
+        id: id(),
+        title: phrase(between(1, 8)),
+        ...(random() < 0.6 && { subtitle: phrase(between(1, 6)) }),
+        ...(random() < 0.7 && { dates: dates() }),
+        bullets: bullets(between(0, 4)),
+      })),
+    }));
     return {
       experience,
       education,
@@ -100,6 +112,7 @@ export function generateCvs(count: number, seed: number) {
       skills,
       languages,
       certifications,
+      customSections,
       contact: { fullName: 'Ana Ejemplo', headline: `Backend ${word()}`, email: 'ana@example.com', links },
       summary: { id: uuid(0), text },
     };
