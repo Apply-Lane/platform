@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { createAnalysis } from '@/analysis/actions';
 import { loadAnalyses } from '@/analysis/load';
 import { loadBaseCvs } from '@/base-cv/load';
@@ -8,10 +9,18 @@ import { loadJobPosting } from '@/job-posting/load';
 import { LocalDate } from '@/ui/local-date';
 import { PageHeader } from '@/ui/page-header';
 
-export const metadata = { title: 'Oferta · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-export default async function JobPostingPage({ params }: { params: Promise<{ id: string }> }) {
+interface Props {
+  params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { role, company } = await loadJobPosting((await params).id);
+  return { title: `${role}, ${company} · Oferta · Apply Lane` };
+}
+
+export default async function JobPostingPage({ params }: Props) {
   const { id } = await params;
   const [jobPosting, baseCvs, analyses] = await Promise.all([loadJobPosting(id), loadBaseCvs(), loadAnalyses(id)]);
 

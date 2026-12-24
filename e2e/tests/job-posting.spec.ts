@@ -36,6 +36,7 @@ test.describe('Ofertas', () => {
     await expectScreenOk(page);
 
     await load(page, { role, text: SPANISH });
+    await expect(page).toHaveTitle(`${role}, Nubix Pagos · Oferta · Apply Lane`);
     await expect(page.getByLabel('Idioma')).toHaveValue('es');
     await expect(page.getByText('Requisitos:')).toHaveText(SPANISH, { useInnerText: true });
     await expectScreenOk(page);
@@ -84,5 +85,6 @@ test.describe('Ofertas', () => {
     await page.goto(`/job-postings/${randomUUID()}`);
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
+    await expect(page).toHaveTitle('No encontrado · Apply Lane');
   });
 });

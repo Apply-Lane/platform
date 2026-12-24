@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { createAnalysis } from '@/analysis/actions';
 import { AnalysisDescription } from '@/analysis/analysis-description';
 import { AnalysisReport, isOutdated } from '@/analysis/analysis-report';
@@ -7,10 +8,18 @@ import { loadJobPosting } from '@/job-posting/load';
 import { ButtonLink } from '@/ui/button';
 import { PageHeader } from '@/ui/page-header';
 
-export const metadata = { title: 'Análisis · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-export default async function AnalysisPage({ params }: { params: Promise<{ id: string; analysisId: string }> }) {
+interface Props {
+  params: Promise<{ id: string; analysisId: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { role, company } = await loadJobPosting((await params).id);
+  return { title: `${role}, ${company} · Análisis · Apply Lane` };
+}
+
+export default async function AnalysisPage({ params }: Props) {
   const { id, analysisId } = await params;
   const [jobPosting, analysis] = await Promise.all([loadJobPosting(id), loadAnalysis(id, analysisId)]);
   const action = createAnalysis.bind(null, id);
