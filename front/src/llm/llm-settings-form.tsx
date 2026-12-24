@@ -92,9 +92,11 @@ export function LlmSettingsForm({
         <h2 id="llm-connection" className="title-2 text-text-primary">
           {settings ? 'Cambiar la conexión' : `Conectar ${PROVIDER_NAMES[PROVIDER]}`}
         </h2>
-        <p className="body-6 max-w-[640px] text-text-tertiary">
-          Necesitás una API key de la consola de Claude, que se paga por uso y va aparte de un plan Pro o Max.
-        </p>
+        {!settings && (
+          <p className="body-6 max-w-[640px] text-pretty text-text-tertiary">
+            Necesitás una API key de la consola de Claude, que se paga por uso y va aparte de un plan Pro o Max.
+          </p>
+        )}
       </div>
       <input type="hidden" name="provider" value={PROVIDER} />
       <div className="grid gap-200 @min-[640px]:grid-cols-2">
@@ -142,14 +144,16 @@ export function LlmSettingsForm({
             {save.pending ? 'Guardando' : 'Guardar'}
           </Button>
         </div>
-        <p role="status" className="body-6 text-text-secondary">
-          {outcome && !outcome.problem && outcome.works}
-        </p>
-        <InlineError>
-          {outcome?.problem
-            ? [outcome.failed, describeError(outcome.problem).message].filter(Boolean).join(' ')
-            : form.error?.message}
-        </InlineError>
+        <div className="min-w-0">
+          <p role="status" className="body-6 text-text-secondary">
+            {outcome && !outcome.problem && outcome.works}
+          </p>
+          <InlineError>
+            {outcome?.problem
+              ? [outcome.failed, describeError(outcome.problem).message].filter(Boolean).join(' ')
+              : form.error?.message}
+          </InlineError>
+        </div>
       </div>
     </form>
   );

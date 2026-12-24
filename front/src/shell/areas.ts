@@ -77,7 +77,7 @@ export const areas = [
     icon: 'gear',
     primaryAction: 'Configurar LLM',
     primaryActionHref: '/account/llm',
-    description: 'Tu cuenta local, el proveedor de LLM y tus datos.',
+    description: 'Tu cuenta local y el proveedor de LLM.',
     empty: {
       title: 'El LLM no está configurado',
       text: 'Cargá tu API key de Claude y elegí un modelo. Sin LLM, el resto de la app funciona igual.',
