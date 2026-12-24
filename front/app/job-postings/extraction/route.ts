@@ -11,15 +11,16 @@ export async function POST(request: Request) {
   const rejected = rejectForeignRequest(request);
   if (rejected) return rejected;
 
-  let input: { text: string; today: string };
+  let body: { text: string; today: string };
   try {
-    input = await request.json();
+    const { text, today } = await request.json();
+    body = { text, today };
   } catch {
     return rejection({ status: 400, code: 'bad_request', title: 'Pedido inválido' });
   }
   const result = await toResult(
     serverApi().POST('/api/job-postings/extraction', {
-      body: { text: input.text, today: input.today },
+      body,
       // Si el navegador corta, se corta también el pedido al back, que corta el del proveedor.
       signal: request.signal,
     }),

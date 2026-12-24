@@ -80,7 +80,7 @@ describe('Ruta que completa los datos de una oferta', () => {
 
   it('un cuerpo que no es JSON se rechaza', async () => {
     expect((await post({ 'content-type': 'text/plain' })).status).toBe(415);
-    expect((await post({}, { body: '{' })).status).toBe(400);
+    for (const body of ['{', 'null']) expect((await post({}, { body })).status).toBe(400);
     expect(sent).toEqual([]);
   });
 
