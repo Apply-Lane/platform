@@ -31,6 +31,16 @@ if ! curl -fsS --max-time 10 -o /dev/null "$web/" || ! curl -fsS --max-time 10 "
 fi
 echo
 
+echo '--- Los datos de ejemplo se niegan en producción'
+# Con una base que no existe: si intentara abrirla, el error sería otro.
+seed=$(docker compose exec -T -e DATABASE_URL=postgresql://nobody@127.0.0.1:1/none backend npm run --silent seed 2>&1)
+status=$?
+echo "$seed"
+if [ "$status" -eq 0 ] || ! echo "$seed" | grep -q 'no se cargan en producción'; then
+  echo "Tenía que negarse, y terminó con código $status." >&2
+  exit 1
+fi
+
 echo '--- Recorridos de navegador'
 E2E_BASE_URL="$web" npm --prefix e2e test -- "$@"
 status=$?
