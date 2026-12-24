@@ -47,15 +47,25 @@ test.describe('Análisis', () => {
 
     await page.getByRole('button', { name: 'Volver a analizar' }).click();
     await expect(page).not.toHaveURL(analysisUrl);
+    await expect(page.getByRole('status').filter({ hasText: 'Análisis actualizado.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(row(page, 'Datos de cada puesto')).toContainText('Todos tienen título, empresa y fechas');
     await expect(page.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toHaveCount(0);
+
+    // El resultado es igual al de recién: también se nota que terminó.
+    const repeatedUrl = page.url();
+    await page.getByRole('button', { name: 'Volver a analizar' }).click();
+    await expect(page).not.toHaveURL(repeatedUrl);
+    await expect(page.getByRole('status').filter({ hasText: 'Análisis actualizado.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await expectScreenOk(page);
 
     await page.goto('/job-postings');
     await expect(page.getByRole('link', { name: `Ver análisis de ${role}` })).toBeVisible();
     await expectScreenOk(page);
     await page.getByRole('link', { name: role, exact: true }).click();
     const saved = page.getByRole('list', { name: 'Análisis guardados' });
-    await expect(saved.getByRole('link', { name: cvName })).toHaveCount(2);
+    await expect(saved.getByRole('link', { name: cvName })).toHaveCount(3);
     await expectScreenOk(page);
     await saved.getByRole('link', { name: cvName }).last().click();
     await expect(page).toHaveURL(analysisUrl);
