@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectDialogGone, expectScreenOk, test } from '../fixtures';
 
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'CVs base' });
@@ -158,7 +158,7 @@ test.describe('CVs base', () => {
     await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
     await expectScreenOk(page);
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    await expectDialogGone(page);
     await expect(menu(page, name)).toBeFocused();
     await expect(card(page, name)).toHaveCount(1);
 
@@ -221,6 +221,7 @@ test.describe('CVs base', () => {
         await expect(dialog.getByRole('alert')).toContainText('No se pudo conectar con Apply Lane.');
         await expectScreenOk(page);
         await dialog.getByRole('button', { name: 'Cancelar' }).click();
+        await expectDialogGone(page);
         await expect(menu(page, name)).toBeFocused();
         await expect(card(page, name)).toHaveCount(1);
       }
@@ -304,7 +305,7 @@ test.describe('CVs base', () => {
       await expect(duplicate.getByRole('button', { name: 'Guardando el CV' })).toBeDisabled();
       await expectScreenOk(page);
       await page.keyboard.press('Escape');
-      await expect(duplicate).toBeHidden();
+      await expectDialogGone(page);
 
       await (await choose(page, name, 'Borrar')).getByRole('button', { name: 'Borrar CV base' }).click();
 

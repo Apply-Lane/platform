@@ -56,6 +56,10 @@ export const test = base.extend<Options & { guards: void }>({
 
 export { expect };
 
+// El evento `close` llega unos milisegundos después de cerrarse, y hasta entonces la app no saca el diálogo: si se
+// reabre antes, ese evento lo cierra. `getByRole` no sirve: no cuenta un diálogo cerrado.
+export const expectDialogGone = (page: Page) => expect(page.locator('dialog')).toHaveCount(0);
+
 // A mitad de una transición de color, axe mide un contraste que el usuario no llega a leer.
 export async function settleAnimations(page: Page) {
   await page.waitForFunction(() =>
