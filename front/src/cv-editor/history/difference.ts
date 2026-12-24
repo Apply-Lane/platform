@@ -1,8 +1,11 @@
 export interface Difference {
   /** Qué cambió, como lo recibe `reveal`: la ruta en el documento nuevo o el `id` de un elemento. */
   target: string;
-  /** `typing` es un texto que cambió en una letra; `text`, uno que cambió en más. `none`, nada que se vea. */
-  kind: 'none' | 'typing' | 'text' | 'other';
+  /**
+   * `typing` es un texto que cambió en una letra; `replacing`, uno que perdió varias y sumó a lo sumo una; `text`, uno
+   * que cambió en más. `none`, nada que se vea.
+   */
+  kind: 'none' | 'typing' | 'replacing' | 'text' | 'other';
   /** Dónde termina el cambio, si es un texto. */
   caret?: number;
 }
@@ -18,12 +21,19 @@ export function differenceBetween(before: unknown, after: unknown, path = ''): D
       : betweenNames(...(lists as [string[], string[]]), path);
   }
   if (isRecord(before) || isRecord(after)) return betweenRecords(before ?? {}, after ?? {}, path);
-  if (isText(before) && isText(after)) return betweenTexts(before ?? '', after ?? '', path);
+  if (isText(before) && isText(after)) {
+    return betweenTexts(before ?? '', after ?? '', isDate(path) ? `${path}.${datePart(before, after)}` : path);
+  }
   return { target: path, kind: 'other' };
 }
 
 const isRecord = (value: unknown) => typeof value === 'object' && value !== null;
 const isText = (value: unknown): value is string | null | undefined => value == null || typeof value === 'string';
+const isDate = (path: string) => /\.(start|end|date)$/.test(path);
+const datePart = (...dates: (string | null | undefined)[]) => {
+  const [before, after] = dates.map((date) => date?.split('-')[0]);
+  return before === after ? 'month' : 'year';
+};
 const inside = (path: string, key: string | number) => (path ? `${path}.${key}` : String(key));
 
 /** Un dato opcional puede faltar o estar vacío, y se ve igual. */
@@ -84,6 +94,6 @@ function betweenTexts(before: string, after: string, path: string): Difference {
   let end = 0;
   while (end < shortest - start && before.at(-1 - end) === after.at(-1 - end)) end++;
   const letters = (text: string) => [...text.slice(start, text.length - end)].length;
-  const kind = letters(before) <= 1 && letters(after) <= 1 ? 'typing' : 'text';
+  const kind = letters(after) > 1 ? 'text' : letters(before) > 1 ? 'replacing' : 'typing';
   return { target: path, kind, caret: after.length - end };
 }

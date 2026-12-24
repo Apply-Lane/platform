@@ -164,6 +164,89 @@ describe('Deshacer y rehacer en el editor', () => {
     expect(name()).toHaveValue('');
   });
 
+  it('con el botón, el foco vuelve a la parte de la fecha que cambió', async () => {
+    openEditor({ experience: [{ ...job!, dates: { start: '2019-03', end: null, current: false } }] });
+    const month = screen.getByLabelText('Mes de inicio');
+    const year = screen.getByLabelText('Año de inicio');
+    await userEvent.type(year, '{Backspace}8');
+    await userEvent.click(undoButton());
+    expect(year).toHaveValue('2019');
+    expect(year).toHaveFocus();
+
+    await userEvent.type(year, '{Backspace}{Backspace}');
+    await userEvent.click(undoButton());
+    expect(year).toHaveValue('2019');
+    expect(year).toHaveFocus();
+
+    await userEvent.selectOptions(month, 'ago');
+    await userEvent.click(undoButton());
+    expect(month).toHaveValue('03');
+    expect(month).toHaveFocus();
+  });
+
+  it('empezar otra fecha después de deshacer borra lo que se podía rehacer', async () => {
+    openEditor({ experience: [{ ...job!, dates: { start: '2019', end: null, current: false } }] });
+    const year = screen.getByLabelText('Año de inicio');
+    await userEvent.clear(year);
+    await userEvent.type(year, '2021');
+    await userEvent.click(undoButton());
+    await userEvent.click(undoButton());
+    expect(year).toHaveValue('2019');
+    expect(redoButton()).toBeEnabled();
+
+    await userEvent.type(year, '{Backspace}');
+    expect(year).toHaveValue('201');
+    expect(redoButton()).toBeDisabled();
+  });
+
+  it.each([
+    ['Educación', 'estudio', 'Estudio', 'Título o carrera'],
+    ['Idiomas', 'idioma', 'Idioma', 'Idioma'],
+    ['Certificaciones', 'certificación', 'Certificación', 'Nombre de la certificación'],
+  ])('en %s se deshace agregar y borrar', async (title, noun, item, label) => {
+    openEditor();
+    const region = within(screen.getByRole('region', { name: title }));
+    await userEvent.click(region.getByRole('button', { name: `Agregar ${noun}` }));
+    await userEvent.keyboard('Uno');
+    await userEvent.click(region.getByRole('button', { name: `Borrar ${noun} 1` }));
+    expect(region.queryByRole('listitem')).not.toBeInTheDocument();
+
+    await userEvent.click(undoButton());
+    expect(region.getByRole('textbox', { name: label })).toHaveValue('Uno');
+    expect(region.getByRole('listitem', { name: `${item} 1` })).toHaveFocus();
+    await userEvent.click(undoButton());
+    expect(region.getByRole('textbox', { name: label })).toHaveValue('');
+    expect(region.getByRole('textbox', { name: label })).toHaveFocus();
+    await userEvent.click(undoButton());
+    expect(region.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: title })).toHaveFocus();
+    expect(undoButton()).toBeDisabled();
+  });
+
+  it('en los links se deshace agregar y borrar', async () => {
+    openEditor();
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar link' }));
+    await userEvent.keyboard('ana.example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
+    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+
+    await userEvent.click(undoButton());
+    expect(screen.getByLabelText('Link 1')).toHaveValue('ana.example.com');
+    expect(screen.getByLabelText('Link 1')).toHaveFocus();
+    await userEvent.click(undoButton());
+    await userEvent.click(undoButton());
+    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+    expect(undoButton()).toBeDisabled();
+  });
+
+  it('deshabilitados llevan el fondo de un botón deshabilitado', () => {
+    openEditor();
+    for (const button of [undoButton(), redoButton()]) {
+      expect(button).toBeDisabled();
+      expect(button).toHaveClass('disabled:bg-surface-tertiary', 'disabled:text-text-disabled');
+    }
+  });
+
   it('las tecnologías quedan como en el documento, sin la coma que se estaba escribiendo', async () => {
     openEditor({ projects: [{ id: 'project', name: 'Uno', technologies: ['Go'], bullets: [] }] });
     const technologies = screen.getByLabelText('Tecnologías');
