@@ -237,6 +237,8 @@ test.describe('Experiencia', () => {
       .toBe(0);
     await page.mouse.up();
     await expect.poll(() => roles(page)).toEqual(['Soporte', 'Backend']);
+    // Mientras se acomoda se ve donde se soltó, aunque después termine fuera de la pantalla.
+    await settleAnimations(page);
     await expect(handle(job(page, 1))).toBeInViewport();
     await saved(page);
     await page.reload();
