@@ -51,7 +51,8 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
 - El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
 - **El botón que envía** va con `busy`, no con `disabled`, que le saca el foco. El hook ignora un segundo envío. Si falla, lleva el foco al primer campo con error, salvo que ya se haya seguido en otro.
 - **Si crea algo**, `unanswered` dice qué hacer cuando se pierde la respuesta: puede haberse creado, y repetirlo lo duplica. El ejemplo es `src/base-cv/create-base-cv-form.tsx`.
-- **Si se puede perder lo escrito**, al lado del formulario va `<UnsavedChangesGuard>` (`src/forms/unsaved-changes-guard.tsx`), que pregunta antes de salir, cerrar o recargar. Con `saving={form.pending}`, si se está guardando espera a que termine.
+- **Si se puede perder lo escrito**, al lado del formulario va `<UnsavedChangesGuard>` (`src/forms/unsaved-changes-guard.tsx`), que pregunta antes de salir, cerrar o recargar. Con `saving={form.pending}`, si se está guardando espera a que termine; si se elige salir igual, carga la otra página de cero, porque la navegación de Next espera a la acción.
+- **Si crea algo y se sale mientras se guarda**, cuando contesta gana la redirección a lo que se creó. No se pierde nada, y se deja así.
 - **Editar** es un `PATCH` con solo lo que cambió respecto de lo que se abrió, así una pestaña vieja no revierte lo que corrigió otra. El ejemplo es `src/job-posting/edit-job-posting-form.tsx`.
 - El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
 - Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.

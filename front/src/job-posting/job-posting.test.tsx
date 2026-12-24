@@ -343,6 +343,29 @@ describe('Si la página trae datos más nuevos de la oferta', () => {
     await save();
     await waitFor(() => expect(sent).toEqual([{ role: 'Backend juniors' }]));
   });
+
+  it('no pisa una fecha a medio escribir ni borra, al guardar, la que llegó', async () => {
+    const undated = { ...jobPosting, publishedOn: null };
+    const { sent, update } = storedJobPosting(jobPosting);
+    const form = (current: JobPosting) => <EditJobPostingForm jobPosting={current} action={update} />;
+    const { rerender } = render(form(undated));
+    const publishedOn = screen.getByLabelText<HTMLInputElement>(/^Publicada el/);
+    // Ya tocada, como una a medio escribir: si no, la escribe React.
+    fireEvent.change(publishedOn, { target: { value: '2026-11-01' } });
+    fireEvent.change(publishedOn, { target: { value: '' } });
+    // jsdom no tiene fechas a medias: en Chrome, `value` es '' y escribirlo borra lo que se ve.
+    const written = vi.fn();
+    Object.defineProperty(publishedOn, 'validity', { value: { badInput: true } });
+    Object.defineProperty(publishedOn, 'value', { get: () => '', set: written });
+
+    rerender(form(jobPosting));
+    await userEvent.type(screen.getByLabelText('Puesto'), 's');
+    await save();
+
+    await screen.findByText('Cambios guardados.');
+    expect(sent).toEqual([{ role: 'Backend juniors' }]);
+    expect(written).not.toHaveBeenCalled();
+  });
 });
 
 describe('Salir con cambios sin guardar', () => {
@@ -425,6 +448,21 @@ describe('Salir con cambios sin guardar', () => {
 
       await waitFor(() => expect(router.push).toHaveBeenCalledWith('/base-cvs'));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('si no contesta y se elige salir, carga la otra página: la navegación de Next espera al guardado', async () => {
+      const assign = vi.fn();
+      vi.stubGlobal('location', { ...window.location, origin: window.location.origin, assign });
+      const answer = await leaveWhileSaving();
+      await act(() => vi.advanceTimersByTimeAsync(600));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Salir sin guardar' }));
+
+      expect(assign).toHaveBeenCalledWith('/base-cvs');
+      expect(router.push).not.toHaveBeenCalled();
+      expect(closeTab()).toBe(false);
+      vi.unstubAllGlobals();
+      await answer(saved);
     });
 
     it('si se eligió seguir editando, no sale al terminar', async () => {

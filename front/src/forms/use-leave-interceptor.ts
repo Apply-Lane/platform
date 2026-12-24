@@ -4,10 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent } from 'react';
 
 /**
+ * Sale. Con `reload`, cargando la otra página de cero: la navegación de Next espera a la acción que se esté enviando.
+ */
+export type Leave = (options?: { reload: boolean }) => void;
+
+/**
  * Frena los links y «Atrás» y «Adelante» mientras `blocked` sea cierto, y llama a `onLeave` con la función que sale.
  * No ve las redirecciones de una acción, ni frena cerrar o recargar: eso es `beforeunload`.
  */
-export function useLeaveInterceptor(blocked: () => boolean, onLeave: (leave: () => void) => void) {
+export function useLeaveInterceptor(blocked: () => boolean, onLeave: (leave: Leave) => void) {
   const router = useRouter();
 
   const onClick = useEffectEvent((event: MouseEvent) => {
@@ -15,14 +20,17 @@ export function useLeaveInterceptor(blocked: () => boolean, onLeave: (leave: () 
     if (!url || !blocked()) return;
     event.preventDefault();
     event.stopPropagation();
-    onLeave(() => router.push(url));
+    onLeave(({ reload } = { reload: false }) => (reload ? window.location.assign(url) : router.push(url)));
   });
 
   const onNavigate = useEffectEvent((event: NavigateEvent) => {
     if (event.navigationType !== 'traverse' || !event.cancelable || !blocked()) return;
     const { key } = event.destination;
     event.preventDefault();
-    onLeave(() => window.navigation.traverseTo(key));
+    onLeave(({ reload } = { reload: false }) => {
+      const { committed } = window.navigation.traverseTo(key);
+      if (reload) void committed?.then(() => window.location.reload());
+    });
   });
 
   useEffect(() => {

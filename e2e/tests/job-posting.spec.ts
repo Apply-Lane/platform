@@ -162,6 +162,71 @@ test.describe('Ofertas', () => {
     await remove(page, role);
   });
 
+  test('un refresco de la página no borra una fecha a medio escribir, ni ella la que puso otra pestaña', async ({
+    page,
+    context,
+  }) => {
+    const role = unique('Backend junior');
+    await load(page, { role, text: SPANISH });
+    const other = await context.newPage();
+    await other.goto(page.url());
+    await other.getByLabel('Publicada el').fill('2026-12-01');
+    await other.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(other.getByText('Cambios guardados.')).toBeVisible();
+
+    const publishedOn = page.getByLabel('Publicada el');
+    const isHalfWritten = () => publishedOn.evaluate((input: HTMLInputElement) => input.validity.badInput);
+    await publishedOn.focus();
+    await page.keyboard.type('24');
+    expect(await isHalfWritten()).toBe(true);
+    for (const place of ['Rosario', 'Mendoza']) {
+      await page.getByLabel('Lugar').fill(place);
+      await page.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(page.getByText('Cambios guardados.')).toBeVisible();
+      expect(await isHalfWritten()).toBe(true);
+    }
+
+    await other.reload();
+    await expect(other.getByLabel('Lugar')).toHaveValue('Mendoza');
+    await expect(other.getByLabel('Publicada el')).toHaveValue('2026-12-01');
+    await remove(other, role);
+  });
+
+  test('«Salir sin guardar» sale aunque el guardado siga sin contestar, por un link y con «Atrás»', async ({
+    page,
+  }) => {
+    const role = unique('Backend junior');
+    await load(page, { role, text: SPANISH });
+    const url = page.url();
+    const native: string[] = [];
+    page.on('dialog', (dialog) => {
+      native.push(dialog.type());
+      void dialog.accept();
+    });
+    await page.route(url, (route) => (route.request().method() === 'POST' ? undefined : route.continue()));
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    const ways = [
+      { leave: () => nav.getByRole('link', { name: 'CVs base' }).click(), to: '/base-cvs', title: 'CVs base' },
+      { leave: () => page.evaluate(() => window.history.back()), to: '/job-postings', title: 'Ofertas' },
+    ];
+    for (const { leave, to, title } of ways) {
+      await page.goto('/job-postings');
+      await page.getByRole('link', { name: role, exact: true }).click();
+      await page.getByLabel('Lugar').fill('Rosario');
+      await page.getByRole('button', { name: 'Guardar cambios' }).click();
+      await expect(page.getByRole('button', { name: 'Guardando cambios' })).toBeVisible();
+      await leave();
+      await page.getByRole('dialog').getByRole('button', { name: 'Salir sin guardar' }).click();
+      await expect(page).toHaveURL(to);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    }
+    expect(native).toEqual([]);
+
+    await page.unroute(url);
+    await page.goto(url);
+    await remove(page, role);
+  });
+
   test('una oferta que no existe lleva a «Esta página no existe»', async ({ page }) => {
     await page.goto(`/job-postings/${randomUUID()}`);
 

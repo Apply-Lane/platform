@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
-import { useLeaveInterceptor } from './use-leave-interceptor';
+import { useLeaveInterceptor, type Leave } from './use-leave-interceptor';
 
 /** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
 export const GRACE_MS = 500;
@@ -21,15 +21,15 @@ export function UnsavedChangesGuard({
   text: string;
 }) {
   const [asking, setAsking] = useState(false);
-  const leaving = useRef<() => void>(undefined);
+  const leaving = useRef<Leave>(undefined);
   const confirmed = useRef(false);
   const blocked = () => !confirmed.current && unsaved();
 
-  function leaveNow() {
+  function leaveNow(options?: Parameters<Leave>[0]) {
     const leave = leaving.current;
     leaving.current = undefined;
     setAsking(false);
-    leave?.();
+    leave?.(options);
   }
 
   useLeaveInterceptor(blocked, (leave) => {
@@ -67,7 +67,7 @@ export function UnsavedChangesGuard({
       cancel="Seguir editando"
       onConfirm={() => {
         confirmed.current = true;
-        leaveNow();
+        leaveNow({ reload: saving });
       }}
       onCancel={() => {
         leaving.current = undefined;
