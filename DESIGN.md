@@ -262,7 +262,7 @@ Pills with 8px vertical and 12px horizontal padding, `button-md` text, 1px trans
 ### Navigation
 - **Sidebar:** 240px, `carbon` fill, 1px right border; mark and wordmark on top, pill items with icon, label and a count chip; user and LLM provider pinned at the bottom. Collapses to a 72px rail that keeps icons and the inverted active pill.
 - **Items:** `title-4` text in `bruma`; hover `medianoche` fill; the current page inverts to `papel` fill with `noche` text (`aria-current="page"`).
-- **Topbar:** a glass pill with the collapse button, the global search pill (`medianoche` fill, tertiary placeholder), the sample-data chip, the view's one primary action and the avatar that opens the account menu.
+- **Topbar:** a glass pill with the collapse button, the global search pill (`medianoche` fill, tertiary placeholder), the view's one primary action and the avatar that opens the account menu.
 - **Account menu:** 280px glass panel, 16px radius, 8px padding; rows of icon plus label at 12px radius; contains the dark mode switch (36 by 20px, coral when on).
 
 ### Suggestion card (signature component)
@@ -278,7 +278,7 @@ A `carbon` card with: the AI chip plus the element path (Experiencia › Empresa
 - **Do** give every status and state a dot shape and a glossary label next to its colour.
 - **Do** put black text on coral; use `coral-profundo` for coral on white (charts, light-mode focus).
 - **Do** use glass only on the topbar, menus, panels and dialogs, with a full hairline border and the float shadow.
-- **Do** show AI actions disabled with a link to settings when no LLM is configured, and show the provider's real error with a manual way forward when it fails.
+- **Do** show AI actions disabled with a link to settings when no LLM is configured, and when the provider fails, say what happened and what to do in plain language, with a manual way forward; never show the JSON, the HTTP code or the internal error name.
 - **Do** write Spanish copy in sentence case with voseo, naming what happened and what to do next.
 
 ### Don't:

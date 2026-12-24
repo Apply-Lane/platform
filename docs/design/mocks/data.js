@@ -2,7 +2,6 @@
    El copy de las pantallas se edita acá; las pantallas solo lo ordenan. Vocabulario según GLOSSARY.md. */
 
 window.AL = {
-  sample: 'Datos de ejemplo, nada es real',
 
   user: {
     name: 'Camila Ferreyra',
@@ -188,9 +187,7 @@ Condiciones
       { text: 'Contexto para empresas locales', ev: '«Almendra Software» y «Kiosco Digital» no dicen qué hacen. Si lo sabés, agregá una frase: «consultora de software», «S.A.».' }
     ],
     errorSample: {
-      code: '429 rate_limit_error',
-      message: 'Claude respondió 429: superaste el límite de pedidos por minuto de tu clave.',
-      raw: '{"type":"error","error":{"type":"rate_limit_error","message":"This request would exceed your organization\'s rate limit of 50 requests per minute"}}'
+      message: 'Claude recibió demasiados pedidos seguidos con tu clave.'
     }
   },
 
@@ -266,7 +263,7 @@ Condiciones
       { id: 'ollama', name: 'Ollama', note: 'Modelos locales. Sin clave; indicá la URL.', models: ['llama3.1:8b', 'qwen2.5:14b'] }
     ],
     keyError: 'La clave no es válida. Revisá que esté completa y volvé a probar la conexión.',
-    lastTest: 'Última prueba: hoy a las 10:02 · falló con 401 authentication_error',
+    lastTest: 'Última prueba: hoy a las 10:02 · la clave no es válida',
     privacy: [
       'Los datos no salen de esta máquina salvo hacia el LLM que configuraste.',
       'Sin telemetría ni analytics externos.',
