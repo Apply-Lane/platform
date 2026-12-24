@@ -33,7 +33,7 @@ export function ContactSection() {
           autoComplete="email"
           value={contact.email}
           onChange={set('email')}
-          warning="No parece un email completo. Revisalo; el resto se guarda igual."
+          warning="No parece un email completo. Se guarda igual."
         />
         <CvTextField
           path="contact.phone"
@@ -42,7 +42,7 @@ export function ContactSection() {
           autoComplete="tel"
           value={contact.phone}
           onChange={set('phone')}
-          warning="No parece un teléfono. Revisalo: lleva entre 7 y 15 números."
+          warning="No parece un teléfono: lleva entre 7 y 15 números. Se guarda igual."
         />
         <CvTextField path="contact.location" label="Ubicación" value={contact.location} onChange={set('location')} />
       </div>
@@ -87,7 +87,7 @@ function Links({ links, onChange }: { links: LinkList; onChange: (update: (links
             onChange={(next) =>
               onChange((current) => current.map((link) => (link.id === id ? { ...link, url: next } : link)))
             }
-            warning="No parece un link. Usá una dirección completa, que empiece con https:// o con el dominio."
+            warning="No parece un link. Usá una dirección que empiece con https:// o con el dominio. Se guarda igual."
           />
           <button
             type="button"

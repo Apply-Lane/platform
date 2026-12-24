@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/ui/skeleton';
 
-/** La barra queda a la vista al bajar; con lugar para dos columnas, la vista previa también, con su propio scroll. */
+/** La barra queda a la vista al bajar, y tiene lugar para un botón: que aparezca no corre el formulario. Con lugar para dos columnas, la vista previa también, con su propio scroll. */
 export function EditorLayout({ toolbar, form, preview }: { toolbar: ReactNode; form: ReactNode; preview: ReactNode }) {
   return (
     <div className="flex flex-col gap-200">
-      <div className="sticky top-[64px] z-[5] flex min-h-500 items-center rounded-r24 px-200 py-75 glass">
+      <div className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass">
         {toolbar}
       </div>
       <div className="grid items-start gap-300 @min-[860px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="@container/form flex min-w-0 flex-col gap-300">{form}</div>
-        <div className="flex min-w-0 flex-col @min-[860px]:sticky @min-[860px]:top-[120px] @min-[860px]:max-h-[calc(100dvh-144px)]">
+        <div className="flex min-w-0 flex-col @min-[860px]:sticky @min-[860px]:top-[140px] @min-[860px]:max-h-[calc(100dvh-164px)]">
           {preview}
         </div>
       </div>
