@@ -25,8 +25,12 @@ async function takeTurn(): Promise<() => Promise<void>> {
 }
 
 export interface LlmConfiguration {
-  /** Deja Claude configurado y funcionando. */
-  configure: () => Promise<void>;
+  /** Deja Claude configurado, funcionando salvo que la key sea otra. */
+  configure: (key?: string) => Promise<void>;
+  /** Contesta el pedido de la oferta que dice `hold-<id>`. */
+  release: (id: string) => Promise<void>;
+  /** Cómo está ese pedido visto desde el proveedor: `waiting`, `answered` o `cancelled`. */
+  statusOf: (id: string) => Promise<string | null>;
 }
 
 /** Da el turno para cambiar la configuración del LLM: el test arranca sin ninguna y al terminar se borra. */
@@ -37,13 +41,21 @@ export const test = base.extend<{ llm: LlmConfiguration }>({
       const release = await takeTurn();
       const api = await playwright.request.newContext();
       const url = `${API_URL}/api/llm/settings`;
+      const extract = async (text: string) => {
+        const data = { text, today: '2026-12-23' };
+        const response = await api.post(`${API_URL}/api/job-postings/extraction`, { data });
+        await expect(response).toBeOK();
+        return (await response.json()) as { company: string | null };
+      };
       try {
         await api.delete(url);
         await use({
-          configure: async () => {
-            const data = { provider: 'anthropic', model: 'claude-test-large', apiKey: KEYS.valid };
+          configure: async (apiKey = KEYS.valid) => {
+            const data = { provider: 'anthropic', model: 'claude-test-large', apiKey };
             await expect(await api.put(url, { data })).toBeOK();
           },
+          release: async (id) => void (await extract(`release-${id}`)),
+          statusOf: async (id) => (await extract(`status-${id}: waiting, answered, cancelled, unknown`)).company,
         });
         await api.delete(url);
       } finally {
