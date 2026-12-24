@@ -42,6 +42,7 @@ export function ExperienceSection() {
         items={experience}
         onChange={changeExperience}
         create={emptyJob}
+        addAt="start"
         confirmRemoval={confirmRemoval}
       >
         {(job, { index, change }) => {

@@ -37,9 +37,12 @@ export function useDrag(list: RefObject<HTMLElement | null>, onDrop: (from: numb
 
     function follow() {
       const visible = scroller.visible();
-      // Solo hacia donde se arrastra: la manija puede estar cerca del borde al agarrarla.
-      if (pointer < Math.min(startY, visible.top + EDGE)) scroller.scrollBy(-SCROLL_SPEED);
-      else if (pointer > Math.max(startY, visible.bottom - EDGE)) scroller.scrollBy(SCROLL_SPEED);
+      const scrolled = scroller.offset() - startScroll;
+      const above = boxes[0]!.top - scrolled < visible.top;
+      const below = boxes.at(-1)!.bottom - scrolled > visible.bottom;
+      // Solo hacia donde se arrastra, porque la manija puede estar cerca del borde al agarrarla, y mientras quede lista.
+      if (above && pointer < Math.min(startY, visible.top + EDGE)) scroller.scrollBy(-SCROLL_SPEED);
+      else if (below && pointer > Math.max(startY, visible.bottom - EDGE)) scroller.scrollBy(SCROLL_SPEED);
       place();
       frame = requestAnimationFrame(follow);
     }
