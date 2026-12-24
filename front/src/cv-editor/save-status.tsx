@@ -11,8 +11,13 @@ export function SaveStatus() {
   const problem = saveProblem(save);
 
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-200">
-      <div className={`flex min-w-0 items-center gap-75 body-6 ${problem ? 'text-text-error' : 'text-text-secondary'}`}>
+    // En una ventana angosta, un problema baja los botones en vez de quedar de a una palabra por renglón.
+    <div
+      className={`flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-200 gap-y-75 ${problem ? 'basis-[320px]' : ''}`}
+    >
+      <div
+        className={`flex min-w-0 items-center gap-75 body-6 ${problem ? 'flex-1 basis-[240px] text-text-error' : 'text-text-secondary'}`}
+      >
         {status !== 'saving' && <Icon name={problem ? 'warning' : 'check'} size={16} className="shrink-0" />}
         <p role="status" className="min-w-0">
           {problem ? `Sin guardar. ${problem}` : status === 'saved' ? 'Guardado' : 'Guardando'}
