@@ -38,9 +38,11 @@ export interface Sessions {
    * puede. Sin nada por guardar no hay qué esperar.
    */
   whenSaved: (id: string) => Promise<ActionError | undefined> | undefined;
-  /** Cambia el idioma, que sube la revisión: la próxima vez, el CV se abre con lo que traiga el servidor. */
-  changeLanguage: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
-  rename: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  /**
+   * Cambia el nombre o el idioma. El idioma sube la revisión: la próxima vez, `open` empieza otra sesión con lo que
+   * traiga el servidor. Si el CV ya está abierto, sigue con la suya, y lo próximo que se guarde es un conflicto.
+   */
+  change: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   /** Borra el CV y, con él, lo que faltaba guardar. */
   remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   pending: () => boolean;
@@ -68,7 +70,8 @@ export const NO_NOTICES: Notices = { stranded: [], unreadable: [] };
  */
 export function createSessions(save: SaveContent): Sessions {
   const sessions = new Map<string, EditorSession>();
-  const onScreen = new Set<EditorSession>();
+  /** Los CVs con el editor en pantalla. Por id: al cambiar el nombre, la sesión es otro objeto. */
+  const onScreen = new Set<string>();
   /** Mientras se borra un CV, un guardado suyo que falla no se avisa. */
   const removing = new Set<string>();
   const listeners = new Set<() => void>();
@@ -78,7 +81,7 @@ export function createSessions(save: SaveContent): Sessions {
   function update(unreadable = notices.unreadable) {
     const stranded = [...sessions.values()].filter(
       (session) =>
-        !onScreen.has(session) &&
+        !onScreen.has(session.id) &&
         !removing.has(session.id) &&
         session.autosave.unsaved() &&
         FAILED.includes(session.autosave.state().status),
@@ -107,24 +110,6 @@ export function createSessions(save: SaveContent): Sessions {
     return session;
   }
 
-  function close(id: string) {
-    sessions.get(id)?.autosave.stop();
-    sessions.delete(id);
-  }
-
-  async function rename<T extends { name: string }>(id: string, request: Request<T>): Promise<ActionResult<T>> {
-    const result = await request();
-    const session = sessions.get(id);
-    if (result.ok && session) {
-      const { name } = result.data;
-      sessions.set(id, { ...session, name });
-      const draft = session.autosave.draft();
-      if (draft) storeDraft(id, name, draft);
-      update();
-    }
-    return result;
-  }
-
   return {
     open(cv) {
       const existing = sessions.get(cv.id);
@@ -132,10 +117,10 @@ export function createSessions(save: SaveContent): Sessions {
       return start(cv);
     },
     enter(session) {
-      onScreen.add(session);
+      onScreen.add(session.id);
       update();
       return () => {
-        onScreen.delete(session);
+        onScreen.delete(session.id);
         session.autosave.flush();
         session.history.clear();
         update();
@@ -176,20 +161,26 @@ export function createSessions(save: SaveContent): Sessions {
         return status === 'deleted' ? DELETED : UNSAVED;
       });
     },
-    async changeLanguage(id, request) {
-      const result = await rename(id, request);
-      // Lo que se escribió mientras tanto no se tira: al guardarlo, es un conflicto.
-      if (result.ok && !sessions.get(id)?.autosave.pending()) close(id);
+    async change(id, request) {
+      const result = await request();
+      const session = sessions.get(id);
+      if (result.ok && session) {
+        const { name } = result.data;
+        sessions.set(id, { ...session, name });
+        const draft = session.autosave.draft();
+        if (draft) storeDraft(id, name, draft);
+        update();
+      }
       return result;
     },
-    rename,
     async remove(id, request) {
       removing.add(id);
       update();
       try {
         const result = await request();
         if (result.ok) {
-          close(id);
+          sessions.get(id)?.autosave.stop();
+          sessions.delete(id);
           storeDraft(id, '', undefined);
           update(notices.unreadable.filter((draft) => draft.id !== id));
         }

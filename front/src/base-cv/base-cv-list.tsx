@@ -67,8 +67,7 @@ export function BaseCvList({
     if (action === 'edit') {
       const update = (form: FormData) => {
         const change = changeOf(cv, form);
-        const apply = change.language ? sessions.changeLanguage : sessions.rename;
-        return explain(apply(id, () => actions.update(id, change)));
+        return explain(sessions.change(id, () => actions.update(id, change)));
       };
       return (
         <EditBaseCvDialog

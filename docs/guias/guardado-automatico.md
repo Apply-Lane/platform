@@ -44,8 +44,7 @@ Hay algo por guardar (`pending`) si hay un `sent` o si el documento no es `saved
 La lista cambia CVs que pueden tener una sesión con algo por guardar. Cada acción pasa por `sessions.ts`:
 
 - **Duplicar y cambiar el idioma** parten de lo que tiene el back: `whenSaved` guarda antes lo que falte y, si no se puede, no se hacen y el diálogo dice qué hacer. Mientras espera ese guardado todavía no se mandó nada, y se puede cancelar.
-- **El idioma** (`changeLanguage`) sube la `revision`: después la sesión se cierra, y al abrir el CV empieza otra con lo que trae el servidor. Si mientras tanto se escribió algo, no se cierra, y al guardarlo es un conflicto. También lo es en un editor abierto en otra pestaña, al guardar o al exportar.
-- **Cambiar solo el nombre** (`rename`) no toca la revisión ni el guardado: cambia el nombre que dicen los avisos y el borrador.
+- **Cambiar el nombre o el idioma** (`change`) no cierra la sesión. El nombre no toca la revisión ni el guardado: cambia el que dicen los avisos y el borrador. El idioma sube la `revision`, así que al abrir el CV empieza otra sesión con lo que trae el servidor. Un editor que ya estaba abierto, en otra pestaña o en esta si la respuesta tardó, se entera al guardar o al exportar: es un conflicto.
 - **Borrar** (`remove`) cierra la sesión y borra el borrador. Quien esperaba ese guardado (`finish`) recibe `deleted`. Mientras se borra, un guardado de ese CV que falla no se avisa. Si el borrado falla, todo sigue como estaba.
 
 ## Deshacer y rehacer (T07)

@@ -240,7 +240,7 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
     await pass(1000);
     leave();
 
-    await sessions.rename(baseCv.id, nameSent('Semi senior'));
+    await sessions.change(baseCv.id, nameSent('Semi senior'));
 
     expect(sessions.notices().stranded).toMatchObject([{ name: 'Semi senior' }]);
     const after = load();
@@ -259,7 +259,7 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
     await pass(1000);
     expect(await saving).toBeUndefined();
     expect(back.content).toEqual(named('Ana'));
-    await sessions.changeLanguage(baseCv.id, async () => {
+    await sessions.change(baseCv.id, async () => {
       back.revision++;
       return { ok: true, data: baseCv };
     });
@@ -269,6 +269,51 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
     await pass(2000);
     expect(statusOf(reopened)).toBe('saved');
     expect(back.content).toEqual(named('Ana Sofía'));
+  });
+
+  it('si el idioma nuevo llega con el CV ya abierto, no se cierra: lo que se escribe es un conflicto', async () => {
+    const { back, sessions, session } = setUp();
+    await sessions.change(baseCv.id, async () => {
+      back.revision++;
+      return { ok: true, data: baseCv };
+    });
+    expect(statusOf(session)).toBe('saved');
+
+    type(session, 'Ana');
+    await pass(1000);
+
+    expect(statusOf(session)).toBe('conflict');
+    expect(sessionStorage).toHaveLength(1);
+    expect(sessions.pending()).toBe(true);
+  });
+
+  it('si el idioma ya había cambiado cuando se abrió, se sigue guardando', async () => {
+    const { back, loaded, load } = setUp();
+    back.revision++;
+    const sessions = load();
+    const session = sessions.open(loaded());
+    sessions.enter(session);
+    await sessions.change(baseCv.id, async () => ({ ok: true, data: baseCv }));
+
+    type(session, 'Ana');
+    await pass(1000);
+
+    expect(statusOf(session)).toBe('saved');
+    expect(back.content).toEqual(named('Ana'));
+  });
+
+  it('si el nombre nuevo llega con el CV ya abierto, un guardado que falla no se avisa hasta salir', async () => {
+    const { back, sessions, session, leave } = setUp();
+    await sessions.change(baseCv.id, nameSent('Semi senior'));
+    back.mode = 'down';
+
+    type(session, 'Ana');
+    await pass(1000);
+    expect(statusOf(session)).toBe('retrying');
+    expect(sessions.notices().stranded).toEqual([]);
+
+    leave();
+    expect(sessions.notices().stranded).toMatchObject([{ name: 'Semi senior' }]);
   });
 
   it('si no se puede guardar lo que falta, dice qué hacer', async () => {
@@ -288,7 +333,7 @@ describe('Al cambiar el nombre o el idioma desde la lista', () => {
   it('lo que se escribió mientras cambiaba el idioma no se pierde: es un conflicto', async () => {
     const { back, loaded, sessions, session } = setUp();
 
-    await sessions.changeLanguage(baseCv.id, async () => {
+    await sessions.change(baseCv.id, async () => {
       type(session, 'Ana');
       back.revision++;
       back.content = named('En inglés');
