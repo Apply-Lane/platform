@@ -34,9 +34,10 @@ export async function updateJobPosting(id: string, change: JobPostingChange): Pr
   return result;
 }
 
+/** Si ya no existía, otra pestaña la borró antes: es lo que se pidió. */
 export async function deleteJobPosting(id: string): Promise<ActionResult<unknown>> {
   const result = await toResult(serverApi().DELETE('/api/job-postings/{id}', { params: { path: { id } } }));
-  if (!result.ok) return result;
+  if (!result.ok && result.error.code !== 'not_found') return result;
   refresh();
   redirect('/job-postings');
 }
