@@ -6,6 +6,8 @@ const sent: Request[] = [];
 /** La señal del pedido y no la de `sent`: en Node 24, la de una copia deja de avisar cuando pasa el recolector. */
 let signal: AbortSignal;
 let answer: (request: Request) => Promise<Response>;
+/** Next conserva el pedido mientras lo atiende. En Node 24, si se lo lleva el recolector, su señal deja de avisar. */
+let incoming: Request;
 
 beforeEach(() => {
   sent.length = 0;
@@ -26,19 +28,18 @@ afterEach(() => {
 });
 
 function post(init: RequestInit = {}, headers: Record<string, string> = {}) {
-  return POST(
-    new Request('http://127.0.0.1:3000/cv-preview', {
-      method: 'POST',
-      headers: {
-        host: '127.0.0.1:3000',
-        'sec-fetch-site': 'same-origin',
-        'content-type': 'application/json',
-        ...headers,
-      },
-      body: JSON.stringify({ language: 'es', content: {} }),
-      ...init,
-    }),
-  );
+  incoming = new Request('http://127.0.0.1:3000/cv-preview', {
+    method: 'POST',
+    headers: {
+      host: '127.0.0.1:3000',
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify({ language: 'es', content: {} }),
+    ...init,
+  });
+  return POST(incoming);
 }
 
 it('devuelve el papel, y un rechazo del back con su estado', async () => {
