@@ -85,3 +85,12 @@ Lo que hoy alcanza porque cada uno corre su propia app, y cambia con el desplieg
 - **El meta refresh se apaga con `Content-Security-Policy: sandbox`.** Ese refresh podía dejar el PDF en blanco. La cabecera necesita una respuesta HTTP: el servicio contesta él mismo el pedido de una dirección que no existe (`document.invalid`), en lugar de usar `setContent`.
 - **El máximo de 15 s por pedido incluye la espera en la cola**, que el banco de pruebas no contaba. No es exacto: con Chrome saturado se midieron hasta 16 s. El back corta a los 20 s, así que el usuario no espera más que eso.
 - **El contenedor tiene un tope de 1 GB de memoria.** Un SVG de 2 KB con `<use>` anidados lo llevó a 1,2 GiB en 2,3 s.
+
+## Actualización (2026-12-24): la CI del template (T08, segunda parte)
+
+La decisión 10 pedía un job propio. Los chequeos corren en «Stack de producción», que ya levanta el `pdf` real y ya se dispara con cambios en `back/`, `front/`, `pdf/` y `e2e/`, y siempre en `main`:
+
+- **Parseo** (`e2e/tests/cv-pdf-text.spec.ts`): exporta por la API los CVs de ejemplo y uno de varias páginas, y compara todo el texto con el que tiene que decir, leído por pdftotext, pdfminer.six y pdf.js. La igualdad cubre de una vez lo que falta, lo repetido, el orden, las ligaduras y los caracteres invisibles. Mira también idioma, etiquetado, fuentes embebidas, peso y tamaño de la letra, que cambia si Chrome achica la página.
+- **Saltos de página** (`e2e/tests/cv-page-breaks.spec.ts`, T04).
+
+pdftotext y pdfminer.six corren en un contenedor que existe solo en los recorridos (`e2e/text-extractors/`).

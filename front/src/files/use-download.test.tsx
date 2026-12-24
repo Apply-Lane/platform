@@ -90,4 +90,23 @@ describe('Descargar un archivo pasando por Next', () => {
     );
     expect(saved).toEqual([]);
   });
+
+  it('si el servidor deja de responder, también a mitad del archivo, corta y lo dice', async () => {
+    const expired = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(expired.signal);
+    vi.stubGlobal('fetch', async (_url: string, { signal }: RequestInit) => {
+      const body = new ReadableStream({
+        start: (controller) => signal?.addEventListener('abort', () => controller.error(signal.reason)),
+      });
+      return new Response(body);
+    });
+    render(<ExportButton />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+    expired.abort(new DOMException('', 'TimeoutError'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con Apply Lane.');
+    expect(screen.getByRole('button', { name: 'Exportar PDF' })).toBeEnabled();
+    expect(timeout).toHaveBeenCalledWith(30_000);
+  });
 });

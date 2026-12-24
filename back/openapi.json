@@ -647,6 +647,99 @@
           "cv-preview"
         ]
       }
+    },
+    "/api/base-cvs/{id}/exports": {
+      "post": {
+        "operationId": "exportBaseCv",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvExportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exporta un CV base a PDF. Si esa revisión ya se exportó, devuelve la misma exportación",
+        "tags": [
+          "cv-exports"
+        ]
+      }
+    },
+    "/api/cv-exports/{id}/pdf": {
+      "get": {
+        "operationId": "downloadCvExport",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "El PDF de una exportación, tal cual se guardó",
+        "tags": [
+          "cv-exports"
+        ]
+      }
     }
   },
   "info": {
@@ -1874,6 +1967,42 @@
         },
         "required": [
           "html"
+        ]
+      },
+      "ExportCvDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "La revisión que el usuario está viendo. Si ya no es la última, 409."
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "CvExportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "La revisión del CV que se imprimió."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "createdAt"
         ]
       }
     }

@@ -13,3 +13,9 @@ services:
   backend:
     environment:
       ANTHROPIC_API_URL: http://127.0.0.1:4010
+
+  text-extractors:
+    build:
+      context: ./e2e/text-extractors
+    init: true
+    network_mode: none

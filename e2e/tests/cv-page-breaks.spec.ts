@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
-import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
+import { readPdf } from '../pdf';
 
 const SEED = 20261223;
 const CVS = 150;
@@ -59,15 +59,9 @@ function printAll(documents: string[]): string[] {
 }
 
 async function firstWordsInPdf(pdf: string) {
-  const document = await getDocument({ data: new Uint8Array(Buffer.from(pdf, 'base64')), verbosity: 0 }).promise;
-  const words: (string | undefined)[] = [];
-  for (let number = 2; number <= document.numPages; number++) {
-    const { items } = await (await document.getPage(number)).getTextContent();
-    const text = items.map((item) => ('str' in item ? item.str + (item.hasEOL ? ' ' : '') : '')).join('');
-    // El PDF trae la viñeta como texto, y el papel no.
-    words.push(/[^\s·|•,:]+/.exec(text)?.[0].toUpperCase());
-  }
-  return words;
+  const { pages } = await readPdf(Buffer.from(pdf, 'base64'));
+  // El PDF trae la viñeta como texto, y el papel no.
+  return pages.slice(1).map((text) => /[^\s·|•,:]+/.exec(text)?.[0].toUpperCase());
 }
 
 // ADR-0007, decisión 8.

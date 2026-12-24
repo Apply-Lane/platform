@@ -5,7 +5,7 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
 **En el papel** (`back/src/cv/template/`):
 
 1. `sections/<sección>.ts` con un `TemplateSection`: `render` devuelve una lista de `{ title, html }`, vacía si no hay nada para mostrar. El título va como texto, porque lo escapa el template. En el `html`, todo texto pasa por `prose` o `escapeHtml` y todo link por `address` (`html.ts`). Cada elemento lleva su `data-id`: `element` lo pone en un párrafo o en un texto suelto (`sections/skills.ts`). Un elemento con título, fechas, detalle, link y bullets se arma con `renderEntry` (`entry.ts`) y las fechas con `formatDateRange` o `formatPartialDate` (`dates.ts`): `sections/projects.ts` es el ejemplo.
-2. Sumarla a `SECTIONS` en `cv-template.ts`, en el orden del papel (hoy el del esquema, provisorio), con sus estilos en `css()`. Los cortes de página se deciden ahí, con `break-inside`, `break-after`, `orphans` y `widows`: la vista previa los lee del CSS ya calculado. `e2e/tests/cv-page-breaks.spec.ts` compara esos cortes con los de un PDF: sumar la sección a `e2e/generated-cvs.ts`.
+2. Sumarla a `SECTIONS` en `cv-template.ts`, en el orden del papel (hoy el del esquema, provisorio), con sus estilos en `css()`. Los cortes de página se deciden ahí, con `break-inside`, `break-after`, `orphans` y `widows`: la vista previa los lee del CSS ya calculado. `e2e/tests/cv-page-breaks.spec.ts` compara esos cortes con los de un PDF: sumar la sección a `e2e/generated-cvs.ts`. `e2e/tests/cv-pdf-text.spec.ts` compara todo el texto del PDF exportado con el que tiene que decir, y falla hasta que la sección suma el suyo a `SECTIONS` en `e2e/paper-text.ts`.
 3. Subir `CV_TEMPLATE_VERSION` si cambia lo que se ve en el papel de un CV que ya existe.
 4. Test en `cv-template.spec.ts`. Lo que avisa un elemento (formato, campo obligatorio vacío y fechas, con `dateRange`) va en `cv-warnings.ts`: se avisa y se guarda igual. Hasta dónde llega un aviso está en el ADR-0005, actualización del 2026-12-24, a confirmar por el equipo.
 
@@ -79,4 +79,4 @@ Reglas:
 - **Los elementos de una lista se buscan por `id`**, que genera `crypto.randomUUID()` al crearlos y no cambia más, tampoco al reordenar.
 - **`path` es la ruta del dato en el documento**, con el índice actual en las listas (`contact.links.0.url`). Con ella el campo muestra su aviso o su error.
 - **Todo texto del CV se edita con `CvTextField`.** Es texto simple hasta que cierre S3 (#9).
-- Los botones del editor (deshacer, exportar) van en la barra, `toolbar` de `EditorLayout`.
+- Los botones del editor (exportar, deshacer) van en la barra, `toolbar.tsx`.

@@ -19,7 +19,7 @@ export interface SampleSetResult {
   entity: string;
   created: number;
   existing: number;
-  /** Las claves de los ejemplos que `reset` conservó porque estaban editados. */
+  /** Las claves de los ejemplos que `reset` conservó porque estaban editados o exportados. */
   edited: string[];
 }
 
