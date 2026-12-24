@@ -12,7 +12,7 @@ npm run browsers   # una vez: Chromium de Playwright (con --with-deps instala li
 npm run stack      # levanta el stack, prueba de humo, recorridos y lo baja con sus volúmenes
 ```
 
-`npm run stack` construye las imágenes, levanta el stack desde cero (sin volúmenes previos), espera a que esté sano, pide la home del front y `/api/health/ready`, corre los recorridos y baja todo con `docker compose down --volumes`, pase o falle. Si algo falla, muestra el estado y los logs de los contenedores. Es el mismo comando que corre la CI, en el job «Stack de producción».
+`npm run stack` construye las imágenes, levanta el stack desde cero (sin volúmenes previos), espera a que esté sano, pide la home del front y `/api/health/ready`, comprueba quién llega al servicio `pdf` y a dónde llega él (`scripts/pdf-network.sh`), corre los recorridos y baja todo con `docker compose down --volumes`, pase o falle. Si algo falla, muestra el estado y los logs de los contenedores. Es el mismo comando que corre la CI, en el job «Stack de producción».
 
 - Argumentos para Playwright después de `--`: `npm run stack -- tests/shell.spec.ts --project notebook-oscuro`.
 - `E2E_NO_BUILD=1 npm run stack` usa las imágenes ya construidas.

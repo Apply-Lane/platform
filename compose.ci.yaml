@@ -7,6 +7,13 @@ services:
       cache_to:
         - type=gha,scope=backend,mode=max,ignore-error=true
 
+  pdf:
+    build:
+      cache_from:
+        - type=gha,scope=pdf
+      cache_to:
+        - type=gha,scope=pdf,mode=max,ignore-error=true
+
   frontend:
     build:
       cache_from:
