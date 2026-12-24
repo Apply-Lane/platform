@@ -106,7 +106,7 @@ export function createSessions(save: SaveContent): Sessions {
       storeDraft(id, sessions.get(id)!.name, autosave.draft());
       update();
     });
-    const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave) };
+    const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave, history) };
     sessions.set(id, session);
     return session;
   }

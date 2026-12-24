@@ -36,6 +36,7 @@ let previews: { language: Language; content: CvContent }[];
 beforeEach(() => {
   previews = [];
   router.push.mockReset();
+  router.refresh.mockReset();
   // jsdom no implementa los diálogos modales ni mide elementos.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -250,6 +251,20 @@ describe('Editor de CV', () => {
     expect(router.push).toHaveBeenCalledWith('/base-cvs');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(sessionStorage).toHaveLength(0);
+  });
+});
+
+describe('Un CV borrado en otra pestaña', () => {
+  it('al salir del editor por cualquier lado, lo que muestra el resto de la app se vuelve a leer', async () => {
+    const { rerender } = render(<CvEditor cv={cvWith(emptyContent)} />, rejecting('not_found'));
+    await userEvent.type(summaryField(), 'Backend.');
+    await screen.findByRole('button', { name: 'Ir a CVs base' }, { timeout: 3000 });
+    // Releer la página abierta la cambiaría por «no encontrada», con lo escrito adentro.
+    expect(router.refresh).not.toHaveBeenCalled();
+
+    rerender(<h1>Ofertas</h1>);
+
+    expect(router.refresh).toHaveBeenCalledOnce();
   });
 });
 

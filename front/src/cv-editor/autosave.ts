@@ -50,6 +50,8 @@ export interface Autosave {
   discard: () => void;
   draft: () => Draft | undefined;
   resume: (draft: Draft) => void;
+  /** Otro pedido se enteró de que el CV ya no existe: deja de guardar y lo dice, como si lo hubiera visto un guardado. */
+  gone: () => void;
   /** El CV se borró: no manda ni avisa nada más, tampoco lo que ya viajaba, y nadie sigue esperando a `finish`. */
   stop: () => void;
 }
@@ -121,7 +123,7 @@ export function createAutosave({
     inFlight = true;
     const result = await save({ revision, content: current.content });
     inFlight = false;
-    if (stopped) return;
+    if (ended()) return;
     if (result.ok) confirm(current, result.data);
     else fail(current, result.error);
   }
@@ -136,13 +138,17 @@ export function createAutosave({
     sendIfPauseEnded();
   }
 
+  function end(status: 'conflict' | 'deleted') {
+    cancelTimer();
+    sent = undefined;
+    // Lo que tiene el back ya no es de esta sesión: lo único que puede faltar es lo que escribió el usuario.
+    saved = { content: settled, warnings: [] };
+    publish({ status });
+  }
+
   function fail({ content }: Sent, error: ActionError) {
     if (error.code === 'conflict' || error.code === 'not_found') {
-      cancelTimer();
-      sent = undefined;
-      // Lo que tiene el back ya no es de esta sesión: lo único que puede faltar es lo que escribió el usuario.
-      saved = { content: settled, warnings: [] };
-      publish({ status: error.code === 'conflict' ? 'conflict' : 'deleted' });
+      end(error.code === 'conflict' ? 'conflict' : 'deleted');
     } else if (REJECTIONS.includes(error.code)) {
       sent = undefined;
       if (document.current() === content) {
@@ -223,6 +229,7 @@ export function createAutosave({
       publishProgress();
       void send();
     },
+    gone: () => end('deleted'),
     stop() {
       publish({ status: 'deleted' });
       stopped = true;

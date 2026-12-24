@@ -189,8 +189,7 @@ test.describe('CVs base', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Este CV se borró y ya no se guarda.' })).toBeVisible();
     await expect(summary(page)).toHaveValue('Lo último que escribí.');
     await expectScreenOk(page);
-    await page.getByRole('button', { name: 'Exportar PDF' }).click();
-    await expect(alert(page)).toHaveText('No se exportó: este CV se borró.');
+    await expect(page.getByRole('button', { name: 'Exportar PDF' })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: 'Ir a CVs base' }).click();
     await expect(page).toHaveURL('/base-cvs');
     await expect(card(page, name)).toHaveCount(0);

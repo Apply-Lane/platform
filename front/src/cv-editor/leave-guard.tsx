@@ -76,6 +76,15 @@ export function LeaveGuard() {
     };
   }, [wouldLose, attempt, router]);
 
+  // La barra lateral sigue contando un CV que se borró. Con el editor abierto no se puede: la página pasaría a ser «no
+  // encontrada» y se perdería lo escrito.
+  useEffect(
+    () => () => {
+      if (autosave.state().status === 'deleted') router.refresh();
+    },
+    [autosave, router],
+  );
+
   if (!asking) return null;
   const onlyDate = !autosave.unsaved();
   return (

@@ -15,5 +15,5 @@ it('lo que faltaba guardar deja de avisarse al guardarse, y si termina en confli
 
   expect(exportProblem(unsaved, saving('retrying'))).toContain('Cuando se guarden, volvé a exportar.');
   expect(exportProblem(unsaved, saving('saved'))).toBeUndefined();
-  expect(exportProblem(unsaved, saving('conflict'))).toContain('tocá «Recargar CV»');
+  expect(exportProblem(unsaved, saving('conflict'))).toContain('Después de recargar el CV');
 });

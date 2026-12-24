@@ -54,8 +54,6 @@ export function SaveStatus() {
           onClick={() => {
             session.autosave.discard();
             router.push('/base-cvs');
-            // Sin esto, la barra lateral sigue contando el CV borrado.
-            router.refresh();
           }}
         >
           Ir a CVs base
