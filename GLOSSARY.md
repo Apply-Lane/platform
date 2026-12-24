@@ -36,6 +36,14 @@ _Avoid_: «campo» o «parte» como sinónimos.
 Sección que el usuario suma a su CV cuando el contenido no entra en ninguna de las fijas, como voluntariado, publicaciones o premios. Lleva el título que el usuario le pone y agrupa elementos como cualquier otra sección.
 _Avoid_: «sección libre» (no es texto libre, ADR-0001); «sección extra» o «sección personalizada» como sinónimos.
 
+**Estudio (Education)** _(a confirmar, T06, #22)_:
+Elemento de la sección educación: una carrera, un curso largo o el secundario, con su institución y sus fechas.
+_Avoid_: «título» para nombrar el elemento, que puede estar en curso; «formación».
+
+**Grupo de skills (Skill Group)** _(a confirmar, T06, #22)_:
+Skills de un CV que van juntas en un renglón, con un nombre opcional como «Lenguajes» o «Herramientas».
+_Avoid_: «categoría»; «sección» para nombrar un grupo.
+
 **Elemento del CV (CV Element)**:
 Unidad mínima editable de la estructura de un CV: un bullet de un puesto, el resumen, una skill, el título o las fechas de un puesto. Es a lo que apunta una sugerencia y lo que se reemplaza al aceptarla.
 _Avoid_: «ítem»; «línea».

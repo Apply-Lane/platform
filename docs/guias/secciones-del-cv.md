@@ -32,7 +32,7 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
    ```
 
 2. Sumarla a `EDITOR_SECTIONS` en `sections/index.ts`.
-3. Test en `sections/<sección>-section.test.tsx`, con `openEditor` de `test-editor.tsx`, y recorrido en `e2e/tests/cv-<sección>.spec.ts`.
+3. Test en `sections/<sección>-section.test.tsx`, con `openEditor` de `test-editor.tsx`, y recorrido en `e2e/tests/cv-sections.spec.ts`, junto con los de las demás. Uno largo va en su archivo, como `cv-experience.spec.ts`.
 
 **Una sección con lista** se arma con estas piezas. Si una no alcanza, se mejora ahí para todas. `sections/experience-section.tsx` es el ejemplo:
 
@@ -67,8 +67,8 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
 - **`ItemList`** (`items/item-list.tsx`) agrega, reordena con botones o arrastrando, borra, anima, lleva el foco y anuncia. `noun` va en singular y sin artículo, porque arma «Subir puesto 2» y «Agregar puesto». `confirmRemoval` devuelve la pregunta, o nada para borrar directo. `addAt="start"` es para las que van de lo más reciente a lo más antiguo: el nuevo va primero y el botón, arriba de la lista. `nested` es para una lista adentro de un elemento.
 - **`removalQuestion`** (`items/removal-question.ts`) arma esa pregunta para un elemento con una lista adentro: sin nada cargado en ella, no pregunta.
 - **`BulletList`** (`items/bullet-list.tsx`): los bullets de un elemento. Pegar varios renglones arma un bullet por renglón y les saca las viñetas, Enter sigue en uno nuevo y Backspace al principio lo une con el anterior.
-- **`TextList`** (`items/text-list.tsx`): cualquier lista de textos que se escribe de corrido, como los bullets y las skills. `rules` dice qué separa un elemento de otro al tipear y al pegar: en las skills, una coma o un renglón, salvo dentro de un paréntesis (`items/skill-text.ts`). `inline` pone todo en un renglón, para textos cortos.
-- **`CvNamesField`** (`cv-names-field.tsx`): nombres sin `id` en un solo campo, separados por comas, como las tecnologías de un proyecto.
+- **`TextList`** (`items/text-list.tsx`): cualquier lista de textos que se escribe de corrido, como los bullets y las skills. `rules` dice qué separa un elemento de otro al tipear y al pegar: en las skills, una coma o un renglón, salvo dentro de un paréntesis o entre dos dígitos (`items/skill-text.ts`). `inline` pone todo en un renglón, para textos cortos.
+- **`CvNamesField`** (`cv-names-field.tsx`): nombres sin `id` en un solo campo, separados por comas, como las tecnologías de un proyecto. Uno que ya tenía una coma no se parte.
 - **`CvLinkField`** (`cv-link-field.tsx`): un link, con su aviso.
 - **`DateRangeField`** (`dates/date-range-field.tsx`): inicio, fin y «sigue en curso», con el texto de `currentLabel`. Para una fecha sola, `DateField`, con el aviso de `useFieldProblem`: `sections/certifications-section.tsx`. Los dos aceptan un dato opcional. Una fecha a medio escribir queda en el campo, con su aviso, y en el documento sigue la última completa, porque el back rechazaría el CV entero. Se vacía al borrar el mes y el año.
 - **`warning`** y **`missing`** son los textos de un valor que no es válido y de un campo obligatorio vacío: cuál se muestra lo decide el código del aviso. En un elemento recién agregado lo que falta se muestra al salir de él, no mientras se carga.
