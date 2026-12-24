@@ -45,6 +45,7 @@
   --color-text-inverted: var(--text-inverted);
   --color-text-on-accent: var(--text-on-accent);
   --color-text-error: var(--text-error);
+  --color-text-on-paper-muted: var(--text-on-paper-muted);
   --color-icon-default: var(--icon-default);
   --color-icon-subtle: var(--icon-subtle);
   --color-action-primary: var(--action-primary);

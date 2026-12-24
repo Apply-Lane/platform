@@ -1,0 +1,88 @@
+'use client';
+
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { BaseCv, CvContent, Language } from '@/api/client';
+import type { SaveState } from './autosave';
+import { useCvSessions } from './cv-sessions';
+import type { EditorSession } from './sessions';
+
+interface Editor {
+  content: CvContent;
+  change: (update: (content: CvContent) => CvContent) => void;
+  language: Language;
+  session: EditorSession;
+  save: SaveState;
+  /** Antes de hidratar, lo que se tipea se perdería: los campos son de solo lectura hasta entonces. */
+  ready: boolean;
+}
+
+const EditorContext = createContext<Editor | null>(null);
+
+const never = () => () => {};
+
+export function EditorProvider({
+  session,
+  cv,
+  children,
+}: {
+  session: EditorSession;
+  /** Lo que trajo el servidor. */
+  cv: BaseCv;
+  children: ReactNode;
+}) {
+  const { document, autosave } = session;
+  const { enter } = useCvSessions();
+  const { language } = cv;
+  // Al hidratar se muestra lo mismo que el HTML del servidor, aunque la sesión ya haya retomado un borrador.
+  const [initial] = useState<SaveState>(() => ({
+    status: 'saved',
+    checked: cv.content,
+    warnings: cv.warnings.map(({ field }) => field),
+    errors: {},
+  }));
+  const content = useSyncExternalStore(document.subscribe, document.current, () => initial.checked);
+  const save = useSyncExternalStore(autosave.subscribe, autosave.state, () => initial);
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  useEffect(() => enter(session), [enter, session]);
+
+  const editor = useMemo(
+    () => ({ content, change: document.change, language, session, save, ready }),
+    [content, document, language, session, save, ready],
+  );
+  return <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>;
+}
+
+export function useEditor(): Editor {
+  const editor = useContext(EditorContext);
+  if (!editor) throw new Error('useEditor va dentro de <EditorProvider>');
+  return editor;
+}
+
+/** Una sección del CV y cómo cambiarla. Lo demás del documento queda igual. */
+export function useSection<Key extends keyof CvContent>(key: Key) {
+  const { content, change } = useEditor();
+  const update = (next: (section: CvContent[Key]) => CvContent[Key]) =>
+    change((current) => ({ ...current, [key]: next(current[key]) }));
+  return [content[key], update] as const;
+}
+
+/**
+ * El problema de un campo, si lo hay: `contact.email`, `contact.links.0.url`. `warning` es el texto para cuando el
+ * formato no es válido. Si el campo cambió desde el último guardado, no se sabe todavía y no se marca.
+ */
+export function useFieldProblem(path: string, warning?: string): string | undefined {
+  const { content, save } = useEditor();
+  if (valueAt(content, path) !== valueAt(save.checked, path)) return undefined;
+  const field = `content.${path}`;
+  return save.errors[field] ?? (save.warnings.includes(field) ? warning : undefined);
+}
+
+function valueAt(content: CvContent, path: string): unknown {
+  return path
+    .split('.')
+    .reduce<unknown>((value, key) => (value as Record<string, unknown> | undefined)?.[key], content);
+}

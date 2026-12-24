@@ -1,6 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsDefined, IsIn } from 'class-validator';
+import { ApiProperty, type ApiPropertyOptions } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsDefined, IsIn, IsInt, IsObject, Min, ValidateNested } from 'class-validator';
 import { LANGUAGE_PROPERTY, LANGUAGES, type Language } from '../language/index.js';
+import { FieldProblemDto } from '../problem/index.js';
 import { requiredText } from '../validation/index.js';
 import { CvContentDto } from './cv-content.dto.js';
 
@@ -22,9 +24,33 @@ export class BaseCvSummaryDto {
   updatedAt: string;
 }
 
+const REVISION = { type: 'integer', minimum: 1, description: 'Sube con cada guardado del contenido.' } as const;
+const WARNINGS: ApiPropertyOptions = {
+  type: () => [FieldProblemDto],
+  description: 'Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar.',
+};
+
 export class BaseCvDto extends BaseCvSummaryDto {
-  @ApiProperty({ type: 'integer', minimum: 1, description: 'Sube con cada guardado del contenido.' })
+  @ApiProperty(REVISION) revision: number;
+  @ApiProperty({ type: CvContentDto }) content: CvContentDto;
+  @ApiProperty(WARNINGS) warnings: FieldProblemDto[];
+}
+
+export class SaveCvContentDto {
+  @ApiProperty({ type: 'integer', minimum: 1, description: 'La revisión que se leyó. Si ya no es la última, 409.' })
+  @IsInt()
+  @Min(1)
   revision: number;
 
-  @ApiProperty({ type: CvContentDto }) content: CvContentDto;
+  @ApiProperty({ type: CvContentDto, description: 'El documento entero: lo que no viene se borra.' })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CvContentDto)
+  content: CvContentDto;
+}
+
+export class SavedCvContentDto {
+  @ApiProperty(REVISION) revision: number;
+  @ApiProperty({ format: 'date-time' }) updatedAt: string;
+  @ApiProperty(WARNINGS) warnings: FieldProblemDto[];
 }

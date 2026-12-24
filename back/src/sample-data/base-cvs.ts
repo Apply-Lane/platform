@@ -349,7 +349,7 @@ const noWorkExperience: SampleCvContent = {
 };
 
 /** Todo lo que se puede editar: un campo nuevo del CV base no compila hasta que cada ejemplo lo declara. */
-type BaseCvSample = Omit<BaseCvDto, 'id' | 'updatedAt' | 'revision'>;
+type BaseCvSample = Omit<BaseCvDto, 'id' | 'updatedAt' | 'revision' | 'warnings'>;
 
 /** Sale de `docs/design/mocks/data.js`. Personas y empresas inventadas. */
 const SAMPLES: Record<string, Omit<BaseCvSample, 'content'> & { content: SampleCvContent }> = {

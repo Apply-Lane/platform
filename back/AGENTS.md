@@ -6,6 +6,7 @@ Guías, para leer solo cuando toca:
 
 - [Datos de una cuenta](../docs/guias/datos-de-una-cuenta.md): antes de sumar una tabla, una consulta o un recurso que pertenece a una cuenta. Trae el modelo, las consultas y el test de aislamiento para copiar.
 - [Eventos de las métricas](../docs/guias/eventos-de-metricas.md): antes de registrar un hecho que alimenta una métrica.
+- [Sumar una sección al CV](../docs/guias/secciones-del-cv.md): antes de tocar el template del CV (`src/cv/template/`).
 
 ## Módulos
 
@@ -43,6 +44,12 @@ El lint no ve, y se cuida a mano:
 6. **Contrato**: `npm run api:sync` en la raíz. Se commitean `back/openapi.json` y `front/src/api/schema.d.ts`.
 
 Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja cambios sin commitear.
+
+## Template del CV
+
+Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE_VERSION` (`src/cv/template/cv-template.ts`), porque cada exportación guarda con cuál se hizo (ADR-0007, decisión 5).
+
+`src/cv/template/paper-tokens.ts` se genera desde `docs/design/mocks/tokens.css` con `npm run tokens:sync` y se commitea. La CI falla si difieren.
 
 ## Datos de ejemplo
 

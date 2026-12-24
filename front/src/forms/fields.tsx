@@ -1,13 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Icon } from '@/shell/icons';
+import { control, FieldLabel } from '@/ui/field';
 import { InlineError } from '@/ui/inline-error';
 import { Skeleton } from '@/ui/skeleton';
 import type { ActionForm } from './use-action-form';
-
-const control =
-  'w-full min-w-0 rounded-r12 border border-border-primary bg-surface-secondary px-100 py-75 body-6 text-text-primary ' +
-  'placeholder:text-text-tertiary focus-ring transition-[background-color,border-color] duration-[var(--dur-color)] ' +
-  'ease-brand hover:bg-surface-secondary-hover aria-invalid:border-text-error disabled:cursor-not-allowed disabled:text-text-disabled';
 
 interface FieldOptions {
   form: ActionForm;
@@ -88,10 +84,9 @@ function Field({ form, name, label, optional, help, mark, children }: FieldOptio
   return (
     <div className="flex min-w-0 flex-col gap-50">
       <div className="flex items-center justify-between gap-75">
-        <label htmlFor={name} className="title-4 whitespace-nowrap text-text-primary">
+        <FieldLabel htmlFor={name} optional={optional}>
           {label}
-          {optional && <span className="body-6 text-text-tertiary"> (opcional)</span>}
-        </label>
+        </FieldLabel>
         {mark && (
           <span
             id={markId(name)}

@@ -14,6 +14,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { storableText } from '../validation/index.js';
 
 export const CV_SCHEMA_VERSION = 1;
 
@@ -34,12 +35,14 @@ const id = () => (target: object, key: string) => {
 
 const text = (max: number, description?: string) => (target: object, key: string) => {
   ApiProperty({ maxLength: max, ...(description && { description }) })(target, key);
+  storableText()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
 
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
+  storableText()(target, key);
   IsOptional()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
@@ -139,6 +142,7 @@ export class CvProjectDto {
   @nested(() => CvDateRangeDto, { optional: true }) dates?: CvDateRangeDto;
 
   @ApiProperty({ type: [String] })
+  @storableText()
   @IsArray()
   @IsString({ each: true })
   @MaxLength(SHORT, { each: true })

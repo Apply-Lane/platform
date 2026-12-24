@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
 import { BaseCvCount } from '@/base-cv/base-cv-count';
+import { CvSessionsProvider } from '@/cv-editor/cv-sessions';
 import { JobPostingCount } from '@/job-posting/job-posting-count';
 import { CurrentLlmStatus } from '@/llm/llm-status-line';
 import { AppShell } from '@/shell/app-shell';
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </Suspense>
           }
         >
-          {children}
+          <CvSessionsProvider>{children}</CvSessionsProvider>
         </AppShell>
       </body>
     </html>

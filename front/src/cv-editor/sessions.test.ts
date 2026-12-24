@@ -1,0 +1,321 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BaseCv, CvContent, SavedCvContent } from '@/api/client';
+import { ApiError } from '@/api/problem';
+import { failure, type ActionResult } from '@/api/result';
+import type { SaveContent } from './save-content';
+import { createSessions, type EditorSession } from './sessions';
+import { baseCv, emptyContent } from './test-content';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const unreachable = failure(new TypeError('fetch failed'));
+const conflict = failure(new ApiError(409, { status: 409, code: 'conflict', title: '', detail: '' }));
+const ok = (revision: number): ActionResult<SavedCvContent> => ({
+  ok: true,
+  data: { revision, updatedAt: '2026-12-23T12:00:00.000Z', warnings: [] },
+});
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+const named = (fullName: string): CvContent => ({ ...emptyContent, contact: { ...emptyContent.contact, fullName } });
+const type = ({ document }: EditorSession, fullName: string) => document.change(() => named(fullName));
+const nameIn = ({ document }: EditorSession) => document.current().contact.fullName;
+const statusOf = ({ autosave }: EditorSession) => autosave.state().status;
+
+/** Un back con un CV. Recargar deja la página vieja sin conexión y abre otra con el mismo `sessionStorage`. */
+function setUp() {
+  const back = {
+    revision: 1,
+    content: named('Original'),
+    /** `lost`: entra y se pierde la respuesta. */
+    mode: 'up' as 'up' | 'down' | 'lost',
+    delay: 0,
+    sent: [] as string[],
+  };
+  const save: SaveContent = async (_id, { revision, content }) => {
+    const { mode, delay } = back;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (mode === 'down') return unreachable;
+    back.sent.push(content.contact.fullName);
+    const same = JSON.stringify(back.content) === JSON.stringify(content);
+    if (revision !== back.revision && !same) return conflict;
+    if (revision === back.revision) back.revision++;
+    back.content = content;
+    return mode === 'lost' ? unreachable : ok(back.revision);
+  };
+  const loaded = (change: Partial<BaseCv> = {}): BaseCv => ({
+    ...baseCv,
+    content: back.content,
+    revision: back.revision,
+    ...change,
+  });
+  let page = { open: true };
+  const load = () => {
+    page.open = false;
+    const current = (page = { open: true });
+    return createSessions(async (id, input) => {
+      const result = current.open && (await save(id, input));
+      return result && current.open ? result : new Promise(() => {});
+    });
+  };
+  /** Abre el editor después de recargar la página. */
+  const reload = () => {
+    const sessions = load();
+    const session = sessions.open(loaded());
+    const leave = sessions.enter(session);
+    sessions.restore();
+    return { sessions, session, leave };
+  };
+  return { back, loaded, load, reload, ...reload() };
+}
+
+describe('Sesiones del editor', () => {
+  it('después de salir sigue reintentando, avisa mientras no puede y deja de avisar cuando guardó', async () => {
+    const { back, sessions, session, leave } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    expect(sessions.notices().stranded).toEqual([]);
+
+    leave();
+    expect(sessions.notices().stranded).toEqual([session]);
+    expect(sessions.pending()).toBe(true);
+
+    back.mode = 'up';
+    await pass(30_000);
+    expect(back.content).toEqual(named('Ana'));
+    expect(sessions.notices().stranded).toEqual([]);
+    expect(sessions.pending()).toBe(false);
+  });
+
+  it('al volver con la pantalla vieja se retoma lo escrito, esté guardado o no', async () => {
+    const { back, loaded, sessions, session, leave } = setUp();
+    const stale = loaded();
+    type(session, 'Ana');
+    leave();
+
+    expect(nameIn(sessions.open(stale))).toBe('Ana');
+    await pass(1000);
+    const reopened = sessions.open(stale);
+    expect(nameIn(reopened)).toBe('Ana');
+
+    type(reopened, 'Ana Sofía');
+    await pass(1000);
+    expect(back.sent).toEqual(['Ana', 'Ana Sofía']);
+    expect(statusOf(reopened)).toBe('saved');
+  });
+
+  it('si no faltaba guardar nada y el servidor trae algo más nuevo, manda el servidor', () => {
+    const { loaded, sessions } = setUp();
+
+    expect(nameIn(sessions.open(loaded({ revision: 4, content: named('De otra pestaña') })))).toBe('De otra pestaña');
+  });
+
+  it('después de descartar en un conflicto, volver con la pantalla vieja no dice «Guardado»', async () => {
+    const { back, loaded, sessions, session, leave } = setUp();
+    const stale = loaded();
+    Object.assign(back, { revision: 2, content: named('De otra pestaña') });
+    type(session, 'Ana');
+    await pass(1000);
+
+    session.autosave.discard();
+    leave();
+
+    expect(sessions.pending()).toBe(false);
+    expect(statusOf(sessions.open(stale))).toBe('conflict');
+    const fresh = sessions.open(loaded());
+    expect([statusOf(fresh), nameIn(fresh)]).toEqual(['saved', 'De otra pestaña']);
+  });
+});
+
+describe('Al recargar la página', () => {
+  it('retoma lo que faltaba guardar y lo guarda una sola vez', async () => {
+    const { back, session, reload } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+
+    back.mode = 'up';
+    const { session: resumed } = reload();
+
+    expect(nameIn(resumed)).toBe('Ana');
+    await pass(5000);
+    expect(statusOf(resumed)).toBe('saved');
+    expect(back).toMatchObject({ revision: 2, content: named('Ana'), sent: ['Ana'] });
+    expect(sessionStorage).toHaveLength(0);
+  });
+
+  it('con una respuesta perdida, no inventa un conflicto', async () => {
+    const { back, session, reload } = setUp();
+    back.mode = 'lost';
+    type(session, 'Ana');
+    await pass(1000);
+    type(session, 'Ana Sofía');
+
+    back.mode = 'up';
+    const { session: resumed } = reload();
+    await pass(1000);
+
+    expect(statusOf(resumed)).toBe('saved');
+    expect(back.content).toEqual(named('Ana Sofía'));
+  });
+
+  it('si otra pestaña guardó algo distinto, es un conflicto y lo escrito sigue a la vista', async () => {
+    const { back, session, reload } = setUp();
+    type(session, 'Ana');
+    Object.assign(back, { revision: 2, content: named('Bruno') });
+
+    const { session: resumed } = reload();
+    await pass(1000);
+
+    expect(statusOf(resumed)).toBe('conflict');
+    expect(nameIn(resumed)).toBe('Ana');
+    expect(back.content).toEqual(named('Bruno'));
+  });
+
+  it('en otra pantalla también sigue guardando, y avisa si no puede', async () => {
+    const { back, session, load } = setUp();
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+
+    const sessions = load();
+    sessions.restore();
+    expect(sessions.pending()).toBe(true);
+    await pass(0);
+    expect(sessions.notices().stranded).toMatchObject([{ id: baseCv.id, name: baseCv.name }]);
+
+    back.mode = 'up';
+    await pass(30_000);
+    expect(back.content).toEqual(named('Ana'));
+    expect(sessions.notices().stranded).toEqual([]);
+    expect(sessions.pending()).toBe(false);
+  });
+
+  it('no pierde lo que se había guardado antes de lo que se descartó', async () => {
+    const { back, session, sessions, reload } = setUp();
+    back.delay = 2000;
+    type(session, 'Descartado');
+    await pass(1000);
+    session.autosave.discard();
+    expect(sessions.pending()).toBe(true);
+
+    const { session: resumed, sessions: after } = reload();
+    expect(nameIn(resumed)).toBe('Original');
+    await pass(10_000);
+
+    expect(back.sent).toContain('Descartado');
+    expect(back.content).toEqual(named('Original'));
+    expect(after.pending()).toBe(false);
+  });
+
+  it('en otra pantalla también repone lo de antes de descartar, sin avisar nada', async () => {
+    const { back, session, load } = setUp();
+    back.mode = 'lost';
+    type(session, 'Descartado');
+    await pass(1000);
+    back.mode = 'down';
+    session.autosave.discard();
+    await pass(0);
+
+    const sessions = load();
+    sessions.restore();
+    await pass(0);
+    expect(sessions.notices().stranded).toEqual([]);
+    back.mode = 'up';
+    await pass(30_000);
+
+    expect(back.content).toEqual(named('Original'));
+  });
+
+  it('lo escrito después de descartar se guarda, y descartarlo vuelve a lo original', async () => {
+    const { back, session, reload } = setUp();
+    back.mode = 'lost';
+    type(session, 'Descartado');
+    await pass(1000);
+    back.mode = 'down';
+    session.autosave.discard();
+    type(session, 'Nuevo');
+
+    const { session: resumed } = reload();
+    expect(nameIn(resumed)).toBe('Nuevo');
+    resumed.autosave.discard();
+    expect(nameIn(resumed)).toBe('Original');
+    back.mode = 'up';
+    await pass(30_000);
+
+    expect(back.content).toEqual(named('Original'));
+  });
+
+  it('si entra lo descartado y falla la reposición, descartar otra vez no lo trae de vuelta', async () => {
+    const { back, session, reload } = setUp();
+    back.mode = 'lost';
+    type(session, 'Descartado');
+    await pass(1000);
+    back.mode = 'down';
+    session.autosave.discard();
+
+    back.mode = 'up';
+    const { session: resumed } = reload();
+    back.mode = 'down';
+    await pass(0);
+    type(resumed, 'Otro intento');
+    resumed.autosave.discard();
+
+    expect(nameIn(resumed)).toBe('Original');
+    back.mode = 'up';
+    await pass(30_000);
+    expect(back.content).toEqual(named('Original'));
+  });
+
+  it('descartar el aviso de un borrador ilegible no borra lo que se escribió después', async () => {
+    const { back, load, loaded } = setUp();
+    back.mode = 'down';
+    sessionStorage.setItem(`cv-draft:${baseCv.id}`, '{roto');
+    const sessions = load();
+    const session = sessions.open(loaded());
+    sessions.restore();
+    expect(sessions.notices().unreadable).toEqual([{ id: baseCv.id }]);
+
+    type(session, 'Nuevo');
+    sessions.forgetUnreadable(baseCv.id);
+
+    expect(sessions.notices().unreadable).toEqual([]);
+    const after = load();
+    after.restore();
+    expect(nameIn(after.open(loaded()))).toBe('Nuevo');
+  });
+
+  it('sin `sessionStorage` sigue guardando, y al cerrar falta algo hasta que entra', async () => {
+    const { back, sessions, session } = setUp();
+    const blocked = vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    back.mode = 'down';
+    type(session, 'Ana');
+    await pass(1000);
+    expect(sessions.pending()).toBe(true);
+    expect(() => createSessions(async () => unreachable).restore()).not.toThrow();
+
+    back.mode = 'up';
+    await pass(30_000);
+    blocked.mockRestore();
+    expect(back.content).toEqual(named('Ana'));
+    expect(sessions.pending()).toBe(false);
+  });
+
+  it('lo descartado que no había viajado no vuelve', async () => {
+    const { back, session, reload } = setUp();
+    type(session, 'Descartado');
+    session.autosave.discard();
+
+    expect(sessionStorage).toHaveLength(0);
+    expect(nameIn(reload().session)).toBe('Original');
+    await pass(5000);
+    expect(back.sent).toEqual([]);
+  });
+});

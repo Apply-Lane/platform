@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { isDeepStrictEqual } from 'node:util';
 import type { Language } from '../language/index.js';
+import { ProblemException, type FieldProblemDto } from '../problem/index.js';
 import { PrismaService, type Prisma } from '../prisma/index.js';
 import type { CvContentDto } from './cv-content.dto.js';
 import { validateCvContent } from './cv-content.js';
@@ -20,8 +22,7 @@ export class CvRepository {
         kind: 'BASE',
         name: input.name,
         language: input.language,
-        content: content as unknown as Prisma.InputJsonObject,
-        schemaVersion: content.schemaVersion,
+        ...contentColumns(content),
       },
     });
     return { ...row, content };
@@ -40,6 +41,23 @@ export class CvRepository {
     return { ...row, content: validContent(row.content) };
   }
 
+  /** Guarda solo si `revision` es la última. Si no, y alguien guardó otra cosa, tira `conflict`. */
+  async saveBaseContent(accountId: string, id: string, input: { revision: number; content: CvContentDto }) {
+    const { content, problems } = validateCvContent(input.content);
+    if (!content) throw invalidContent(problems);
+    const [saved] = await this.prisma.cv.updateManyAndReturn({
+      where: { id, accountId, kind: 'BASE', revision: input.revision },
+      data: { ...contentColumns(content), revision: { increment: 1 } },
+      select: { revision: true, updatedAt: true },
+    });
+    if (saved) return { ...saved, content };
+
+    const current = await this.findBase(accountId, id);
+    // El mismo documento otra vez: el guardado había entrado y se perdió la respuesta.
+    if (isDeepStrictEqual(current.content, content)) return current;
+    throw new ProblemException('conflict', `El CV cambió: va por la revisión ${current.revision}.`);
+  }
+
   /** Borra solo si nadie lo cambió desde que se leyó. */
   async deleteBaseIfUnchanged(
     accountId: string,
@@ -50,6 +68,15 @@ export class CvRepository {
     });
     return count > 0;
   }
+}
+
+function contentColumns(content: CvContentDto) {
+  return { content: content as unknown as Prisma.InputJsonObject, schemaVersion: content.schemaVersion };
+}
+
+function invalidContent(problems: FieldProblemDto[]): ProblemException {
+  const errors = problems.map((problem) => ({ ...problem, field: `content.${problem.field}` }));
+  return new ProblemException('validation_failed', undefined, errors);
 }
 
 function validContent(raw: unknown): CvContentDto {

@@ -524,6 +524,129 @@
           "base-cvs"
         ]
       }
+    },
+    "/api/base-cvs/{id}/content": {
+      "put": {
+        "operationId": "saveBaseCvContent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCvContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedCvContentDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Guarda el contenido si nadie lo cambió desde que se leyó",
+        "tags": [
+          "base-cvs"
+        ]
+      }
+    },
+    "/api/cv-preview": {
+      "get": {
+        "operationId": "getCvPreviewShell",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "La cáscara del papel: estilos y tipografía, sin contenido",
+        "tags": [
+          "cv-preview"
+        ]
+      },
+      "post": {
+        "operationId": "previewCv",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewCvDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvPreviewDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "El cuerpo del papel de un documento sin guardar",
+        "tags": [
+          "cv-preview"
+        ]
+      }
     }
   },
   "info": {
@@ -1619,6 +1742,13 @@
           },
           "content": {
             "$ref": "#/components/schemas/CvContentDto"
+          },
+          "warnings": {
+            "description": "Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
           }
         },
         "required": [
@@ -1627,7 +1757,8 @@
           "language",
           "updatedAt",
           "revision",
-          "content"
+          "content",
+          "warnings"
         ]
       },
       "BaseCvSummaryDto": {
@@ -1658,6 +1789,91 @@
           "name",
           "language",
           "updatedAt"
+        ]
+      },
+      "SaveCvContentDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "La revisión que se leyó. Si ya no es la última, 409."
+          },
+          "content": {
+            "description": "El documento entero: lo que no viene se borra.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CvContentDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "revision",
+          "content"
+        ]
+      },
+      "SavedCvContentDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Sube con cada guardado del contenido."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warnings": {
+            "description": "Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProblemDto"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "updatedAt",
+          "warnings"
+        ]
+      },
+      "PreviewCvDto": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "description": "Idioma de los títulos de sección.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "content": {
+            "description": "El documento como está en el editor, sin guardar.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CvContentDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "language",
+          "content"
+        ]
+      },
+      "CvPreviewDto": {
+        "type": "object",
+        "properties": {
+          "html": {
+            "type": "string",
+            "description": "El `<main>` del papel, con todo dato escapado. Va dentro del `<body>` de la cáscara."
+          }
+        },
+        "required": [
+          "html"
         ]
       }
     }

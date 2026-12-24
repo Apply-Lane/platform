@@ -5,11 +5,17 @@ export type Theme = 'dark' | 'light';
 
 export interface Options {
   theme: Theme;
+  /** Los errores de consola que provoca el propio test, como un pedido cortado a propósito. */
+  expectedErrors: RegExp | undefined;
 }
+
+// La traza y axe se inyectan en todos los marcos, y el del papel del CV no deja correr scripts. La app no lo provoca.
+const FROM_TOOLS = /^Blocked script execution in '(about:blank|[^']*\/cv-preview)'/;
 
 // Cada test arranca en el modo de su proyecto y falla si hubo errores de consola o pedidos fuera de la app.
 export const test = base.extend<Options & { guards: void }>({
   theme: ['dark', { option: true }],
+  expectedErrors: [undefined, { option: true }],
 
   context: async ({ context, baseURL, theme }, use) => {
     await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
@@ -17,13 +23,13 @@ export const test = base.extend<Options & { guards: void }>({
   },
 
   guards: [
-    async ({ context, page, baseURL }, use) => {
+    async ({ context, page, baseURL, expectedErrors }, use) => {
       const appOrigin = new URL(baseURL!).origin;
       const consoleErrors: string[] = [];
       const externalRequests: string[] = [];
 
       page.on('console', (message) => {
-        if (message.type() === 'error') consoleErrors.push(message.text());
+        if (message.type() === 'error' && !FROM_TOOLS.test(message.text())) consoleErrors.push(message.text());
       });
       page.on('pageerror', (error) => consoleErrors.push(error.message));
       await context.route(
@@ -37,7 +43,12 @@ export const test = base.extend<Options & { guards: void }>({
       await use();
 
       expect.soft(externalRequests, 'pedidos a hosts que no son la app').toEqual([]);
-      expect.soft(consoleErrors, 'errores en la consola').toEqual([]);
+      expect
+        .soft(
+          consoleErrors.filter((error) => !expectedErrors?.test(error)),
+          'errores en la consola',
+        )
+        .toEqual([]);
     },
     { auto: true },
   ],

@@ -37,6 +37,7 @@ El PDF es lo que el usuario envía, y la dirección de diseño pide que «lo que
    - La cáscara se carga una vez, y en cada cambio el front reemplaza solo el cuerpo. Viajan 3 a 7 KB en lugar de 125 KB, y se conserva el scroll.
    - El contenido va siempre escapado y con CSP.
    - El papel se escala a la columna con `transform`.
+   - El papel lleva `text-rendering: geometricPrecision`: hace en el navegador del usuario lo que `--font-render-hinting=none` hace en el contenedor (decisión 1). Sin eso, en Linux solo 3 de 150 CVs generados cortan los renglones como el PDF; con eso, los 150.
    - Mientras el usuario escribe no interviene Chromium: el contenedor `pdf` trabaja solo al exportar. Es lo que permite escalar el servicio por exportaciones y no por cambios.
 8. **Saltos de página.** La vista previa marca dónde corta el PDF, con un cálculo en el front. Acertó 28 de 28 casos en Chromium y WebKit.
    - El cálculo no repite las reglas del template: recorre el papel por los valores computados de `break-inside`, `break-after`, `orphans` y `widows` (si el navegador no los informa, como Firefox con `orphans` y `widows`, usa el valor inicial de CSS, que es 2), y toma la altura útil que publica el template (decisión 4), porque `@page` no se puede leer desde el documento. Los selectores fijos de `preview/in-page.js` son del prototipo.

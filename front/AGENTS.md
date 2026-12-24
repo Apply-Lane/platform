@@ -16,6 +16,7 @@ Guías, para leer solo cuando toca:
 
 - [Formularios y archivos](../docs/guias/formularios-y-archivos.md): antes de hacer un formulario o una acción, o de subir o bajar un archivo.
 - [Guardado automático](../docs/guias/guardado-automatico.md): antes de tocar cómo guarda o previsualiza el editor de CV.
+- [Sumar una sección al CV](../docs/guias/secciones-del-cv.md): antes de hacer editable una sección del CV.
 
 ## Dónde va cada cosa
 
@@ -23,12 +24,13 @@ Guías, para leer solo cuando toca:
 app/<ruta>/
 ├── page.tsx         servidor: lee y arma la pantalla
 ├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
-└── route.ts         solo para bajar archivos, la vista previa del editor y lo que espera al LLM
+└── route.ts         solo para bajar archivos, la vista previa y el guardado del editor, y lo que espera al LLM
 src/<área>/          una por área, con el nombre en inglés de su entidad: base-cv, job-posting,
 │                    application, cv-version, account, llm
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))
 ├── actions.ts       'use server': las acciones del área
 └── *.tsx            componentes del área con datos
+src/cv-editor/       el editor de un CV: documento, guardado, secciones y vista previa
 src/ui/              componentes sin datos: de src/api importan solo tipos
 src/api/             el contrato con el back
 ```
@@ -38,7 +40,7 @@ src/api/             el contrato con el back
 - **Servidor por defecto.** `'use client'` va en el componente más chico que necesita estado, eventos o APIs del navegador, y recibe los datos por props. De `@/api/client`, `@/api/server` y `@/config` importa solo tipos; lo verifican `apply-lane/client-boundary` y `server-only`.
 - **Leer**: `await loadX()` en `page.tsx`, con `export const dynamic = 'force-dynamic'`, porque `next build` no tiene back. Si falla se ve `app/error.tsx`; con un 404, `app/not-found.tsx`.
 - **Carga**: skeleton dentro del shell, nunca spinner. Una parte que tarda más que el resto va en `<Suspense>` con `Skeleton`.
-- **Cambiar datos**: una sola vía, una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
+- **Cambiar datos**: con una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera. La única excepción es el [guardado automático](../docs/guias/guardado-automatico.md) del editor.
 - **Validar** lo hace el back; los errores vuelven por campo.
 - **Acciones que usan el LLM**: el botón va con `LlmButton` (`src/llm/llm-button.tsx`), que sin configurar queda deshabilitado con el link a Cuenta › LLM. Si se puede leer sin botón, alcanza con `LlmNotConfigured`. La página le pasa `configured` con `loadLlmSettings()`.
 - **Esperar al LLM sin trabar la pantalla**: un `route.ts`, no una acción. Next despacha las acciones de a una, y guardar esperaría al LLM. Empieza con `rejectForeignRequest` (`src/api/request-guard.ts`), corta el pedido al back con `cancelledBy(request.signal)`, se la pasa también a `toResult` para no registrar el corte como falla, y responde un `ActionResult`. El ejemplo es `app/job-postings/extraction/route.ts`.

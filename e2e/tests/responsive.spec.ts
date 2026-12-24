@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
@@ -27,6 +28,21 @@ test.describe('Anchos', () => {
       await expectToFit(page);
     });
   }
+
+  test('el editor de un CV base entra en todos los anchos', async ({ page }) => {
+    await page.goto('/base-cvs/new');
+    await page.getByLabel('Nombre').fill(`Anchos ${randomUUID().slice(0, 8)}`);
+    await page.getByRole('button', { name: 'Crear CV base' }).click();
+    await page.getByRole('button', { name: 'Agregar link' }).click();
+    await page.getByRole('textbox', { name: 'Link 1' }).fill(`https://example.com/${'proyecto-'.repeat(20)}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      // El papel se vuelve a escalar un cuadro después de que cambia el ancho.
+      await expect.poll(() => overflowing(page), { message: `elementos fuera de su lugar a ${width} px` }).toEqual([]);
+    }
+    await expectScreenOk(page);
+  });
 
   llmTest('/account/llm con el LLM configurado entra en todos los anchos', async ({ page, llm }) => {
     await llm.configure();

@@ -64,7 +64,7 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
 Sale de `node_modules/next/dist/docs/`:
 
 - **`refresh()`** de `next/cache` es nueva y solo funciona en acciones. `revalidateTag` ahora pide un perfil y no actualiza en la misma respuesta; `updateTag` es la nueva para ver lo que uno acaba de escribir. Acá no hay caché, así que alcanza con `refresh()`.
-- **Despacho de a una acción por cliente.** Es lo que decide el guardado automático y la vista previa.
+- **Despacho de a una acción por cliente.** Por eso el guardado automático y la vista previa no usan acciones.
 - **`error.tsx` recibe `retry`**, estable desde 16.3, que vuelve a pedir los datos. `reset` solo vuelve a renderizar. Para que una parte falle sin tirar la página, está `catchError` de `next/error`.
 - **El cuerpo de una acción tiene tope**: 1 MB si no se configura `experimental.serverActions.bodySizeLimit`, y cuenta lo que agrega multipart.
 - **Una acción que llama a `redirect()`** rechaza su promesa en el cliente con un error de Next (lo dice el código de Next, `router-reducer/reducers/server-action-reducer.js`). Por eso `useActionForm` lo relanza con `unstable_rethrow`.

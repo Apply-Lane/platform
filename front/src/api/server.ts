@@ -65,12 +65,15 @@ const UNAVAILABLE: Problem = {
 };
 
 /** Pasa el archivo a medida que llega, sin cargarlo entero en memoria. El pedido va con `parseAs: 'stream'`. */
-export async function relayDownload(request: Promise<ApiResponse<ReadableStream | null>>): Promise<Response> {
+export async function relayDownload(
+  request: Promise<ApiResponse<ReadableStream | null>>,
+  signal?: AbortSignal,
+): Promise<Response> {
   let outcome: ApiResponse<ReadableStream | null>;
   try {
     outcome = await request;
   } catch (error) {
-    console.error('El pedido al back no tuvo respuesta:', error);
+    if (!signal?.aborted) console.error('El pedido al back no tuvo respuesta:', error);
     return problemResponse(UNAVAILABLE.status, UNAVAILABLE);
   }
 

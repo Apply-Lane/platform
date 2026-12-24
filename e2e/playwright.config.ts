@@ -15,6 +15,8 @@ export default defineConfig<Options>({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // Por defecto es la mitad de los núcleos: en la CI, uno solo.
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI
     ? [['github'], ['list'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],

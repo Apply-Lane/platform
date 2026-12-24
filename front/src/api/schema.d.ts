@@ -146,6 +146,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/base-cvs/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Guarda el contenido si nadie lo cambió desde que se leyó */
+        put: operations["saveBaseCvContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cv-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La cáscara del papel: estilos y tipografía, sin contenido */
+        get: operations["getCvPreviewShell"];
+        put?: never;
+        /** El cuerpo del papel de un documento sin guardar */
+        post: operations["previewCv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -509,6 +544,8 @@ export interface components {
             /** @description Sube con cada guardado del contenido. */
             revision: number;
             content: components["schemas"]["CvContentDto"];
+            /** @description Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar. */
+            warnings: components["schemas"]["FieldProblemDto"][];
         };
         BaseCvSummaryDto: {
             /** Format: uuid */
@@ -520,6 +557,30 @@ export interface components {
              * @description Fecha y hora de la última edición, ISO 8601 en UTC.
              */
             updatedAt: string;
+        };
+        SaveCvContentDto: {
+            /** @description La revisión que se leyó. Si ya no es la última, 409. */
+            revision: number;
+            /** @description El documento entero: lo que no viene se borra. */
+            content: components["schemas"]["CvContentDto"];
+        };
+        SavedCvContentDto: {
+            /** @description Sube con cada guardado del contenido. */
+            revision: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Campos con formato inválido. No bloquean el guardado; `field` se nombra como al guardar. */
+            warnings: components["schemas"]["FieldProblemDto"][];
+        };
+        PreviewCvDto: {
+            /** @description Idioma de los títulos de sección. */
+            language: components["schemas"]["Language"];
+            /** @description El documento como está en el editor, sin guardar. */
+            content: components["schemas"]["CvContentDto"];
+        };
+        CvPreviewDto: {
+            /** @description El `<main>` del papel, con todo dato escapado. Va dentro del `<body>` de la cáscara. */
+            html: string;
         };
     };
     responses: never;
@@ -937,6 +998,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseCvDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    saveBaseCvContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCvContentDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCvContentDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getCvPreviewShell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    previewCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewCvDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvPreviewDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */
