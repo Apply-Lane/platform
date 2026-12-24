@@ -16,6 +16,7 @@ Guías, para leer solo cuando toca:
 
 - [Formularios y archivos](../docs/guias/formularios-y-archivos.md): antes de hacer un formulario o una acción, o de subir o bajar un archivo.
 - [Guardado automático](../docs/guias/guardado-automatico.md): antes de tocar cómo guarda o previsualiza el editor de CV.
+- [Sumar una sección al CV](../docs/guias/secciones-del-cv.md): antes de hacer editable una sección del CV.
 
 ## Dónde va cada cosa
 
@@ -29,6 +30,7 @@ src/<área>/          una por área, con el nombre en inglés de su entidad: bas
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))
 ├── actions.ts       'use server': las acciones del área
 └── *.tsx            componentes del área con datos
+src/cv-editor/       el editor de un CV: documento, guardado, secciones y vista previa
 src/ui/              componentes sin datos: de src/api importan solo tipos
 src/api/             el contrato con el back
 ```

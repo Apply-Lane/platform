@@ -2,11 +2,19 @@
 
 Para T04 (#20) y todo lo que guarde o previsualice un CV desde el editor.
 
-**Decisión de P12, a revisar en T04.** El editor manda muchos cambios chicos.
+El código está en `front/src/cv-editor/`: `document.ts` tiene el contenido, `autosave.ts` lo guarda y `preview/` lo muestra. Para hacer editable otra sección: [Sumar una sección al CV](secciones-del-cv.md).
+
+El editor manda muchos cambios chicos.
 
 - **Guardar** es una acción, como cualquier cambio: manda el documento entero con la `revision` que leyó y devuelve la nueva con los avisos (ADR-0005, decisión 9 y actualización del 2026-11-23). Sin `refresh()`: el editor ya tiene el documento, y volver a renderizar la ruta pediría el CV entero en cada guardado.
-- **Cuándo**: el cliente espera una pausa al tipear (del orden de un segundo; el valor lo ajusta T04) y tiene como mucho un guardado en vuelo. Si hubo cambios mientras viajaba, al volver manda el documento más reciente, una sola vez. Next despacha las acciones de a una: un guardado por tecla haría una cola de guardados viejos y demoraría las demás acciones de la pantalla.
-- **Errores**: con `error.code === 'conflict'` deja de guardar y avisa que el CV cambió en otra pestaña. Con cualquier otro, el indicador muestra `error.message` y se reintenta.
+- **Cuándo**: tras una pausa de 800 ms al tipear, con un solo guardado en vuelo. Si hubo cambios mientras viajaba, al volver manda el documento más reciente, una sola vez. Next despacha las acciones de a una: un guardado por tecla haría una cola de guardados viejos y demoraría las demás acciones de la pantalla.
+- **Errores**, según `error.code`:
+  - `conflict`: deja de guardar y avisa que el CV cambió en otra pestaña.
+  - `validation_failed`, `bad_request`, `payload_too_large` y `not_found`: muestra el mensaje y espera a que el documento cambie, porque repetirlo daría lo mismo.
+  - Cualquier otro: muestra el mensaje y reintenta solo a los 2, 5, 10 y 30 segundos, o con «Reintentar».
+- **Respuesta perdida**: si no se sabe si un guardado entró, se repite el mismo documento antes de mandar lo nuevo. El back reconoce la repetición y responde con la revisión actual, sin conflicto.
+- **Al salir** con cambios sin guardar, el editor guarda y sigue. Si no puede, pregunta. Al cerrar la pestaña avisa el navegador.
+- **Al volver con «Atrás»**, Next muestra la pantalla que tenía en caché. `session.ts` recuerda lo último que guardó la pestaña y lo usa si su revisión es más nueva.
 - **Vista previa**: no espera al guardado ni va por una acción. En cada cambio, un route handler (`POST`, con el documento sin guardar) le pide el cuerpo del papel al back y cancela el pedido anterior. Así se cumple el ADR-0007 (decisión 7): la vista previa cambia con cada cambio, reemplazando solo el cuerpo y sin Chromium. Por una acción, cada actualización esperaría al guardado en vuelo.
 - Descartado: guardar por un route handler, que no tiene cola. Sería una segunda vía para cambiar datos, sin el chequeo de origen que Next hace en las acciones, y la cola ya no molesta si el cliente junta los cambios.
 - Descartado: que el guardado devuelva el cuerpo renderizado. Es un pedido menos, pero ata la vista previa al ritmo del guardado y a sus errores.
