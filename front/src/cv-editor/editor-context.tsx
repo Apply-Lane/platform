@@ -85,6 +85,12 @@ interface FieldMessages {
   comparing?: string;
 }
 
+export interface FieldProblem {
+  message: string;
+  /** Es un aviso: el valor se guardó igual. */
+  isSaved: boolean;
+}
+
 /**
  * El problema de un campo, si lo hay: `contact.email`, `contact.links.0.url`. Si cambió desde el último guardado, no se
  * sabe todavía y no se marca.
@@ -92,15 +98,15 @@ interface FieldMessages {
 export function useFieldProblem(
   path: string,
   { warning, missing, comparing = path }: FieldMessages,
-): string | undefined {
+): FieldProblem | undefined {
   const { content, save } = useEditor();
   const fresh = useFresh();
   if (valueAt(content, comparing) !== valueAt(save.checked, comparing)) return undefined;
   const field = `content.${path}`;
-  if (save.errors[field]) return save.errors[field];
+  if (save.errors[field]) return { message: save.errors[field], isSaved: false };
   const code = save.warnings.find((candidate) => candidate.field === field)?.code;
-  if (code === 'required') return fresh ? undefined : missing;
-  return code && warning;
+  const message = code === 'required' ? !fresh && missing : code && warning;
+  return message ? { message, isSaved: true } : undefined;
 }
 
 function valueAt(content: CvContent, path: string): unknown {
