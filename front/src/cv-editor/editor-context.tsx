@@ -2,14 +2,15 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import type { CvContent, Language } from '@/api/client';
-import type { Autosave, SaveState } from './autosave';
-import type { EditorSession } from './session';
+import type { SaveState } from './autosave';
+import { useCvSessions } from './cv-sessions';
+import type { EditorSession } from './sessions';
 
 interface Editor {
   content: CvContent;
   change: (update: (content: CvContent) => CvContent) => void;
   language: Language;
-  autosave: Autosave;
+  session: EditorSession;
   save: SaveState;
   /** Antes de hidratar, lo que se tipea se perdería: los campos son de solo lectura hasta entonces. */
   ready: boolean;
@@ -20,7 +21,7 @@ const EditorContext = createContext<Editor | null>(null);
 const never = () => () => {};
 
 export function EditorProvider({
-  session: { document, autosave },
+  session,
   language,
   children,
 }: {
@@ -28,6 +29,8 @@ export function EditorProvider({
   language: Language;
   children: ReactNode;
 }) {
+  const { document, autosave } = session;
+  const { enter } = useCvSessions();
   const content = useSyncExternalStore(document.subscribe, document.current, document.current);
   const save = useSyncExternalStore(autosave.subscribe, autosave.state, autosave.state);
   const ready = useSyncExternalStore(
@@ -35,11 +38,11 @@ export function EditorProvider({
     () => true,
     () => false,
   );
-  useEffect(() => autosave.start(), [autosave]);
+  useEffect(() => enter(session), [enter, session]);
 
   const editor = useMemo(
-    () => ({ content, change: document.change, language, autosave, save, ready }),
-    [content, document, language, autosave, save, ready],
+    () => ({ content, change: document.change, language, session, save, ready }),
+    [content, document, language, session, save, ready],
   );
   return <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>;
 }

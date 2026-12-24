@@ -1,19 +1,24 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as renderBare, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Link from 'next/link';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BaseCv, CvContent, Language } from '@/api/client';
 import { ApiError, type ProblemCode } from '@/api/problem';
 import { failure } from '@/api/result';
 import type { SaveContent } from './autosave';
 import { CvEditor } from './cv-editor';
+import { CvSessionsProvider } from './cv-sessions';
 import { baseCv, emptyContent, fullContent } from './test-content';
 
+let nextId = 0;
 const router = { push: vi.fn(), prefetch: vi.fn() };
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }));
 
+/** El proveedor vive en el layout de la app. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: CvSessionsProvider });
+
 let previews: { language: Language; content: CvContent }[];
-let nextId = 0;
 
 beforeEach(() => {
   previews = [];
@@ -43,10 +48,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
-/** Un CV distinto por test: el editor recuerda lo último que guardó de cada uno. */
+/** Un CV distinto por test: la sesión de uno sigue guardando cuando ya empezó el siguiente. */
 const cvWith = (content: CvContent, change: Partial<BaseCv> = {}): BaseCv => ({
   ...baseCv,
   id: `cv-${nextId++}`,
@@ -68,7 +74,7 @@ const rejecting =
   async () =>
     failure(new ApiError(409, { status: 409, code, title: '', detail: '' }));
 const unreachable: SaveContent = async () => failure(new TypeError('fetch failed'));
-const indicator = () => screen.getAllByRole('status')[0]!;
+const indicator = () => screen.getByText(/^(Guardado|Guardando|Sin guardar\. .*)$/);
 const summaryField = () => screen.getByRole('textbox', { name: 'Resumen' });
 const saved = () => waitFor(() => expect(indicator()).toHaveTextContent(/^Guardado$/), { timeout: 3000 });
 
@@ -145,6 +151,33 @@ describe('Editor de CV', () => {
     expect(sent).toHaveLength(1);
   });
 
+  it('un link con http:// pide cambiarlo por https://, en vez de decir que no es un link', async () => {
+    const links = ['http://ana.example.com', 'ana'].map((url, index) => ({ id: `link-${index}`, label: '', url }));
+    const warnings = links.map((_, index) => ({
+      field: `content.contact.links.${index}.url`,
+      code: 'invalid' as const,
+      detail: '',
+    }));
+    const content = { ...emptyContent, contact: { ...emptyContent.contact, links } };
+    render(<CvEditor cv={cvWith(content, { warnings })} save={unreachable} />);
+
+    expect(screen.getByLabelText('Link 1')).toHaveAccessibleDescription(/Cambiá http:\/\/ por https:\/\//);
+    expect(screen.getByLabelText('Link 2')).toHaveAccessibleDescription(/No parece un link/);
+  });
+
+  it('al quitar un link lo anuncia, y las regiones que anuncian están desde el principio', async () => {
+    render(<CvEditor cv={cvWith(fullContent)} save={unreachable} />);
+    const regions = [...document.querySelectorAll('[role="status"], [aria-live]')];
+    // `display: none` saca la región del árbol de accesibilidad: al aparecer junto con su texto puede no anunciarse.
+    for (const region of regions) expect(region).not.toHaveClass(/hidden/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 2' }));
+    const announcement = screen.getByText('Se quitó el link 2. Queda 1.');
+    expect(regions).toContain(announcement);
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
+    expect(announcement).toHaveTextContent('Se quitó el link 1. Quedan 0.');
+  });
+
   it('si el guardado falla dice qué pasó, conserva lo tipeado y se puede reintentar', async () => {
     const { save } = recordingSave();
     let attempts = 0;
@@ -169,21 +202,26 @@ describe('Editor de CV', () => {
     expect(indicator()).toHaveTextContent('Este CV cambió en otra pestaña');
     expect(summaryField()).toHaveValue('Backend.');
   });
+});
 
-  it('al volver con «Atrás» muestra lo último que se guardó, aunque la pantalla en caché sea vieja', async () => {
-    const { sent, save } = recordingSave();
-    const cv = cvWith(emptyContent);
-    const { unmount } = render(<CvEditor cv={cv} save={save} />);
-    await userEvent.type(summaryField(), 'Uno');
-    await saved();
-    unmount();
+describe('Lo que quedó sin guardar fuera del editor', () => {
+  it('se avisa en cualquier pantalla, con cómo volver o descartarlo', async () => {
+    const cv = cvWith(emptyContent, { name: 'Backend' });
+    const { rerender } = render(<CvEditor cv={cv} save={unreachable} />);
+    await userEvent.type(summaryField(), 'Backend.');
+    await screen.findByText(/^Sin guardar\./, undefined, { timeout: 3000 });
 
-    render(<CvEditor cv={cv} save={save} />);
-    expect(summaryField()).toHaveValue('Uno');
-    await userEvent.type(summaryField(), ' dos');
-    await saved();
+    rerender(<h1>Ofertas</h1>);
+    expect(await screen.findByText(/Hay cambios sin guardar en «Backend»/)).toHaveTextContent('Se reintenta solo.');
+    expect(screen.getByRole('link', { name: 'Volver al CV' })).toHaveAttribute('href', window.location.pathname);
 
-    expect(sent.map(({ revision }) => revision)).toEqual([1, 2]);
+    rerender(<CvEditor cv={cv} save={unreachable} />);
+    expect(summaryField()).toHaveValue('Backend.');
+    expect(screen.queryByText(/Hay cambios sin guardar en/)).not.toBeInTheDocument();
+
+    rerender(<h1>Ofertas</h1>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar cambios' }));
+    expect(screen.queryByText(/Hay cambios sin guardar en/)).not.toBeInTheDocument();
   });
 });
 

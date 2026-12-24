@@ -1,3 +1,4 @@
+import { UnrecognizedActionError } from 'next/dist/client/components/unrecognized-action-error';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CvContent, SavedCvContent } from '@/api/client';
 import { ApiError, type ProblemCode } from '@/api/problem';
@@ -45,7 +46,6 @@ function setUp() {
     });
   const document = createDocument(emptyContent);
   const autosave = createAutosave({ document, revision: 1, warnings: [], save });
-  const stop = autosave.start();
   const type = (fullName: string) =>
     document.change((content): CvContent => ({ ...content, contact: { ...content.contact, fullName } }));
   const saved = (revision: number, warnings: string[] = []) => ({
@@ -56,10 +56,11 @@ function setUp() {
       warnings: warnings.map((field) => ({ field, code: 'invalid' as const, detail: '' })),
     },
   });
-  return { requests, document, autosave, stop, type, saved };
+  return { requests, document, autosave, type, saved };
 }
 
 const pause = () => vi.advanceTimersByTimeAsync(1000);
+const firstRetry = () => vi.advanceTimersByTimeAsync(3000);
 const aLongWait = () => vi.advanceTimersByTimeAsync(60_000);
 
 describe('Guardado automático', () => {
@@ -141,7 +142,7 @@ describe('Guardado automático', () => {
     expect(document.current().contact.fullName).toBe('Ana');
     expect(autosave.unsaved()).toBe(true);
 
-    await aLongWait();
+    await firstRetry();
     expect(requests).toHaveLength(2);
     await requests[1]!.answer(saved(2));
     expect(autosave.state().status).toBe('saved');
@@ -168,7 +169,7 @@ describe('Guardado automático', () => {
     await requests[0]!.answer(unreachable());
     type('Ana Sofía');
 
-    await aLongWait();
+    await firstRetry();
     expect(requests[1]).toMatchObject({ revision: 1, name: 'Ana' });
     await requests[1]!.answer(saved(2));
 
@@ -181,7 +182,6 @@ describe('Guardado automático', () => {
     const document = createDocument(emptyContent);
     const save = vi.fn<SaveContent>().mockRejectedValue(new TypeError('Failed to fetch'));
     const autosave = createAutosave({ document, revision: 1, warnings: [], save });
-    autosave.start();
     document.change((content) => ({ ...content, summary: null }));
 
     await pause();
@@ -237,41 +237,121 @@ describe('Guardado automático', () => {
     expect(requests[1]).toMatchObject({ revision: 2, name: 'Ana Sofía' });
   });
 
-  it('al salir del editor guarda en el momento lo que faltaba, y no reintenta más', async () => {
-    const { requests, stop, type } = setUp();
+  it('si nadie responde, a los 15 segundos lo dice y repite el mismo documento', async () => {
+    const { requests, autosave, type, saved } = setUp();
     type('Ana');
+    await pause();
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(autosave.state().status).toBe('saving');
 
-    stop();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(autosave.state()).toMatchObject({
+      status: 'retrying',
+      message: expect.stringContaining('No se pudo conectar'),
+    });
 
-    expect(requests).toMatchObject([{ name: 'Ana' }]);
-    await requests[0]!.answer(unreachable());
-    await aLongWait();
-    expect(requests).toHaveLength(1);
+    autosave.retry();
+    expect(requests[1]).toMatchObject({ revision: 1, name: 'Ana' });
+    await requests[1]!.answer(saved(2));
+    await requests[0]!.answer(problem('conflict'));
+    expect(autosave.state().status).toBe('saved');
   });
 
-  it('descartar los cambios no los guarda al salir', async () => {
-    const { requests, autosave, stop, type } = setUp();
+  it('si el servidor ya no conoce la acción, pide recargar y no insiste', async () => {
+    const document = createDocument(emptyContent);
+    const save = vi.fn<SaveContent>().mockRejectedValue(new UnrecognizedActionError('Server Action not found'));
+    const autosave = createAutosave({ document, revision: 1, warnings: [], save });
+    document.change((content) => ({ ...content, summary: null }));
+
+    await aLongWait();
+
+    expect(autosave.state().status).toBe('outdated');
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(autosave.draft()).toMatchObject({ revision: 1, content: { summary: null } });
+  });
+});
+
+describe('Descartar los cambios', () => {
+  it('vuelve a lo último guardado y no manda nada', async () => {
+    const { requests, document, autosave, type } = setUp();
     type('Ana');
 
     autosave.discard();
-    stop();
     await aLongWait();
 
+    expect(document.current()).toBe(emptyContent);
     expect(autosave.unsaved()).toBe(false);
+    expect(autosave.draft()).toBeUndefined();
     expect(requests).toHaveLength(0);
   });
 
-  it('descartar con un guardado en vuelo tampoco guarda lo que se tipeó después', async () => {
-    const { requests, autosave, stop, type, saved } = setUp();
-    type('Ana');
+  it('lo que se escribe después se guarda como siempre', async () => {
+    const { requests, autosave, type, saved } = setUp();
+    type('Ana'.repeat(100));
     await pause();
-    type('Ana Sofía');
+    await requests[0]!.answer(problem('validation_failed', ['content.contact.fullName']));
 
     autosave.discard();
-    stop();
+    expect(autosave.state()).toMatchObject({ status: 'saved', errors: {} });
+    type('Ana');
+    expect(autosave.unsaved()).toBe(true);
+    expect(autosave.state().status).toBe('saving');
+    await pause();
+
+    expect(requests[1]).toMatchObject({ revision: 1, name: 'Ana' });
+    await requests[1]!.answer(saved(2));
+    expect(autosave.state().status).toBe('saved');
+  });
+
+  it('si lo descartado ya viajaba y entra, vuelve a guardar lo de antes', async () => {
+    const { requests, autosave, type, saved } = setUp();
+    type('Ana');
+    await pause();
+
+    autosave.discard();
+    expect(autosave.unsaved()).toBe(false);
     await requests[0]!.answer(saved(2));
+
+    expect(requests[1]).toMatchObject({ revision: 2, name: '' });
+    await requests[1]!.answer(saved(3));
+    expect(autosave.unsaved()).toBe(false);
+    expect(autosave.idle()).toBe(true);
+    expect(requests).toHaveLength(2);
+  });
+
+  it('si se perdió la respuesta de lo descartado, averigua si entró sin mostrar un conflicto', async () => {
+    const { requests, autosave, type, saved } = setUp();
+    type('Ana');
+    await pause();
+    await requests[0]!.answer(unreachable());
+
+    autosave.discard();
+    expect(requests[1]).toMatchObject({ revision: 1, name: '' });
+    await requests[1]!.answer(unreachable());
+    expect(autosave.state().status).toBe('saving');
+    autosave.retry();
+    await requests[2]!.answer(problem('conflict'));
+    expect(requests[3]).toMatchObject({ revision: 1, name: 'Ana' });
+    await requests[3]!.answer(saved(2));
+    expect(requests[4]).toMatchObject({ revision: 2, name: '' });
+    await requests[4]!.answer(saved(3));
+
+    expect(autosave.state().status).toBe('saved');
+    expect(requests).toHaveLength(5);
+  });
+
+  it('si además el CV cambió en otra pestaña, es un conflicto', async () => {
+    const { requests, autosave, type } = setUp();
+    type('Ana');
+    await pause();
+    await requests[0]!.answer(unreachable());
+    autosave.discard();
+
+    await requests[1]!.answer(problem('conflict'));
+    await requests[2]!.answer(problem('conflict'));
     await aLongWait();
 
-    expect(requests).toHaveLength(1);
+    expect(autosave.state().status).toBe('conflict');
+    expect(requests).toHaveLength(3);
   });
 });

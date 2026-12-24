@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { Button } from '@/ui/button';
 import type { Autosave } from './autosave';
+import { useCvSessions } from './cv-sessions';
 import { useEditor } from './editor-context';
 
 /** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
@@ -11,7 +12,9 @@ const GRACE_MS = 500;
 
 /** Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. */
 export function LeaveGuard() {
-  const { autosave } = useEditor();
+  const { session } = useEditor();
+  const { autosave } = session;
+  const { discard } = useCvSessions();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const leaving = useRef<() => void>(undefined);
@@ -39,18 +42,13 @@ export function LeaveGuard() {
   useEffect(
     () =>
       autosave.subscribe(() => {
+        // Tanto si se guardó como si se descartó.
         if (leaving.current && !autosave.unsaved()) leaveNow();
       }),
     [autosave, leaveNow],
   );
 
   useEffect(() => {
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      if (!autosave.unsaved()) return;
-      event.preventDefault();
-      autosave.flush();
-    }
-
     function onClick(event: MouseEvent) {
       const url = navigationUrl(event);
       if (!url || !autosave.unsaved()) return;
@@ -59,7 +57,7 @@ export function LeaveGuard() {
       attempt(() => router.push(url));
     }
 
-    // «Atrás» y «Adelante». Donde no se puede frenar, el editor guarda lo que falta al cerrarse.
+    // «Atrás» y «Adelante». Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
     const navigation = 'navigation' in window ? window.navigation : undefined;
     function onNavigate(event: NavigateEvent) {
       if (event.navigationType !== 'traverse' || !event.cancelable || !autosave.unsaved()) return;
@@ -68,12 +66,10 @@ export function LeaveGuard() {
       attempt(() => navigation?.traverseTo(key));
     }
 
-    window.addEventListener('beforeunload', onBeforeUnload);
     // En la captura, para llegar antes que el <Link> de cualquier parte de la app.
     window.addEventListener('click', onClick, { capture: true });
     navigation?.addEventListener('navigate', onNavigate);
     return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('click', onClick, { capture: true });
       navigation?.removeEventListener('navigate', onNavigate);
     };
@@ -103,13 +99,7 @@ export function LeaveGuard() {
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Seguir editando
           </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              autosave.discard();
-              leaveNow();
-            }}
-          >
+          <Button variant="danger" onClick={() => discard(session)}>
             Salir sin guardar
           </Button>
         </div>
