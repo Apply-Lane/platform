@@ -9,7 +9,7 @@
 <script src="data.js"></script>
 <script src="app.js"></script>
 </head>
-<body class="shell" data-active="cvs" data-title="CVs base" data-sub="Tus puntos de partida. De cada uno salen las versiones adaptadas a una oferta; el principal es el que se compara por defecto.">
+<body class="shell" data-active="cvs" data-title="CVs base" data-sub="Tus puntos de partida. De cada uno salen las versiones adaptadas a una oferta. Para cada oferta elegís con cuál trabajar.">
 <div id="act"></div>
 <div id="page"></div>
 <script>
@@ -56,7 +56,6 @@ AL.render = function () {
         <div class="card stack">
           <div class="row between"><span class="title-3">Estructura propuesta</span><span class="caption-5 muted">Se guarda como estructura tipada; el template solo la renderiza</span></div>
           <div class="fields cols-2">${f('Nombre del CV base', 'Backend · español')}<div class="field"><span class="label">Idioma</span><div class="selectwrap"><select class="input"><option>Español</option><option>Inglés</option></select>${icon('caret')}</div></div></div>
-          <label class="check"><input type="checkbox" checked>Marcar como principal</label>
           <hr class="divider">
           <div class="section"><div class="sechead"><span class="title-4">Datos de contacto</span></div>
             <div class="fields cols-2">${f('Nombre completo', cv.name)}${f('Título', cv.headline)}${f('Email', cv.contact.email)}${f('Teléfono', cv.contact.phone)}${f('Ciudad', cv.contact.city)}${f('GitHub', cv.contact.github)}</div></div>
@@ -76,10 +75,10 @@ AL.render = function () {
   const vs = (id) => AL.versions.filter((v) => v.base === id);
   const cards = AL.baseCvs.map((c) => `
     <div class="card col-4 cvcard">
-      <div class="row between nowrap"><span class="title-3 ellipsis">${esc(c.name)}</span>${c.principal ? `<span class="chip ia">${icon('star')}principal</span>` : `<button class="linkbtn caption-5" type="button">Marcar como principal</button>`}</div>
+      <div class="row between nowrap"><span class="title-3 ellipsis">${esc(c.name)}</span><button class="iconbtn ghost" type="button" aria-label="Más acciones">${icon('dots')}</button></div>
       <p class="body-6 muted">${esc(c.lang)} · ${esc(c.edited)} · ${c.versions} ${c.versions === 1 ? 'versión' : 'versiones'}</p>
       <div class="vlist">${vs(c.id).slice(0, 3).map((v) => `<a href="${href('d-versiones.html?detalle=1')}"><span class="ellipsis">${esc(v.label)}</span><span class="num">${esc(v.created.replace(' 2026', ''))}</span></a>`).join('')}${vs(c.id).length > 3 ? `<a href="${href('d-versiones.html')}"><span class="muted">${vs(c.id).length - 3} más</span><span></span></a>` : ''}</div>
-      <div class="row between nowrap"><div class="row nowrap"><a class="btn secondary sm" href="${href('d-editor.html')}">${icon('pencil')}Abrir editor</a><a class="btn tertiary sm" href="#">${icon('pdf')}Exportar PDF</a></div><button class="iconbtn ghost" type="button" aria-label="Más acciones">${icon('dots')}</button></div>
+      <div class="row nowrap"><a class="btn secondary sm" href="${href('d-editor.html')}">${icon('pencil')}Abrir editor</a><a class="btn tertiary sm" href="#">${icon('pdf')}Exportar PDF</a></div>
     </div>`).join('');
   page.innerHTML = `
     <div class="grid">

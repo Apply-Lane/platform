@@ -358,7 +358,8 @@ details.sug > summary .sugstate { margin-left: 0; }
 .empty .row { justify-content: center; margin-top: var(--space-75); }
 
 /* Tarjeta de CV base */
-.cvcard { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-200); }
+.cvcard { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: var(--space-200); container-type: inline-size; }
+@container (max-width: 300px) { .cvcard .btn svg { display: none; } }
 .cvcard .vlist { display: grid; align-content: start; gap: var(--space-25); }
 .cvcard .vlist a { display: flex; justify-content: space-between; gap: var(--space-100); padding: var(--space-50) var(--space-75); border-radius: var(--radius-8); text-decoration: none; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
 .cvcard .vlist a:hover { background: var(--surface-secondary); color: var(--text-primary); }

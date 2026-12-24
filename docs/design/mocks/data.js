@@ -22,12 +22,12 @@ window.AL = {
 
   /* CVs base (§5.1) */
   baseCvs: [
-    { id: 'bk-es', name: 'Backend · español', principal: true, lang: 'Español', edited: 'Editado hace 2 días', versions: 5, template: 'Clásico, una columna' },
-    { id: 'bk-en', name: 'Backend · inglés', principal: false, lang: 'Inglés', edited: 'Editado el 27 oct', versions: 1, template: 'Clásico, una columna' },
-    { id: 'dt-es', name: 'Datos · pasantía', principal: false, lang: 'Español', edited: 'Editado el 19 oct', versions: 1, template: 'Clásico, una columna' }
+    { id: 'bk-es', name: 'Backend · español', lang: 'Español', edited: 'Editado hace 2 días', versions: 5, template: 'Clásico, una columna' },
+    { id: 'bk-en', name: 'Backend · inglés', lang: 'Inglés', edited: 'Editado el 27 oct', versions: 1, template: 'Clásico, una columna' },
+    { id: 'dt-es', name: 'Datos · pasantía', lang: 'Español', edited: 'Editado el 19 oct', versions: 1, template: 'Clásico, una columna' }
   ],
 
-  /* Contenido del CV base principal, en la estructura tipada del ADR-0001 */
+  /* Contenido del CV base «Backend · español», en la estructura tipada del ADR-0001 */
   cv: {
     name: 'Camila Ferreyra',
     headline: 'Estudiante de Ingeniería Informática · desarrollo backend',

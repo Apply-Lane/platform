@@ -9,7 +9,7 @@
 <script src="data.js"></script>
 <script src="app.js"></script>
 </head>
-<body class="shell" data-active="ofertas" data-crumbs="Ofertas=d-oferta.html|Nubix Pagos" data-title="Análisis: Desarrolladora backend junior" data-sub="Nubix Pagos · CV comparado: Backend · español (principal) · analizado el 27 oct a las 21:14 con Claude. Sin un número único: cada requisito con su evidencia.">
+<body class="shell" data-active="ofertas" data-crumbs="Ofertas=d-oferta.html|Nubix Pagos" data-title="Análisis: Desarrolladora backend junior" data-sub="Nubix Pagos · CV comparado: Backend · español · analizado el 27 oct a las 21:14 con Claude. Sin un número único: cada requisito con su evidencia.">
 <div id="act"></div>
 <div id="page"></div>
 <script>
@@ -119,9 +119,9 @@ AL.render = function () {
 };
 (function () {
   const Q = new URLSearchParams(location.search), b = document.body, e = Q.get('estado');
-  if (e === 'analizando') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Analizando la oferta con Claude.';
-  if (e === 'sin-llm') { b.dataset.llm = 'off'; b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · Sin LLM configurado: el análisis se muestra deshabilitado, no escondido.'; }
-  if (e === 'error') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español (principal) · El proveedor devolvió un error; podés reintentar o seguir a mano.';
+  if (e === 'analizando') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · Analizando la oferta con Claude.';
+  if (e === 'sin-llm') { b.dataset.llm = 'off'; b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · Sin LLM configurado: el análisis se muestra deshabilitado, no escondido.'; }
+  if (e === 'error') b.dataset.sub = 'Nubix Pagos · CV comparado: Backend · español · El proveedor devolvió un error; podés reintentar o seguir a mano.';
 })();
 </script>
 </body>
