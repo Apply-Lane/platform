@@ -248,4 +248,96 @@ test.describe('CVs base', () => {
       expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
     });
   });
+
+  test('Tab cierra el menú y sigue en la tarjeta siguiente', async ({ page }) => {
+    const [first, second] = [unique('Primero'), unique('Segundo')];
+    await createCv(page, second);
+    await createCv(page, first);
+    await nav(page).click();
+    await menu(page, first).click();
+    await expect(page.getByRole('menuitem').first()).toBeFocused();
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    // Otro test puede haber sumado un CV en el medio: alcanza con que sea un link de la lista.
+    await expect(cards(page).locator('a:focus')).toHaveCount(1);
+
+    await menu(page, first).click();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: first })).toBeFocused();
+  });
+
+  test('renombrar desde una lista vieja no revierte el idioma que cambió otra pestaña', async ({ page, context }) => {
+    const name = unique('Lista vieja');
+    await createCv(page, name);
+    await nav(page).click();
+    await expect(card(page, name)).toContainText('Español');
+    const other = await context.newPage();
+    await other.goto('/base-cvs');
+    const translate = await choose(other, name, 'Cambiar nombre o idioma');
+    await translate.getByLabel('Idioma del CV').selectOption('Inglés');
+    await translate.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(translate).toBeHidden();
+
+    const rename = await choose(page, name, 'Cambiar nombre o idioma');
+    await rename.getByLabel('Nombre').fill(`${name} senior`);
+    await rename.getByRole('button', { name: 'Guardar cambios' }).click();
+
+    await expect(card(page, `${name} senior`)).toContainText('Inglés');
+  });
+
+  test.describe('con el back colgado', () => {
+    // Los pedidos que siguen colgados al terminar se cortan con la página.
+    test.use({ expectedErrors: /ERR_FAILED|ERR_ABORTED|Failed to fetch/ });
+    const isAction = (url: URL) => url.pathname === '/base-cvs';
+
+    test('cancelar un duplicado que espera al guardado y borrar ese CV no congela la app', async ({ page }) => {
+      const name = unique('Guardado colgado');
+      await createCv(page, name);
+      await page.route('**/base-cvs/*/content', () => {});
+      await summary(page).fill('Esto tarda en guardarse.');
+      await nav(page).click();
+      await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+      const duplicate = await choose(page, name, 'Duplicar');
+      await duplicate.getByRole('button', { name: 'Duplicar CV base' }).click();
+      await expect(duplicate.getByRole('button', { name: 'Guardando el CV' })).toBeDisabled();
+      await expectScreenOk(page);
+      await page.keyboard.press('Escape');
+      await expect(duplicate).toBeHidden();
+
+      await (await choose(page, name, 'Borrar')).getByRole('button', { name: 'Borrar CV base' }).click();
+
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(card(page, name)).toHaveCount(0);
+      await expect(card(page, `${name} (duplicado)`)).toHaveCount(0);
+      await page.getByRole('link', { name: 'Ofertas' }).click();
+      await expect(page).toHaveURL('/job-postings');
+    });
+
+    test('con el pedido enviado no se cancela; si no contesta, vence y se puede seguir', async ({ page }) => {
+      const name = unique('Pedido colgado');
+      await createCv(page, name);
+      await nav(page).click();
+      await expect(card(page, name)).toHaveCount(1);
+      await page.clock.install();
+      await page.route(isAction, (route) => (route.request().method() === 'POST' ? undefined : route.continue()));
+      const dialog = await choose(page, name, 'Borrar');
+      await dialog.getByRole('button', { name: 'Borrar CV base' }).click();
+
+      await expect(dialog.getByRole('button', { name: 'Borrando CV base' })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+      await expectScreenOk(page);
+      for (let presses = 0; presses < 3; presses++) await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
+
+      await page.clock.fastForward(30_000);
+      await expect(dialog.getByRole('alert')).toContainText('Apply Lane tardó demasiado en responder.');
+      await expectScreenOk(page);
+      await dialog.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(menu(page, name)).toBeFocused();
+      await page.getByRole('link', { name: 'Ofertas' }).click();
+      await expect(page).toHaveURL('/job-postings');
+    });
+  });
 });
