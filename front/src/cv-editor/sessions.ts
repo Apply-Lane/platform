@@ -45,6 +45,7 @@ export interface Sessions {
   change: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   /** Borra el CV y, con él, lo que faltaba guardar. */
   remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  /** Si al cerrar la página se pierde algo: falta guardarlo o está a medio escribir. */
   pending: () => boolean;
   flush: () => void;
 }
@@ -190,7 +191,8 @@ export function createSessions(save: SaveContent): Sessions {
         update();
       }
     },
-    pending: () => [...sessions.values()].some(({ autosave }) => autosave.pending()),
+    pending: () =>
+      [...sessions.values()].some(({ autosave, history }) => autosave.pending() || history.hasUnfinished()),
     flush: () => sessions.forEach(({ autosave }) => autosave.flush()),
   };
 }

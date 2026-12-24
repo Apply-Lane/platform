@@ -78,9 +78,8 @@ export function openEditor(content: Partial<CvContent> = {}, { warnings = [], ..
   return {
     /** Espera a que se guarde y devuelve lo que se guardó. */
     async saved(): Promise<CvContent> {
-      await waitFor(() => expect(screen.getByText(/^(Guardado|Guardando)$/)).toHaveTextContent(/^Guardado$/), {
-        timeout: 3000,
-      });
+      const status = () => screen.getByText(/^(Guardado|Guardando|Falta completar una fecha)$/);
+      await waitFor(() => expect(status()).not.toHaveTextContent('Guardando'), { timeout: 3000 });
       return sent.at(-1)!;
     },
   };

@@ -335,11 +335,11 @@ describe('Salir del editor con cambios sin guardar', () => {
     window.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  const setUp = (save: SaveContent) =>
+  const setUp = (save: SaveContent, content = emptyContent) =>
     render(
       <>
         <Link href="/job-postings">Ofertas</Link>
-        <CvEditor cv={cvWith(emptyContent)} />
+        <CvEditor cv={cvWith(content)} />
       </>,
       save,
     );
@@ -402,5 +402,60 @@ describe('Salir del editor con cambios sin guardar', () => {
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/job-postings'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('con una fecha a medio escribir', () => {
+    const withJob = { ...emptyContent, experience: [fullContent.experience[0]!] };
+    const year = () => screen.getByRole('textbox', { name: 'Año de inicio' });
+    const dialog = () => screen.findByRole('dialog', { name: 'Hay una fecha sin completar' });
+
+    it('no dice «Guardado», y pregunta antes de salir por un link y al cerrar la pestaña', async () => {
+      const { sent, save } = recordingSave();
+      setUp(save, withJob);
+      const start = (year() as HTMLInputElement).value;
+      await userEvent.type(year(), '{Backspace}');
+
+      expect(screen.getByText('Falta completar una fecha')).toBeInTheDocument();
+      expect(screen.queryByText('Guardado')).not.toBeInTheDocument();
+      expect(closeTab()).toBe(true);
+      expect(follow()).toBe(false);
+      await userEvent.click(within(await dialog()).getByRole('button', { name: 'Seguir editando' }));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(year()).toHaveValue(start.slice(0, 3));
+
+      follow();
+      await userEvent.click(within(await dialog()).getByRole('button', { name: 'Salir sin guardar' }));
+      expect(router.push).toHaveBeenCalledWith('/job-postings');
+      expect(closeTab()).toBe(false);
+      expect(sent).toEqual([]);
+    });
+
+    it('al completarla o deshacerla se sale sin preguntar', async () => {
+      const { save } = recordingSave();
+      setUp(save, withJob);
+      await userEvent.type(year(), '{Backspace}');
+      await userEvent.click(screen.getByRole('button', { name: /^Deshacer/ }));
+
+      expect(closeTab()).toBe(false);
+      expect(screen.getByText('Guardado')).toBeInTheDocument();
+
+      await userEvent.clear(year());
+      await userEvent.type(year(), '2019');
+      await saved();
+      expect(closeTab()).toBe(false);
+    });
+
+    it('lo demás que falta guardar se guarda igual, y después pregunta por la fecha', async () => {
+      const { sent, save } = recordingSave();
+      setUp(save, withJob);
+      await userEvent.type(summaryField(), 'Backend.');
+      await userEvent.type(year(), '{Backspace}');
+
+      follow();
+
+      await dialog();
+      expect(sent.at(-1)!.content.summary!.text).toBe('Backend.');
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 });

@@ -9,12 +9,17 @@ import { useEditor } from './editor-context';
 /** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
 const GRACE_MS = 500;
 
-/** Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. */
+/**
+ * Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. Una fecha a medio escribir
+ * no se puede guardar: avisa siempre.
+ */
 export function LeaveGuard() {
-  const { autosave } = useEditor().session;
+  const { autosave, history } = useEditor().session;
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const leaving = useRef<() => void>(undefined);
+
+  const wouldLose = useCallback(() => autosave.unsaved() || history.hasUnfinished(), [autosave, history]);
 
   const attempt = useCallback(
     (leave: () => void) => {
@@ -23,7 +28,7 @@ export function LeaveGuard() {
       const ask = () => {
         if (leaving.current === leave) setAsking(true);
       };
-      if (hasFailed(autosave)) ask();
+      if (hasFailed(autosave) || !autosave.unsaved()) ask();
       else setTimeout(ask, GRACE_MS);
     },
     [autosave],
@@ -39,16 +44,15 @@ export function LeaveGuard() {
   useEffect(
     () =>
       autosave.subscribe(() => {
-        // Tanto si se guardó como si se descartó.
-        if (leaving.current && !autosave.unsaved()) leaveNow();
+        if (leaving.current && !wouldLose()) leaveNow();
       }),
-    [autosave, leaveNow],
+    [autosave, wouldLose, leaveNow],
   );
 
   useEffect(() => {
     function onClick(event: MouseEvent) {
       const url = navigationUrl(event);
-      if (!url || !autosave.unsaved()) return;
+      if (!url || !wouldLose()) return;
       event.preventDefault();
       event.stopPropagation();
       attempt(() => router.push(url));
@@ -57,7 +61,7 @@ export function LeaveGuard() {
     // «Atrás» y «Adelante». Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
     const navigation = 'navigation' in window ? window.navigation : undefined;
     function onNavigate(event: NavigateEvent) {
-      if (event.navigationType !== 'traverse' || !event.cancelable || !autosave.unsaved()) return;
+      if (event.navigationType !== 'traverse' || !event.cancelable || !wouldLose()) return;
       const { key } = event.destination;
       event.preventDefault();
       attempt(() => navigation?.traverseTo(key));
@@ -70,16 +74,25 @@ export function LeaveGuard() {
       window.removeEventListener('click', onClick, { capture: true });
       navigation?.removeEventListener('navigate', onNavigate);
     };
-  }, [autosave, attempt, router]);
+  }, [wouldLose, attempt, router]);
 
   if (!asking) return null;
+  const onlyDate = !autosave.unsaved();
   return (
     <ConfirmDialog
-      title="Hay cambios sin guardar"
-      text="Si salís ahora, se pierde lo último que escribiste en este CV."
+      title={onlyDate ? 'Hay una fecha sin completar' : 'Hay cambios sin guardar'}
+      text={
+        onlyDate
+          ? 'Si salís ahora, se pierde lo que escribiste en ella. Lo demás ya está guardado.'
+          : 'Si salís ahora, se pierde lo último que escribiste en este CV.'
+      }
       action="Salir sin guardar"
       cancel="Seguir editando"
-      onConfirm={autosave.discard}
+      onConfirm={() => {
+        autosave.discard();
+        history.clear();
+        leaveNow();
+      }}
       onCancel={() => {
         leaving.current = undefined;
         setAsking(false);
