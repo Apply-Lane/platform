@@ -138,6 +138,46 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('«Atrás» deja la página donde estaba, con el aviso de que el CV cambió a la vista', async ({ page }) => {
+    const [cvName, role] = [unique('Para volver'), unique('Backend de vuelta')];
+    await createCv(page, cvName, [
+      job('Primera', 'Almendra Software', '2025-01', null),
+      job('Segunda', 'Kiosco Digital', '2023-01', '2023-12'),
+    ]);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    // Lo que se desplaza no es la ventana sino lo que está al lado de la sidebar.
+    const scroller = page.locator('main').locator('..');
+    const offset = () => scroller.evaluate((element) => element.scrollTop);
+    const field = page.getByRole('link', { name: 'Experiencia: Primera · Almendra Software, fecha de fin' });
+    // Con un clic de Playwright, la página se desplazaría para llegar al link.
+    const openField = async () => {
+      await field.evaluate((link) => (link as HTMLElement).click());
+      // El campo o, si el CV cambió después del análisis, el puesto.
+      await expect(
+        page.getByRole('listitem', { name: 'Puesto 1', exact: true }).and(page.locator(':focus, :focus-within')),
+      ).toBeVisible();
+      await expect.poll(offset).toBeGreaterThan(400);
+    };
+
+    await openField();
+    await page.getByLabel('Empresa').first().fill('Almendra SA');
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toBeInViewport();
+    expect(await offset()).toBe(0);
+
+    await scroller.evaluate((element) => element.scrollTo(0, 150));
+    await expect.poll(offset).toBe(150);
+    await openField();
+    await page.goBack();
+    await expect(field).toBeAttached();
+    await expect.poll(offset).toBe(150);
+
+    await page.getByRole('link', { name: 'Ver oferta' }).click();
+    await removeJobPosting(page, role);
+  });
+
   test.describe('con algo del CV sin guardar', () => {
     test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|Failed to fetch|status of 404/ });
 
