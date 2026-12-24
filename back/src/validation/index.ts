@@ -4,9 +4,18 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { ProblemException } from '../problem/index.js';
 
-/** PostgreSQL no acepta el carácter nulo, que a veces viene en un texto pegado. */
-const clean = () =>
-  Transform(({ value }) => (typeof value === 'string' ? value.replaceAll('\u0000', '').trim() : value));
+/** PostgreSQL no acepta el carácter nulo ni un surrogate suelto, que a veces vienen en un texto pegado. */
+const storable = (text: string) => text.replaceAll('\u0000', '').replace(/\p{Surrogate}/gu, '');
+
+const transformText = (change: (text: string) => string) => {
+  const apply = (value: unknown) => (typeof value === 'string' ? change(value) : value);
+  return Transform(({ value }) => (Array.isArray(value) ? value.map(apply) : apply(value)));
+};
+
+const clean = () => transformText((text) => storable(text).trim());
+
+/** Un texto, o una lista de textos, que se edita con guardado automático: no se recorta, porque se está escribiendo. */
+export const storableText = () => transformText(storable);
 
 export const requiredText = (max: number, description: string) => (target: object, key: string) => {
   ApiProperty({ minLength: 1, maxLength: max, description })(target, key);

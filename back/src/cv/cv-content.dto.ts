@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   Equals,
   IsArray,
@@ -14,6 +14,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { storableText } from '../validation/index.js';
 
 export const CV_SCHEMA_VERSION = 1;
 
@@ -32,22 +33,16 @@ const id = () => (target: object, key: string) => {
   IsUUID('4')(target, key);
 };
 
-/** El carácter nulo y los sustitutos sueltos llegan en un texto pegado, y PostgreSQL no los acepta en un `jsonb`. */
-const storable = () =>
-  Transform(({ value }) =>
-    typeof value === 'string' ? value.replaceAll('\u0000', '').replace(/\p{Surrogate}/gu, '') : value,
-  );
-
 const text = (max: number, description?: string) => (target: object, key: string) => {
   ApiProperty({ maxLength: max, ...(description && { description }) })(target, key);
-  storable()(target, key);
+  storableText()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
 
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
-  storable()(target, key);
+  storableText()(target, key);
   IsOptional()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
@@ -147,6 +142,7 @@ export class CvProjectDto {
   @nested(() => CvDateRangeDto, { optional: true }) dates?: CvDateRangeDto;
 
   @ApiProperty({ type: [String] })
+  @storableText()
   @IsArray()
   @IsString({ each: true })
   @MaxLength(SHORT, { each: true })

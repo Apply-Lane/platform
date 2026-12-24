@@ -174,14 +174,19 @@ describe('Guardar el contenido de un CV base', () => {
     expect((await read(id)).revision).toBe(1);
   });
 
-  it('un texto pegado con caracteres que PostgreSQL no acepta se guarda sin ellos', async () => {
+  it('un texto pegado con caracteres que PostgreSQL no acepta se guarda sin ellos y sin recortar espacios', async () => {
     const id = await create();
     const content = sample();
-    content.summary.text = 'Uno\u0000 dos\ud83d';
+    content.contact.headline = 'Backend\u0000 ';
+    content.summary.text = ' Uno\ud800 dos 🙂\n';
+    content.projects[0].technologies = ['Kot\u0000lin', 'Ro\udc00om'];
 
     await save(id, { revision: 1, content }).expect(200);
 
-    expect((await read(id)).content.summary.text).toBe('Uno dos');
+    const saved = (await read(id)).content;
+    expect(saved.contact.headline).toBe('Backend ');
+    expect(saved.summary.text).toBe(' Uno dos 🙂\n');
+    expect(saved.projects[0].technologies).toEqual(['Kotlin', 'Room']);
   });
 
   it('el de otra cuenta responde 404 y no cambia', async () => {
