@@ -13,6 +13,7 @@ const jobPosting: JobPosting = {
   id: '00000000-0000-4000-8000-0000000000a1',
   company: 'Nubix Pagos',
   role: 'Backend junior',
+  location: 'Córdoba, Argentina',
   text: 'Buscamos una persona para el equipo de pagos.',
   publishedOn: '2026-12-01',
   language: 'es',
@@ -71,7 +72,7 @@ describe('Lista de ofertas', () => {
 describe('Nueva oferta', () => {
   it('manda los datos y el texto, y deja el idioma para que se detecte', async () => {
     const { action, sent } = recordingAction(jobPosting);
-    render(<CreateJobPostingForm action={action} />);
+    render(<CreateJobPostingForm action={action} provider={null} />);
 
     await userEvent.type(screen.getByLabelText('Empresa'), 'Nubix Pagos');
     await userEvent.type(screen.getByLabelText('Puesto'), 'Backend junior');
@@ -83,6 +84,7 @@ describe('Nueva oferta', () => {
     expect(sent[0]).toEqual({
       company: 'Nubix Pagos',
       role: 'Backend junior',
+      location: '',
       publishedOn: '',
       language: '',
       text: 'Buscamos una persona.',
@@ -90,7 +92,7 @@ describe('Nueva oferta', () => {
   });
 
   it('un texto demasiado largo se avisa en su campo, junto al máximo, y no se pierde', async () => {
-    render(<CreateJobPostingForm action={async () => failure(new ApiError(400, tooLong))} />);
+    render(<CreateJobPostingForm action={async () => failure(new ApiError(400, tooLong))} provider={null} />);
     const text = screen.getByLabelText('Texto de la oferta');
 
     await userEvent.click(text);
@@ -117,6 +119,7 @@ describe('Editar una oferta', () => {
     expect(sent[0]).toEqual({
       company: 'Nubix Pagos',
       role: 'Backend junior',
+      location: 'Córdoba, Argentina',
       publishedOn: '2026-12-01',
       language: 'en',
     });

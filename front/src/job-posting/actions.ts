@@ -13,6 +13,7 @@ export async function createJobPosting(form: FormData): Promise<ActionResult<Job
       body: {
         company: field(form, 'company'),
         role: field(form, 'role'),
+        location: field(form, 'location') || null,
         // El navegador manda los saltos de línea de un formulario como CRLF.
         text: field(form, 'text').replaceAll('\r\n', '\n'),
         publishedOn: field(form, 'publishedOn') || null,
@@ -32,6 +33,7 @@ export async function updateJobPosting(id: string, form: FormData): Promise<Acti
       body: {
         company: field(form, 'company'),
         role: field(form, 'role'),
+        location: field(form, 'location') || null,
         publishedOn: field(form, 'publishedOn') || null,
         language: field(form, 'language') as Language,
       },

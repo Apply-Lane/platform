@@ -1,19 +1,52 @@
 'use client';
 
-import type { JobPosting } from '@/api/client';
+import { useRef, type FormEvent } from 'react';
+import type { JobPosting, LlmProvider } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { TextAreaField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
+import { ExtractionStatus } from './extraction-status';
 import { JobPostingFields } from './job-posting-fields';
+import { useExtraction } from './use-extraction';
 
-export function CreateJobPostingForm({ action }: { action: FormAction<JobPosting> }) {
+const PASTED = ['insertFromPaste', 'insertFromDrop'];
+
+/** `provider` es el del LLM configurado, o `null` si no hay: la carga a mano funciona igual. */
+export function CreateJobPostingForm({
+  action,
+  provider,
+}: {
+  action: FormAction<JobPosting>;
+  provider: LlmProvider | null;
+}) {
+  const element = useRef<HTMLFormElement>(null);
   const form = useActionForm(action);
+  const { extraction, start, edited, cancel } = useExtraction();
+
+  function onChange({ target, nativeEvent }: FormEvent<HTMLFormElement>) {
+    const { name, value } = target as unknown as HTMLInputElement;
+    if (name !== 'text') return edited(name);
+    const pasted = PASTED.includes((nativeEvent as InputEvent).inputType);
+    if (provider && pasted && value.trim() !== '') void start(element.current!);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    cancel();
+    form.onSubmit(event);
+  }
+
+  function complete() {
+    const text = element.current!.elements.namedItem('text') as HTMLTextAreaElement;
+    if (text.value.trim() === '') text.focus();
+    else void start(element.current!);
+  }
 
   return (
-    <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-200 card">
-      <JobPostingFields form={form} />
+    <form ref={element} onSubmit={onSubmit} onChange={onChange} noValidate className="flex flex-col gap-200 card">
+      <JobPostingFields form={form} extraction={extraction} />
+      <ExtractionStatus provider={provider} extraction={extraction} disabled={form.pending} onStart={complete} />
       <TextAreaField
         form={form}
         name="text"
