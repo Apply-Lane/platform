@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB, removeJobPosting } from '../analysis';
+import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB, job, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 
 const SPANISH = 'Buscamos una persona para el equipo de pagos, con Node y PostgreSQL.';
+
+const CURRENT_SINCE_2019 = { start: '2019-01', end: null, current: true };
 
 // Todos los tests comparten la cuenta local: cada CV y cada oferta llevan un nombre único.
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
@@ -34,7 +36,7 @@ test.describe('Análisis', () => {
 
     await jobs.getByRole('link', { name: 'Experiencia: Desarrolladora backend · Almendra Software' }).click();
     await expect(page).toHaveURL(`${cv.url}#experience.0.dates.end`);
-    await expect(page.getByLabel('Nombre completo')).toBeEditable();
+    await expect(page.getByRole('listitem', { name: 'Puesto 1' }).getByLabel('Mes de fin')).toBeFocused();
 
     // Se corrige la fecha y se borra el otro puesto.
     const [open] = GAP_AND_OPEN_JOB;
@@ -70,6 +72,28 @@ test.describe('Análisis', () => {
     await saved.getByRole('link', { name: cvName }).last().click();
     await expect(page).toHaveURL(analysisUrl);
 
+    await page.getByRole('link', { name: 'Ver oferta' }).click();
+    await removeJobPosting(page, role);
+  });
+
+  test('una brecha que quizás cubre un puesto sin fechas lleva a completar las de ese puesto', async ({ page }) => {
+    const [cvName, role] = [unique('Backend con dudas'), unique('Backend semi senior')];
+    const cv = await createCv(page, cvName, [
+      { ...job('Desarrolladora backend', 'Almendra Software', '2019-01', null), dates: CURRENT_SINCE_2019 },
+      job('Analista', 'Kiosco Digital', null, null),
+      job('Tester', 'Pampa Cloud', '2015-01', '2016-12'),
+    ]);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+
+    const gaps = row(page, 'Brechas de más de 6 meses');
+    await expect(gaps).toContainText('Quizás haya una, de enero de 2017 a diciembre de 2018.');
+    const analysisUrl = page.url();
+    await gaps.getByRole('link', { name: 'Experiencia: Analista · Kiosco Digital' }).click();
+    await expect(page).toHaveURL(`${cv.url}#experience.1.dates.start`);
+    await expect(page.getByRole('listitem', { name: 'Puesto 2' }).getByLabel('Mes de inicio')).toBeFocused();
+
+    await page.goto(analysisUrl);
     await page.getByRole('link', { name: 'Ver oferta' }).click();
     await removeJobPosting(page, role);
   });

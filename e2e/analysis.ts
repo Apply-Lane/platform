@@ -8,7 +8,7 @@ export const GAP_AND_OPEN_JOB = [
   job('Tester', 'Pampa Cloud', '2023-05', '2024-04'),
 ];
 
-export function job(role: string, company: string, start: string, end: string | null) {
+export function job(role: string, company: string, start: string | null, end: string | null) {
   return { id: randomUUID(), role, company, dates: { start, end, current: false }, bullets: [] };
 }
 
