@@ -21,7 +21,7 @@ describe('Lista de CVs base', () => {
     render(<BaseCvList baseCvs={[baseCv, { ...baseCv, id: 'b2', name: 'Data', language: 'en' }]} />);
 
     const [first, second] = screen.getAllByRole('listitem');
-    expect(within(first!).getByRole('link', { name: 'Backend' })).toHaveAttribute('href', `/cvs-base/${baseCv.id}`);
+    expect(within(first!).getByRole('link', { name: 'Backend' })).toHaveAttribute('href', `/base-cvs/${baseCv.id}`);
     expect(first).toHaveTextContent('Español · Editado el 20 dic 2026');
     expect(second).toHaveTextContent('Inglés');
   });

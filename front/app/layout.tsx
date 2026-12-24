@@ -23,12 +23,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           initialLayout={sidebar}
           initialTheme={theme}
           counts={{
-            '/cvs-base': (
+            '/base-cvs': (
               <Suspense>
                 <BaseCvCount />
               </Suspense>
             ),
-            '/ofertas': (
+            '/job-postings': (
               <Suspense>
                 <JobPostingCount />
               </Suspense>

@@ -22,7 +22,7 @@ export async function createJobPosting(form: FormData): Promise<ActionResult<Job
   );
   if (!result.ok) return result;
   refresh();
-  redirect(`/ofertas/${result.data.id}`);
+  redirect(`/job-postings/${result.data.id}`);
 }
 
 export async function updateJobPosting(id: string, form: FormData): Promise<ActionResult<JobPosting>> {
@@ -45,5 +45,5 @@ export async function deleteJobPosting(id: string): Promise<ActionResult<unknown
   const result = await toResult(serverApi().DELETE('/api/job-postings/{id}', { params: { path: { id } } }));
   if (!result.ok) return result;
   refresh();
-  redirect('/ofertas');
+  redirect('/job-postings');
 }

@@ -9,7 +9,7 @@ import { PageHeader } from '@/ui/page-header';
 export const metadata = { title: 'CVs base · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-const area = areaForPath('/cvs-base');
+const area = areaForPath('/base-cvs');
 
 export default function BaseCvsPage() {
   return (

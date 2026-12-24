@@ -3,13 +3,13 @@ import { expect, expectScreenOk, test } from '../fixtures';
 
 const paths = [
   '/',
-  '/cvs-base',
-  '/cvs-base/nuevo',
-  '/ofertas',
-  '/ofertas/nueva',
-  '/postulaciones',
-  '/versiones',
-  '/cuenta',
+  '/base-cvs',
+  '/base-cvs/new',
+  '/job-postings',
+  '/job-postings/new',
+  '/applications',
+  '/cv-versions',
+  '/account',
 ];
 const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
 
@@ -37,7 +37,7 @@ test.describe('Anchos', () => {
     await expectScreenOk(page);
 
     await nav.getByRole('link', { name: 'Cuenta' }).click();
-    await expect(page).toHaveURL('/cuenta');
+    await expect(page).toHaveURL('/account');
     await expect(nav).toBeHidden();
   });
 });

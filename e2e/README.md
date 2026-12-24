@@ -14,7 +14,7 @@ npm run stack      # levanta el stack, prueba de humo, recorridos y lo baja con 
 
 `npm run stack` construye las imágenes, levanta el stack desde cero (sin volúmenes previos), espera a que esté sano, pide la home del front y `/api/health/ready`, corre los recorridos y baja todo con `docker compose down --volumes`, pase o falle. Si algo falla, muestra el estado y los logs de los contenedores. Es el mismo comando que corre la CI, en el job «Stack de producción».
 
-- Argumentos para Playwright después de `--`: `npm run stack -- tests/shell.spec.ts --project notebook-oscuro`.
+- Argumentos para Playwright después de `--`: `npm run stack -- tests/shell.spec.ts --project notebook-dark`.
 - `E2E_NO_BUILD=1 npm run stack` usa las imágenes ya construidas.
 - Con el stack ya levantado (por ejemplo, el de desarrollo), `npm test` corre solo los recorridos. `E2E_BASE_URL` cambia la dirección de la app (por defecto `http://127.0.0.1:3000`, o el `WEB_PORT` de `.env`).
 - `npm run report` abre el último reporte: cada test con su captura, su video y su traza.
@@ -22,7 +22,7 @@ npm run stack      # levanta el stack, prueba de humo, recorridos y lo baja con 
 
 ## Qué se prueba en cada corrida
 
-Cada test corre en cuatro proyectos: los dos tamaños del MVP (`notebook`, 1280 × 800, y `escritorio`, 1440 × 900) por los dos modos (`oscuro` y `claro`). El modo llega por la cookie `theme`, como si el usuario lo hubiera elegido antes.
+Cada test corre en cuatro proyectos: los dos tamaños del MVP (`notebook`, 1280 × 800, y `desktop`, 1440 × 900) por los dos modos (`dark` y `light`). El modo llega por la cookie `theme`, como si el usuario lo hubiera elegido antes.
 
 En todos los tests, sin escribir nada (fixture automática de `fixtures.ts`):
 
@@ -34,7 +34,7 @@ En cada pantalla recorrida, llamando a `expectScreenOk(page)`:
 - Sin scroll horizontal, ni en la página ni en un contenedor.
 - Sin fallas de accesibilidad graves según axe (impacto `serious` o `critical`).
 
-Captura y video de cada test se guardan siempre, pase o falle, para usarlos como evidencia en el PR. La traza, en local siempre y en la CI solo de los tests que fallan: los artefactos de un repo privado en plan Free comparten 500 MB. En la CI todo eso sale en el reporte HTML, que se sube como artefacto `recorridos-intento-<n>` de la corrida y dura 7 días: se descarga desde el resumen de la corrida en GitHub Actions, se descomprime y se abre con `npx playwright show-report <carpeta>`. Una traza se abre con `npx playwright show-trace <archivo>.zip` o en [trace.playwright.dev](https://trace.playwright.dev/).
+Captura y video de cada test se guardan siempre, pase o falle, para usarlos como evidencia en el PR. La traza, en local siempre y en la CI solo de los tests que fallan: los artefactos de un repo privado en plan Free comparten 500 MB. En la CI todo eso sale en el reporte HTML, que se sube como artefacto `e2e-report-attempt-<n>` de la corrida y dura 7 días: se descarga desde el resumen de la corrida en GitHub Actions, se descomprime y se abre con `npx playwright show-report <carpeta>`. Una traza se abre con `npx playwright show-trace <archivo>.zip` o en [trace.playwright.dev](https://trace.playwright.dev/).
 
 ## Cómo sumar un recorrido
 

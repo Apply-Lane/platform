@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/problem';
 import { failure } from '@/api/result';
-import BaseCvsPage from '../../app/cvs-base/page';
+import BaseCvsPage from '../../app/base-cvs/page';
 import { loadBaseCvs } from './load';
 
 vi.mock('./load', () => ({ loadBaseCvs: vi.fn() }));
@@ -32,7 +32,7 @@ describe('Página de CVs base', () => {
     await renderLoaded();
 
     expect(screen.getByRole('heading', { name: 'Todavía no hay CVs base' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Nuevo CV base' })).toHaveAttribute('href', '/cvs-base/nuevo');
+    expect(screen.getByRole('link', { name: 'Nuevo CV base' })).toHaveAttribute('href', '/base-cvs/new');
   });
 
   it('si la lista no carga, dice qué pasó y deja reintentar', async () => {
