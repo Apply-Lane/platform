@@ -45,6 +45,8 @@ export interface Sessions {
   change: <T extends { name: string }>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   /** Borra el CV y, con él, lo que faltaba guardar. */
   remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
+  /** Cuándo se guardó por última vez algún CV en esta pestaña, según el back. `0` si todavía no. */
+  savedAt: () => number;
   /** Si al cerrar la página se pierde algo: falta guardarlo o está a medio escribir. */
   pending: () => boolean;
   flush: () => void;
@@ -78,6 +80,7 @@ export function createSessions(save: SaveContent): Sessions {
   const listeners = new Set<() => void>();
   let notices = NO_NOTICES;
   let restored = false;
+  let savedAt = 0;
 
   function update(unreadable = notices.unreadable) {
     const stranded = [...sessions.values()].filter(
@@ -100,7 +103,14 @@ export function createSessions(save: SaveContent): Sessions {
       document,
       revision,
       warnings,
-      save: (input) => save(id, input),
+      async save(input) {
+        const result = await save(id, input);
+        if (result.ok) {
+          savedAt = Math.max(savedAt, Date.parse(result.data.updatedAt));
+          listeners.forEach((listener) => listener());
+        }
+        return result;
+      },
     });
     autosave.subscribe(() => {
       storeDraft(id, sessions.get(id)!.name, autosave.draft());
@@ -191,6 +201,7 @@ export function createSessions(save: SaveContent): Sessions {
         update();
       }
     },
+    savedAt: () => savedAt,
     pending: () =>
       [...sessions.values()].some(({ autosave, history }) => autosave.pending() || history.hasUnfinished()),
     flush: () => sessions.forEach(({ autosave }) => autosave.flush()),

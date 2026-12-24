@@ -101,6 +101,56 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('al volver con «Atrás» avisa que el CV cambió, y cada link sigue llevando a su puesto', async ({ page }) => {
+    const [cvName, role] = [unique('Con tres puestos'), unique('Backend de vuelta')];
+    await createCv(page, cvName, [
+      job('Primera', 'Almendra Software', '2025-01', null),
+      job('Segunda', 'Kiosco Digital', '2024-01', null),
+      job('Tercera', 'Pampa Cloud', '2023-01', '2023-12'),
+    ]);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    const jobs = row(page, 'Datos de cada puesto');
+    await jobs.getByRole('link', { name: 'Experiencia: Primera · Almendra Software, fecha de fin' }).click();
+    await page.getByRole('button', { name: 'Borrar puesto 1', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toBeVisible();
+    await expect(jobs).toContainText('Primera · Almendra Software. Ya no está en el CV.');
+    await jobs.getByRole('link', { name: 'Experiencia: Segunda · Kiosco Digital, fecha de fin' }).click();
+    const first = page.getByRole('listitem', { name: 'Puesto 1', exact: true });
+    await expect(first).toBeFocused();
+    await expect(first.getByLabel('Empresa')).toHaveValue('Kiosco Digital');
+
+    await page.goBack();
+    await page.getByRole('link', { name: 'Ver oferta' }).click();
+    await removeJobPosting(page, role);
+  });
+
+  test('con el CV elegido borrado en otra pestaña, lo dice y lo saca de la lista', async ({ page, context }) => {
+    const [cvName, role] = [unique('Para borrar'), unique('Backend sin CV')];
+    await createCv(page, cvName, []);
+    await createCv(page, unique('Queda'), []);
+    await createCv(page, unique('También queda'), []);
+    await createJobPosting(page, role, SPANISH);
+    await page.getByLabel('CV base').selectOption({ label: `${cvName} (español)` });
+
+    const other = await context.newPage();
+    await other.goto('/base-cvs');
+    await other.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
+    await other.getByRole('menuitem', { name: 'Borrar' }).click();
+    await other.getByRole('dialog').getByRole('button', { name: 'Borrar CV base' }).click();
+    await expect(other.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
+    await other.close();
+
+    await page.getByRole('button', { name: 'Analizar oferta' }).click();
+    await expect(page.getByText('Este CV ya no existe: se borró en otra pestaña. Elegí otro.')).toBeVisible();
+    await expect(page.getByLabel('CV base').getByRole('option', { name: cvName })).toHaveCount(0);
+    await expect(page.getByLabel('CV base')).toHaveValue('');
+    await removeJobPosting(page, role);
+  });
+
   test('de una sección propia mal titulada, o sin título, va a su título en el editor', async ({ page }) => {
     const [cvName, role] = [unique('Con secciones propias'), unique('Backend con voluntariado')];
     await page.goto('/base-cvs/new');

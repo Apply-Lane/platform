@@ -49,6 +49,8 @@ Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja ca
 
 Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE_VERSION` (`src/cv/template/cv-template.ts`), porque cada exportación guarda con cuál se hizo (ADR-0007, decisión 5).
 
+Qué elementos salen en el papel lo decide una sola regla, `src/cv/printed-content.ts`: el template imprime esos y el análisis revisa esos. Un campo o una sección nueva se suma ahí, y `test/analysis-paper.spec.ts` compara los dos con CVs al azar.
+
 Exportar dos veces la misma `revision` con el mismo template devuelve la misma exportación (`cv-export.service.ts`). Por eso todo cambio que se ve en el papel sube la `revision`, también uno que no sea del contenido, como el idioma.
 
 Borrar un CV base (`CvRepository.deleteBase`) borra lo que cuelga de él en `cv`. Una tabla de otro módulo que apunta a un CV resuelve su parte en `schema.prisma`, con el `onDelete` de su relación, y `cv` no la conoce.

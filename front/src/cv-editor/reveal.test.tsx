@@ -41,6 +41,9 @@ describe('Llevar el foco a un elemento del CV', () => {
     reveal(fullContent.experience[0]!.bullets[1]!.id);
     expect(within(job(1)).getByRole('textbox', { name: 'Bullet 2' })).toHaveFocus();
 
+    reveal(fullContent.summary!.id);
+    expect(screen.getByRole('textbox', { name: 'Resumen' })).toHaveFocus();
+
     reveal(fullContent.contact.links[1]!.id);
     expect(screen.getByRole('textbox', { name: 'Link 2' })).toHaveFocus();
   });

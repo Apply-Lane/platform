@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Analysis, BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField } from '@/forms/fields';
@@ -21,6 +21,10 @@ export function AnalyzeForm({
 }) {
   const form = useAnalysisForm(action);
   const reasonId = useId();
+  const [chosen, setChosen] = useState('');
+  // Si el elegido se borró en otra pestaña, el navegador seleccionaría otro sin avisar.
+  const exists = baseCvs.some(({ id }) => id === chosen);
+  const cvId = exists ? chosen : baseCvs.length === 1 ? baseCvs[0]!.id : '';
   const element = useRef<HTMLFormElement>(null);
 
   // Al enviar, el botón se deshabilita y el foco se pierde.
@@ -31,7 +35,13 @@ export function AnalyzeForm({
   return (
     <form ref={element} onSubmit={form.onSubmit} noValidate className="flex flex-col gap-200">
       <div className="max-w-[420px]">
-        <SelectField form={form} name="cvId" label="CV base" defaultValue={baseCvs.length === 1 ? baseCvs[0]!.id : ''}>
+        <SelectField
+          form={form}
+          name="cvId"
+          label="CV base"
+          value={cvId}
+          onChange={(event) => setChosen(event.target.value)}
+        >
           {baseCvs.length > 1 && (
             <option value="" disabled>
               Elegí un CV base

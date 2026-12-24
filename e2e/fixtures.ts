@@ -12,13 +12,45 @@ export interface Options {
 // La traza y axe se inyectan en todos los marcos, y el del papel del CV no deja correr scripts. La app no lo provoca.
 const FROM_TOOLS = /^Blocked script execution in '(about:blank|[^']*\/cv-preview)'/;
 
+/** Si la app es otra que la de siempre y no se dice dónde está su API, no se limpia: sería la de otro stack. */
+const API_URL =
+  process.env.E2E_API_URL ??
+  (process.env.E2E_BASE_URL ? undefined : `http://127.0.0.1:${process.env.API_PORT ?? '3001'}`);
+
+const CREATED_PATH = /^\/((?:base-cvs|job-postings)\/[0-9a-f]{8}-[0-9a-f-]{27})$/;
+
+async function deleteCreated(path: string) {
+  try {
+    const response = await fetch(`${API_URL}/api/${path}`, { method: 'DELETE', signal: AbortSignal.timeout(10_000) });
+    if (!response.ok && response.status !== 404) throw new Error(`el back contestó ${response.status}`);
+  } catch (error) {
+    // Sin fallar: taparía el error del test, si lo hubo.
+    console.warn(`No se pudo borrar ${path}, creado por un test:`, error);
+  }
+}
+
 // Cada test arranca en el modo de su proyecto y falla si hubo errores de consola o pedidos fuera de la app.
-export const test = base.extend<Options & { guards: void }>({
+export const test = base.extend<Options & { created: Set<string>; guards: void }>({
   theme: ['dark', { option: true }],
   expectedErrors: [undefined, { option: true }],
 
-  context: async ({ context, baseURL, theme }, use) => {
+  /** Lo que se borra al terminar el test, como `base-cvs/<id>`. Lo que se abre en el navegador se anota solo. */
+  created: async ({}, use) => {
+    const created = new Set<string>();
+    await use(created);
+    if (API_URL) await Promise.all([...created].map(deleteCreated));
+  },
+
+  // Depende de `created`, así lo borra con el navegador ya cerrado: ningún guardado llega después.
+  context: async ({ context, baseURL, theme, created }, use) => {
     await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+    context.on('page', (page) =>
+      page.on('framenavigated', (frame) => {
+        if (frame !== page.mainFrame()) return;
+        const path = CREATED_PATH.exec(new URL(frame.url()).pathname)?.[1];
+        if (path) created.add(path);
+      }),
+    );
     await use(context);
   },
 

@@ -24,13 +24,20 @@ function extract(pdf: Buffer): Extraction {
   return JSON.parse(output.toString());
 }
 
-async function exportCv(request: APIRequestContext, name: string, language: Language, content: object) {
+async function exportCv(
+  request: APIRequestContext,
+  created: Set<string>,
+  name: string,
+  language: Language,
+  content: object,
+) {
   const call = async (method: 'post' | 'put', path: string, data: object) => {
     const response = await request[method](`${API_URL}/api/${path}`, { data });
     expect(response.ok(), await response.text()).toBe(true);
     return response.json();
   };
   const { id, content: empty } = await call('post', 'base-cvs', { name, language });
+  created.add(`base-cvs/${id}`);
   const { revision } = await call('put', `base-cvs/${id}/content`, { revision: 1, content: { ...empty, ...content } });
   const exported = await call('post', `base-cvs/${id}/exports`, { revision });
   const file = await request.get(`${API_URL}/api/cv-exports/${exported.id}/pdf`);
@@ -66,8 +73,8 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
   });
 
   for (const { name, language, cv, pages } of CASES) {
-    test(`dice todo y en orden, sin caracteres raros: ${name}`, async ({ request }) => {
-      const pdf = await exportCv(request, name, language, cv);
+    test(`dice todo y en orden, sin caracteres raros: ${name}`, async ({ request, created }) => {
+      const pdf = await exportCv(request, created, name, language, cv);
 
       const { texts, fonts, images } = extract(pdf);
       const read = await readPdf(pdf);
@@ -95,23 +102,27 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
 
   test('un texto pegado desde otro PDF se puede buscar: sin ligaduras, guiones blandos ni tildes separadas', async ({
     request,
+    created,
   }) => {
     const summary = { id: randomUUID(), text: 'Programacio\u0301n: o\uFB01cina, Post\u00ADgre\u200BSQL' };
 
-    const { texts } = extract(await exportCv(request, 'Texto pegado', 'es', { summary }));
+    const { texts } = extract(await exportCv(request, created, 'Texto pegado', 'es', { summary }));
 
     for (const [extractor, text] of Object.entries(texts)) {
       expect(asRead(text), extractor).toContain('programación: oficina, postgresql');
     }
   });
 
-  test('imprime los símbolos, los emojis y los alfabetos que la tipografía del CV no trae', async ({ request }) => {
+  test('imprime los símbolos, los emojis y los alfabetos que la tipografía del CV no trae', async ({
+    request,
+    created,
+  }) => {
     const readable = ['✓ ✔ ✗ ★ ☆ ⇒ ➜ ⟶ ◆ ☎ ✉', '🚀', '✅', '李明', 'さくら', '김민준', 'สมชาย', 'דוד', 'Արամ', '∈'];
     // Cada extractor ordena o une distinto las letras de estos: alcanza con que tengan dibujo.
     const drawn = ['محمد علي', 'अमित', 'রহিম', 'தமிழ்'];
     const summary = { id: randomUUID(), text: [...readable, ...drawn].join(' ; ') };
 
-    const { texts, fonts } = extract(await exportCv(request, 'Símbolos', 'es', { summary }));
+    const { texts, fonts } = extract(await exportCv(request, created, 'Símbolos', 'es', { summary }));
 
     for (const [extractor, text] of Object.entries(texts)) {
       for (const sample of readable) expect(text, extractor).toContain(sample);

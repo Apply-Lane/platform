@@ -142,6 +142,24 @@ test.describe('CVs base', () => {
     await expectScreenOk(page);
   });
 
+  test('al volver con «Atrás» del editor, el CV editado subió en la lista', async ({ page }) => {
+    const [older, newer] = [unique('Más viejo'), unique('Más nuevo')];
+    await createCv(page, older);
+    await createCv(page, newer);
+    await nav(page).click();
+    // Otros tests también suman CVs: importa el orden entre estos dos.
+    const order = async () =>
+      (await cards(page).getByRole('link').allTextContents()).filter((name) => [older, newer].includes(name));
+    await expect.poll(order).toEqual([newer, older]);
+
+    await page.getByRole('link', { name: older, exact: true }).click();
+    await summary(page).fill('Lo último que se editó.');
+    await saved(page);
+    await page.goBack();
+
+    await expect.poll(order).toEqual([older, newer]);
+  });
+
   test('borra un CV solo con el teclado, y el foco queda en la lista', async ({ page }) => {
     const name = unique('Para borrar');
     await createCv(page, name);

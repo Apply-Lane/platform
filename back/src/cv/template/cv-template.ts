@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Language } from '../../language/index.js';
 import type { CvContentDto } from '../cv-content.dto.js';
+import { printedContent } from '../printed-content.js';
 import { escapeHtml } from './html.js';
 import { PAPER_TOKENS } from './paper-tokens.js';
 import { certifications } from './sections/certifications.js';
@@ -49,7 +50,8 @@ const FONTS = "'Geist', 'Liberation Sans', Arial, sans-serif";
 
 /** Lo único que cambia al editar. */
 export function renderCvBody(content: CvContentDto, language: Language): string {
-  const sections = SECTIONS.flatMap((section) => section.render(content, language)).map(renderSection);
+  const printed = printedContent(content);
+  const sections = SECTIONS.flatMap((section) => section.render(printed, language)).map(renderSection);
   return `<main class="page" lang="${language}">${renderContact(content.contact)}${sections.join('')}</main>`;
 }
 

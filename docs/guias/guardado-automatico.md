@@ -39,12 +39,17 @@ Hay algo por guardar (`pending`) si hay un `sent` o si el documento no es `saved
 - **Antes de salir** con cambios sin guardar, el editor guarda y sigue; si no puede, pregunta. Chrome no deja frenar un segundo «Atrás» seguido: ahí vale lo anterior. Al cerrar o recargar la página pregunta el navegador, si falta guardar algo de cualquier CV.
 - **Exportar a PDF** (`export/exporter.ts`) también vive en la sesión: salir del editor no la corta, y al volver se ve cómo terminó. Primero espera a `autosave.finish()`, y manda la `revision` que quedó. Si no se puede guardar, no exporta la anterior: lo dice. Si el back contesta que esa revisión ya es vieja, es otra pestaña, salvo que se haya seguido escribiendo acá: ahí exporta la nueva. Si contesta que el CV ya no existe, lo dice el estado del guardado (`autosave.gone`), igual que si lo hubiera visto un guardado.
 
+### Las páginas que muestran datos de un CV
+
+El guardado no pasa por una acción, así que Next no se entera: con «Atrás» muestra la página como se cargó, con la lista en el orden viejo o un análisis que no avisa que el CV cambió. Una página nueva que muestre datos de un CV pone `<RefreshAfterEdits loadedAt={requestedAt()} />` (`src/cv-editor/refresh-after-edits.tsx`), con `requestedAt()` antes de leer: si después se guardó un CV en esa pestaña, la pide de nuevo.
+
 ### Desde la lista de CVs base (T09)
 
 La lista cambia CVs que pueden tener una sesión con algo por guardar. Cada acción pasa por `sessions.ts`:
 
 - **Duplicar y cambiar el idioma** parten de lo que tiene el back: `whenSaved` guarda antes lo que falte y, si no se puede, no se hacen y el diálogo dice qué hacer. Mientras espera ese guardado todavía no se mandó nada, y se puede cancelar.
 - **Cambiar el nombre o el idioma** (`change`) no cierra la sesión. El nombre no toca la revisión ni el guardado: cambia el que dicen los avisos y el borrador. El idioma sube la `revision`, así que al abrir el CV empieza otra sesión con lo que trae el servidor. Un editor que ya estaba abierto, en otra pestaña o en esta si la respuesta tardó, se entera al guardar o al exportar: es un conflicto.
+- **Analizar una oferta** también espera a `whenSaved`: el análisis parte de lo que tiene el back.
 - **Borrar** (`remove`) cierra la sesión y borra el borrador. Quien esperaba ese guardado (`finish`) recibe `deleted`. Mientras se borra, un guardado de ese CV que falla no se avisa. Si el borrado falla, todo sigue como estaba.
 
 ## Deshacer y rehacer (T07)
