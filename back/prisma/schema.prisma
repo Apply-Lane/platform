@@ -18,6 +18,7 @@ model Account {
   jobPostings  JobPosting[]
   cvs          Cv[]
   llmSettings  LlmSettings?
+  analyses     Analysis[]
 
   @@map("accounts")
 }
@@ -60,6 +61,8 @@ model JobPosting {
   publishedOn DateTime? @map("published_on") @db.Date
   createdAt   DateTime  @default(now()) @map("created_at")
 
+  analyses Analysis[]
+
   @@index([accountId, createdAt])
   @@map("job_postings")
 }
@@ -84,8 +87,33 @@ model Cv {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
+  analyses Analysis[]
+
   @@index([accountId, kind, updatedAt])
   @@map("cv")
+}
+
+/// No se edita: volver a analizar agrega otro. Se borra con su oferta o con su CV.
+/// @module analysis
+model Analysis {
+  id           String     @id @default(uuid()) @db.Uuid
+  accountId    String     @map("account_id") @db.Uuid
+  account      Account    @relation(fields: [accountId], references: [id])
+  jobPostingId String     @map("job_posting_id") @db.Uuid
+  jobPosting   JobPosting @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  cvId         String     @map("cv_id") @db.Uuid
+  cv           Cv         @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  /// La del contenido que se analizó: si el CV va por otra, el análisis quedó viejo.
+  cvRevision   Int        @map("cv_revision")
+  /// El día del usuario, hasta el que se contó un puesto actual.
+  analyzedOn   DateTime   @map("analyzed_on") @db.Date
+  result       Json
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  @@index([accountId, jobPostingId, createdAt])
+  @@index([jobPostingId])
+  @@index([cvId])
+  @@map("analyses")
 }
 
 enum LlmProvider {

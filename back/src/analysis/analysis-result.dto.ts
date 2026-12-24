@@ -134,7 +134,7 @@ export class RequirementsDto {
 }
 
 /** Una propiedad por categoría del alcance §5.3. Se guarda tal cual: una que se sume después es opcional. */
-export class AnalysisResultDto {
-  @ApiProperty({ type: ParsingDto }) parsing: ParsingDto;
-  @ApiProperty({ type: RequirementsDto }) requirements: RequirementsDto;
+export interface AnalysisResult {
+  parsing: ParsingDto;
+  requirements: RequirementsDto;
 }

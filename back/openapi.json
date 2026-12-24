@@ -647,6 +647,183 @@
           "cv-preview"
         ]
       }
+    },
+    "/api/job-postings/{jobPostingId}/analyses": {
+      "post": {
+        "operationId": "createAnalysis",
+        "parameters": [
+          {
+            "name": "jobPostingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAnalysisDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Analiza una oferta contra un CV base y guarda el resultado",
+        "tags": [
+          "analyses"
+        ]
+      },
+      "get": {
+        "operationId": "listAnalyses",
+        "parameters": [
+          {
+            "name": "jobPostingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Análisis de una oferta, del último al primero",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/job-postings/{jobPostingId}/analyses/{id}": {
+      "get": {
+        "operationId": "getAnalysis",
+        "parameters": [
+          {
+            "name": "jobPostingId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Un análisis, como se guardó",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/analyses/latest": {
+      "get": {
+        "operationId": "listLatestAnalyses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Cualquier error. El `code` dice cuál.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "El último análisis de cada oferta que tiene alguno",
+        "tags": [
+          "analyses"
+        ]
+      }
     }
   },
   "info": {
@@ -954,6 +1131,7 @@
           "validation_failed",
           "not_found",
           "conflict",
+          "job_posting_without_text",
           "payload_too_large",
           "unsupported_media_type",
           "cross_site_request",
@@ -1874,6 +2052,381 @@
         },
         "required": [
           "html"
+        ]
+      },
+      "CreateAnalysisDto": {
+        "type": "object",
+        "properties": {
+          "cvId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "El CV base con el que se compara la oferta."
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Hoy en la zona horaria del usuario, `YYYY-MM-DD`. Hasta ese día cuenta un puesto actual."
+          }
+        },
+        "required": [
+          "cvId",
+          "today"
+        ]
+      },
+      "ParsingCheck": {
+        "type": "string",
+        "enum": [
+          "contact",
+          "section_titles",
+          "jobs",
+          "plain_text",
+          "no_references",
+          "text_layer",
+          "file_size",
+          "contact_in_body",
+          "single_column",
+          "date_format",
+          "no_graphics"
+        ]
+      },
+      "CheckStatus": {
+        "type": "string",
+        "enum": [
+          "passed",
+          "failed",
+          "guaranteed"
+        ],
+        "description": "`guaranteed`: lo cumple siempre el template, sin mirar el CV."
+      },
+      "FindingCode": {
+        "type": "string",
+        "enum": [
+          "email_missing",
+          "email_invalid",
+          "email_repeated",
+          "phone_missing",
+          "phone_invalid",
+          "phone_repeated",
+          "section_title_missing",
+          "section_title_combined",
+          "section_title_unusual",
+          "role_missing",
+          "company_missing",
+          "start_missing",
+          "end_missing",
+          "month_missing",
+          "date_invalid",
+          "dates_inverted",
+          "odd_characters",
+          "spaced_letters",
+          "references"
+        ]
+      },
+      "FindingDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado."
+          },
+          "elementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "El id del elemento del CV. `null` en los datos de contacto, que no tienen."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Con qué se reconoce: el puesto y la empresa, el proyecto, el título de la sección."
+          },
+          "code": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FindingCode"
+              }
+            ]
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "El fragmento que causó el hallazgo, si ayuda a verlo."
+          }
+        },
+        "required": [
+          "field",
+          "elementId",
+          "name",
+          "code",
+          "excerpt"
+        ]
+      },
+      "ParsingCheckDto": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParsingCheck"
+              }
+            ]
+          },
+          "status": {
+            "description": "`guaranteed`: lo cumple siempre el template, sin mirar el CV.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckStatus"
+              }
+            ]
+          },
+          "findings": {
+            "description": "Vacío salvo con `failed`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FindingDto"
+            }
+          }
+        },
+        "required": [
+          "check",
+          "status",
+          "findings"
+        ]
+      },
+      "ParsingDto": {
+        "type": "object",
+        "properties": {
+          "checks": {
+            "description": "Un chequeo que no aplica a este CV no viene.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParsingCheckDto"
+            }
+          }
+        },
+        "required": [
+          "checks"
+        ]
+      },
+      "ExperienceDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Meses con algún puesto, hasta el día del análisis. Dos puestos a la vez cuentan una sola vez."
+          },
+          "uncountedJobs": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Puestos que no se sumaron porque a sus fechas les falta algo o no son válidas."
+          }
+        },
+        "required": [
+          "months",
+          "uncountedJobs"
+        ]
+      },
+      "GapDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado."
+          },
+          "elementId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "El id del elemento del CV. `null` en los datos de contacto, que no tienen."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Con qué se reconoce: el puesto y la empresa, el proyecto, el título de la sección."
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "description": "Primer mes sin ningún puesto, `YYYY-MM`."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "description": "Último mes sin ningún puesto, `YYYY-MM`."
+          },
+          "months": {
+            "type": "integer",
+            "minimum": 7
+          },
+          "untilToday": {
+            "type": "boolean",
+            "description": "No hay un puesto posterior."
+          }
+        },
+        "required": [
+          "field",
+          "elementId",
+          "name",
+          "from",
+          "to",
+          "months",
+          "untilToday"
+        ]
+      },
+      "LanguageMatchDto": {
+        "type": "object",
+        "properties": {
+          "cv": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "jobPosting": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "needsEnglishCv": {
+            "type": "boolean",
+            "description": "La oferta está en inglés y el CV no. Al revés no se avisa."
+          }
+        },
+        "required": [
+          "cv",
+          "jobPosting",
+          "needsEnglishCv"
+        ]
+      },
+      "ComputedDataDto": {
+        "type": "object",
+        "properties": {
+          "experience": {
+            "$ref": "#/components/schemas/ExperienceDto"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GapDto"
+            }
+          },
+          "language": {
+            "$ref": "#/components/schemas/LanguageMatchDto"
+          }
+        },
+        "required": [
+          "experience",
+          "gaps",
+          "language"
+        ]
+      },
+      "RequirementsDto": {
+        "type": "object",
+        "properties": {
+          "computed": {
+            "$ref": "#/components/schemas/ComputedDataDto"
+          }
+        },
+        "required": [
+          "computed"
+        ]
+      },
+      "AnalysisDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobPostingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cvId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cvName": {
+            "type": "string",
+            "description": "El nombre actual del CV."
+          },
+          "analyzedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "El día en que se pidió, en la zona horaria del usuario."
+          },
+          "cvRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "La revisión del CV que se analizó."
+          },
+          "cvChanged": {
+            "type": "boolean",
+            "description": "El CV se editó después del análisis."
+          },
+          "removedElementIds": {
+            "description": "De los elementos que nombra el resultado, los que ya no están en el CV.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "parsing": {
+            "$ref": "#/components/schemas/ParsingDto"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/RequirementsDto"
+          }
+        },
+        "required": [
+          "id",
+          "jobPostingId",
+          "cvId",
+          "cvName",
+          "analyzedOn",
+          "cvRevision",
+          "cvChanged",
+          "removedElementIds",
+          "parsing",
+          "requirements"
+        ]
+      },
+      "AnalysisSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobPostingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cvId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cvName": {
+            "type": "string",
+            "description": "El nombre actual del CV."
+          },
+          "analyzedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "El día en que se pidió, en la zona horaria del usuario."
+          }
+        },
+        "required": [
+          "id",
+          "jobPostingId",
+          "cvId",
+          "cvName",
+          "analyzedOn"
         ]
       }
     }

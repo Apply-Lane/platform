@@ -20,6 +20,11 @@ export const PROBLEMS = {
     title: 'Conflicto',
     detail: 'Ya existe un recurso con ese valor.',
   },
+  job_posting_without_text: {
+    status: 422,
+    title: 'Oferta sin texto',
+    detail: 'La oferta no tiene texto para analizar.',
+  },
   payload_too_large: {
     status: 413,
     title: 'Pedido demasiado grande',

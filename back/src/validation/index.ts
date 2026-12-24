@@ -1,7 +1,7 @@
 import { Param, ParseUUIDPipe } from '@nestjs/common';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { IsISO8601, IsNotEmpty, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { ProblemException } from '../problem/index.js';
 
 /** PostgreSQL no acepta el carácter nulo ni un surrogate suelto, que a veces vienen en un texto pegado. */
@@ -37,7 +37,13 @@ export const nullableText = (max: number, description: string) => (target: objec
   MaxLength(max)(target, key);
 };
 
+/** Un día sin hora, `YYYY-MM-DD`. */
+export const calendarDate = () => (target: object, key: string) => {
+  Matches(/^\d{4}-\d{2}-\d{2}$/)(target, key);
+  IsISO8601({ strict: true })(target, key);
+};
+
 /** El `:id` de la ruta. Uno que no es un uuid no existe: 404, no 400. */
-export function IdParam(): ParameterDecorator {
-  return Param('id', new ParseUUIDPipe({ exceptionFactory: () => new ProblemException('not_found') }));
+export function IdParam(name = 'id'): ParameterDecorator {
+  return Param(name, new ParseUUIDPipe({ exceptionFactory: () => new ProblemException('not_found') }));
 }

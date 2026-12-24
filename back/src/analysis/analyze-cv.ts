@@ -1,6 +1,6 @@
 import type { CvContentDto } from '../cv/index.js';
 import type { Language } from '../language/index.js';
-import type { AnalysisResultDto } from './analysis-result.dto.js';
+import type { AnalysisResult } from './analysis-result.dto.js';
 import { experienceOf, gapsOf } from './experience.js';
 import { checkParsing } from './parsing.js';
 
@@ -13,7 +13,7 @@ export interface AnalysisInput {
 }
 
 /** Lo que se sabe sin el LLM. Con la misma entrada da siempre lo mismo. */
-export function analyzeCv({ content, cvLanguage, jobPostingLanguage, today }: AnalysisInput): AnalysisResultDto {
+export function analyzeCv({ content, cvLanguage, jobPostingLanguage, today }: AnalysisInput): AnalysisResult {
   return {
     parsing: checkParsing(content, today),
     requirements: {

@@ -181,6 +181,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/job-postings/{jobPostingId}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Análisis de una oferta, del último al primero */
+        get: operations["listAnalyses"];
+        put?: never;
+        /** Analiza una oferta contra un CV base y guarda el resultado */
+        post: operations["createAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/job-postings/{jobPostingId}/analyses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un análisis, como se guardó */
+        get: operations["getAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyses/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El último análisis de cada oferta que tiene alguno */
+        get: operations["listLatestAnalyses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -301,7 +353,7 @@ export interface components {
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "job_posting_without_text" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {
@@ -581,6 +633,128 @@ export interface components {
         CvPreviewDto: {
             /** @description El `<main>` del papel, con todo dato escapado. Va dentro del `<body>` de la cáscara. */
             html: string;
+        };
+        CreateAnalysisDto: {
+            /**
+             * Format: uuid
+             * @description El CV base con el que se compara la oferta.
+             */
+            cvId: string;
+            /**
+             * Format: date
+             * @description Hoy en la zona horaria del usuario, `YYYY-MM-DD`. Hasta ese día cuenta un puesto actual.
+             */
+            today: string;
+        };
+        /** @enum {string} */
+        ParsingCheck: "contact" | "section_titles" | "jobs" | "plain_text" | "no_references" | "text_layer" | "file_size" | "contact_in_body" | "single_column" | "date_format" | "no_graphics";
+        /**
+         * @description `guaranteed`: lo cumple siempre el template, sin mirar el CV.
+         * @enum {string}
+         */
+        CheckStatus: "passed" | "failed" | "guaranteed";
+        /** @enum {string} */
+        FindingCode: "email_missing" | "email_invalid" | "email_repeated" | "phone_missing" | "phone_invalid" | "phone_repeated" | "section_title_missing" | "section_title_combined" | "section_title_unusual" | "role_missing" | "company_missing" | "start_missing" | "end_missing" | "month_missing" | "date_invalid" | "dates_inverted" | "odd_characters" | "spaced_letters" | "references";
+        FindingDto: {
+            /** @description La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado. */
+            field: string;
+            /**
+             * Format: uuid
+             * @description El id del elemento del CV. `null` en los datos de contacto, que no tienen.
+             */
+            elementId: string | null;
+            /** @description Con qué se reconoce: el puesto y la empresa, el proyecto, el título de la sección. */
+            name: string | null;
+            code: components["schemas"]["FindingCode"];
+            /** @description El fragmento que causó el hallazgo, si ayuda a verlo. */
+            excerpt: string | null;
+        };
+        ParsingCheckDto: {
+            check: components["schemas"]["ParsingCheck"];
+            /** @description `guaranteed`: lo cumple siempre el template, sin mirar el CV. */
+            status: components["schemas"]["CheckStatus"];
+            /** @description Vacío salvo con `failed`. */
+            findings: components["schemas"]["FindingDto"][];
+        };
+        ParsingDto: {
+            /** @description Un chequeo que no aplica a este CV no viene. */
+            checks: components["schemas"]["ParsingCheckDto"][];
+        };
+        ExperienceDto: {
+            /** @description Meses con algún puesto, hasta el día del análisis. Dos puestos a la vez cuentan una sola vez. */
+            months: number;
+            /** @description Puestos que no se sumaron porque a sus fechas les falta algo o no son válidas. */
+            uncountedJobs: number;
+        };
+        GapDto: {
+            /** @description La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado. */
+            field: string;
+            /**
+             * Format: uuid
+             * @description El id del elemento del CV. `null` en los datos de contacto, que no tienen.
+             */
+            elementId: string | null;
+            /** @description Con qué se reconoce: el puesto y la empresa, el proyecto, el título de la sección. */
+            name: string | null;
+            /** @description Primer mes sin ningún puesto, `YYYY-MM`. */
+            from: string;
+            /** @description Último mes sin ningún puesto, `YYYY-MM`. */
+            to: string;
+            months: number;
+            /** @description No hay un puesto posterior. */
+            untilToday: boolean;
+        };
+        LanguageMatchDto: {
+            cv: components["schemas"]["Language"];
+            jobPosting: components["schemas"]["Language"];
+            /** @description La oferta está en inglés y el CV no. Al revés no se avisa. */
+            needsEnglishCv: boolean;
+        };
+        ComputedDataDto: {
+            experience: components["schemas"]["ExperienceDto"];
+            gaps: components["schemas"]["GapDto"][];
+            language: components["schemas"]["LanguageMatchDto"];
+        };
+        RequirementsDto: {
+            computed: components["schemas"]["ComputedDataDto"];
+        };
+        AnalysisDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobPostingId: string;
+            /** Format: uuid */
+            cvId: string;
+            /** @description El nombre actual del CV. */
+            cvName: string;
+            /**
+             * Format: date
+             * @description El día en que se pidió, en la zona horaria del usuario.
+             */
+            analyzedOn: string;
+            /** @description La revisión del CV que se analizó. */
+            cvRevision: number;
+            /** @description El CV se editó después del análisis. */
+            cvChanged: boolean;
+            /** @description De los elementos que nombra el resultado, los que ya no están en el CV. */
+            removedElementIds: string[];
+            parsing: components["schemas"]["ParsingDto"];
+            requirements: components["schemas"]["RequirementsDto"];
+        };
+        AnalysisSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobPostingId: string;
+            /** Format: uuid */
+            cvId: string;
+            /** @description El nombre actual del CV. */
+            cvName: string;
+            /**
+             * Format: date
+             * @description El día en que se pidió, en la zona horaria del usuario.
+             */
+            analyzedOn: string;
         };
     };
     responses: never;
@@ -1092,6 +1266,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CvPreviewDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    listAnalyses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobPostingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisSummaryDto"][];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    createAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobPostingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalysisDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    getAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobPostingId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    listLatestAnalyses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisSummaryDto"][];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

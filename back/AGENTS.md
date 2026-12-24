@@ -56,7 +56,7 @@ Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE
 `npm run db:seed` (raíz) carga los de `src/sample-data/`. El ticket que agrega una entidad suma los suyos: un archivo con los datos y su `SampleSet` en `sample-data.service.ts`, sobre el servicio del módulo (`list`, `find`, `create` con `id` y `deleteIfUnchanged`).
 
 - El id sale de la clave de cada ejemplo, y por él se reconoce qué cargó el comando: una clave no se renombra ni se reutiliza.
-- Un ejemplo del que cuelga algo del usuario (una versión, una postulación) se trata como editado: se conserva y se avisa, también con `--discard-edits`. Lo implementa el ticket que suma la primera relación.
+- Un ejemplo del que cuelga algo del usuario (una versión, una postulación) se trata como editado: se conserva y se avisa, también con `--discard-edits`. Lo implementa el ticket que suma la primera relación. Un análisis no cuenta (provisorio, T12, #28): se calcula de nuevo con un clic, y se borra con su CV o su oferta. Por lo mismo, no hay análisis de ejemplo.
 - Cargar un ejemplo no registra eventos de las métricas: no es un hecho del usuario, y el registro no se puede borrar. Si hacen falta métricas de ejemplo (#37, #38), lo decide el equipo.
 
 ## Configuración y logs
