@@ -3,11 +3,16 @@ import type { LogLevel } from '@nestjs/common';
 /** Del más detallado al más grave: el orden importa. */
 export const LOG_LEVELS = ['verbose', 'debug', 'log', 'warn', 'error', 'fatal'] as const satisfies LogLevel[];
 
+/** En lugar de la URL del servicio `pdf`: usa el PDF falso de los tests. */
+export const FAKE_PDF = 'fake';
+
 /** También es el token de Nest. */
 export abstract class AppConfig {
   declare readonly databaseUrl: string;
   declare readonly port: number;
   declare readonly logLevel: LogLevel;
+  /** La URL del servicio `pdf`, o `FAKE_PDF`. */
+  declare readonly pdfUrl: string;
 }
 
 type Env = Record<string, string | undefined>;
@@ -44,6 +49,13 @@ const SCHEMA: { [K in keyof AppConfig]: [name: string, variable: Variable<AppCon
       description: `uno de ${LOG_LEVELS.join(', ')}`,
       fallback: 'log',
       parse: (raw) => LOG_LEVELS.find((level) => level === raw),
+    },
+  ],
+  pdfUrl: [
+    'PDF_URL',
+    {
+      description: `la URL del servicio pdf, por ejemplo http://pdf:3002, o «${FAKE_PDF}» para no usarlo`,
+      parse: (raw) => (raw === FAKE_PDF || /^https?:$/.test(urlProtocol(raw) ?? '') ? raw : undefined),
     },
   ],
 };

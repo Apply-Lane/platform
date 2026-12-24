@@ -18,6 +18,11 @@ const messages: Record<ProblemCode, string> = {
   payload_too_large: 'El contenido es demasiado grande para guardarlo. Acortalo y volvé a intentar.',
   internal_error: 'Algo falló en Apply Lane. Probá de nuevo en unos segundos.',
   service_unavailable: 'Apply Lane no puede atender el pedido ahora. Probá de nuevo en unos segundos.',
+  pdf_unavailable:
+    'No pudimos generar el PDF: el servicio que lo arma no responde. Revisá que la app esté levantada completa y volvé a intentar.',
+  pdf_busy: 'Hay demasiados PDF en espera. Probá de nuevo en unos segundos.',
+  pdf_timeout: 'El PDF tardó demasiado en generarse. Volvé a intentar; si pasa de nuevo, acortá el contenido.',
+  pdf_too_large: 'El contenido es demasiado grande para exportarlo. Acortalo y volvé a intentar.',
 };
 
 const fieldMessages: Record<FieldProblemCode, string> = {
