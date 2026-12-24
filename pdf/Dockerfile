@@ -15,6 +15,10 @@ COPY --chown=node:node src/chrome.ts ./src/
 COPY scripts ./scripts
 RUN apt-get update && npm run browser -- --install-deps \
   && rm -rf /var/lib/apt/lists/*
+# Lo que la tipografía del CV no trae: símbolos, emojis y los demás alfabetos. Sin ellas salen cajas vacías (unos 65 MB).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    fonts-dejavu-core fonts-noto-color-emoji fonts-noto-core fonts-wqy-microhei \
+  && rm -rf /var/lib/apt/lists/*
 COPY --chown=node:node src ./src
 USER node
 EXPOSE 3002

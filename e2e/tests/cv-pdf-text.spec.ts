@@ -104,4 +104,21 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
       expect(asRead(text), extractor).toContain('programación: oficina, postgresql');
     }
   });
+
+  test('imprime los símbolos, los emojis y los alfabetos que la tipografía del CV no trae', async ({ request }) => {
+    const readable = ['✓ ✔ ✗ ★ ☆ ⇒ ➜ ⟶ ◆ ☎ ✉', '🚀', '✅', '李明', 'さくら', '김민준', 'สมชาย', 'דוד', 'Արամ', '∈'];
+    // Cada extractor ordena o une distinto las letras de estos: alcanza con que tengan dibujo.
+    const drawn = ['محمد علي', 'अमित', 'রহিম', 'தமிழ்'];
+    const summary = { id: randomUUID(), text: [...readable, ...drawn].join(' ; ') };
+
+    const { texts, fonts } = extract(await exportCv(request, 'Símbolos', 'es', { summary }));
+
+    for (const [extractor, text] of Object.entries(texts)) {
+      for (const sample of readable) expect(text, extractor).toContain(sample);
+      expect(text, extractor).not.toContain('(cid:');
+    }
+    for (const alphabet of ['Arabic|DejaVu', 'Devanagari', 'Bengali', 'Tamil']) {
+      expect(fonts.map(({ name }) => name)).toContainEqual(expect.stringMatching(alphabet));
+    }
+  });
 });
