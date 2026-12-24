@@ -15,7 +15,7 @@ import {
 } from './sample-data/index.js';
 
 const USAGE = `Uso: npm run db:seed [-- --reset [--discard-edits]]
-  --reset          borra los datos de ejemplo y los vuelve a cargar; conserva los que editaste
+  --reset          borra los datos de ejemplo y los vuelve a cargar; conserva los que editaste o exportaste
   --discard-edits  con --reset, borra también los que editaste
 Lo que creaste vos no se borra nunca.`;
 
@@ -74,7 +74,8 @@ function describe(results: SampleSetResult[]): string {
   );
   const edited = results.flatMap(({ entity, edited }) => edited.map((key) => `  ${entity}: ${key}`));
   const notice = [
-    'Estos no se borraron porque ya no son iguales al ejemplo original. Para borrarlos también: --reset --discard-edits',
+    'Estos no se borraron: ya no son iguales al ejemplo original, o los exportaste.',
+    'Para borrar también los editados: --reset --discard-edits. Los exportados se conservan siempre.',
     ...edited,
   ];
   return ['Datos de ejemplo en la cuenta local:', ...lines, ...(edited.length ? notice : [])].join('\n');
