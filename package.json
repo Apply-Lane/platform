@@ -10,6 +10,7 @@
     "format": "npm --prefix back run format && npm --prefix front run format",
     "check": "npm --prefix back run check && npm --prefix front run check",
     "audit": "npm --prefix back run audit && npm --prefix front run audit",
+    "db:seed": "docker compose exec -T backend npm run --silent seed --",
     "db:backup": "sh scripts/db-backup.sh",
     "db:restore": "sh scripts/db-restore.sh"
   }

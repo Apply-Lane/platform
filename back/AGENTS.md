@@ -44,6 +44,10 @@ El lint no ve, y se cuida a mano:
 
 Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja cambios sin commitear.
 
+## Datos de ejemplo
+
+`npm run db:seed` (raíz) carga los de `src/sample-data/`. El ticket que agrega una entidad suma los suyos: un archivo con los datos y su `SampleSet` en `sample-data.service.ts`, sobre el servicio del módulo (`list`, `find`, `create` con `id` y `delete`). El id sale de la clave de cada ejemplo, y por él se reconoce qué cargó el comando: una clave no se renombra ni se reutiliza.
+
 ## Configuración y logs
 
 - **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`.

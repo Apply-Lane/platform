@@ -58,6 +58,7 @@ Abrir <http://localhost:3000>. La cuenta local se crea sola en el primer arranqu
 | `db` | PostgreSQL 17 | 5432 |
 
 - `--watch` sincroniza el código de `front/` y `back/` con los contenedores: Next y Nest recargan sin reconstruir imágenes. Cambiar dependencias o el esquema de Prisma reconstruye la imagen afectada sola.
+- Datos de ejemplo para ver las pantallas con contenido: `npm run db:seed`, con la app levantada. Correrlo de nuevo no duplica ni pisa nada; `npm run db:seed -- --reset` los borra y los vuelve a cargar, sin tocar lo que creaste vos y avisando los que editaste. Con las imágenes de producción se niega.
 - Imágenes de producción, sin dependencias de desarrollo: `docker compose -f compose.yaml -f compose.prod.yaml up --build`.
 - Empezar de cero (borra la base local): `docker compose down -v`. **Borra todos tus datos sin preguntar**: antes, `npm run db:backup` (ver [Tus datos](#tus-datos)).
 - Los puertos escuchan solo en `127.0.0.1` y se cambian con `WEB_PORT`, `API_PORT` y `DB_PORT` (ver `.env.example`).
