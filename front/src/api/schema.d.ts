@@ -65,14 +65,14 @@ export interface paths {
         };
         /** Una oferta con su texto original */
         get: operations["getJobPosting"];
-        /** Corrige los datos de una oferta; el texto no cambia */
-        put: operations["updateJobPosting"];
+        put?: never;
         post?: never;
         /** Borra una oferta */
         delete: operations["deleteJobPosting"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Corrige los datos de una oferta que se mandan; los demás y el texto no cambian */
+        patch: operations["updateJobPosting"];
         trace?: never;
     };
     "/api/llm/settings": {
@@ -383,17 +383,17 @@ export interface components {
         };
         UpdateJobPostingDto: {
             /** @description Empresa que publica la oferta. */
-            company: string;
+            company?: string;
             /** @description Puesto que se ofrece. */
-            role: string;
+            role?: string;
             /** @description Lugar del puesto, como lo dice la oferta. `null` si no se conoce. */
-            location: string | null;
+            location?: string | null;
             /**
              * Format: date
              * @description Fecha de publicación, `YYYY-MM-DD`. `null` si no se conoce.
              */
-            publishedOn: string | null;
-            language: components["schemas"]["Language"];
+            publishedOn?: string | null;
+            language?: components["schemas"]["Language"];
         };
         /** @enum {string} */
         LlmProvider: "anthropic";
@@ -1002,6 +1002,34 @@ export interface operations {
             };
         };
     };
+    deleteJobPosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     updateJobPosting: {
         parameters: {
             query?: never;
@@ -1024,34 +1052,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobPostingDto"];
                 };
-            };
-            /** @description Cualquier error. El `code` dice cuál. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    deleteJobPosting: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Cualquier error. El `code` dice cuál. */
             default: {

@@ -4,6 +4,8 @@ import { LanguageOptions } from '@/forms/language';
 import type { ActionForm } from '@/forms/use-action-form';
 import type { ExtractedField, Extraction } from './use-extraction';
 
+export const LEAVE_TEXT = 'Si salís ahora, se pierde lo que escribiste en esta oferta.';
+
 /** Sin `jobPosting` es una oferta nueva, y el idioma se puede dejar para que lo detecte el back. */
 export function JobPostingFields({
   form,

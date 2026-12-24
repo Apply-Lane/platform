@@ -44,11 +44,15 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
   <input id="name" {...form.field('name')} />
   <InlineError {...form.fieldError('name')} />
   <InlineError>{form.error?.message}</InlineError>
-  <Button type="submit" disabled={form.pending}>Crear CV base</Button>
+  <Button type="submit" aria-disabled={form.pending}>Crear CV base</Button>
 </form>
 ```
 
 - El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
+- **El botón que envía** va con `aria-disabled`, no con `disabled`, que le saca el foco. El hook ignora un segundo envío. Si falla, lleva el foco al primer campo con error, salvo que ya se haya seguido en otro.
+- **Si crea algo**, `unanswered` dice qué hacer cuando se pierde la respuesta: puede haberse creado, y repetirlo lo duplica. El ejemplo es `src/base-cv/create-base-cv-form.tsx`.
+- **Si se puede perder lo escrito**, al lado del formulario va `<UnsavedChangesGuard>` (`src/forms/unsaved-changes-guard.tsx`), que pregunta antes de salir, cerrar o recargar.
+- **Editar** es un `PATCH` con solo lo que cambió respecto de lo que se abrió, así una pestaña vieja no revierte lo que corrigió otra. El ejemplo es `src/job-posting/edit-job-posting-form.tsx`.
 - El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
 - Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.
 - **En un diálogo** (`FormDialog`, `ConfirmDialog`) va `useDialogForm`, y el diálogo recibe el formulario entero en `form`. Con el pedido enviado no se cierra, ni con Escape, porque la acción se haría igual. A los 30 segundos devuelve el control: si la acción se hizo y falta la pantalla nueva, se cierra; si nadie contestó, lo dice y deja cancelar o recargar la página. No deja reintentar, porque Next encola las acciones y se haría dos veces.
@@ -58,7 +62,7 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
 ## Archivos
 
 - **Subir**: el archivo va en el formulario, `<input type="file" {...form.field('file')} />`. La acción se lo reenvía al back como multipart, con el `FormData` como `body` de `serverApi().POST(...)`. `useActionForm` no manda un formulario cuyos archivos juntos pesen más de `MAX_UPLOAD_BYTES` (`src/files/upload.ts`), y el campo del archivo que hace pasar el tope lo dice. `next.config.ts` fija con ese valor el tope del cuerpo de las acciones. El valor es una **hipótesis** hasta S8 (#14), y el back aplica después sus propios límites.
-- **Bajar**: un `route.ts` con `GET` que responde `relayDownload(serverApi().GET(..., { parseAs: 'stream' }))`. En el navegador, `useDownload()` con la URL de ese route handler: estado mientras baja, error inline y un solo pedido por doble clic. Si antes hay que crear el archivo, eso es otro pedido, y para bajarlo fuera de un componente está `downloadFile()`: `src/cv-editor/export/exporter.ts` exporta con un `POST` y después baja el PDF.
+- **Bajar**: un `route.ts` con `GET` que responde `relayDownload(serverApi().GET(..., { parseAs: 'stream' }))`. En el navegador, `downloadFile()` (`src/files/download-file.ts`) con la URL de ese route handler. Si antes hay que crear el archivo, eso es otro pedido: `src/cv-editor/export/exporter.ts` exporta con un `POST` y después baja el PDF.
 - Un route handler no tiene el chequeo de origen (CSRF) que Next hace en las acciones. El que gasta tokens del usuario o cambia algo empieza con `rejectForeignRequest` (`src/api/request-guard.ts`).
 
 ## Lo de Next 16 que afecta esta convención

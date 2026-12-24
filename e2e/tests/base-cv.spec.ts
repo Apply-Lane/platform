@@ -229,14 +229,15 @@ test.describe('CVs base', () => {
       await page.route(cut, (route) =>
         route.request().method() === 'POST' ? route.abort('connectionrefused') : route.continue(),
       );
-      for (const [action, submit] of [
-        ['Cambiar nombre o idioma', 'Guardar cambios'],
-        ['Duplicar', 'Duplicar CV base'],
-        ['Borrar', 'Borrar CV base'],
+      for (const [action, submit, message] of [
+        ['Cambiar nombre o idioma', 'Guardar cambios', 'No se pudo conectar con Apply Lane.'],
+        // Repetirlo podría dejar dos copias.
+        ['Duplicar', 'Duplicar CV base', 'Puede que el CV se haya duplicado igual'],
+        ['Borrar', 'Borrar CV base', 'No se pudo conectar con Apply Lane.'],
       ] as const) {
         const dialog = await choose(page, name, action);
         await dialog.getByRole('button', { name: submit }).click();
-        await expect(dialog.getByRole('alert')).toContainText('No se pudo conectar con Apply Lane.');
+        await expect(dialog.getByRole('alert')).toContainText(message);
         await expectScreenOk(page);
         await dialog.getByRole('button', { name: 'Cancelar' }).click();
         await expectDialogGone(page);

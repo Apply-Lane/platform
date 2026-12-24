@@ -1,16 +1,14 @@
 import 'server-only';
+import { isKnownHost } from './known-host';
 import { ApiError, type Problem } from './problem';
 import { failure } from './result';
-
-/** Compose publica el front solo en esta máquina. Otro nombre es una página ajena que apunta su dominio acá. */
-const KNOWN_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 
 /**
  * Next chequea el origen de las acciones, no el de un route handler. El que gasta tokens de la key del usuario atiende
  * solo a la app, con el criterio de `back/src/request-guard.ts`. Devuelve el rechazo, o `null` si puede seguir.
  */
 export function rejectForeignRequest({ headers }: Request): Response | null {
-  if (!KNOWN_HOST.test(headers.get('host') ?? '') || isFromAnotherOrigin(headers)) {
+  if (!isKnownHost(headers) || isFromAnotherOrigin(headers)) {
     return rejection({ status: 403, code: 'cross_site_request', title: 'Pedido de otro sitio' });
   }
   if (!/^application\/json\b/i.test(headers.get('content-type') ?? '')) {

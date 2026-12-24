@@ -282,6 +282,14 @@ describe('Si algo falla', () => {
   });
 });
 
+it('si se pierde la respuesta al duplicar, dice que puede haberse duplicado', async () => {
+  renderPage([backend], { duplicate: async () => failure(new TypeError('fetch failed')) });
+  const dialog = await choose('Backend', 'Duplicar');
+  await submit(dialog, 'Duplicar CV base');
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Puede que el CV se haya duplicado igual');
+});
+
 describe('Con cambios del CV sin guardar', () => {
   const unreachable: SaveContent = async () => failure(new TypeError('fetch failed'));
 
@@ -360,7 +368,7 @@ describe('Mientras se espera', () => {
     const dialog = await choose('Datos', action);
     await userEvent.selectOptions(within(dialog).getByLabelText('Idioma del CV'), 'Inglés');
     await submit(dialog, button);
-    expect(within(dialog).getByRole('button', { name: 'Guardando el CV' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Guardando el CV' })).toHaveAttribute('aria-disabled', 'true');
 
     await submit(dialog, 'Cancelar');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

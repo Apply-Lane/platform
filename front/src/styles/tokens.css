@@ -147,6 +147,7 @@
 :root { --red-300: #EE8A83; }                                   /* nuevo: rojo claro para texto de error sobre fondos oscuros (6,7:1 sobre gris 850) */
 :root, [data-theme="dark"] {
   --text-error: var(--red-300);                                 /* nuevo: texto de error y ayuda de campo inválido; --status-rejected no llega a 4,5:1 */
+  --text-warning: var(--yellow-300);                            /* nuevo (2026-12-24): aviso de algo que igual se guardó; 9:1 sobre gris 850 */
   --text-on-paper-muted: var(--gray-600);                       /* nuevo: texto secundario sobre papel (contacto, fechas); el papel es blanco en ambos modos */
   --chart-accent: var(--accent-500);                            /* nuevo: relleno de barras y líneas en métricas */
   --chart-sug-accepted: var(--green-400);                       /* nuevo (2026-11-05): segmentos de sugerencias en gráficos; validado con dataviz contra gris 850 */
@@ -155,6 +156,7 @@
 }
 [data-theme="light"] {
   --text-error: var(--red-700);                                 /* nuevo: 8:1 sobre blanco */
+  --text-warning: var(--yellow-700);                            /* nuevo (2026-12-24): 5:1 sobre blanco */
   --text-on-paper-muted: var(--gray-600);
   --chart-accent: var(--accent-600);                            /* nuevo: el coral 500 no llega a 3:1 sobre blanco; el 600 sí */
   --chart-sug-accepted: var(--green-700);                       /* nuevo (2026-11-05): con amarillo 700 y gris 600 (los --sug-* claros) verde y amarillo no se distinguen bien */

@@ -104,6 +104,8 @@ services:
           action: rebuild
         - path: front/instrumentation.ts
           action: rebuild
+        - path: front/proxy.ts
+          action: rebuild
 
 networks:
   pdf:

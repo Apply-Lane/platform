@@ -21,7 +21,7 @@ export function UntitledSections() {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-75 not-has-[button]:-mt-100">
-      <div className="flex min-w-0 flex-1 basis-[240px] items-center gap-75 body-6 text-text-error">
+      <div className="flex min-w-0 flex-1 basis-[240px] items-center gap-75 body-6 text-text-warning">
         {first && <Icon name="warning" size={16} className="shrink-0" />}
         <p role="status" className="min-w-0">
           {hidden.length === 1 && 'Hay una sección sin título que no sale en el CV.'}

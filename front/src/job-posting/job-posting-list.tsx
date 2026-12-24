@@ -52,7 +52,7 @@ export function JobPostingList({
             return (
               <tr
                 key={id}
-                className="relative border-0 border-b border-solid border-border-primary transition-[background-color] duration-[var(--dur-color)] ease-brand last:border-b-0 hover:bg-surface-primary-hover"
+                className="relative border-0 border-b border-solid border-border-primary transition-[background-color] duration-[var(--dur-color)] ease-brand last:border-b-0 hover:bg-surface-primary-hover active:bg-surface-secondary-hover"
               >
                 <td className={cell}>
                   <Link

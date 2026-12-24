@@ -233,6 +233,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await expect.poll(() => llm.statusOf(second)).toBe('waiting');
 
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page).toHaveURL('/job-postings');
     await expect.poll(() => llm.statusOf(second)).toBe('cancelled');
   });
@@ -280,6 +281,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await expectScreenOk(page);
     expect(requests).not.toContain('/job-postings/extraction');
     await page.getByRole('main').getByRole('link', { name: 'Configurar LLM' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page).toHaveURL('/account/llm');
   });
 });

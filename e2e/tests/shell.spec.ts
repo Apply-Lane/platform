@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectLoaded, expectScreenOk, test } from '../fixtures';
 
 const areas = [
   { href: '/', label: 'Inicio' },
@@ -21,7 +21,52 @@ test.describe('Shell', () => {
       await expect(page).toHaveURL(area.href);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(area.label);
       await expect(nav.getByRole('link', { name: area.label })).toHaveAttribute('aria-current', 'page');
+      await expectLoaded(page);
       await expectScreenOk(page);
+    }
+  });
+
+  test('otro sitio no la puede abrir con su nombre ni mostrarla adentro de una página suya', async ({ request }) => {
+    const foreign = await request.get('/base-cvs', { headers: { host: 'cv.example' } });
+    expect(foreign.status()).toBe(403);
+    expect(await foreign.text()).toBe('Apply Lane solo se abre desde esta máquina, en localhost.');
+
+    for (const path of ['/', '/base-cvs', '/cv-preview']) {
+      const response = await request.get(path);
+      expect(response.headers()['content-security-policy'], path).toBe("frame-ancestors 'self'");
+    }
+  });
+
+  test('al bajar, el contenido no asoma por arriba de la topbar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 300 });
+    await page.goto('/job-postings/new');
+    await page.getByRole('button', { name: 'Guardar oferta' }).scrollIntoViewIfNeeded();
+
+    const above = await page.evaluate(() => {
+      const { left, right, top } = document.querySelector('header')!.getBoundingClientRect();
+      return [left + 1, (left + right) / 2, right - 1].map((x) =>
+        Boolean(document.elementFromPoint(x, top - 4)?.closest('header')),
+      );
+    });
+    expect(above).toEqual([true, true, true]);
+  });
+
+  test('las opciones del menú de cuenta miden al menos 44 px', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menú de cuenta' }).click();
+
+    for (const option of await page.getByRole('menu').locator('[role^="menuitem"]').all()) {
+      expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectScreenOk(page);
+  });
+
+  test('la pestaña tiene el símbolo de Apply Lane', async ({ page, request }) => {
+    await page.goto('/');
+
+    const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+    for (const path of [icon!, '/favicon.ico']) {
+      expect((await request.get(path)).headers()['content-type']).toBe('image/svg+xml');
     }
   });
 
@@ -84,8 +129,7 @@ test.describe('Shell', () => {
 
     for (const area of areas) {
       await page.goto(area.href);
-      // Con el esqueleto todavía en pantalla, recorrería la página sin la lista.
-      await expect(page.locator('.skeleton')).toHaveCount(0);
+      await expectLoaded(page);
       await page.addStyleTag({ content: FIRST_THREE_ONLY });
       await expectReachableByTab(page);
     }

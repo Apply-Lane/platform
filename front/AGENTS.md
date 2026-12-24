@@ -48,7 +48,10 @@ src/api/             el contrato con el back
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
 - **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.
 - **Diálogos y menús**: `FormDialog` (con campos), `ConfirmDialog` (algo que no se deshace) y `useMenu` (`src/ui/`). Si el diálogo envía algo, va con `useDialogForm`: `docs/guias/formularios-y-archivos.md`. Si la acción saca de la pantalla lo que tenía el foco, el foco va a lo que queda en su lugar, como en `src/base-cv/base-cv-list.tsx`.
-- **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
+- **Volver con «Atrás»**: Next muestra la página como se cargó. Lo que cambia una acción ya llega con `refresh()`, pero el guardado del editor no es una acción: una página que muestre datos de un CV pone `<RefreshAfterEdits loadedAt={requestedAt()} />` (`src/cv-editor/refresh-after-edits.tsx`), con `requestedAt()` antes de leer.
+- **Título de la pestaña**: `metadata` con «<pantalla> · Apply Lane». Si la página es de un recurso, `generateMetadata` con su nombre, y `loadX()` va con `cache()` para leerlo una sola vez.
+- **Quién puede abrir la app**: `proxy.ts` atiende solo a `localhost`, y `next.config.ts` no deja mostrarla adentro de otro sitio.
+- **Fechas**: un instante va con `<LocalDate>`, un día (`YYYY-MM-DD`) con `<CalendarDate>` y un mes (`YYYY-MM`) con `<CalendarMonth>` (`src/ui/local-date.tsx`). Con `<LocalDate>`, un día sale como el anterior. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
 - **Anchos**: dentro de `main`, el layout responde al ancho del contenido (`@min-[640px]:`), porque la sidebar lo cambia sin cambiar la ventana. Las superficies usan `card` y los títulos, `PageHeader`. Una pantalla nueva se suma a `e2e/tests/responsive.spec.ts`.
 
 ## Sumar una pantalla

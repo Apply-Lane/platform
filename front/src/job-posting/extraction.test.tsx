@@ -7,6 +7,8 @@ import { ApiError, type ProblemCode } from '@/api/problem';
 import { failure, type ActionResult, type FormAction } from '@/api/result';
 import { CreateJobPostingForm } from './create-job-posting-form';
 
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
+
 const POSTING = 'Nubix Pagos busca Backend junior en Córdoba. Publicada hace 3 días.';
 const FOUND: JobPostingExtraction = {
   company: 'Nubix Pagos',

@@ -4,6 +4,7 @@ import { ApiError } from '@/api/problem';
 import { failure } from '@/api/result';
 import NewJobPostingPage from './page';
 
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
 vi.mock('@/job-posting/actions', () => ({ createJobPosting: vi.fn() }));
 vi.mock('@/llm/load', () => ({
   loadLlmSettings: async () =>

@@ -5,7 +5,8 @@ import type { Language } from '@/api/client';
 import { Icon } from '@/shell/icons';
 import { control } from '@/ui/field';
 import { afterPress } from '../after-press';
-import { useEditor } from '../editor-context';
+import { useEditor, type FieldProblem } from '../editor-context';
+import { FieldProblemText } from '../field-problem-text';
 
 /** Los mismos que usa el papel (`back/src/cv/template/dates.ts`). */
 const MONTHS: Record<Language, string[]> = {
@@ -61,7 +62,7 @@ export function DateField({
   /** Sin fecha si se vaciaron el mes y el año. */
   onChange: (date: string | undefined) => void;
   disabled?: boolean;
-  problem?: string;
+  problem?: FieldProblem;
 }) {
   const id = useId();
   const { language, ready, session } = useEditor();
@@ -80,11 +81,13 @@ export function DateField({
 
   const kept = value ? ` Mientras tanto queda ${written(value, language)}.` : '';
   // Mientras se escribe por primera vez no se avisa. Desde que se sale del campo, hasta que la fecha esté completa.
-  const message = unfinished ? (typed?.left ? unfinished + kept : undefined) : problem;
+  const left = typed?.left ? { message: unfinished + kept, isSaved: false } : undefined;
+  const shown = unfinished ? left : problem;
   const shared = {
     disabled: disabled || !ready,
-    'aria-invalid': message ? true : undefined,
-    'aria-describedby': message ? `${id}-problem` : undefined,
+    'aria-invalid': shown ? true : undefined,
+    'data-warning': shown?.isSaved || undefined,
+    'aria-describedby': shown ? `${id}-problem` : undefined,
   };
 
   function change(next: Draft) {
@@ -140,9 +143,7 @@ export function DateField({
           className={`${control} h-500 max-w-[68px] tabular-nums`}
         />
       </div>
-      <p id={`${id}-problem`} aria-live="polite" className="body-6 text-text-error empty:-mt-50">
-        {message}
-      </p>
+      <FieldProblemText id={`${id}-problem`} problem={shown} />
     </fieldset>
   );
 }

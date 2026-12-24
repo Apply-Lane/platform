@@ -218,7 +218,7 @@ test.describe('Deshacer y rehacer en el editor', () => {
 
     await expect(role).toHaveValue('');
     await expect(role).toBeFocused();
-    const bar = (await page.getByRole('main').locator('.glass').first().boundingBox())!;
+    const bar = (await page.getByRole('main').locator('.glass-bar').first().boundingBox())!;
     expect((await role.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
   });
 
