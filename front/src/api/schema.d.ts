@@ -181,6 +181,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/base-cvs/{id}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exporta un CV base a PDF. Si esa revisión ya se exportó, devuelve la misma exportación */
+        post: operations["exportBaseCv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cv-exports/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El PDF de una exportación, tal cual se guardó */
+        get: operations["downloadCvExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/job-postings/{jobPostingId}/analyses": {
         parameters: {
             query?: never;
@@ -633,6 +667,18 @@ export interface components {
         CvPreviewDto: {
             /** @description El `<main>` del papel, con todo dato escapado. Va dentro del `<body>` de la cáscara. */
             html: string;
+        };
+        ExportCvDto: {
+            /** @description La revisión que el usuario está viendo. Si ya no es la última, 409. */
+            revision: number;
+        };
+        CvExportDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description La revisión del CV que se imprimió. */
+            revision: number;
+            /** Format: date-time */
+            createdAt: string;
         };
         CreateAnalysisDto: {
             /**
@@ -1266,6 +1312,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CvPreviewDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    exportBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvExportDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    downloadCvExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

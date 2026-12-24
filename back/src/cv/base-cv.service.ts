@@ -37,7 +37,7 @@ export class BaseCvService {
     return { revision, updatedAt: updatedAt.toISOString(), warnings: cvWarnings(content) };
   }
 
-  /** `false` si el CV cambió desde que se leyó `read`: no se borra. */
+  /** `false` si el CV cambió desde que se leyó `read`, o si se exportó: no se borra. */
   deleteIfUnchanged(accountId: string, read: BaseCvDto): Promise<boolean> {
     return this.cvs.deleteBaseIfUnchanged(accountId, read);
   }

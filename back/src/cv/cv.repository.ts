@@ -58,13 +58,13 @@ export class CvRepository {
     throw new ProblemException('conflict', `El CV cambió: va por la revisión ${current.revision}.`);
   }
 
-  /** Borra solo si nadie lo cambió desde que se leyó. */
+  /** Borra solo si nadie lo cambió desde que se leyó y nunca se exportó. */
   async deleteBaseIfUnchanged(
     accountId: string,
     { id, name, language, revision }: { id: string; name: string; language: Language; revision: number },
   ): Promise<boolean> {
     const { count } = await this.prisma.cv.deleteMany({
-      where: { id, accountId, kind: 'BASE', name, language, revision },
+      where: { id, accountId, kind: 'BASE', name, language, revision, exports: { none: {} } },
     });
     return count > 0;
   }

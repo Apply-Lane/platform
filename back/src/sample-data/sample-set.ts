@@ -6,7 +6,7 @@ export interface SampleStore<Sample, Stored extends Sample> {
   list(accountId: string): Promise<{ id: string }[]>;
   find(accountId: string, id: string): Promise<Stored>;
   create(accountId: string, sample: Sample, id: string): Promise<unknown>;
-  /** Borra solo si nadie cambió la fila desde que se leyó, y dice si la borró. */
+  /** Borra solo si nadie cambió la fila desde que se leyó y no cuelga nada de ella, y dice si la borró. */
   deleteIfUnchanged(accountId: string, read: Stored): Promise<boolean>;
 }
 
@@ -24,7 +24,7 @@ export class SampleSet<Sample extends object, Stored extends Sample> {
     return { created: missing.length, existing: existing.length };
   }
 
-  /** Borra los que siguen como se cargaron, o todos con `discardEdits`. Devuelve las claves de los que conservó. */
+  /** Borra los que siguen como se cargaron, o también los editados con `discardEdits`. Devuelve las claves de los que conservó. */
   async clear(accountId: string, discardEdits: boolean): Promise<string[]> {
     const edited: string[] = [];
     for (const { key, id, sample } of await this.stored(accountId)) {

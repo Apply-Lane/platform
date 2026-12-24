@@ -24,7 +24,7 @@ Guías, para leer solo cuando toca:
 app/<ruta>/
 ├── page.tsx         servidor: lee y arma la pantalla
 ├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
-└── route.ts         solo para bajar archivos, la vista previa y el guardado del editor, y lo que espera al LLM
+└── route.ts         solo para bajar archivos, lo del editor (vista previa, guardado y exportación) y lo que espera al LLM
 src/<área>/          una por área, con el nombre en inglés de su entidad: base-cv, job-posting,
 │                    application, cv-version, account, llm
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))

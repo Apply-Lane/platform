@@ -29,7 +29,12 @@ export function EditorSkeleton() {
         <Skeleton className="h-[20px] w-[320px] max-w-full rounded-r4" />
       </div>
       <EditorLayout
-        toolbar={<Skeleton className="h-[20px] w-[96px] rounded-r4" />}
+        toolbar={
+          <>
+            <Skeleton className="h-[20px] w-[96px] rounded-r4" />
+            <Skeleton className="ml-auto h-[42px] w-[152px] rounded-full" />
+          </>
+        }
         form={
           <>
             <div className="flex flex-col gap-200 card">

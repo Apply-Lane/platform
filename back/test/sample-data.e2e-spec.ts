@@ -185,6 +185,20 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
     },
   );
 
+  it.each([{ reset: true }, { reset: true, discardEdits: true }])(
+    'conserva y avisa un CV que el usuario exportó, con %j',
+    async (options) => {
+      await load();
+      const [cv] = await list('base-cvs');
+      await api().post(`/api/base-cvs/${cv.id}/exports`).send({ revision: 1 }).expect(201);
+
+      const results = await load(options);
+
+      expect(results.map(({ edited }) => edited.length)).toEqual([1, 0]);
+      expect((await list('base-cvs')).find(({ id }: { id: string }) => id === cv.id)).toEqual(cv);
+    },
+  );
+
   it('cambiar solo el lugar de una oferta también es editarla, incluso justo antes de borrarla', async () => {
     await load();
     const [posting, other] = await list('job-postings');

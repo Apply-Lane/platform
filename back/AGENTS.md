@@ -49,6 +49,8 @@ Terminado cuando `npm run check` pasa en `back/` y `npm run api:sync` no deja ca
 
 Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE_VERSION` (`src/cv/template/cv-template.ts`), porque cada exportación guarda con cuál se hizo (ADR-0007, decisión 5).
 
+Exportar dos veces la misma `revision` con el mismo template devuelve la misma exportación (`cv-export.service.ts`). Por eso todo cambio que se ve en el papel sube la `revision`, también uno que no sea del contenido, como el idioma.
+
 `src/cv/template/paper-tokens.ts` se genera desde `docs/design/mocks/tokens.css` con `npm run tokens:sync` y se commitea. La CI falla si difieren.
 
 ## Datos de ejemplo
@@ -56,7 +58,7 @@ Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE
 `npm run db:seed` (raíz) carga los de `src/sample-data/`. El ticket que agrega una entidad suma los suyos: un archivo con los datos y su `SampleSet` en `sample-data.service.ts`, sobre el servicio del módulo (`list`, `find`, `create` con `id` y `deleteIfUnchanged`).
 
 - El id sale de la clave de cada ejemplo, y por él se reconoce qué cargó el comando: una clave no se renombra ni se reutiliza.
-- Un ejemplo del que cuelga algo del usuario (una versión, una postulación) se trata como editado: se conserva y se avisa, también con `--discard-edits`. Lo implementa el ticket que suma la primera relación. Un análisis no cuenta (provisorio, T12, #28): se calcula de nuevo con un clic, y se borra con su CV o su oferta. Por lo mismo, no hay análisis de ejemplo.
+- Un ejemplo del que cuelga algo del usuario (una exportación, una versión, una postulación) se conserva y se avisa, también con `--discard-edits`: `deleteIfUnchanged` no lo borra. Una relación nueva se suma ahí, como la de las exportaciones en `cv.repository.ts`. Un análisis no cuenta (provisorio, T12, #28): se calcula de nuevo con un clic y se borra con su CV o su oferta. Por lo mismo, no hay análisis de ejemplo.
 - Cargar un ejemplo no registra eventos de las métricas: no es un hecho del usuario, y el registro no se puede borrar. Si hacen falta métricas de ejemplo (#37, #38), lo decide el equipo.
 
 ## Configuración y logs
@@ -68,7 +70,7 @@ Todo cambio en lo que se ve en el papel de un CV que ya existe sube `CV_TEMPLATE
 
 ## Servicios externos
 
-El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa; la de `pdf` se elige con `PDF_URL=fake`. La única excepción es la CI del template, que exporta con el `pdf` real en un job propio (ADR-0007, decisión 10).
+El LLM y el contenedor `pdf` se usan a través de una clase abstracta que es el token de Nest, con una implementación real y otra falsa en memoria. Los tests usan la falsa; la de `pdf` se elige con `PDF_URL=fake`. La única excepción es la CI del template, que exporta con el `pdf` real en el job «Stack de producción» (ADR-0007, actualización del 2026-12-24).
 
 ### Usar el LLM
 

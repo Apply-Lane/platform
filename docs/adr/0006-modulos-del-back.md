@@ -110,7 +110,7 @@ Repositorios genéricos, bus de eventos, CQRS y capas hexagonales por módulo: e
 Al cerrar S2 ([ADR-0007](0007-pdf-y-vista-previa.md)). Donde este ADR dice otra cosa, manda esta actualización.
 
 - **`cv` es dueño del template y de las exportaciones** (`cv_export`, ADR-0005). **`pdf` solo convierte HTML en PDF:** no conoce el CV, sus tipos ni sus tablas. Así `cv` usa a `pdf` y `pdf` no usa a `cv` (decisión 6).
-- **La CI del template es la única excepción a la decisión 7.** Exporta con el contenedor `pdf` real, en un job propio que no es parte de `npm run check`. Los tests del back siguen usando la implementación falsa.
+- **La CI del template es la única excepción a la decisión 7.** Exporta con el contenedor `pdf` real, en el job «Stack de producción», y no es parte de `npm run check` (ADR-0007, actualización del 2026-12-24). Los tests del back siguen usando la implementación falsa.
 
 ## Actualización (2026-12-23): el proveedor de LLM se elige en cada llamada
 

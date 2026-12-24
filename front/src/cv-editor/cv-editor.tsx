@@ -7,8 +7,8 @@ import { EditorProvider } from './editor-context';
 import { EditorLayout } from './editor-layout';
 import { LeaveGuard } from './leave-guard';
 import { CvPreview } from './preview/cv-preview';
-import { SaveStatus } from './save-status';
 import { EDITOR_SECTIONS } from './sections';
+import { EditorToolbar } from './toolbar';
 
 export function CvEditor({ cv }: { cv: BaseCv }) {
   const { open } = useCvSessions();
@@ -17,7 +17,7 @@ export function CvEditor({ cv }: { cv: BaseCv }) {
   return (
     <EditorProvider session={session} cv={cv}>
       <EditorLayout
-        toolbar={<SaveStatus />}
+        toolbar={<EditorToolbar />}
         form={EDITOR_SECTIONS.map((Section, index) => (
           <Section key={index} />
         ))}

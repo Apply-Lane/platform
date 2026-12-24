@@ -6,7 +6,7 @@ Las cinco métricas de §5.10 salen de un solo registro: la tabla `metric_events
 
 Para sumar un tipo de evento:
 
-1. **Catálogo**: un miembro nuevo de `Catalog` en `src/metrics/metric-event.ts`, con tres partes. El ejemplo, para la exportación de un CV:
+1. **Catálogo**: un miembro nuevo de `Catalog` en `src/metrics/metric-event.ts`, con tres partes. El ejemplo es la exportación de un CV, y `back/src/cv/cv-export.service.ts` lo registra:
 
    ```ts
    type Catalog =
@@ -42,7 +42,7 @@ Para sumar un tipo de evento:
      const { app, accountId } = account; // account = await startAsNewAccount() en el beforeEach
      const cvId = await createCv(app); // preparar por la API
 
-     const created = await request(app.getHttpServer()).post(`/api/cvs/${cvId}/exports`).expect(201);
+     const created = await request(app.getHttpServer()).post(`/api/base-cvs/${cvId}/exports`).send({ revision: 1 }).expect(201);
 
      expect(await app.get(MetricsService).list(accountId)).toEqual([
        { type: 'cv.exported', cvId, data: { exportId: created.body.id }, occurredAt: expect.any(Date) },
@@ -50,6 +50,6 @@ Para sumar un tipo de evento:
    });
    ```
 
-   Si el ticket pide que un doble clic no deje dos eventos, el test manda los dos pedidos con `Promise.all` y espera uno. `record` descarta el repetido solo si el hecho es igual. Con un id nuevo cada vez, como `exportId`, dos pedidos son dos hechos y el test falla con el ejemplo tal cual: el área tiene que resolver el doble clic antes de llamar a `record`, reutilizando la fila que ya existe y devolviéndola sin registrar otra vez. Qué cuenta como la misma fila lo decide el ticket del área (en la exportación podría ser la última de la versión con la misma `revision`). Para que dos pedidos simultáneos no creen dos filas, esa comprobación y la escritura van en una transacción con un lock o una restricción única del área.
+   Si el ticket pide que un doble clic no deje dos eventos, el test manda los dos pedidos con `Promise.all` y espera uno. `record` descarta el repetido solo si el hecho es igual. Con un id nuevo cada vez, como `exportId`, dos pedidos son dos hechos y el test falla con el ejemplo tal cual: el área tiene que resolver el doble clic antes de llamar a `record`, reutilizando la fila que ya existe sin registrar otra vez. Qué cuenta como la misma fila lo decide el ticket del área: en la exportación, la de la misma `revision` del CV y la misma versión del template. Una restricción única evita que dos pedidos simultáneos creen dos filas, y registra solo el que la creó. Llamar a `record` también con la fila repetida no alcanza: compara con el último evento, y en el medio pudo haber otro.
 
 El registro solo se agrega: `MetricsService` registra (`record`) y lee (`list`), y nada más edita ni borra un evento. Un cambio posterior es otro evento, como un nuevo cambio de estado. `test/metrics.e2e-spec.ts` («Solo se agrega») lista los métodos del servicio: uno de lectura nuevo se suma ahí. Los eventos se quedan en la base local, y la exportación de datos (T27, #43) los lee con `list`.

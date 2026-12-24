@@ -57,7 +57,7 @@ export const test = base.extend<Options & { guards: void }>({
 export { expect };
 
 // A mitad de una transición de color, axe mide un contraste que el usuario no llega a leer.
-async function settleAnimations(page: Page) {
+export async function settleAnimations(page: Page) {
   await page.waitForFunction(() =>
     document
       .getAnimations()

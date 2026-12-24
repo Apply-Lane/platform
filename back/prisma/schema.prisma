@@ -1,8 +1,8 @@
 generator client {
-  provider             = "prisma-client"
-  output               = "../src/generated/prisma"
-  moduleFormat         = "esm"
-  importFileExtension  = "js"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -17,6 +17,7 @@ model Account {
   metricEvents MetricEvent[]
   jobPostings  JobPosting[]
   cvs          Cv[]
+  cvExports    CvExport[]
   llmSettings  LlmSettings?
   analyses     Analysis[]
 
@@ -87,10 +88,33 @@ model Cv {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
+  exports  CvExport[]
   analyses Analysis[]
 
   @@index([accountId, kind, updatedAt])
   @@map("cv")
+}
+
+/// Solo se agrega (ADR-0005). Una por revisión y versión del template: exportar de nuevo lo mismo devuelve la que hay.
+/// @module cv
+model CvExport {
+  id              String   @id @default(uuid()) @db.Uuid
+  accountId       String   @map("account_id") @db.Uuid
+  account         Account  @relation(fields: [accountId], references: [id])
+  cvId            String   @map("cv_id") @db.Uuid
+  cv              Cv       @relation(fields: [cvId], references: [id])
+  revision        Int
+  templateVersion Int      @map("template_version")
+  content         Json
+  schemaVersion   Int      @map("schema_version")
+  contentSha256   String   @map("content_sha256")
+  pdf             Bytes
+  pdfSha256       String   @map("pdf_sha256")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@unique([cvId, revision, templateVersion])
+  @@index([accountId])
+  @@map("cv_export")
 }
 
 /// No se edita: volver a analizar agrega otro. Se borra con su oferta o con su CV.
