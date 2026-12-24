@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
@@ -69,8 +70,23 @@ test.describe('Shell', () => {
   });
 
   test('todo se alcanza con Tab y el foco se ve', async ({ page }) => {
+    const name = `Tab ${randomUUID().slice(0, 8)}`;
+    await page.goto('/base-cvs/new');
+    await page.getByLabel('Nombre').fill(name);
+    await page.getByRole('button', { name: 'Crear CV base' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await page.goto('/job-postings/new');
+    await page.getByLabel('Empresa').fill('Nubix Pagos');
+    await page.getByLabel('Puesto').fill(name);
+    await page.getByLabel('Texto de la oferta').fill('Buscamos backend.');
+    await page.getByRole('button', { name: 'Guardar oferta' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+
     for (const area of areas) {
       await page.goto(area.href);
+      // Con el esqueleto todavía en pantalla, recorrería la página sin la lista.
+      await expect(page.locator('.skeleton')).toHaveCount(0);
+      await page.addStyleTag({ content: FIRST_THREE_ONLY });
       await expectReachableByTab(page);
     }
 
@@ -80,6 +96,9 @@ test.describe('Shell', () => {
     await expect(page).toHaveURL('/job-postings');
   });
 });
+
+/** Las listas tienen lo que cargaron los demás tests: recorrerlas enteras tarda más cuanto más larga es la suite. */
+const FIRST_THREE_ONLY = 'main :is([aria-label="CVs base"] > li, tbody > tr):nth-child(n + 4) { display: none }';
 
 async function expectReachableByTab(page: Page) {
   const expected = await page.evaluate(() => {
