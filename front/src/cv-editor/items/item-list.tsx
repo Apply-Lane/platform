@@ -47,7 +47,7 @@ export function ItemList<Item extends { id: string }>({
   const [removing, setRemoving] = useState<{ item: Item; number: number; title: string; text: string }>();
   const [announcement, setAnnouncement] = useState({ text: '', count: 0 });
   const afterRender = useRef<() => void>(undefined);
-  const startDrag = useDrag(list, (from, to) => move(from, to, ''));
+  const startDrag = useDrag(list, (from, to) => move(from, to));
 
   // Mover un elemento en el DOM le saca el foco: se le devuelve con la lista ya en su orden nuevo.
   useLayoutEffect(() => {
@@ -68,11 +68,11 @@ export function ItemList<Item extends { id: string }>({
   }
 
   /** `focus` es el control que se usó. Sin él, el foco va al elemento. */
-  function move(from: number, to: number, focus: string) {
+  function move(from: number, to: number, focus?: string) {
     const element = list.current!.children[from] as HTMLElement;
     const before = positionsOf(list.current!);
     const settle = () => {
-      (focus ? element.querySelector<HTMLElement>(focus)! : element).focus({ preventScroll: true });
+      ((focus && element.querySelector<HTMLElement>(focus)) || element).focus({ preventScroll: true });
       keepInView(element, before.get(element)!);
       slideFrom(before, list.current!);
     };

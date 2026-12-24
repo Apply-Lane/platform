@@ -12,14 +12,14 @@ const SCROLL_SPEED = 12;
 
 /**
  * Arrastrar para reordenar, con mouse o con el dedo. Mientras se arrastra solo se mueven los elementos en pantalla:
- * `onDrop` se llama una vez, al soltar, también si queda en el mismo lugar o si se cancela con Escape.
+ * `onDrop` se llama una vez, al soltar, también si queda en el mismo lugar. Cualquier tecla cancela.
  */
 export function useDrag(list: RefObject<HTMLElement | null>, onDrop: (from: number, to: number) => void) {
-  const cancel = useRef<() => void>(undefined);
-  useEffect(() => () => cancel.current?.(), []);
+  const stopDrag = useRef<() => void>(undefined);
+  useEffect(() => () => stopDrag.current?.(), []);
 
   return function startDrag(event: PointerEvent<HTMLElement>, from: number) {
-    if (event.button !== 0 || !list.current || cancel.current) return;
+    if (event.button !== 0 || !list.current || stopDrag.current) return;
     const items = itemsOf(list.current);
     const dragged = items[from]!;
     const { pointerId, clientY: startY } = event;
@@ -37,48 +37,57 @@ export function useDrag(list: RefObject<HTMLElement | null>, onDrop: (from: numb
 
     function follow() {
       const visible = scroller.visible();
-      if (pointer < visible.top + EDGE) scroller.scrollBy(-SCROLL_SPEED);
-      else if (pointer > visible.bottom - EDGE) scroller.scrollBy(SCROLL_SPEED);
+      // Solo hacia donde se arrastra: la manija puede estar cerca del borde al agarrarla.
+      if (pointer < Math.min(startY, visible.top + EDGE)) scroller.scrollBy(-SCROLL_SPEED);
+      else if (pointer > Math.max(startY, visible.bottom - EDGE)) scroller.scrollBy(SCROLL_SPEED);
+      place();
+      frame = requestAnimationFrame(follow);
+    }
 
+    function place() {
       const offset = Math.min(last, Math.max(first, pointer - startY + scroller.offset() - startScroll));
       to = destination(boxes, from, offset);
       items.forEach((item, index) => {
         if (index === from) return;
-        const passed =
-          Math.sign(index - from) === Math.sign(to - from) && Math.abs(index - from) <= Math.abs(to - from);
+        const passed = to > from ? index > from && index <= to : index < from && index >= to;
         item.style.transition = SLIDE;
         item.style.transform = passed ? `translateY(${Math.sign(from - to) * (height + gap)}px)` : '';
       });
       dragged.style.transition = 'none';
       dragged.style.transform = `translateY(${offset}px)`;
-      frame = requestAnimationFrame(follow);
+    }
+
+    function stop() {
+      cancelAnimationFrame(frame);
+      listeners.abort();
+      stopDrag.current = undefined;
     }
 
     function finish(target: number) {
-      cancelAnimationFrame(frame);
-      listeners.abort();
-      cancel.current = undefined;
+      stop();
       delete dragged.dataset.dragging;
       onDrop(from, target);
     }
 
     event.currentTarget.setPointerCapture(pointerId);
     dragged.dataset.dragging = '';
-    cancel.current = () => finish(from);
+    stopDrag.current = stop;
     const listen = <Type extends keyof WindowEventMap>(type: Type, listener: (event: WindowEventMap[Type]) => void) =>
       window.addEventListener(type, listener, { signal: listeners.signal, capture: true });
     listen('pointermove', (move) => {
       if (move.pointerId === pointerId) pointer = move.clientY;
     });
     listen('pointerup', (up) => {
-      if (up.pointerId === pointerId) finish(to);
+      if (up.pointerId !== pointerId) return;
+      // Un movimiento rápido termina antes del próximo cuadro.
+      pointer = up.clientY;
+      place();
+      finish(to);
     });
     listen('pointercancel', (cancelled) => {
       if (cancelled.pointerId === pointerId) finish(from);
     });
-    listen('keydown', (key) => {
-      if (key.key === 'Escape') finish(from);
-    });
+    listen('keydown', () => finish(from));
     follow();
   };
 }
