@@ -22,7 +22,7 @@ const fields = (page: Page) => ({
 /** Con Claude configurado, el botón se habilita al hidratar: antes, pegar no pide nada. */
 async function open(page: Page) {
   await page.goto('/job-postings/new');
-  await expect(page.getByRole('button', { name: 'Completar con Claude' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Completar datos con Claude' })).toBeEnabled();
 }
 
 /** Pega de verdad, con el teclado: `fill` no dispara la extracción. */
@@ -57,6 +57,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await paste(page, `${posting('spanish')}\nhold-${id}`);
     await expect(page.getByRole('status')).toHaveText('Completando con Claude');
     await expectScreenOk(page);
+    await expect.poll(() => llm.statusOf(id)).toBe('waiting');
     await llm.release(id);
 
     await expect(company).toHaveValue('Nubix Pagos');
@@ -135,12 +136,42 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await company.pressSequentially('Mi empresa');
     await publishedOn.focus();
     await page.keyboard.type('05');
+    await expect.poll(() => llm.statusOf(id)).toBe('waiting');
     await llm.release(id);
 
     await expect(role).toHaveValue('Desarrollador/a Backend Junior');
     await expect(company).toHaveValue('Mi empresa');
     await expect(publishedOn).toHaveValue('');
     expect(await publishedOn.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true);
+  });
+
+  test('pegar no borra una fecha a medio escribir', async ({ page, llm }) => {
+    await llm.configure();
+    await open(page);
+    const { company, publishedOn } = fields(page);
+    await publishedOn.focus();
+    await page.keyboard.type('05');
+
+    await paste(page, posting('spanish'));
+
+    await expect(company).toHaveValue('Nubix Pagos');
+    expect(await publishedOn.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true);
+  });
+
+  test('deshacer el pegado corta el pedido y no completa nada', async ({ page, llm }) => {
+    await llm.configure();
+    const id = newId();
+    await open(page);
+    const { company, text } = fields(page);
+    await paste(page, `${posting('spanish')}\nhold-${id}`);
+    await expect.poll(() => llm.statusOf(id)).toBe('waiting');
+
+    await page.keyboard.press('ControlOrMeta+Z');
+
+    await expect(text).toHaveValue('');
+    await expect.poll(() => llm.statusOf(id)).toBe('cancelled');
+    await expect(page.getByRole('status')).toHaveText('Al pegar la oferta, Claude completa estos datos.');
+    await expect(company).toHaveValue('');
   });
 
   test('guarda sin esperar a Claude, y el pedido se corta hasta el proveedor', async ({ page, llm }) => {
@@ -193,6 +224,22 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await remove(page);
   });
 
+  test('con el proveedor caído lo dice y la oferta se guarda a mano', async ({ page, llm }) => {
+    await llm.configure(KEYS.down);
+    const title = `Backend ${newId()}`;
+    await open(page);
+    await paste(page, posting('spanish'));
+
+    await expect(page.getByText('No pudimos completar los datos.')).toBeVisible({ timeout: 20_000 });
+    await expectScreenOk(page);
+    const { company, role } = fields(page);
+    await company.fill('Nubix Pagos');
+    await role.fill(title);
+    await page.getByRole('button', { name: 'Guardar oferta' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await remove(page);
+  });
+
   test('sin LLM configurado avisa y lleva a la configuración, y pegar no pide nada', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (request) => requests.push(new URL(request.url()).pathname));
@@ -200,7 +247,7 @@ test.describe('Completar los datos de una oferta con IA', () => {
     await paste(page, posting('spanish'));
 
     await expect(page.getByLabel('Texto de la oferta')).toHaveValue(posting('spanish'));
-    await expect(page.getByRole('button', { name: 'Completar con IA' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Completar datos con IA' })).toBeDisabled();
     await expectScreenOk(page);
     expect(requests).not.toContain('/job-postings/extraction');
     await page.getByRole('main').getByRole('link', { name: 'Configurar LLM' }).click();

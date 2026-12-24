@@ -6,6 +6,8 @@ export const KEYS = {
   valid: 'sk-ant-e2e-valid-not-a-real-key-A1b2',
   invalid: 'sk-ant-e2e-wrong-not-a-real-key-Z9y8',
   slow: 'sk-ant-e2e-slow-not-a-real-key-Q7w6',
+  /** El proveedor corta la conexión sin contestar. */
+  down: 'sk-ant-e2e-down-not-a-real-key-D3f4',
 };
 
 const API_URL = process.env.E2E_API_URL;

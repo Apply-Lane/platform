@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const PORT = 4010;
-const POSTINGS = '/job-postings';
+const POSTINGS = process.env.JOB_POSTINGS_DIR ?? '/job-postings';
 const supported = { supported: true };
 const capabilities = { structured_outputs: supported, effort: { ...supported, low: supported, medium: supported } };
 const model = (id, display_name) => ({ type: 'model', id, display_name, lifecycle: 'active', capabilities });
@@ -58,6 +58,7 @@ function answer(input, response) {
 const server = createServer(async (request, response) => {
   const key = request.headers.authorization ?? '';
   if (key.includes('-slow-')) return;
+  if (key.includes('-down-')) return request.socket.destroy();
   let body = '';
   for await (const chunk of request) body += chunk;
   if (key.includes('-valid-') && request.method === 'POST') {

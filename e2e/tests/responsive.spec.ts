@@ -39,7 +39,7 @@ test.describe('Anchos', () => {
     await llm.configure();
     await page.goto('/job-postings/new');
     await page.getByLabel('Texto de la oferta').fill(RELATIVE_DATE);
-    await page.getByRole('button', { name: 'Completar con Claude' }).click();
+    await page.getByRole('button', { name: 'Completar datos con Claude' }).click();
     await expect(page.getByText('revisar', { exact: true })).toBeVisible();
     await expectToFit(page);
   });
