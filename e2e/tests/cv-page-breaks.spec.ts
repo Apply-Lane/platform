@@ -22,7 +22,7 @@ function firstWordsInPreview(page: Page) {
     const words: { word: string; middle: number }[] = [];
     while (texts.nextNode()) {
       const text = texts.currentNode as Text;
-      for (const match of text.data.matchAll(/[^\s·|]+/g)) {
+      for (const match of text.data.matchAll(/[^\s·|,:]+/g)) {
         const range = paper.createRange();
         range.setStart(text, match.index);
         range.setEnd(text, match.index + match[0].length);
@@ -65,7 +65,7 @@ async function firstWordsInPdf(pdf: string) {
     const { items } = await (await document.getPage(number)).getTextContent();
     const text = items.map((item) => ('str' in item ? item.str + (item.hasEOL ? ' ' : '') : '')).join('');
     // El PDF trae la viñeta como texto, y el papel no.
-    words.push(/[^\s·|•]+/.exec(text)?.[0].toUpperCase());
+    words.push(/[^\s·|•,:]+/.exec(text)?.[0].toUpperCase());
   }
   return words;
 }

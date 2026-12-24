@@ -42,23 +42,64 @@ export function generateCvs(count: number, seed: number) {
     let text = paragraph();
     while (text.length < length) text += `\n${paragraph()}`;
     const phrase = (words: number) => Array.from({ length: words }, word).join(' ');
-    const job = (index: number, bullets: number) => ({
-      id: uuid(1000 * (index + 1)),
+    let ids = 1000;
+    const id = () => uuid(ids++);
+    const list = <Item>(length: number, item: () => Item) => Array.from({ length }, item);
+    const dates = () => ({ start: '2020-03', end: random() < 0.5 ? '2021' : null, current: false });
+    const bullets = (count: number) => list(count, () => ({ id: id(), text: phrase(between(1, 45)) }));
+    // Uno de cada diez es más alto que una página: ahí sí se parte.
+    const experience = list(random() < 0.3 ? 0 : between(1, 14), () => ({
+      id: id(),
       role: phrase(between(1, 4)),
       company: phrase(between(1, 12)),
       ...(random() < 0.6 && { location: phrase(2) }),
-      dates: { start: '2020-03', end: random() < 0.5 ? '2021' : null, current: false },
-      bullets: Array.from({ length: bullets }, (_, bullet) => ({
-        id: uuid(1000 * (index + 1) + bullet + 1),
-        text: phrase(between(1, 45)),
+      dates: dates(),
+      bullets: bullets(random() < 0.1 ? between(30, 60) : between(0, 8)),
+    }));
+    const education = list(between(0, 4), () => ({
+      id: id(),
+      degree: phrase(between(1, 5)),
+      institution: phrase(between(1, 12)),
+      ...(random() < 0.6 && { area: phrase(between(1, 20)) }),
+      dates: dates(),
+      bullets: bullets(between(0, 3)),
+    }));
+    const projects = list(between(0, 5), () => ({
+      id: id(),
+      name: phrase(between(1, 4)),
+      ...(random() < 0.6 && { url: `https://example.com/${word()}` }),
+      ...(random() < 0.7 && { dates: dates() }),
+      technologies: list(between(0, 25), word),
+      bullets: bullets(between(0, 4)),
+    }));
+    // Un grupo largo es un párrafo que se parte entre páginas.
+    const skills = list(between(0, 6), () => ({
+      id: id(),
+      name: random() < 0.8 ? phrase(between(1, 2)) : '',
+      skills: list(random() < 0.3 ? between(40, 120) : between(1, 12), () => ({
+        id: id(),
+        name: phrase(between(1, 3)),
       })),
-    });
-    // Uno de cada diez es más alto que una página: ahí sí se parte.
-    const experience = Array.from({ length: random() < 0.3 ? 0 : between(1, 14) }, (_, index) =>
-      job(index, random() < 0.1 ? between(30, 60) : between(0, 8)),
-    );
+    }));
+    const languages = list(random() < 0.1 ? between(20, 60) : between(0, 4), () => ({
+      id: id(),
+      language: word(),
+      level: phrase(between(1, 3)),
+    }));
+    const certifications = list(between(0, 8), () => ({
+      id: id(),
+      name: phrase(between(1, 14)),
+      ...(random() < 0.7 && { issuer: phrase(between(1, 4)) }),
+      ...(random() < 0.7 && { date: '2024-06' }),
+      ...(random() < 0.5 && { url: `https://example.com/${word()}` }),
+    }));
     return {
       experience,
+      education,
+      projects,
+      skills,
+      languages,
+      certifications,
       contact: { fullName: 'Ana Ejemplo', headline: `Backend ${word()}`, email: 'ana@example.com', links },
       summary: { id: uuid(0), text },
     };
