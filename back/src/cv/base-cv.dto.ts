@@ -15,6 +15,9 @@ export class CreateBaseCvDto {
   language: Language;
 }
 
+/** Lo mismo para duplicar y para cambiar el nombre o el idioma: siempre van los dos. */
+export class UpdateBaseCvDto extends CreateBaseCvDto {}
+
 export class BaseCvSummaryDto {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() name: string;
@@ -24,7 +27,11 @@ export class BaseCvSummaryDto {
   updatedAt: string;
 }
 
-const REVISION = { type: 'integer', minimum: 1, description: 'Sube con cada guardado del contenido.' } as const;
+const REVISION = {
+  type: 'integer',
+  minimum: 1,
+  description: 'Sube con cada cambio que se ve en el papel: el contenido o el idioma.',
+} as const;
 const WARNINGS: ApiPropertyOptions = {
   type: () => [FieldProblemDto],
   description:

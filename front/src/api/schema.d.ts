@@ -138,8 +138,27 @@ export interface paths {
         };
         /** Un CV base con su contenido */
         get: operations["getBaseCv"];
-        put?: never;
+        /** Cambia el nombre y el idioma; el contenido no cambia */
+        put: operations["updateBaseCv"];
         post?: never;
+        /** Borra un CV base con sus exportaciones */
+        delete: operations["deleteBaseCv"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/base-cvs/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crea otro CV base con el mismo contenido; sus elementos reciben ids nuevos */
+        post: operations["duplicateBaseCv"];
         delete?: never;
         options?: never;
         head?: never;
@@ -575,7 +594,7 @@ export interface components {
              * @description Fecha y hora de la última edición, ISO 8601 en UTC.
              */
             updatedAt: string;
-            /** @description Sube con cada guardado del contenido. */
+            /** @description Sube con cada cambio que se ve en el papel: el contenido o el idioma. */
             revision: number;
             content: components["schemas"]["CvContentDto"];
             /** @description Campos obligatorios sin completar o con un valor que no es válido. No bloquean el guardado; `field` se nombra como al guardar. */
@@ -592,6 +611,12 @@ export interface components {
              */
             updatedAt: string;
         };
+        UpdateBaseCvDto: {
+            /** @description Nombre con el que el usuario reconoce el CV base. No sale en el CV. */
+            name: string;
+            /** @description Idioma en el que está escrito el CV. */
+            language: components["schemas"]["Language"];
+        };
         SaveCvContentDto: {
             /** @description La revisión que se leyó. Si ya no es la última, 409. */
             revision: number;
@@ -599,7 +624,7 @@ export interface components {
             content: components["schemas"]["CvContentDto"];
         };
         SavedCvContentDto: {
-            /** @description Sube con cada guardado del contenido. */
+            /** @description Sube con cada cambio que se ve en el papel: el contenido o el idioma. */
             revision: number;
             /** Format: date-time */
             updatedAt: string;
@@ -1044,6 +1069,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseCvDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    updateBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBaseCvDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvSummaryDto"];
+                };
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    deleteBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cualquier error. El `code` dice cuál. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    duplicateBaseCv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBaseCvDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseCvSummaryDto"];
                 };
             };
             /** @description Cualquier error. El `code` dice cuál. */

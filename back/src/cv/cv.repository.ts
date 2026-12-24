@@ -53,9 +53,33 @@ export class CvRepository {
     if (saved) return { ...saved, content };
 
     const current = await this.findBase(accountId, id);
-    // El mismo documento otra vez: el guardado había entrado y se perdió la respuesta.
-    if (isDeepStrictEqual(current.content, content)) return current;
+    // El mismo documento otra vez: el guardado había entrado y se perdió la respuesta. Más adelante que la revisión
+    // siguiente hubo otro cambio, que puede ser el idioma.
+    if (current.revision === input.revision + 1 && isDeepStrictEqual(current.content, content)) return current;
     throw new ProblemException('conflict', `El CV cambió: va por la revisión ${current.revision}.`);
+  }
+
+  /** El idioma cambia el papel y sube la `revision`; el nombre no. */
+  async updateBase(accountId: string, id: string, { name, language }: { name: string; language: Language }) {
+    const where = { id, accountId, kind: 'BASE' } as const;
+    const [, row] = await this.prisma.$transaction([
+      this.prisma.cv.updateMany({
+        where: { ...where, language: { not: language } },
+        data: { language, revision: { increment: 1 } },
+      }),
+      this.prisma.cv.update({ where, data: { name }, select: SUMMARY }),
+    ]);
+    return row;
+  }
+
+  /** Borra el CV y lo que cuelga de él en este módulo. Lo de otro módulo se borra con `onDelete: Cascade` en su tabla. */
+  async deleteBase(accountId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // Una exportación en curso espera acá y después no encuentra el CV: no queda entre los dos borrados.
+      await tx.$queryRaw`SELECT 1 FROM cv WHERE id = ${id}::uuid AND account_id = ${accountId}::uuid FOR UPDATE`;
+      await tx.cvExport.deleteMany({ where: { accountId, cv: { id, accountId, kind: 'BASE' } } });
+      await tx.cv.delete({ where: { id, accountId, kind: 'BASE' } });
+    });
   }
 
   /** Borra solo si nadie lo cambió desde que se leyó y nunca se exportó. */
