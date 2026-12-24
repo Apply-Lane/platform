@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Area } from '@/shell/areas';
-import { Button } from './button';
+import { Button, ButtonLink } from './button';
 import { EmptyState } from './empty-state';
 import { PageHeader } from './page-header';
 
@@ -12,7 +12,16 @@ export function AreaPage({ area, actions, children }: { area: Area; actions?: Re
         icon={area.icon}
         title={area.empty.title}
         text={area.empty.text}
-        actions={actions ?? <Button disabled>{area.primaryAction}</Button>}
+        actions={
+          actions ??
+          (area.primaryActionHref ? (
+            <ButtonLink variant="secondary" href={area.primaryActionHref}>
+              {area.primaryAction}
+            </ButtonLink>
+          ) : (
+            <Button disabled>{area.primaryAction}</Button>
+          ))
+        }
       />
       {children}
     </>

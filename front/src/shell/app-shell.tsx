@@ -9,16 +9,18 @@ import { Topbar } from './topbar';
 export function AppShell({
   initialLayout,
   initialTheme,
+  jobPostingCount,
   children,
 }: {
   initialLayout: SidebarLayout;
   initialTheme: Theme;
+  jobPostingCount?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ShellProvider initialLayout={initialLayout} initialTheme={initialTheme}>
       <div className="flex h-dvh">
-        <Sidebar />
+        <Sidebar counts={{ '/ofertas': jobPostingCount }} />
         <div className="flex min-w-0 flex-1 flex-col gap-300 overflow-y-auto px-300 pt-200 pb-300">
           <Topbar />
           <main className="flex flex-col gap-300">{children}</main>

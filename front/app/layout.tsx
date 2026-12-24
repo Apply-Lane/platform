@@ -2,7 +2,8 @@ import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { JobPostingCount } from '@/job-posting/job-posting-count';
 import { AppShell } from '@/shell/app-shell';
 import { parseSidebar, parseTheme, SIDEBAR_COOKIE, THEME_COOKIE } from '@/shell/preferences';
 import '@/styles/globals.css';
@@ -17,7 +18,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="es" data-theme={theme} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
-        <AppShell initialLayout={sidebar} initialTheme={theme}>
+        <AppShell
+          initialLayout={sidebar}
+          initialTheme={theme}
+          jobPostingCount={
+            <Suspense>
+              <JobPostingCount />
+            </Suspense>
+          }
+        >
           {children}
         </AppShell>
       </body>

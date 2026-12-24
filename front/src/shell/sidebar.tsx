@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Fragment, type ReactNode } from 'react';
 import { Icon, Logo } from './icons';
 import { LocalAccountName } from './local-account';
 import { areaForPath, areas } from './areas';
@@ -9,7 +10,7 @@ import { useShell } from './shell-context';
 
 export const SIDEBAR_ID = 'sidebar';
 
-export function Sidebar() {
+export function Sidebar({ counts = {} }: { counts?: Record<string, ReactNode> }) {
   const { layout } = useShell();
   const current = areaForPath(usePathname());
   const rail = layout === 'rail';
@@ -56,9 +57,10 @@ export function Sidebar() {
                       {area.label}
                     </span>
                   ) : (
-                    <span key="label" className="min-w-0 flex-1">
-                      {area.label}
-                    </span>
+                    <Fragment key="label">
+                      <span className="min-w-0 flex-1">{area.label}</span>
+                      {counts[area.href]}
+                    </Fragment>
                   )}
                 </Link>
               </li>

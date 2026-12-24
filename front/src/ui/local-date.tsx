@@ -26,6 +26,15 @@ export function LocalDate({ value }: { value: string }) {
   );
 }
 
+/** Un día del calendario (`YYYY-MM-DD`), sin hora: es el mismo en cualquier zona horaria. */
+export function CalendarDate({ value }: { value: string }) {
+  return (
+    <time dateTime={value}>
+      {new Intl.DateTimeFormat(LOCALE, { ...OPTIONS, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))}
+    </time>
+  );
+}
+
 const LOCALE = 'es';
 const OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'long' };
 

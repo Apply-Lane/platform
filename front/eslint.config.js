@@ -14,7 +14,7 @@ export default tseslint.config(
     rules: { 'apply-lane/client-boundary': 'error' },
   },
   {
-    // Una fecha formateada en el servidor sale en UTC (B01, #66): toda fecha visible pasa por <LocalDate>.
+    // Una fecha formateada en el servidor sale en UTC (B01, #66): toda fecha visible pasa por <LocalDate> o <CalendarDate>.
     files: ['**/*.{ts,tsx}'],
     ignores: ['src/ui/local-date.tsx'],
     rules: {

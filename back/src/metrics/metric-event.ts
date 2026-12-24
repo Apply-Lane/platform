@@ -1,7 +1,8 @@
 /** Cómo sumar un tipo: docs/guias/eventos-de-metricas.md. */
 type Catalog =
   /** De prueba: lo usan solo los tests del registro. */
-  { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number; note?: string } };
+  | { type: 'example.recorded'; cvId: string; jobPostingId?: string; data: { count: number; note?: string } }
+  | { type: 'job_posting.loaded'; jobPostingId: string; data: Record<string, never> };
 
 /** Cada una es una columna de `metric_events`: sumar una necesita su migración. */
 export const METRIC_EVENT_REFERENCES = ['cvId', 'jobPostingId', 'analysisId', 'suggestionId', 'applicationId'] as const;

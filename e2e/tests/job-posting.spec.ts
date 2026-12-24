@@ -1,0 +1,88 @@
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { expect, expectScreenOk, test } from '../fixtures';
+
+const SPANISH = 'Buscamos una persona para el equipo de pagos.\n\nRequisitos:\n- Node y PostgreSQL\n- Inglés para leer';
+const ENGLISH = 'We are looking for an engineer to join our payments team.\n<img src=x onerror="alert(1)"> <b>Node</b>';
+
+// Todos los tests comparten la cuenta local: cada oferta lleva un nombre único y se borra al final.
+const unique = (role: string) => `${role} ${randomUUID().slice(0, 8)}`;
+
+async function load(page: Page, { role, text }: { role: string; text: string }) {
+  await page.goto('/ofertas/nueva');
+  await page.getByLabel('Empresa').fill('Nubix Pagos');
+  await page.getByLabel('Puesto').fill(role);
+  await page.getByLabel('Texto de la oferta').fill(text);
+  await page.getByRole('button', { name: 'Guardar oferta' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(role);
+}
+
+async function remove(page: Page, role: string) {
+  await page.getByRole('button', { name: 'Borrar oferta' }).click();
+  const dialog = page.getByRole('dialog', { name: `¿Borrar «${role}» de Nubix Pagos?` });
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  await expectScreenOk(page);
+  await dialog.getByRole('button', { name: 'Borrar oferta' }).click();
+  await expect(page).toHaveURL('/ofertas');
+  await expect(page.getByRole('link', { name: role })).toHaveCount(0);
+}
+
+test.describe('Ofertas', () => {
+  test('carga una oferta en español, la encuentra en la lista, la corrige y la borra', async ({ page }) => {
+    const role = unique('Backend junior');
+    await page.goto('/ofertas');
+    await page.getByRole('banner').getByRole('link', { name: 'Nueva oferta' }).click();
+    await expect(page).toHaveURL('/ofertas/nueva');
+    await expectScreenOk(page);
+
+    await load(page, { role, text: SPANISH });
+    await expect(page.getByLabel('Idioma')).toHaveValue('es');
+    await expect(page.getByText('Requisitos:')).toHaveText(SPANISH, { useInnerText: true });
+    await expectScreenOk(page);
+
+    const nav = page.getByRole('navigation', { name: 'Principal' });
+    await expect(nav.getByRole('link', { name: 'Ofertas' })).toContainText(/\d+ guardadas/);
+    await nav.getByRole('link', { name: 'Ofertas' }).click();
+    const row = page.getByRole('row').filter({ hasText: role });
+    await expect(row).toContainText('Sin fecha');
+    await expectScreenOk(page);
+
+    await row.getByRole('link').click();
+    await page.getByLabel('Publicada el').fill('2026-12-01');
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByText('Cambios guardados.')).toBeVisible();
+    await expectScreenOk(page);
+
+    await page.goto('/ofertas');
+    await expect(row).toContainText('1 de diciembre de 2026');
+
+    await row.getByRole('link').click();
+    await remove(page, role);
+  });
+
+  test('una oferta en inglés se detecta como tal y su HTML se ve como texto', async ({ page }) => {
+    const role = unique('Backend engineer');
+    await load(page, { role, text: ENGLISH });
+
+    await expect(page.getByLabel('Idioma')).toHaveValue('en');
+    await expect(page.getByText('<b>Node</b>')).toBeVisible();
+    await remove(page, role);
+  });
+
+  test('marca los campos que faltan y conserva lo escrito', async ({ page }) => {
+    await page.goto('/ofertas/nueva');
+    await page.getByLabel('Texto de la oferta').fill(SPANISH);
+    await page.getByRole('button', { name: 'Guardar oferta' }).click();
+
+    await expect(page.getByLabel('Empresa')).toHaveAccessibleDescription('Completá este campo.');
+    await expect(page.getByLabel('Puesto')).toHaveAccessibleDescription('Completá este campo.');
+    await expect(page.getByLabel('Texto de la oferta')).toHaveValue(SPANISH);
+    await expectScreenOk(page);
+  });
+
+  test('una oferta que no existe lleva a «Esta página no existe»', async ({ page }) => {
+    await page.goto(`/ofertas/${randomUUID()}`);
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
+  });
+});

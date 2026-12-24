@@ -5,6 +5,8 @@ export interface Area {
   label: string;
   icon: IconName;
   primaryAction: string;
+  /** Sin ruta, la acción se muestra deshabilitada: la habilita el ticket de cada sección. */
+  primaryActionHref?: string;
   description: string;
   empty: { title: string; text: string };
 }
@@ -37,6 +39,7 @@ export const areas = [
     label: 'Ofertas',
     icon: 'briefcase',
     primaryAction: 'Nueva oferta',
+    primaryActionHref: '/ofertas/nueva',
     description: 'Pegá una oferta y el análisis la compara con tu CV base.',
     empty: {
       title: 'Todavía no hay ofertas',
@@ -59,6 +62,7 @@ export const areas = [
     label: 'Versiones',
     icon: 'clock',
     primaryAction: 'Nueva oferta',
+    primaryActionHref: '/ofertas/nueva',
     description: 'Las versiones de tus CVs base, cada una adaptada a una oferta.',
     empty: {
       title: 'Todavía no hay versiones',
