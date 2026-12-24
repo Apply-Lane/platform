@@ -196,7 +196,7 @@ describe('Salir del editor con cambios sin guardar', () => {
   const setUp = (save: SaveContent) =>
     render(
       <>
-        <Link href="/ofertas">Ofertas</Link>
+        <Link href="/job-postings">Ofertas</Link>
         <CvEditor cv={cvWith(emptyContent)} save={save} />
       </>,
     );
@@ -221,7 +221,7 @@ describe('Salir del editor con cambios sin guardar', () => {
 
     expect(follow()).toBe(false);
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/ofertas'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/job-postings'));
     expect(sent.at(-1)!.content.summary!.text).toBe('Backend.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -239,7 +239,7 @@ describe('Salir del editor con cambios sin guardar', () => {
 
     follow();
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Salir sin guardar' }));
-    expect(router.push).toHaveBeenCalledWith('/ofertas');
+    expect(router.push).toHaveBeenCalledWith('/job-postings');
     expect(closeTab()).toBe(false);
   });
 
@@ -258,7 +258,7 @@ describe('Salir del editor con cambios sin guardar', () => {
     await screen.findByRole('dialog');
     await act(async () => answer());
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/ofertas'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/job-postings'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

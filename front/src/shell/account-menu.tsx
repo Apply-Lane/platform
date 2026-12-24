@@ -114,7 +114,7 @@ export function AccountMenu() {
             ))}
           </div>
           <hr className="my-25 border-0 h-px bg-border-primary" />
-          <Link href="/cuenta" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
+          <Link href="/account" role="menuitem" tabIndex={-1} onClick={() => setOpen(false)} className={itemClass}>
             <Icon name="gear" />
             Ir a Cuenta
           </Link>

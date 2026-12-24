@@ -15,7 +15,7 @@ export async function createBaseCv(form: FormData): Promise<ActionResult<BaseCv>
   );
   if (!result.ok) return result;
   refresh();
-  redirect(`/cvs-base/${result.data.id}`);
+  redirect(`/base-cvs/${result.data.id}`);
 }
 
 const SAVE_TIMEOUT_MS = 10_000;

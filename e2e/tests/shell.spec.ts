@@ -3,16 +3,16 @@ import { expect, expectScreenOk, test } from '../fixtures';
 
 const areas = [
   { href: '/', label: 'Inicio' },
-  { href: '/cvs-base', label: 'CVs base' },
-  { href: '/ofertas', label: 'Ofertas' },
-  { href: '/postulaciones', label: 'Postulaciones' },
-  { href: '/versiones', label: 'Versiones' },
-  { href: '/cuenta', label: 'Cuenta' },
+  { href: '/base-cvs', label: 'CVs base' },
+  { href: '/job-postings', label: 'Ofertas' },
+  { href: '/applications', label: 'Postulaciones' },
+  { href: '/cv-versions', label: 'Versiones' },
+  { href: '/account', label: 'Cuenta' },
 ];
 
 test.describe('Shell', () => {
   test('navega por las seis áreas desde la sidebar', async ({ page }) => {
-    await page.goto('/postulaciones');
+    await page.goto('/applications');
     const nav = page.getByRole('navigation', { name: 'Principal' });
 
     for (const area of areas) {
@@ -60,7 +60,7 @@ test.describe('Shell', () => {
   });
 
   test('muestra la fecha de creación de la cuenta local', async ({ page }) => {
-    await page.goto('/cuenta');
+    await page.goto('/account');
     const created = page.getByText('Cuenta local creada el');
     await expect(created).toBeVisible();
     await expect(created.locator('time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
@@ -77,7 +77,7 @@ test.describe('Shell', () => {
     await page.goto('/');
     await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL('/ofertas');
+    await expect(page).toHaveURL('/job-postings');
   });
 });
 

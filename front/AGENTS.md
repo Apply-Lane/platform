@@ -43,6 +43,7 @@ src/api/             el contrato con el back
 - **Cambiar datos**: una sola vía, una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
 - **Validar** lo hace el back; los errores vuelven por campo.
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
+- **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.
 - **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
 - **Anchos**: dentro de `main`, el layout responde al ancho del contenido (`@min-[640px]:`), porque la sidebar lo cambia sin cambiar la ventana. Las superficies usan `card` y los títulos, `PageHeader`. Una pantalla nueva se suma a `e2e/tests/responsive.spec.ts`.
 

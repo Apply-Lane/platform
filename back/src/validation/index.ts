@@ -12,7 +12,10 @@ const transformText = (change: (text: string) => string) => {
   return Transform(({ value }) => (Array.isArray(value) ? value.map(apply) : apply(value)));
 };
 
-const clean = () => transformText((text) => storable(text).trim());
+/** `trim()` no saca los caracteres de ancho cero, como U+200B. */
+const VISIBLE = /[^\p{C}\p{Z}]/u;
+
+const clean = () => transformText((text) => (VISIBLE.test(text) ? storable(text).trim() : ''));
 
 /** Un texto, o una lista de textos, que se edita con guardado automático: no se recorta, porque se está escribiendo. */
 export const storableText = () => transformText(storable);

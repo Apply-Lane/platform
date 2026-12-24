@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PrismaService } from '../src/prisma/index.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
 const spanish = { name: 'Backend en español', language: 'es' };
@@ -12,6 +13,8 @@ type Sample = ReturnType<typeof sample>;
 
 let account: AccountApp;
 const api = (of: AccountApp = account) => request(of.app.getHttpServer());
+
+const prisma = () => account.app.get(PrismaService);
 
 async function create(body: object = spanish): Promise<string> {
   return (await api().post('/api/base-cvs').send(body).expect(201)).body.id;
@@ -52,15 +55,31 @@ describe('CVs base', () => {
   });
 
   it('lista del último editado al primero, sin el contenido', async () => {
-    const first = await create();
-    const second = await create(english);
+    const edited = await create();
+    const untouched = await create(english);
+    const updatedAt = new Date(Date.now() + 60_000);
+    await prisma().cv.update({ where: { id: edited }, data: { updatedAt } });
 
     const { body } = await api().get('/api/base-cvs').expect(200);
 
     expect(body).toEqual([
-      { id: second, ...english, updatedAt: expect.any(String) },
-      { id: first, ...spanish, updatedAt: expect.any(String) },
+      { id: edited, ...spanish, updatedAt: updatedAt.toISOString() },
+      { id: untouched, ...english, updatedAt: expect.any(String) },
     ]);
+  });
+
+  it('guarda con qué versión del esquema se escribió el contenido', async () => {
+    const id = await create();
+
+    expect(await prisma().cv.findUniqueOrThrow({ where: { id } })).toMatchObject({ schemaVersion: 1, revision: 1 });
+  });
+
+  it('una versión de CV no es un CV base: no se lista ni se abre como tal', async () => {
+    const id = await create();
+    await prisma().cv.update({ where: { id }, data: { kind: 'VERSION' } });
+
+    expect((await api().get('/api/base-cvs').expect(200)).body).toEqual([]);
+    await api().get(`/api/base-cvs/${id}`).expect(404);
   });
 
   it('se pueden crear varios, también con el mismo nombre', async () => {
@@ -80,6 +99,7 @@ describe('Validación de un CV base', () => {
   it.each([
     ['sin nombre', { name: undefined }, 'name', 'required'],
     ['con el nombre en blanco', { name: '   ' }, 'name', 'required'],
+    ['con un nombre de caracteres invisibles', { name: '\u200b\u2060' }, 'name', 'required'],
     ['con un nombre más largo que el máximo', { name: 'a'.repeat(201) }, 'name', 'too_long'],
     ['sin idioma', { language: undefined }, 'language', 'required'],
     ['con un idioma no soportado', { language: 'pt' }, 'language', 'invalid'],

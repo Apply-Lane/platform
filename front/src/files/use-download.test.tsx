@@ -11,7 +11,7 @@ function ExportButton() {
 
   return (
     <>
-      <Button disabled={pending} onClick={() => download('/cvs-base/1/pdf')}>
+      <Button disabled={pending} onClick={() => download('/base-cvs/1/pdf')}>
         Exportar PDF
       </Button>
       <InlineError>{error?.message}</InlineError>
@@ -54,7 +54,7 @@ describe('Descargar un archivo pasando por Next', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
 
     await waitFor(() => expect(saved).toEqual([{ name: 'María - CV.pdf', href: 'blob:apply-lane/1' }]));
-    expect(fetch).toHaveBeenCalledWith('/cvs-base/1/pdf', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/base-cvs/1/pdf', expect.anything());
   });
 
   it('mientras baja, el botón queda deshabilitado y un doble clic baja una sola vez', async () => {

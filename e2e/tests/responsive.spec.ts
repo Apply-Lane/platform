@@ -4,13 +4,13 @@ import { expect, expectScreenOk, test } from '../fixtures';
 
 const paths = [
   '/',
-  '/cvs-base',
-  '/cvs-base/nuevo',
-  '/ofertas',
-  '/ofertas/nueva',
-  '/postulaciones',
-  '/versiones',
-  '/cuenta',
+  '/base-cvs',
+  '/base-cvs/new',
+  '/job-postings',
+  '/job-postings/new',
+  '/applications',
+  '/cv-versions',
+  '/account',
 ];
 const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
 
@@ -28,7 +28,7 @@ test.describe('Anchos', () => {
   }
 
   test('el editor de un CV base entra en todos los anchos', async ({ page }) => {
-    await page.goto('/cvs-base/nuevo');
+    await page.goto('/base-cvs/new');
     await page.getByLabel('Nombre').fill(`Anchos ${randomUUID().slice(0, 8)}`);
     await page.getByRole('button', { name: 'Crear CV base' }).click();
     await page.getByRole('button', { name: 'Agregar link' }).click();
@@ -52,7 +52,7 @@ test.describe('Anchos', () => {
     await expectScreenOk(page);
 
     await nav.getByRole('link', { name: 'Cuenta' }).click();
-    await expect(page).toHaveURL('/cuenta');
+    await expect(page).toHaveURL('/account');
     await expect(nav).toBeHidden();
   });
 });

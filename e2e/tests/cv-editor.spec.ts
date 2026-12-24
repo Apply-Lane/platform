@@ -8,7 +8,7 @@ const summary = (page: Page) => page.getByRole('textbox', { name: 'Resumen' });
 
 async function openNewCv(page: Page) {
   const name = `Editor ${randomUUID().slice(0, 8)}`;
-  await page.goto('/cvs-base/nuevo');
+  await page.goto('/base-cvs/new');
   await page.getByLabel('Nombre').fill(name);
   await page.getByRole('button', { name: 'Crear CV base' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -17,7 +17,7 @@ async function openNewCv(page: Page) {
 
 /** Corta los guardados, que son acciones de Next, y deja pasar la vista previa. Devuelve cómo restablecerlos. */
 async function cutSaves(page: Page) {
-  const isPage = (url: URL) => url.pathname.startsWith('/cvs-base/');
+  const isPage = (url: URL) => url.pathname.startsWith('/base-cvs/');
   await page.route(isPage, (route) =>
     route.request().method() === 'POST' ? route.abort('connectionrefused') : route.fallback(),
   );
@@ -118,7 +118,7 @@ test.describe('Editor de CV', () => {
     await summary(page).fill('Recién escrito.');
     const nav = page.getByRole('navigation', { name: 'Principal' });
     await nav.getByRole('link', { name: 'CVs base' }).click();
-    await expect(page).toHaveURL('/cvs-base');
+    await expect(page).toHaveURL('/base-cvs');
 
     await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
     await expect(summary(page)).toHaveValue('Recién escrito.');
@@ -126,7 +126,7 @@ test.describe('Editor de CV', () => {
     await summary(page).fill('Escrito al volver.');
     await expect(status(page, 'Guardado')).toBeVisible();
     await nav.getByRole('link', { name: 'Ofertas' }).click();
-    await expect(page).toHaveURL('/ofertas');
+    await expect(page).toHaveURL('/job-postings');
     await page.goBack();
     await expect(summary(page)).toHaveValue('Escrito al volver.');
   });
@@ -190,7 +190,7 @@ test.describe('Editor de CV', () => {
 
       await link.click();
       await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
-      await expect(page).toHaveURL('/ofertas');
+      await expect(page).toHaveURL('/job-postings');
     });
   });
 });
