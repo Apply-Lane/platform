@@ -10,7 +10,7 @@ vi.mock('next/navigation', async (original) => ({
 }));
 mockEditorPage();
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
 type Group = CvContent['skills'][number];
@@ -112,11 +112,11 @@ describe('Skills', () => {
   it('se reordenan y se borran con el teclado, sin cambiar de id', async () => {
     const { saved } = openEditor({ skills: [group('Web', 'Go', 'SQL', 'C')] });
 
-    button('Subir skill 2').focus();
+    button(/^Subir skill 2/).focus();
     await userEvent.keyboard('{Enter}');
     expect(names()).toEqual(['SQL', 'Go', 'C']);
-    expect(button('Subir skill 1')).toHaveFocus();
-    button('Borrar skill 3').focus();
+    expect(button(/^Subir skill 1/)).toHaveFocus();
+    button(/^Borrar skill 3/).focus();
     await userEvent.keyboard('{Enter}');
 
     expect((await saved()).skills[0]!.skills).toEqual([

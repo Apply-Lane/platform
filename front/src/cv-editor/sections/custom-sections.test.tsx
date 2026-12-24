@@ -13,7 +13,7 @@ mockEditorPage();
 
 type Section = CvContent['customSections'][number];
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const region = (name: string) => within(screen.getByRole('region', { name }));
 const SECTION_NOTICE = 'Hay una sección sin título que no sale en el CV.';
 const titles = () =>
@@ -41,7 +41,7 @@ describe('Las secciones que suma el usuario', () => {
     await userEvent.type(volunteering.getByLabelText('Organización, evento o medio'), 'Programa Ejemplo');
     await userEvent.type(volunteering.getByLabelText('Año de inicio'), '2022');
     await userEvent.click(volunteering.getByLabelText('En curso'));
-    await userEvent.click(volunteering.getByRole('button', { name: 'Agregar bullet' }));
+    await userEvent.click(volunteering.getByRole('button', { name: /^Agregar bullet/ }));
     await userEvent.keyboard('Acompaño a estudiantes.');
     await userEvent.click(button('Agregar sección'));
     await userEvent.keyboard('Premios');

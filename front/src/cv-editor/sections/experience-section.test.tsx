@@ -22,7 +22,7 @@ const job = (role: string, change: Partial<Job> = {}): Job => ({
   ...change,
 });
 const bullets = (...texts: string[]) => texts.map((text) => ({ id: `bullet-${text}`, text }));
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const section = () => screen.getByRole('region', { name: 'Experiencia' });
 const jobItem = (number: number) => screen.getByRole('listitem', { name: `Puesto ${number}` });
 const inJob = (number: number) => within(jobItem(number));
@@ -43,7 +43,7 @@ describe('Experiencia', () => {
     await userEvent.selectOptions(screen.getByLabelText('Mes de inicio'), 'mar');
     await userEvent.type(screen.getByLabelText('Año de inicio'), '2022');
     await userEvent.type(screen.getByLabelText('Año de fin'), '2024');
-    await userEvent.click(button('Agregar bullet'));
+    await userEvent.click(button(/^Agregar bullet/));
     expect(bulletTexts()[0]).toHaveFocus();
     await userEvent.keyboard('Migré los pagos.');
 
@@ -65,7 +65,7 @@ describe('Experiencia', () => {
     expect(roles()).toEqual(['', 'A', 'B']);
     expect(inJob(1).getByLabelText('Título del puesto')).toHaveFocus();
 
-    await userEvent.click(inJob(2).getByRole('button', { name: 'Agregar bullet' }));
+    await userEvent.click(inJob(2).getByRole('button', { name: /^Agregar bullet/ }));
     expect(texts()).toEqual(['uno', '']);
     expect(bulletTexts()[1]).toHaveFocus();
   });
@@ -86,10 +86,10 @@ describe('Experiencia', () => {
     expect(button('Subir puesto 1')).toHaveFocus();
     expect(button('Subir puesto 1')).toHaveAttribute('aria-disabled', 'true');
 
-    button('Bajar bullet 1').focus();
+    button(/^Bajar bullet 1/).focus();
     await userEvent.keyboard(' ');
     expect(texts()).toEqual(['dos', 'uno', 'tres']);
-    expect(button('Bajar bullet 2')).toHaveFocus();
+    expect(button(/^Bajar bullet 2/)).toHaveFocus();
     expect(announcement('Bullet en la posición 2 de 3.')).toBeInTheDocument();
 
     const [a, b, c] = jobs;
@@ -138,7 +138,7 @@ describe('Experiencia', () => {
   it('borra un bullet y deja el foco en el que ocupa su lugar', async () => {
     openEditor({ experience: [job('A', { bullets: bullets('uno', 'dos', 'tres') })] });
 
-    await userEvent.click(button('Borrar bullet 2'));
+    await userEvent.click(button(/^Borrar bullet 2/));
 
     expect(texts()).toEqual(['uno', 'tres']);
     expect(screen.getByRole('listitem', { name: 'Bullet 2' })).toHaveFocus();

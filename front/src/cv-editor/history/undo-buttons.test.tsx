@@ -27,9 +27,9 @@ describe('Deshacer y rehacer en el editor', () => {
     expect(undoButton()).toBeDisabled();
     expect(redoButton()).toBeDisabled();
     await userEvent.type(bullet(1), ' y medio');
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar bullet' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Agregar bullet/ }));
     await userEvent.keyboard('Dos');
-    await userEvent.click(screen.getByRole('button', { name: 'Subir bullet 2' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Subir bullet 2/ }));
     expect(bullets()).toEqual(['Dos', 'Uno y medio']);
 
     await userEvent.click(undoButton());

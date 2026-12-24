@@ -151,6 +151,24 @@ describe('Editor de CV', () => {
     ]);
   });
 
+  it('no hay dos botones con el mismo nombre, aunque se repitan los bullets, las skills y los títulos', () => {
+    const item = (title: string) => ({ id: crypto.randomUUID(), title, bullets: bullets() });
+    const bullets = () => ['Uno', 'Dos'].map((text) => ({ id: crypto.randomUUID(), text }));
+    const customSections = ['Premios', 'Premios'].map((title) => ({
+      id: crypto.randomUUID(),
+      title,
+      items: [item('A'), item('B')],
+    }));
+    render(<CvEditor cv={cvWith({ ...fullContent, customSections })} />);
+
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+
+    expect(names).toContain('Borrar bullet 1 de puesto 2');
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+  });
+
   it('al abrir marca los avisos que trae el CV, y se van al corregir el campo', async () => {
     const content = { ...emptyContent, contact: { fullName: 'Ana', email: 'ana@', links: [] } };
     const warnings = [{ field: 'content.contact.email', code: 'invalid' as const, detail: '' }];
