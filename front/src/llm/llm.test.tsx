@@ -1,14 +1,16 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LlmCheck, LlmSettings, LlmStatus } from '@/api/client';
 import { ApiError, type Problem } from '@/api/problem';
 import { failure, type ActionResult, type FormAction } from '@/api/result';
 import config from '../../next.config';
-import { DeleteLlmSettings } from './delete-llm-settings';
 import { LlmButton } from './llm-button';
+import { LlmPrivacy } from './llm-privacy';
 import { LlmSettingsForm } from './llm-settings-form';
+import { LlmSettingsPanel } from './llm-settings-panel';
 import { LlmStatusLine } from './llm-status-line';
 import { SavedLlmSettings } from './saved-llm-settings';
 
@@ -197,7 +199,7 @@ describe('Formulario del LLM', () => {
 
 describe('Configuración guardada', () => {
   it('muestra el modelo, la key enmascarada y la última prueba con su fecha', () => {
-    render(<SavedLlmSettings settings={settings} deleteAction={vi.fn()} />);
+    render(<SavedLlmSettings settings={settings} deleteAction={vi.fn()} onDeleted={vi.fn()} />);
 
     expect(screen.getByText('Claude Prueba Grande')).toBeInTheDocument();
     expect(screen.getByText('••••A1b2')).toBeInTheDocument();
@@ -205,24 +207,82 @@ describe('Configuración guardada', () => {
   });
 
   it('si la última prueba falló, dice por qué', () => {
-    render(<SavedLlmSettings settings={failing} deleteAction={vi.fn()} />);
+    render(<SavedLlmSettings settings={failing} deleteAction={vi.fn()} onDeleted={vi.fn()} />);
 
     const lastCheck = screen.getByText(/La prueba del/);
     expect(lastCheck).toContainElement(screen.getByText('20 de diciembre de 2026'));
     expect(lastCheck).toHaveTextContent(/falló\. La clave no es válida/);
   });
+});
 
-  it('se borra después de confirmar', async () => {
+describe('Borrar la configuración', () => {
+  /** Como la página: al borrarla, el servidor vuelve a mandar la pantalla sin configuración. */
+  function Page({ remove }: { remove: FormAction<unknown> }) {
+    const [saved, setSaved] = useState<LlmSettings | null>(settings);
+    return (
+      <LlmSettingsPanel
+        settings={saved}
+        checkAction={recorder(ok(works)).action}
+        saveAction={recorder<LlmStatus>(ok({ settings })).action}
+        deleteAction={async (form) => {
+          const result = await remove(form);
+          if (result.ok) setSaved(null);
+          return result;
+        }}
+      />
+    );
+  }
+
+  async function confirmDelete(user: ReturnType<typeof userEvent.setup>, remove?: { sent: unknown[] }) {
+    await user.click(button('Borrar configuración'));
+    const dialog = screen.getByRole('dialog', { name: '¿Borrar la configuración del LLM?' });
+    if (remove) expect(remove.sent).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Borrar configuración' }));
+  }
+
+  it('pide confirmación, y después anuncia el resultado y lleva el foco al formulario', async () => {
     const remove = recorder<unknown>(ok(undefined));
     const user = userEvent.setup();
-    render(<DeleteLlmSettings action={remove.action} />);
+    render(<Page remove={remove.action} />);
 
-    await user.click(button('Borrar configuración'));
-    expect(remove.sent).toHaveLength(0);
-    const dialog = screen.getByRole('dialog', { name: '¿Borrar la configuración del LLM?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Borrar configuración' }));
+    await confirmDelete(user, remove);
 
+    expect(await screen.findByRole('heading', { name: 'Conectar Claude' })).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('Configuración borrada.');
     expect(remove.sent).toHaveLength(1);
+  });
+
+  it('no deja en el campo una key escrita sin guardar', async () => {
+    const user = userEvent.setup();
+    render(<Page remove={recorder<unknown>(ok(undefined)).action} />);
+    await user.type(keyField(), KEY);
+
+    await confirmDelete(user);
+
+    await screen.findByRole('heading', { name: 'Conectar Claude' });
+    expect(keyField()).toHaveValue('');
+    expect(modelField()).toBeDisabled();
+  });
+
+  it('si falla, lo dice en el diálogo', async () => {
+    const user = userEvent.setup();
+    render(<Page remove={recorder<unknown>(failure(new Error('sin red'))).action} />);
+
+    await confirmDelete(user);
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'LLM configurado' })).toBeInTheDocument();
+  });
+});
+
+describe('Qué se le envía al proveedor', () => {
+  it('dice solo lo que se envía hoy: la key, al probar o guardar', () => {
+    render(<LlmPrivacy />);
+
+    const text = screen.getByRole('region', { name: 'Qué se le envía a Claude' });
+    expect(text).toHaveTextContent(/Al probar la conexión o guardar/);
+    expect(text).toHaveTextContent(/cifrada/);
+    expect(text).not.toHaveTextContent(/CV|oferta|opinión|IA/);
   });
 });
 

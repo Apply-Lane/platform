@@ -6,9 +6,9 @@ import { useActionForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 
-export function DeleteLlmSettings({ action }: { action: FormAction<unknown> }) {
+export function DeleteLlmSettings({ action, onDeleted }: { action: FormAction<unknown>; onDeleted: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const form = useActionForm(action);
+  const form = useActionForm(action, { onSuccess: onDeleted });
 
   return (
     <>

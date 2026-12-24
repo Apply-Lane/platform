@@ -20,7 +20,8 @@ export async function saveLlmSettings(form: FormData): Promise<ActionResult<LlmS
   const result = await toResult(
     serverApi().PUT('/api/llm/settings', { body: { ...connection(form), model: field(form, 'model') } }),
   );
-  if (result.ok) refresh();
+  // Si cambió en otra pestaña, lo que muestra esta quedó viejo.
+  if (result.ok || result.error.code === 'llm_settings_changed') refresh();
   return result;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import type { LlmCheck, LlmProvider, LlmSettings, LlmStatus } from '@/api/client';
 import { describeError, type Problem } from '@/api/problem';
 import type { FormAction } from '@/api/result';
@@ -23,17 +23,22 @@ export function LlmSettingsForm({
   settings,
   checkAction,
   saveAction,
+  justDeleted = false,
+  onSaved,
 }: {
   settings: LlmSettings | null;
   checkAction: FormAction<LlmCheck>;
   saveAction: FormAction<LlmStatus>;
+  justDeleted?: boolean;
+  onSaved?: () => void;
 }) {
   const hydrated = useHydrated();
   const [models, setModels] = useState(settings ? [settings.model] : []);
   const [model, setModel] = useState(settings?.model.id ?? '');
   const [outcome, setOutcome] = useState<Outcome>();
   const [submitted, setSubmitted] = useState<'check' | 'save'>('check');
-  const [saves, setSaves] = useState(0);
+  const [keyField, setKeyField] = useState(0);
+  const clearKeyField = () => setKeyField((count) => count + 1);
   const [configured, setConfigured] = useState(settings !== null);
 
   if (configured !== (settings !== null)) {
@@ -42,8 +47,20 @@ export function LlmSettingsForm({
       setModels([]);
       setModel('');
       setOutcome(undefined);
+      clearKeyField();
     }
   }
+
+  const title = useRef<HTMLHeadingElement>(null);
+  const [announced, setAnnounced] = useState(false);
+  if (justDeleted !== announced) {
+    setAnnounced(justDeleted);
+    if (justDeleted) setOutcome({ problem: null, works: 'Configuración borrada.' });
+  }
+  // El botón que tenía el foco se fue con la configuración.
+  useEffect(() => {
+    if (justDeleted) title.current?.focus();
+  }, [justDeleted]);
 
   const check = useActionForm(checkAction, {
     onSuccess: ({ problem, models: offered }) => {
@@ -59,7 +76,8 @@ export function LlmSettingsForm({
   });
   const save = useActionForm(saveAction, {
     onSuccess: ({ settings: saved }) => {
-      setSaves((count) => count + 1);
+      clearKeyField();
+      onSaved?.();
       setOutcome({
         problem: saved?.lastCheck.problem ?? null,
         works: 'Configuración guardada. La conexión funciona.',
@@ -89,7 +107,7 @@ export function LlmSettingsForm({
       className="flex flex-col gap-200 card"
     >
       <div className="flex flex-col gap-25">
-        <h2 id="llm-connection" className="title-2 text-text-primary">
+        <h2 ref={title} tabIndex={-1} id="llm-connection" className="title-2 rounded-r4 text-text-primary focus-ring">
           {settings ? 'Cambiar la conexión' : `Conectar ${PROVIDER_NAMES[PROVIDER]}`}
         </h2>
         {!settings && (
@@ -101,7 +119,7 @@ export function LlmSettingsForm({
       <input type="hidden" name="provider" value={PROVIDER} />
       <div className="grid gap-200 @min-[640px]:grid-cols-2">
         <TextField
-          key={saves}
+          key={keyField}
           form={form}
           name="apiKey"
           label="API key"
@@ -151,7 +169,7 @@ export function LlmSettingsForm({
           <InlineError>
             {outcome?.problem
               ? [outcome.failed, describeError(outcome.problem).message].filter(Boolean).join(' ')
-              : form.error?.message}
+              : !outcome && form.error?.message}
           </InlineError>
         </div>
       </div>

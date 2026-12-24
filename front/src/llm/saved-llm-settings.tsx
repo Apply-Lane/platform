@@ -12,9 +12,11 @@ const detail = 'body-6 min-w-0 wrap-break-word text-text-primary';
 export function SavedLlmSettings({
   settings,
   deleteAction,
+  onDeleted,
 }: {
   settings: LlmSettings;
   deleteAction: FormAction<unknown>;
+  onDeleted: () => void;
 }) {
   const { checkedAt, problem } = settings.lastCheck;
   return (
@@ -47,7 +49,7 @@ export function SavedLlmSettings({
         </div>
       </dl>
       <div>
-        <DeleteLlmSettings action={deleteAction} />
+        <DeleteLlmSettings action={deleteAction} onDeleted={onDeleted} />
       </div>
     </section>
   );
