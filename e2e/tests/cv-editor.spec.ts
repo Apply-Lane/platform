@@ -22,6 +22,13 @@ async function onSave(page: Page, handler: (route: Route) => unknown) {
 
 const cutSaves = (page: Page) => onSave(page, (route) => route.abort('connectionrefused'));
 
+/** El reintento automático le puede ganar al clic: ahí el botón ya no está, y también vale. */
+const retry = (page: Page) =>
+  page
+    .getByRole('button', { name: 'Reintentar' })
+    .click({ timeout: 2000 })
+    .catch(() => {});
+
 /**
  * Los botones del navegador. Todo va por CDP: un `history.back()` o un `expect` cuentan como un gesto del usuario en la
  * página, y con uno de más Chrome deja frenar también el segundo «Atrás».
@@ -368,7 +375,7 @@ test.describe('Editor de CV', () => {
       await expectScreenOk(page);
 
       await restore();
-      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await retry(page);
       await expect(status(page, 'Guardado')).toBeVisible();
       await page.reload();
       await expect(summary(page)).toHaveValue('No se pierde.');
@@ -404,7 +411,7 @@ test.describe('Editor de CV', () => {
       await expect(notice).toBeVisible();
 
       await restore();
-      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await retry(page);
       await expect(notice).toBeHidden();
       await nav(page, 'CVs base').click();
       await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
@@ -436,7 +443,7 @@ test.describe('Editor de CV', () => {
       await (await closing).dismiss();
 
       await restore();
-      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await retry(page);
       await expect(notice).toBeHidden();
       await page.getByRole('main').getByRole('listitem').filter({ hasText: name }).getByRole('link').click();
       await expect(summary(page)).toHaveValue('Importante');
