@@ -4,12 +4,13 @@ import { useRef, type ClipboardEvent, type DragEvent, type FormEvent } from 'rea
 import type { JobPosting, LlmProvider } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { TextAreaField } from '@/forms/fields';
+import { UnsavedChangesGuard } from '@/forms/unsaved-changes-guard';
 import { useActionForm } from '@/forms/use-action-form';
 import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 import { ExtractionStatus } from './extraction-status';
-import { JobPostingFields } from './job-posting-fields';
+import { JobPostingFields, LEAVE_TEXT } from './job-posting-fields';
 import { PASTE_SETTLE_MS, useExtraction } from './use-extraction';
 
 const PASTED = ['insertFromPaste', 'insertFromDrop'];
@@ -58,6 +59,8 @@ export function CreateJobPostingForm({
     form.onSubmit(event);
   }
 
+  const unsaved = () => [...new FormData(element.current!).values()].some((value) => value !== '');
+
   function complete() {
     const text = element.current!.elements.namedItem('text') as HTMLTextAreaElement;
     if (text.value.trim() === '') text.focus();
@@ -65,35 +68,38 @@ export function CreateJobPostingForm({
   }
 
   return (
-    <form
-      ref={element}
-      onSubmit={onSubmit}
-      onChange={onChange}
-      onPaste={onPaste}
-      onDrop={onDrop}
-      noValidate
-      className="flex flex-col gap-200 card"
-    >
-      <JobPostingFields form={form} extraction={extraction} />
-      <ExtractionStatus
-        provider={provider}
-        extraction={extraction}
-        disabled={!hydrated || form.pending}
-        onStart={complete}
-      />
-      <TextAreaField
-        form={form}
-        name="text"
-        label="Texto de la oferta"
-        help="Hasta 50.000 caracteres. Se guarda tal como lo pegues."
-        rows={15}
-      />
-      <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-        <Button type="submit" disabled={form.pending}>
-          {form.pending ? 'Guardando oferta' : 'Guardar oferta'}
-        </Button>
-        <InlineError>{form.error?.message}</InlineError>
-      </div>
-    </form>
+    <>
+      <form
+        ref={element}
+        onSubmit={onSubmit}
+        onChange={onChange}
+        onPaste={onPaste}
+        onDrop={onDrop}
+        noValidate
+        className="flex flex-col gap-200 card"
+      >
+        <JobPostingFields form={form} extraction={extraction} />
+        <ExtractionStatus
+          provider={provider}
+          extraction={extraction}
+          disabled={!hydrated || form.pending}
+          onStart={complete}
+        />
+        <TextAreaField
+          form={form}
+          name="text"
+          label="Texto de la oferta"
+          help="Hasta 50.000 caracteres. Se guarda tal como lo pegues."
+          rows={15}
+        />
+        <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
+          <Button type="submit" disabled={form.pending}>
+            {form.pending ? 'Guardando oferta' : 'Guardar oferta'}
+          </Button>
+          <InlineError>{form.error?.message}</InlineError>
+        </div>
+      </form>
+      <UnsavedChangesGuard unsaved={unsaved} text={LEAVE_TEXT} />
+    </>
   );
 }
