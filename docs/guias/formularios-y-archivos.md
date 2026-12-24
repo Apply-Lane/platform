@@ -29,7 +29,7 @@ export async function createBaseCv(form: FormData) {
 - **Refrescar**: `refresh()` después de salir bien vuelve a renderizar la ruta en la misma respuesta. No hay caché de datos que invalidar, así que no hacen falta `revalidatePath`, `revalidateTag` ni `updateTag`.
 - **Ir a otra pantalla**: `redirect()` al final de la acción. Tira un error de Next, que `useActionForm` deja pasar.
 - **Validar** lo hace el back (ADR-0005): la acción manda lo que llegó y los errores vuelven por campo.
-- Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
+- Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera. Las que editan (`updateJobPosting`, `updateBaseCv`) reciben en su lugar el cambio ya armado, con `changeOf` (`src/forms/change-of.ts`): qué cambió lo sabe el formulario.
 - Next despacha las acciones de a una por cliente. Por eso no se usan para leer ni se lanzan en paralelo.
 
 ## Formularios
@@ -44,14 +44,14 @@ const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base
   <input id="name" {...form.field('name')} />
   <InlineError {...form.fieldError('name')} />
   <InlineError>{form.error?.message}</InlineError>
-  <Button type="submit" aria-disabled={form.pending}>Crear CV base</Button>
+  <Button type="submit" busy={form.pending}>Crear CV base</Button>
 </form>
 ```
 
 - El `name` de cada control es el nombre del campo en la API (`name`, `items.0.title`), así su error cae en su campo.
-- **El botón que envía** va con `aria-disabled`, no con `disabled`, que le saca el foco. El hook ignora un segundo envío. Si falla, lleva el foco al primer campo con error, salvo que ya se haya seguido en otro.
+- **El botón que envía** va con `busy`, no con `disabled`, que le saca el foco. El hook ignora un segundo envío. Si falla, lleva el foco al primer campo con error, salvo que ya se haya seguido en otro.
 - **Si crea algo**, `unanswered` dice qué hacer cuando se pierde la respuesta: puede haberse creado, y repetirlo lo duplica. El ejemplo es `src/base-cv/create-base-cv-form.tsx`.
-- **Si se puede perder lo escrito**, al lado del formulario va `<UnsavedChangesGuard>` (`src/forms/unsaved-changes-guard.tsx`), que pregunta antes de salir, cerrar o recargar.
+- **Si se puede perder lo escrito**, al lado del formulario va `<UnsavedChangesGuard>` (`src/forms/unsaved-changes-guard.tsx`), que pregunta antes de salir, cerrar o recargar. Con `saving={form.pending}`, si se está guardando espera a que termine.
 - **Editar** es un `PATCH` con solo lo que cambió respecto de lo que se abrió, así una pestaña vieja no revierte lo que corrigió otra. El ejemplo es `src/job-posting/edit-job-posting-form.tsx`.
 - El envío va por `onSubmit`, nunca por `<form action>`: React 19 vacía el formulario al terminar la acción, aunque falle.
 - Lo tipeado queda después de enviar. Para vaciar el formulario después de guardar, la pantalla le cambia la `key` en `onSuccess`.
