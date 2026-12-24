@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
+const section = (page: Page) => page.getByRole('region', { name: 'Experiencia' });
 const paper = (page: Page) => page.frameLocator('iframe[title="Vista previa del CV"]').locator('main');
 const saved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -20,18 +21,17 @@ async function openNewCv(page: Page, language = 'Español') {
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
 }
 
-async function addJob(page: Page, number: number, role: string, bullets: string[] = []) {
+/** Un puesto nuevo va primero. */
+async function addJob(page: Page, role: string, bullets: string[] = [], year = 2024) {
   await button(page, 'Agregar puesto').click();
-  await expect(job(page, number).getByLabel('Título del puesto')).toBeFocused();
+  await expect(job(page, 1).getByLabel('Título del puesto')).toBeFocused();
   await page.keyboard.type(role);
-  await job(page, number).getByLabel('Empresa').fill(`${role} SA`);
-  await job(page, number)
-    .getByLabel('Año de inicio')
-    .fill(String(2025 - number));
+  await job(page, 1).getByLabel('Empresa').fill(`${role} SA`);
+  await job(page, 1).getByLabel('Año de inicio').fill(String(year));
   if (bullets.length === 0) return;
-  await job(page, number).getByRole('button', { name: 'Agregar bullet' }).click();
+  await job(page, 1).getByRole('button', { name: 'Agregar bullet' }).click();
   await page.keyboard.insertText(bullets.join('\n'));
-  await expect(bulletFields(job(page, number))).toHaveCount(bullets.length);
+  await expect(bulletFields(job(page, 1))).toHaveCount(bullets.length);
 }
 
 /** Al medio: en el borde de arriba la tapan las barras fijas. */
@@ -52,9 +52,9 @@ test.describe('Experiencia', () => {
     page,
   }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Pasantía', ['Uno.', 'Dos.', 'Tres.']);
-    await addJob(page, 2, 'Soporte');
-    await addJob(page, 3, 'Backend', ['Cuatro.', 'Cinco.']);
+    await addJob(page, 'Backend', ['Cuatro.', 'Cinco.'], 2022);
+    await addJob(page, 'Soporte', [], 2023);
+    await addJob(page, 'Pasantía', ['Uno.', 'Dos.', 'Tres.']);
     await job(page, 3).getByLabel('Mes de inicio').selectOption('mar');
     await job(page, 3).getByLabel('Trabajo actual').check();
     await expect(job(page, 3).getByLabel('Año de fin')).toBeDisabled();
@@ -93,7 +93,7 @@ test.describe('Experiencia', () => {
 
   test('en un CV en inglés, los meses y «actual» salen en inglés', async ({ page }) => {
     await openNewCv(page, 'Inglés');
-    await addJob(page, 1, 'Backend');
+    await addJob(page, 'Backend');
     await page.getByLabel('Mes de inicio').selectOption('Aug');
     await page.getByLabel('Trabajo actual').check();
 
@@ -103,7 +103,7 @@ test.describe('Experiencia', () => {
 
   test('un fin anterior al inicio y lo que falta se marcan, y el resto se guarda igual', async ({ page }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Backend');
+    await addJob(page, 'Backend');
     await page.getByLabel('Año de fin').fill('2020');
     await expect(page.getByLabel('Año de fin')).toHaveAccessibleDescription('Es anterior a la fecha de inicio.');
     await expect(paper(page)).toContainText('2024 – 2020');
@@ -121,10 +121,31 @@ test.describe('Experiencia', () => {
     await expect(page.getByLabel('Año de fin')).toHaveAccessibleDescription('');
   });
 
+  test('corregir una fecha que estaba bien no la borra del CV', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 'Backend', [], 2022);
+    const year = page.getByLabel('Año de inicio');
+    await page.getByLabel('Mes de inicio').selectOption('mar');
+    await expect(paper(page)).toContainText('mar 2022');
+
+    await year.press('Backspace');
+    await page.getByLabel('Empresa').fill('Otra SA');
+    await expect(paper(page)).toContainText('Otra SA | mar 2022');
+    await expect(year).toHaveValue('202');
+    await expect(year).toHaveAccessibleDescription('El año lleva cuatro números.');
+    await saved(page);
+    await page.reload();
+    await expect(year).toHaveValue('2022');
+    await expect(page.getByLabel('Mes de inicio')).toHaveValue('03');
+
+    await year.fill('0000');
+    await expect(year).toHaveAccessibleDescription('El año está fuera de rango. Revisalo.');
+  });
+
   test('borrar un puesto con bullets pide confirmación y no pierde el foco', async ({ page }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.']);
-    await addJob(page, 2, 'Soporte');
+    await addJob(page, 'Soporte');
+    await addJob(page, 'Backend', ['Uno.', 'Dos.']);
     const dialog = page.getByRole('dialog', { name: '¿Borrar «Backend» en Backend SA?' });
 
     await button(page, 'Borrar puesto 1').click();
@@ -146,8 +167,8 @@ test.describe('Experiencia', () => {
 
   test('arrastra bullets y puestos con el mouse; Escape cancela', async ({ page }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
-    await addJob(page, 2, 'Soporte');
+    await addJob(page, 'Soporte');
+    await addJob(page, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
     const bullet = (number: number) => page.getByRole('listitem', { name: `Bullet ${number}`, exact: true });
 
     await drag(page, bullet(1), 400);
@@ -166,6 +187,16 @@ test.describe('Experiencia', () => {
     const { y } = (await handle(job(page, 2)).boundingBox())!;
     await drag(page, job(page, 2), 150 - y);
     await expect.poll(async () => (await job(page, 1).boundingBox())!.y).toBeGreaterThan(300);
+    // Se desplaza hasta el comienzo de la lista y no más, aunque no se suelte.
+    let previous = NaN;
+    await expect
+      .poll(async () => {
+        const { y: current } = (await job(page, 1).boundingBox())!;
+        const moved = current - previous;
+        previous = current;
+        return moved;
+      })
+      .toBe(0);
     await page.mouse.up();
     await expect.poll(() => roles(page)).toEqual(['Soporte', 'Backend']);
     await expect(handle(job(page, 1))).toBeInViewport();
@@ -179,7 +210,7 @@ test.describe('Experiencia', () => {
 
     test('arrastra un bullet sin desplazar la página', async ({ page }) => {
       await openNewCv(page);
-      await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+      await addJob(page, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
       const bullet = page.getByRole('listitem', { name: 'Bullet 1', exact: true });
       await center(bullet);
       const { x, y } = (await handle(bullet).boundingBox())!;
@@ -202,7 +233,7 @@ test.describe('Experiencia', () => {
     page,
   }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+    await addJob(page, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
     const move = (name: string) =>
       button(page, name).evaluate(async (element) => {
         (element as HTMLElement).click();
@@ -223,11 +254,14 @@ test.describe('Experiencia', () => {
     for (const [, duration] of await move('Subir bullet 3')) expect(duration).toBeLessThanOrEqual(1);
   });
 
-  test('Enter sigue en un bullet nuevo, y el teclado alcanza para cargar una lista entera', async ({ page }) => {
+  test('el teclado alcanza para cargar una lista entera: Enter sigue en un bullet nuevo y Backspace une', async ({
+    page,
+  }) => {
     await openNewCv(page);
-    await addJob(page, 1, 'Backend');
+    await addJob(page, 'Backend');
     await button(page, 'Agregar bullet').press('Enter');
     await page.keyboard.type('Uno.');
+    await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await page.keyboard.type('Dos.');
     await page.keyboard.press('ArrowLeft');
@@ -235,6 +269,56 @@ test.describe('Experiencia', () => {
 
     await expect.poll(() => values(bulletFields(page))).toEqual(['Uno.', 'Dos y medio.']);
     await expect(paper(page).locator('li')).toHaveText(['Uno.', 'Dos y medio.']);
+
+    await bulletFields(page)
+      .nth(1)
+      .evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(0, 0));
+    await page.keyboard.press('Backspace');
+    await page.keyboard.insertText(' ');
+    await expect.poll(() => values(bulletFields(page))).toEqual(['Uno. Dos y medio.']);
     await saved(page);
+  });
+
+  test('los controles de un elemento miden 44 px y «Trabajo actual» responde al mouse', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 'Soporte');
+    await addJob(page, 'Backend', ['Uno.', 'Dos.']);
+    const controls = section(page).locator('[data-drag-handle], [data-icon], label:has([type="checkbox"])');
+    const sizes = await controls.evaluateAll((elements) =>
+      elements.map((element) => [(element as HTMLElement).offsetWidth, (element as HTMLElement).offsetHeight]),
+    );
+    expect(sizes).toHaveLength(18);
+    for (const size of sizes) expect(Math.min(...size)).toBeGreaterThanOrEqual(44);
+
+    const current = job(page, 1).locator('label', { hasText: 'Trabajo actual' });
+    const style = (property: 'backgroundColor' | 'scale') =>
+      current.evaluate((label, name) => getComputedStyle(label)[name], property);
+    await page.mouse.move(0, 0);
+    const idle = await style('backgroundColor');
+    await current.hover();
+    await expect.poll(() => style('backgroundColor')).not.toBe(idle);
+    await page.mouse.down();
+    await expect.poll(() => style('scale')).toBe('0.98');
+    await page.mouse.up();
+    await expect(current.getByRole('checkbox')).toBeChecked();
+  });
+
+  test('en un navegador sin `field-sizing`, un bullet se puede agrandar', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 'Backend', ['Uno.']);
+
+    const fallback = await bulletFields(page).evaluate((field) => {
+      const rules = (list: CSSRuleList): CSSRule[] =>
+        [...list].flatMap((rule) => [rule, ...('cssRules' in rule ? rules(rule.cssRules as CSSRuleList) : [])]);
+      return [...document.styleSheets]
+        .flatMap((sheet) => rules(sheet.cssRules))
+        .filter((rule) => rule instanceof CSSStyleRule && field.matches(rule.selectorText))
+        .filter(({ parentRule }) => parentRule instanceof CSSSupportsRule && /not/.test(parentRule.conditionText))
+        .map(({ cssText }) => cssText)
+        .join();
+    });
+
+    expect(fallback).toContain('resize: vertical');
+    expect(fallback).toContain('min-height');
   });
 });
