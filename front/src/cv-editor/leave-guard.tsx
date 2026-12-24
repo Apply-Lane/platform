@@ -99,6 +99,10 @@ export function LeaveGuard() {
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-75">
+          {/* Primero, para que el diálogo le dé el foco al abrirse. */}
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
+            Seguir editando
+          </Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -107,9 +111,6 @@ export function LeaveGuard() {
             }}
           >
             Salir sin guardar
-          </Button>
-          <Button variant="secondary" autoFocus onClick={() => dialog.current?.close()}>
-            Seguir editando
           </Button>
         </div>
       </div>
