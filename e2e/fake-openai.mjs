@@ -147,6 +147,10 @@ const server = createServer(async (request, response) => {
     case '/e2e/expire':
       sessions = [];
       return json(response, 200, {});
+    // El usuario sacó la app de los ajustes de ChatGPT: la próxima vez le vuelve a preguntar.
+    case '/e2e/forget':
+      consents.clear();
+      return json(response, 200, {});
     case '/e2e/sessions':
       return json(response, 200, sessions.length);
   }

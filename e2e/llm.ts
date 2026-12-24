@@ -82,6 +82,7 @@ export const test = base.extend<{ llm: LlmConfiguration }>({
         await api.delete(`${API_URL}/api/llm/chatgpt`);
         await api.delete(`${API_URL}/api/llm/chatgpt/login`);
         await api.post(`${OPENAI_URL}/e2e/mode?mode=ok`);
+        await api.post(`${OPENAI_URL}/e2e/forget`);
       };
       try {
         await reset();

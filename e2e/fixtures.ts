@@ -19,6 +19,12 @@ const API_URL =
   process.env.E2E_API_URL ??
   (process.env.E2E_BASE_URL ? undefined : `http://127.0.0.1:${process.env.API_PORT ?? '3001'}`);
 
+/** La app se abre con los dos nombres, y al volver de ChatGPT pasa de uno al otro. */
+const originsOf = (baseURL: string) => {
+  const { origin } = new URL(baseURL);
+  return [origin, origin.replace('//127.0.0.1', '//localhost')];
+};
+
 const CREATED_PATH = /^\/((?:base-cvs|job-postings)\/[0-9a-f]{8}-[0-9a-f-]{27})$/;
 
 async function deleteCreated(path: string) {
@@ -46,7 +52,7 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
 
   // Depende de `created`, así lo borra con el navegador ya cerrado: ningún guardado llega después.
   context: async ({ context, baseURL, theme, created }, use) => {
-    await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+    await context.addCookies(originsOf(baseURL!).map((url) => ({ name: 'theme', value: theme, url })));
     context.on('page', (page) =>
       page.on('framenavigated', (frame) => {
         if (frame !== page.mainFrame()) return;
@@ -59,7 +65,7 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
 
   guards: [
     async ({ context, page, baseURL, expectedErrors, allowedOrigin }, use) => {
-      const appOrigin = new URL(baseURL!).origin;
+      const allowed = [...originsOf(baseURL!), allowedOrigin];
       const consoleErrors: string[] = [];
       const externalRequests: string[] = [];
 
@@ -68,7 +74,7 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
       });
       page.on('pageerror', (error) => consoleErrors.push(error.message));
       await context.route(
-        (url) => url.origin !== appOrigin && url.origin !== allowedOrigin,
+        (url) => !allowed.includes(url.origin),
         (route) => {
           externalRequests.push(route.request().url());
           return route.abort('blockedbyclient');
