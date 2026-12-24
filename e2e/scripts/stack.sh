@@ -8,6 +8,10 @@ cd "$(dirname "$0")/../.."
 export COMPOSE_FILE="${COMPOSE_FILE:-compose.yaml:compose.prod.yaml:e2e/compose.yaml}"
 # Otro que el de la app: al terminar se borran los volúmenes, y en los de la app está la base del usuario.
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-apply-lane-e2e}"
+if [ "$COMPOSE_PROJECT_NAME" = apply-lane ]; then
+  echo 'COMPOSE_PROJECT_NAME es «apply-lane», el proyecto de la app: al terminar se borraría la base de la app. Sacá la variable o poné otro nombre.' >&2
+  exit 1
+fi
 web="http://127.0.0.1:${WEB_PORT:-3000}"
 api="http://127.0.0.1:${API_PORT:-3001}"
 build=--build
