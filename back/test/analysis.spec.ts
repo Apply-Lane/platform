@@ -258,6 +258,34 @@ describe('Parseo', () => {
       ]);
     });
 
+    it('un título sin ninguna palabra no es que falte: sale en el CV y no es habitual', () => {
+      expect(findings(titled('★'))).toContainEqual(['section_title_unusual', 'content.customSections.0.title']);
+    });
+
+    it('de una sección sin título se avisa solo eso: lo demás no sale en el CV', () => {
+      const content = titled(' ');
+      content.customSections[0].items[0].title = 'Hackatón 🚀';
+      content.customSections[0].items[0].bullets = [
+        { id: '00000000-0000-4000-8000-0000000000f1', text: 'Referencias a pedido' },
+      ];
+
+      expect(findings(content)).toEqual([['section_title_missing', 'content.customSections.0.title']]);
+    });
+
+    it('una sección con solo «en curso» sale en el CV', () => {
+      const content = titled('Mi recorrido');
+      content.customSections[0].items = [
+        {
+          id: '00000000-0000-4000-8000-0000000000f2',
+          title: '',
+          dates: { start: null, end: null, current: true },
+          bullets: [],
+        },
+      ];
+
+      expect(findings(content)).toEqual([['section_title_unusual', 'content.customSections.0.title']]);
+    });
+
     it('una sección sin nada cargado no sale en el CV y no se evalúa', () => {
       const content = titled('Mi recorrido');
       content.customSections[0].items = [];

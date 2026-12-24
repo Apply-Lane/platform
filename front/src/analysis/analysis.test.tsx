@@ -386,7 +386,8 @@ describe('Textos', () => {
     ['projects.0.url', 'Turnos', 'Proyectos: Turnos, link'],
     ['projects.0.technologies.3', 'Turnos', 'Proyectos: Turnos, tecnologías'],
     ['skills.0.skills.2.name', 'Lenguajes', 'Skills: Lenguajes, skill 3'],
-    ['customSections.1.title', null, 'Sección 2, título'],
+    ['customSections.1.title', null, 'Sección sin título (2), título'],
+    ['customSections.1.items.2.subtitle', 'Charlas', 'Sección: Charlas, elemento 3, organización, evento o medio'],
     ['customSections.1.items.0.bullets.1.text', 'Charlas', 'Sección: Charlas, elemento 1, bullet 2'],
   ])('el link a %s dice qué campo abre', (field, name, text) => {
     expect(fieldLinkText({ field: `content.${field}`, elementId: null, name })).toBe(text);
@@ -401,7 +402,11 @@ describe('Textos', () => {
     ['phone_invalid', 'contact.phone', 'El teléfono no tiene un formato válido. Revisá que esté completo.'],
     ['phone_repeated', 'contact.location', 'Hay un teléfono fuera de su campo. Dejá uno solo, en el campo Teléfono.'],
     ['phone_repeated', 'contact.phone', 'Hay más de un teléfono en el campo. Dejá uno solo, en el campo Teléfono.'],
-    ['section_title_missing', 'customSections.0.title', `Una sección no tiene título. Ponele uno habitual, ${TITLES}.`],
+    [
+      'section_title_missing',
+      'customSections.0.title',
+      `Una sección no tiene título, y así no sale en el CV. Ponele uno habitual, ${TITLES}.`,
+    ],
     [
       'section_title_combined',
       'customSections.0.title',

@@ -39,7 +39,10 @@ const FINDING_TEXTS: Record<FindingCode, { problem: string | ((finding: Finding)
       field === 'content.contact.phone' ? 'Hay más de un teléfono en el campo.' : 'Hay un teléfono fuera de su campo.',
     fix: 'Dejá uno solo, en el campo Teléfono.',
   },
-  section_title_missing: { problem: 'Una sección no tiene título.', fix: `Ponele uno habitual, ${HABITUAL_TITLES}.` },
+  section_title_missing: {
+    problem: 'Una sección no tiene título, y así no sale en el CV.',
+    fix: `Ponele uno habitual, ${HABITUAL_TITLES}.`,
+  },
   section_title_combined: {
     problem: 'El título junta más de un tema.',
     fix: 'Separá cada tema en su propia sección.',
@@ -102,6 +105,7 @@ export function locationText(location: CvLocation): string {
   const { section, number } = partsOf(location);
   const title = SECTIONS[section] ?? 'CV';
   if (location.name) return `${title}: ${location.name}`;
+  if (section === 'customSections') return `${title} sin título (${number})`;
   return number ? `${title} ${number}` : title;
 }
 
@@ -123,7 +127,7 @@ const FIELDS: Record<string, string> = {
   issuer: 'emitida por',
   date: 'fecha de emisión',
   title: 'título',
-  subtitle: 'subtítulo',
+  subtitle: 'organización, evento o medio',
   dates: 'fechas',
   'dates.start': 'fecha de inicio',
   'dates.end': 'fecha de fin',

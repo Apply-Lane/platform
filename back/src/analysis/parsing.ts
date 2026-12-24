@@ -81,7 +81,7 @@ function contactValue(
 /** Las secciones fijas llevan el título del template, que es estándar: se miran las que titula el usuario. */
 function sectionTitleProblems({ customSections }: CvContentDto): Problem[] {
   return customSections.flatMap(({ title, items }, index): Problem[] => {
-    if (!hasText(items) || isReferencesTitle(title)) return [];
+    if (!hasContent(items) || isReferencesTitle(title)) return [];
     const problem = sectionTitleProblem(title);
     return problem ? [[`section_title_${problem}`, `customSections.${index}.title`]] : [];
   });
@@ -124,7 +124,7 @@ const SPACED_LETTERS = /(?<![\p{L}\p{N}])\p{L}(?: \p{L}){3,}(?![\p{L}\p{N}])/u;
 const EXCERPT_CHARACTERS = 5;
 
 function textProblems(content: CvContentDto): Problem[] {
-  return texts(content, '').flatMap(([path, text]): Problem[] => {
+  return printedTexts(content).flatMap(([path, text]): Problem[] => {
     const odd = [...new Set(text.match(ODD_CHARACTERS))].slice(0, EXCERPT_CHARACTERS).join(' ');
     const spaced = text.match(SPACED_LETTERS)?.[0];
     return [
@@ -136,17 +136,25 @@ function textProblems(content: CvContentDto): Problem[] {
 
 function referencesProblems(content: CvContentDto): Problem[] {
   const sections = content.customSections.flatMap(({ title, items }, index): Problem[] =>
-    hasText(items) && isReferencesTitle(title) ? [['references', `customSections.${index}.title`]] : [],
+    hasContent(items) && isReferencesTitle(title) ? [['references', `customSections.${index}.title`]] : [],
   );
-  const lines = texts(content, '')
+  const lines = printedTexts(content)
     .filter(([path, text]) => !/^customSections\.\d+\.title$/.test(path) && offersReferences(text))
     .map(([path]): Problem => ['references', path]);
   return [...sections, ...lines];
 }
 
 /** Una sección sin nada cargado no sale en el CV. */
-function hasText(items: unknown): boolean {
-  return texts(items, '').some(([, text]) => text.trim());
+function hasContent(items: CvContentDto['customSections'][number]['items']): boolean {
+  return items.some((item) => item.dates?.current || texts(item, '').some(([, text]) => text.trim()));
+}
+
+/** Sin los de una sección sin título, que no sale en el CV. */
+function printedTexts(content: CvContentDto) {
+  const hidden = content.customSections.flatMap(({ title }, index) =>
+    title.trim() ? [] : [`customSections.${index}.`],
+  );
+  return texts(content, '').filter(([path]) => !hidden.some((section) => path.startsWith(section)));
 }
 
 /** Todo texto del CV con su ruta. */

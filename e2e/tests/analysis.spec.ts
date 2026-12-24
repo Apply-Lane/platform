@@ -101,6 +101,58 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('de una sección propia mal titulada, o sin título, va a su título en el editor', async ({ page }) => {
+    const [cvName, role] = [unique('Con secciones propias'), unique('Backend con voluntariado')];
+    await page.goto('/base-cvs/new');
+    await page.getByLabel('Nombre').fill(cvName);
+    await page.getByRole('button', { name: 'Crear CV base' }).click();
+    const titles = page.getByLabel('Título de la sección');
+    const paper = page.frameLocator('iframe[title="Vista previa del CV"]').getByRole('heading', { level: 2 });
+    for (const [index, title] of ['Voluntariado', 'Mi recorrido', ''].entries()) {
+      await page.getByRole('button', { name: 'Agregar sección', exact: true }).click();
+      await expect(titles.nth(index)).toBeFocused();
+      await page.keyboard.type(title);
+      const section = page.getByRole('region', { name: title || 'Sección sin título', exact: true });
+      await section.getByRole('button', { name: /^Agregar elemento/ }).click();
+      await expect(section.getByLabel('Título del elemento')).toBeFocused();
+      await page.keyboard.type('Colecta anual');
+    }
+    await expect(paper).toHaveText(['Voluntariado', 'Mi recorrido']);
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    const analysisUrl = page.url();
+    const sections = row(page, 'Títulos de sección');
+    await expect(sections).toContainText('El título de la sección no es habitual.');
+    await expect(sections).toContainText('Una sección no tiene título, y así no sale en el CV.');
+    await expect(sections).not.toContainText('Sección: Voluntariado');
+    await expectScreenOk(page);
+
+    await sections.getByRole('link', { name: 'Sección: Mi recorrido, título' }).click();
+    await expect(titles.nth(1)).toBeFocused();
+    await expect(titles.nth(1)).toBeInViewport();
+    await page.goto(analysisUrl);
+    await sections.getByRole('link', { name: 'Sección sin título (3), título' }).click();
+    await expect(titles.nth(2)).toBeFocused();
+    await expect(titles.nth(2)).toBeInViewport();
+
+    // Borrar el CV se lleva el análisis, y el diálogo lo dice.
+    await page.goto('/base-cvs');
+    await page.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Borrar' }).click();
+    const dialog = page.getByRole('dialog', { name: `¿Borrar «${cvName}»?` });
+    await expect(dialog).toContainText('Se borran el CV, sus análisis y los PDF');
+    await dialog.getByRole('button', { name: 'Borrar CV base' }).click();
+    await expect(page.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
+    await page.goto('/job-postings');
+    await expect(page.getByRole('link', { name: `Analizar ${role}` })).toBeVisible();
+    await page.getByRole('link', { name: role, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(role);
+    await expect(page.getByRole('list', { name: 'Análisis guardados' })).toHaveCount(0);
+    await removeJobPosting(page, role);
+  });
+
   test('un CV sin experiencia da cero años, sin brechas ni nada para corregir', async ({ page }) => {
     const [cvName, role] = [unique('Primer CV'), unique('Pasantía en desarrollo')];
     await createCv(page, cvName, []);

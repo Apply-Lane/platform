@@ -53,8 +53,8 @@ export type SectionTitleProblem = 'missing' | 'combined' | 'unusual';
 
 /** Un título que junta palabras del mismo tema, como «Premios y reconocimientos», es uno solo. */
 export function sectionTitleProblem(title: string): SectionTitleProblem | null {
+  if (!title.trim()) return 'missing';
   const plain = simplify(title);
-  if (plain === '') return 'missing';
   if (TOPICS.has(plain)) return null;
   const topics = plain.split(SEPARATOR).map((part) => TOPICS.get(part));
   if (topics.includes(undefined)) return 'unusual';
