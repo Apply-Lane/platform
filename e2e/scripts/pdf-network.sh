@@ -19,26 +19,26 @@ reaches() {
 check() {
   expected="$1" description="$2"
   shift 2
-  if "$@"; then actual=si; else actual=no; fi
+  if "$@"; then actual=yes; else actual=no; fi
   if [ "$actual" = "$expected" ]; then
     echo "ok: $description"
   else
-    echo "FALLA: $description"
+    echo "FAIL: $description"
     failed=1
   fi
 }
 
 # El primero también prueba que hay internet: sin él, el segundo pasaría siempre.
-check si 'backend sale a internet (lo necesita el LLM)' reaches backend registry.npmjs.org 443
+check yes 'backend sale a internet (lo necesita el LLM)' reaches backend registry.npmjs.org 443
 check no 'pdf no sale a internet' reaches pdf registry.npmjs.org 443
 check no 'pdf no sale a internet por IP' reaches pdf 1.1.1.1 443
-check si 'backend llega a pdf' reaches backend pdf 3002
+check yes 'backend llega a pdf' reaches backend pdf 3002
 check no 'frontend no llega a pdf' reaches frontend pdf 3002
 check no 'pdf no llega a la base' reaches pdf db 5432
 check no 'pdf no publica puertos al host' sh -c 'docker compose ps --format "{{.Ports}}" pdf | grep -q -- "->"'
 
 # De punta a punta: el HTML sale de backend y vuelve un PDF.
-check si 'backend recibe un PDF de pdf' docker compose exec -T backend node -e '
+check yes 'backend recibe un PDF de pdf' docker compose exec -T backend node -e '
   fetch(new URL("/pdf", process.env.PDF_URL), { method: "POST", body: "<!doctype html><p>Hola</p>" })
     .then(async (response) => {
       const pdf = Buffer.from(await response.arrayBuffer());

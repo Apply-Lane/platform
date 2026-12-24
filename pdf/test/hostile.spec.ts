@@ -14,7 +14,7 @@ async function startCanary() {
     seen.push(`${request.method} ${request.url}`);
     response.writeHead(200, { 'content-type': 'text/html' }).end('<h1>LLEGÓ AL CANARIO</h1>');
   });
-  server.on('connection', () => seen.push('conexión'));
+  server.on('connection', () => seen.push('connection'));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return { seen, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };
 }
@@ -31,7 +31,7 @@ describe('Un HTML hostil', () => {
     service = await startService();
     canary = await startCanary();
     folder = await mkdtemp(path.join(tmpdir(), 'apply-lane-pdf-'));
-    secretFile = path.join(folder, 'secreto.html');
+    secretFile = path.join(folder, 'secret.html');
     await writeFile(secretFile, '<h1>ARCHIVO LOCAL</h1>');
   });
 

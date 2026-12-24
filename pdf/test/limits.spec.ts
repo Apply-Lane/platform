@@ -123,13 +123,13 @@ describe('Los límites del servicio', () => {
   it('si el que pidió se fue, no se sigue imprimiendo', async () => {
     await start({ concurrency: 1 });
     const client = new AbortController();
-    const gone = service.print('a', client.signal).catch(() => 'cortado');
+    const gone = service.print('a', client.signal).catch(() => 'aborted');
     await printer.started(1);
 
     client.abort();
 
     await expect.poll(() => printer.printing[0]!.signal.aborted).toBe(true);
-    expect(await gone).toBe('cortado');
+    expect(await gone).toBe('aborted');
   });
 
   it('un HTML de más de 2 MB responde 413 sin imprimirse; uno de 2 MB justos se imprime', async () => {
@@ -169,6 +169,6 @@ describe('Los límites del servicio', () => {
     await start({});
 
     expect((await fetch(`${service.url}/pdf`)).status).toBe(404);
-    expect((await fetch(`${service.url}/otra`, { method: 'POST', body: 'x' })).status).toBe(404);
+    expect((await fetch(`${service.url}/other`, { method: 'POST', body: 'x' })).status).toBe(404);
   });
 });
