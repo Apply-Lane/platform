@@ -8,6 +8,7 @@ import { ConfigModule, loadConfig, type AppConfig } from './config/index.js';
 import { JsonLogger, requestLogging } from './logging/index.js';
 import { buildOpenApiDocument } from './openapi-document.js';
 import { ProblemFilter, strictValidationPipe } from './problem/index.js';
+import { requestGuard } from './request-guard.js';
 
 const MAX_BODY_SIZE = '1mb';
 
@@ -31,6 +32,7 @@ export function composeRoot(rootModule: Type, config: AppConfig): DynamicModule 
 export function configureApp<App extends NestExpressApplication>(app: App): App {
   // Antes que el parser del cuerpo, para que también un pedido rechazado ahí tenga su id y su registro.
   app.use(requestLogging());
+  app.use(requestGuard());
   app.useBodyParser('json', { limit: MAX_BODY_SIZE });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(strictValidationPipe());

@@ -6,6 +6,7 @@ import type {
   SaveCvContentDto,
   SavedCvContentDto,
 } from './base-cv.dto.js';
+import type { CvContentDto } from './cv-content.dto.js';
 import { emptyCvContent } from './cv-content.js';
 import { cvWarnings } from './cv-warnings.js';
 import { CvRepository } from './cv.repository.js';
@@ -14,8 +15,13 @@ import { CvRepository } from './cv.repository.js';
 export class BaseCvService {
   constructor(private readonly cvs: CvRepository) {}
 
-  async create(accountId: string, { name, language }: CreateBaseCvDto): Promise<BaseCvDto> {
-    return toDto(await this.cvs.createBase(accountId, { name, language, content: emptyCvContent() }));
+  /** Por la API un CV base nace vacío y con un id al azar: `content` e `id` los pasan solo los datos de ejemplo. */
+  async create(
+    accountId: string,
+    { name, language, content = emptyCvContent() }: CreateBaseCvDto & { content?: CvContentDto },
+    id?: string,
+  ): Promise<BaseCvDto> {
+    return toDto(await this.cvs.createBase(accountId, { id, name, language, content }));
   }
 
   async list(accountId: string): Promise<BaseCvSummaryDto[]> {
@@ -29,6 +35,11 @@ export class BaseCvService {
   async saveContent(accountId: string, id: string, input: SaveCvContentDto): Promise<SavedCvContentDto> {
     const { revision, updatedAt, content } = await this.cvs.saveBaseContent(accountId, id, input);
     return { revision, updatedAt: updatedAt.toISOString(), warnings: cvWarnings(content) };
+  }
+
+  /** `false` si el CV cambió desde que se leyó `read`: no se borra. */
+  deleteIfUnchanged(accountId: string, read: BaseCvDto): Promise<boolean> {
+    return this.cvs.deleteBaseIfUnchanged(accountId, read);
   }
 }
 

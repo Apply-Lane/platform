@@ -1,6 +1,6 @@
 # Apply Lane: platform
 
-Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Código en dos proyectos independientes (ADR-0004): `front/` (Next) y `back/` (Nest + Prisma), cada uno con su `package.json`. El front genera los tipos de la API desde `back/openapi.json`. Cómo levantarlo y correr los chequeos: `README.md`.
+Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborales con IA. Código en dos proyectos independientes (ADR-0004): `front/` (Next) y `back/` (Nest + Prisma), cada uno con su `package.json`. Aparte, `pdf/` es el servicio que imprime HTML en PDF (ADR-0007). El front genera los tipos de la API desde `back/openapi.json`. Cómo levantarlo y correr los chequeos: `README.md`.
 
 ## Dónde está cada cosa
 
@@ -12,6 +12,7 @@ Plataforma para optimizar, personalizar y gestionar CVs y postulaciones laborale
 - `docs/research/`: notas de investigación con fuentes.
 - `back/AGENTS.md`: módulos del back, sus reglas (ADR-0006) y cómo agregar un endpoint. Leerlo antes de tocar `back/`.
 - `front/AGENTS.md`: cómo lee y cambia datos el front, dónde va cada cosa y cómo sumar una pantalla. Leerlo antes de tocar `front/`.
+- `pdf/AGENTS.md`: qué recibe y qué responde el servicio `pdf`, y cómo se prueba. Leerlo antes de tocar `pdf/`.
 - `docs/guias/`: guías para una tarea puntual (formularios, métricas, datos de una cuenta, secciones del CV). `back/AGENTS.md` y `front/AGENTS.md` dicen cuándo leer cada una.
 - `docs/design/direccion-de-diseno.md`: dirección de diseño. Los valores están en `docs/design/mocks/tokens.css` (fuente única de tokens). Las pantallas se iteran en el archivo de Figma «Apply Lane» (link en el doc); `docs/design/mocks/` es la galería HTML, útil para explorar variantes de una pantalla puntual; `docs/design/referencias/` las imágenes de referencia del equipo.
 - `PRODUCT.md` y `DESIGN.md` (raíz, en inglés): archivos que lee el plugin `impeccable`. Se derivan de los docs en español y del `tokens.css`; si difieren, mandan los docs en español.

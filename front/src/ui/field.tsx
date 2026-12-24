@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export const control =
   'w-full min-w-0 rounded-r12 border border-border-primary bg-surface-secondary px-100 py-75 body-6 text-text-primary ' +
   'placeholder:text-text-tertiary focus-ring transition-[background-color,border-color] duration-[var(--dur-color)] ' +
-  'ease-brand hover:bg-surface-secondary-hover aria-invalid:border-text-error';
+  'ease-brand hover:bg-surface-secondary-hover aria-invalid:border-text-error disabled:cursor-not-allowed disabled:text-text-disabled';
 
 export function FieldLabel({
   htmlFor,

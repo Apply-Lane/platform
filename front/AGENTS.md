@@ -26,7 +26,7 @@ app/<ruta>/
 ├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
 └── route.ts         solo para bajar archivos y la vista previa del editor
 src/<área>/          una por área, con el nombre en inglés de su entidad: base-cv, job-posting,
-│                    application, cv-version, account
+│                    application, cv-version, account, llm
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))
 ├── actions.ts       'use server': las acciones del área
 └── *.tsx            componentes del área con datos
@@ -35,8 +35,6 @@ src/ui/              componentes sin datos: de src/api importan solo tipos
 src/api/             el contrato con el back
 ```
 
-`src/account-summary.tsx` y `loadLocalAccount` son anteriores a esta convención: pasan a `src/account/` cuando un ticket toque Cuenta.
-
 ## Reglas
 
 - **Servidor por defecto.** `'use client'` va en el componente más chico que necesita estado, eventos o APIs del navegador, y recibe los datos por props. De `@/api/client`, `@/api/server` y `@/config` importa solo tipos; lo verifican `apply-lane/client-boundary` y `server-only`.
@@ -44,6 +42,8 @@ src/api/             el contrato con el back
 - **Carga**: skeleton dentro del shell, nunca spinner. Una parte que tarda más que el resto va en `<Suspense>` con `Skeleton`.
 - **Cambiar datos**: una sola vía, una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera.
 - **Validar** lo hace el back; los errores vuelven por campo.
+- **Acciones que usan el LLM**: el botón va con `LlmButton` (`src/llm/llm-button.tsx`), que sin configurar queda deshabilitado con el link a Cuenta › LLM. Si se puede leer sin botón, alcanza con `LlmNotConfigured`. La página le pasa `configured` con `loadLlmSettings()`.
+- **Secretos en un formulario** (la API key): el botón de enviar queda deshabilitado hasta hidratar, y ninguna acción devuelve el valor. `next.config.ts` apaga el log de las acciones, que en desarrollo imprime sus argumentos.
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
 - **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.
 - **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.

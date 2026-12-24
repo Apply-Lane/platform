@@ -26,5 +26,8 @@ back/src/generated/
 # Variables locales
 .env
 
+# Clave maestra del back cuando corre fuera de Docker
+.secrets/
+
 # Respaldos de la base local (npm run db:backup)
 backups/

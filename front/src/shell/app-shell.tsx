@@ -10,31 +10,43 @@ export function AppShell({
   initialLayout,
   initialTheme,
   counts,
+  llmStatus,
   children,
 }: {
   initialLayout: SidebarLayout;
   initialTheme: Theme;
   counts?: Record<string, ReactNode>;
+  llmStatus?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <ShellProvider initialLayout={initialLayout} initialTheme={initialTheme}>
-      <Frame counts={counts}>{children}</Frame>
+      <Frame counts={counts} llmStatus={llmStatus}>
+        {children}
+      </Frame>
     </ShellProvider>
   );
 }
 
-function Frame({ counts, children }: { counts?: Record<string, ReactNode>; children: ReactNode }) {
+function Frame({
+  counts,
+  llmStatus,
+  children,
+}: {
+  counts?: Record<string, ReactNode>;
+  llmStatus: ReactNode;
+  children: ReactNode;
+}) {
   const { preferredLayout, drawerOpen } = useShell();
 
   return (
     <div className="flex h-dvh" data-sidebar={preferredLayout} data-drawer={drawerOpen ? 'open' : 'closed'}>
-      <Sidebar counts={counts} />
+      <Sidebar counts={counts} llmStatus={llmStatus} />
       <div
         inert={drawerOpen}
         className="flex min-w-0 flex-1 flex-col gap-300 overflow-y-auto px-200 pt-200 pb-300 sm:px-300"
       >
-        <Topbar />
+        <Topbar llmStatus={llmStatus} />
         <main className="@container flex flex-col gap-300">{children}</main>
       </div>
     </div>

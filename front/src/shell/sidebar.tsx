@@ -11,7 +11,7 @@ import { useShell } from './shell-context';
 export const SIDEBAR_ID = 'sidebar';
 export const SIDEBAR_TOGGLE_ID = 'sidebar-toggle';
 
-export function Sidebar({ counts = {} }: { counts?: Record<string, ReactNode> }) {
+export function Sidebar({ counts = {}, llmStatus }: { counts?: Record<string, ReactNode>; llmStatus: ReactNode }) {
   const { layout, drawerOpen, closeDrawer } = useShell();
   const current = areaForPath(usePathname());
   const sidebar = useRef<HTMLElement>(null);
@@ -88,11 +88,11 @@ export function Sidebar({ counts = {} }: { counts?: Record<string, ReactNode> })
 
         <div className="flex-1" />
 
-        <div className="flex w-full items-center gap-100 rounded-full border border-border-primary p-75 rail:w-auto rail:p-25">
+        <div className="flex w-full items-center gap-100 rounded-r24 border border-border-primary p-75 rail:w-auto rail:p-25">
           <span className="flex size-[32px] shrink-0 items-center justify-center rounded-full bg-surface-tertiary text-text-primary">
             <Icon name="user" size={16} />
           </span>
-          <LocalAccountName className="flex min-w-0 flex-col rail:sr-only" />
+          <LocalAccountName llmStatus={llmStatus} className="flex min-w-0 flex-col rail:sr-only" />
         </div>
       </aside>
     </div>

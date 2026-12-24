@@ -47,7 +47,10 @@ describe('Salud del back', () => {
     class HealthOnly {}
 
     beforeEach(async () => {
-      app = await createApp(HealthOnly, loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE, LOG_LEVEL: 'fatal' }));
+      app = await createApp(
+        HealthOnly,
+        loadConfig({ DATABASE_URL: UNREACHABLE_DATABASE, LOG_LEVEL: 'fatal', PDF_URL: 'fake' }),
+      );
       await app.init();
     });
 

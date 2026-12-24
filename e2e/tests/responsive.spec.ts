@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
+import { test as llmTest } from '../llm';
 
 const paths = [
   '/',
@@ -11,6 +12,7 @@ const paths = [
   '/applications',
   '/cv-versions',
   '/account',
+  '/account/llm',
 ];
 const widths = [1920, 1024, 1023, 768, 640, 639, 390, 360];
 
@@ -18,12 +20,7 @@ test.describe('Anchos', () => {
   for (const path of paths) {
     test(`${path} entra en todos los anchos`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      for (const width of widths) {
-        await page.setViewportSize({ width, height: 800 });
-        expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);
-      }
-      await expectScreenOk(page);
+      await expectToFit(page);
     });
   }
 
@@ -42,6 +39,13 @@ test.describe('Anchos', () => {
     await expectScreenOk(page);
   });
 
+  llmTest('/account/llm con el LLM configurado entra en todos los anchos', async ({ page, llm }) => {
+    await llm.configure();
+    await page.goto('/account/llm');
+    await expect(page.getByRole('heading', { name: 'LLM configurado' })).toBeVisible();
+    await expectToFit(page);
+  });
+
   test('en una pantalla angosta la navegación se abre encima y se cierra al elegir', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/');
@@ -57,6 +61,15 @@ test.describe('Anchos', () => {
     await expect(nav).toBeHidden();
   });
 });
+
+async function expectToFit(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);
+  }
+  await expectScreenOk(page);
+}
 
 function overflowing(page: Page) {
   return page.evaluate(() =>

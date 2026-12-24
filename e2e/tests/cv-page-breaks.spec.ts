@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
@@ -31,6 +32,25 @@ function firstWordsInPreview(page: Page) {
   });
 }
 
+/** Desde el contenedor `backend`, porque `pdf` no publica puertos. */
+const PRINT = `
+  fetch(process.env.PDF_URL + '/pdf', {
+    method: 'POST',
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+    body: require('node:fs').readFileSync(0),
+  }).then(async (response) => {
+    if (!response.ok) throw new Error('pdf respondió ' + response.status);
+    process.stdout.write(Buffer.from(await response.arrayBuffer()));
+  });
+`;
+
+const print = (html: string) =>
+  execFileSync('docker', ['compose', 'exec', '-T', 'backend', 'node', '-e', PRINT], {
+    cwd: new URL('../..', import.meta.url),
+    input: html,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+
 async function firstWordsInPdf(pdf: Buffer) {
   const document = await getDocument({ data: new Uint8Array(pdf), verbosity: 0 }).promise;
   const words: (string | undefined)[] = [];
@@ -42,8 +62,8 @@ async function firstWordsInPdf(pdf: Buffer) {
   return words;
 }
 
-// ADR-0007, decisión 8. Imprime el Chromium de Playwright, con las mismas opciones que el contenedor `pdf`.
-test('la vista previa corta las páginas donde las corta el PDF', async ({ page, context }, testInfo) => {
+// ADR-0007, decisión 8.
+test('la vista previa corta las páginas donde las corta el PDF', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'notebook-dark', 'El papel es igual en todos los tamaños y modos.');
   test.setTimeout(180_000);
   await page.goto('/base-cvs/new');
@@ -52,7 +72,6 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page,
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
 
   const shell = await (await page.request.get('/cv-preview')).text();
-  const printer = await context.newPage();
   let generated: ReturnType<typeof generateCvs>[number];
   await page.route('/cv-preview', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
@@ -72,9 +91,7 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page,
     await expect(page.frameLocator('iframe').locator('main')).toContainText(cv.contact.headline);
     const preview = await firstWordsInPreview(page);
 
-    await printer.setContent(shell.replace('<body></body>', `<body>${html}</body>`));
-    await printer.evaluate(() => document.fonts.ready.then(() => undefined));
-    const pdf = await firstWordsInPdf(await printer.pdf({ preferCSSPageSize: true, printBackground: true }));
+    const pdf = await firstWordsInPdf(print(shell.replace('<body></body>', `<body>${html}</body>`)));
     pages += pdf.length;
     if (JSON.stringify(preview) !== JSON.stringify(pdf)) wrong.push({ index, preview, pdf });
   }
