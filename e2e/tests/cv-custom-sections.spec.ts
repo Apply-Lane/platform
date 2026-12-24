@@ -98,7 +98,7 @@ test.describe('Secciones que suma el usuario', () => {
     const preview = section(page, 'Vista previa');
     await expect(preview.getByText('Hay una sección sin título que no sale en el CV.')).toBeInViewport();
     await preview.getByRole('button', { name: 'Ir a la sección' }).click();
-    await expect(section(page, 'Sección sin título')).toBeFocused();
+    await expect(titleField(page)).toBeFocused();
     await expect(titleField(page)).toBeInViewport();
     await saved(page);
     await expectScreenOk(page);

@@ -29,7 +29,11 @@ export function UntitledSections() {
         </p>
       </div>
       {first && (
-        <Button variant="secondary" disabled={!ready} onClick={() => reveal(first.id)}>
+        <Button
+          variant="secondary"
+          disabled={!ready}
+          onClick={() => reveal(`customSections.${content.customSections.indexOf(first)}.title`)}
+        >
           {hidden.length === 1 ? 'Ir a la sección' : 'Ir a la primera'}
         </Button>
       )}

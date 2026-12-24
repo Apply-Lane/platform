@@ -241,9 +241,9 @@ describe('El aviso de lo que no sale en el CV, junto a la vista previa', () => {
     expect(preview().getByText(SECTION_NOTICE)).toBeInTheDocument();
 
     await userEvent.click(preview().getByRole('button', { name: 'Ir a la sección' }));
-    expect(screen.getByRole('region', { name: 'Sección sin título' })).toHaveFocus();
+    expect(region('Sección sin título').getByLabelText('Título de la sección')).toHaveFocus();
 
-    await userEvent.type(region('Sección sin título').getByLabelText('Título de la sección'), 'P');
+    await userEvent.keyboard('P');
     expect(preview().queryByText(SECTION_NOTICE)).not.toBeInTheDocument();
     expect(preview().queryByRole('button')).not.toBeInTheDocument();
   });
@@ -254,7 +254,7 @@ describe('El aviso de lo que no sale en el CV, junto a la vista previa', () => {
     expect(preview().getByText('Hay 2 secciones sin título que no salen en el CV.')).toBeInTheDocument();
     await userEvent.click(preview().getByRole('button', { name: 'Ir a la primera' }));
 
-    expect(screen.getAllByRole('region', { name: 'Sección sin título' })[0]).toHaveFocus();
+    expect(screen.getAllByLabelText('Título de la sección')[1]).toHaveFocus();
     expect(button('Exportar PDF')).toBeEnabled();
   });
 
