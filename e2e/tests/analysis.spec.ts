@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB } from '../analysis';
+import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 
 const SPANISH = 'Buscamos una persona para el equipo de pagos, con Node y PostgreSQL.';
@@ -9,13 +9,6 @@ const SPANISH = 'Buscamos una persona para el equipo de pagos, con Node y Postgr
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const row = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 4, name: title }) });
-
-async function remove(page: Page, role: string) {
-  await page.getByRole('button', { name: 'Borrar oferta' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Borrar oferta' }).click();
-  await expect(page).toHaveURL('/job-postings');
-  await expect(page.getByRole('link', { name: role })).toHaveCount(0);
-}
 
 test.describe('Análisis', () => {
   test('analiza una oferta, va de un hallazgo al editor, corrige el CV y vuelve a analizar', async ({ page }) => {
@@ -68,7 +61,7 @@ test.describe('Análisis', () => {
     await expect(page).toHaveURL(analysisUrl);
 
     await page.getByRole('link', { name: 'Ver oferta' }).click();
-    await remove(page, role);
+    await removeJobPosting(page, role);
   });
 
   test('un CV sin experiencia da cero años, sin brechas ni nada para corregir', async ({ page }) => {
@@ -83,6 +76,6 @@ test.describe('Análisis', () => {
     await expectScreenOk(page);
 
     await page.getByRole('link', { name: 'Ver oferta' }).click();
-    await remove(page, role);
+    await removeJobPosting(page, role);
   });
 });

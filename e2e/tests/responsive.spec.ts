@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { analyze, createCv, createJobPosting, job } from '../analysis';
+import { analyze, createCv, createJobPosting, job, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 import { test as llmTest } from '../llm';
 
@@ -70,6 +70,8 @@ test.describe('Anchos', () => {
     await expectToFit(page);
     await page.goto('/job-postings');
     await expectToFit(page);
+    await page.getByRole('link', { name: role, exact: true }).click();
+    await removeJobPosting(page, role);
   });
 
   llmTest('/account/llm con el LLM configurado entra en todos los anchos', async ({ page, llm }) => {

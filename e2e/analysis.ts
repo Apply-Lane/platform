@@ -58,3 +58,10 @@ export async function analyze(page: Page, cvName: string, role: string) {
   await page.getByRole('button', { name: 'Analizar oferta' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Análisis de ${role}`);
 }
+
+export async function removeJobPosting(page: Page, role: string) {
+  await page.getByRole('button', { name: 'Borrar oferta' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar oferta' }).click();
+  await expect(page).toHaveURL('/job-postings');
+  await expect(page.getByRole('link', { name: role })).toHaveCount(0);
+}
