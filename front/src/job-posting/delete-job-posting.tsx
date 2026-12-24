@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { JobPosting } from '@/api/client';
 import type { FormAction } from '@/api/result';
-import { useActionForm } from '@/forms/use-action-form';
+import { DIALOG_TIMEOUT_MS, useActionForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 
@@ -15,7 +15,7 @@ export function DeleteJobPosting({
   action: FormAction<unknown>;
 }) {
   const [asking, setAsking] = useState(false);
-  const form = useActionForm(action);
+  const form = useActionForm(action, { timeoutMs: DIALOG_TIMEOUT_MS });
 
   return (
     <>

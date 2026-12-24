@@ -30,7 +30,8 @@ export function useMenu() {
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Tab') {
-      setOpen(false);
+      // El foco pasa al botón, y de ahí el navegador lo lleva a lo que sigue: la opción que lo tenía desaparece.
+      close();
       return;
     }
     if (event.key === 'Escape') {

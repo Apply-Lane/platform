@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import type { FormAction } from '@/api/result';
-import { useActionForm } from '@/forms/use-action-form';
+import { DIALOG_TIMEOUT_MS, useActionForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 
 export function DeleteLlmSettings({ action, onDeleted }: { action: FormAction<unknown>; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
-  const form = useActionForm(action, { onSuccess: onDeleted });
+  const form = useActionForm(action, { onSuccess: onDeleted, timeoutMs: DIALOG_TIMEOUT_MS });
 
   return (
     <>

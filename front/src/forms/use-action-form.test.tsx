@@ -265,3 +265,55 @@ describe('Formulario con un archivo', () => {
     expect(action).not.toHaveBeenCalled();
   });
 });
+
+describe('Un pedido que no contesta', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function DeleteForm({ action, onSuccess }: { action: FormAction<undefined>; onSuccess: () => void }) {
+    const form = useActionForm(action, { onSuccess, timeoutMs: 30_000 });
+    return (
+      <form onSubmit={form.onSubmit}>
+        <InlineError>{form.error?.message}</InlineError>
+        <Button type="submit" disabled={form.pending}>
+          Borrar
+        </Button>
+      </form>
+    );
+  }
+
+  it('al vencer devuelve el control y dice que puede haberse hecho; si contesta tarde, no hace nada más', async () => {
+    const { action, resolve } = pendingAction<undefined>();
+    const onSuccess = vi.fn();
+    render(<DeleteForm action={action} onSuccess={onSuccess} />);
+    const button = screen.getByRole('button', { name: 'Borrar' });
+    await userEvent.click(button);
+    expect(button).toBeDisabled();
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Apply Lane tardó demasiado en responder.');
+    expect(button).toBeEnabled();
+    await act(async () => resolve({ ok: true, data: undefined }));
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    await userEvent.click(button);
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('si contesta a tiempo, no vence después', async () => {
+    const onSuccess = vi.fn();
+    render(<DeleteForm action={async () => ({ ok: true, data: undefined })} onSuccess={onSuccess} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(onSuccess).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
