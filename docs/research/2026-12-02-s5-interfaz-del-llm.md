@@ -448,6 +448,8 @@ El proveedor no va en el ADR: la interfaz hace que cambiarlo sea barato.
 - **OpenAI no se corrió con API key:** no había. Con un plan de ChatGPT sí (§17). El adaptador compila contra los tipos de `openai` 7.68.0, y los errores que no necesitan una key válida están probados (401, sin conexión, DNS, timeout, cancelación). Con API key faltan la tabla, `model_not_found`, `context_length_exceeded` y los 429. Con una key, es la misma corrida con `MODELS=openai:gpt-6.2-sol,openai:gpt-6-luna` (unos US$0,40 según §6).
 - **Errores que no se pueden provocar a propósito:** el 429, la sobrecarga (529 y 503) y la falta de saldo, en los dos proveedores en la nube. Quedan mapeados según la documentación [10][11].
 - **Elegibilidad para el uso del plan de ChatGPT:** falta saber si un repo privado y sin licencia, con una app gratis y local, califica (§17).
+
+  > **Nota posterior (2026-12-24).** El repo es público y dice «todos los derechos reservados» (`LICENSE`). Se puede leer, pero no es open source, así que la pregunta sigue abierta para otros usuarios.
 - **El reintento con el error de validación** y **los límites del DTO escritos en el esquema:** no se midieron. Las dos ofertas que `qwen3:8b` falló por el límite de 10 no se repitieron.
 - **Calidad del análisis:** solo una revisión a mano de una oferta. La mide S6 (#12).
 - **Docker Engine en Linux:** se probó en un Docker Engine 28.5.2 dentro de un contenedor `docker:dind`, no en una máquina Linux física. El caso sin `extra_hosts` no se pudo comprobar (§10). Falta repetirlo en una máquina Linux del equipo, con Ollama instalado con el script oficial.
