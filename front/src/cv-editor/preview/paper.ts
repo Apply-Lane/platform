@@ -19,7 +19,7 @@ export function showPaper(paper: Document, html: string, onSize: (size: PaperSiz
   paper.querySelectorAll('a').forEach((link) => link.removeAttribute('href'));
   update();
   // La primera vez, la tipografía termina de cargar después del texto y cambia los renglones.
-  void paper.fonts?.ready.then(update);
+  void paper.fonts?.ready?.then(update);
   return () => {
     current = false;
   };
