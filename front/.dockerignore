@@ -7,7 +7,8 @@ next-env.d.ts
 # La imagen no los usa: los tests corren desde el host (README, «Chequeos y tests»).
 **/*.test.ts
 **/*.test.tsx
-src/test-setup.ts
+**/test-*.ts
+**/test-*.tsx
 vitest.config.ts
 coverage
 

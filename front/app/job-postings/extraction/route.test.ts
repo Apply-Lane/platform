@@ -36,8 +36,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+/** Next conserva el pedido mientras lo atiende. En Node 24, si se lo lleva el recolector, su señal deja de avisar. */
+let kept: Request;
+
 function incoming(headers: Record<string, string> = {}, init: RequestInit = {}) {
-  return new Request('http://127.0.0.1:3000/job-postings/extraction', {
+  kept = new Request('http://127.0.0.1:3000/job-postings/extraction', {
     method: 'POST',
     headers: {
       host: '127.0.0.1:3000',
@@ -49,6 +52,7 @@ function incoming(headers: Record<string, string> = {}, init: RequestInit = {}) 
     body: JSON.stringify({ text: 'Nubix Pagos', today: '2026-12-23', accountId: 'otra' }),
     ...init,
   });
+  return kept;
 }
 
 const post = (...args: Parameters<typeof incoming>) => POST(incoming(...args));
