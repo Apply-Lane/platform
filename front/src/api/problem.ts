@@ -42,6 +42,13 @@ const messages: Record<ProblemCode, string> = {
   llm_invalid_output:
     'El modelo respondió algo que no pudimos usar. Volvé a intentar o elegí otro modelo en Cuenta › LLM.',
   llm_provider_error: 'El proveedor devolvió un error inesperado. Probá de nuevo en unos minutos.',
+  llm_session_expired: 'Tu sesión de ChatGPT venció. Volvé a conectarla en Cuenta › LLM.',
+  llm_plan_quota_exceeded:
+    'Llegaste al límite de uso de tu plan de ChatGPT. Esperá a que se renueve o revisá tu uso en ChatGPT.',
+  llm_plan_not_eligible:
+    'El plan de tu cuenta de ChatGPT no se puede usar en Apply Lane. Entrá con otra cuenta o usá una API key de Claude.',
+  llm_plan_permission_denied:
+    'ChatGPT no dejó que Apply Lane use tu plan. Volvé a conectar la cuenta en Cuenta › LLM y aceptá el permiso.',
   pdf_unavailable:
     'No pudimos generar el PDF: el servicio que lo arma no responde. Revisá que la app esté levantada completa y volvé a intentar.',
   pdf_busy: 'Hay demasiados PDF en espera. Probá de nuevo en unos segundos.',
