@@ -149,7 +149,7 @@ test.describe('Editor de CV', () => {
     const boxes = () =>
       page.evaluate(() => {
         const main = document.querySelector('main')!;
-        const [toolbar] = main.querySelectorAll('.glass');
+        const [toolbar] = main.querySelectorAll('.glass-bar');
         const [contact, summary] = main.querySelectorAll('.card');
         const fields = [...contact!.querySelectorAll('.grid > *')].map((field) => field.lastElementChild!);
         const paper = main.querySelector('iframe')?.parentElement ?? main.querySelector('.h-\\[680px\\]')!;
