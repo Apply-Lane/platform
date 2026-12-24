@@ -124,15 +124,36 @@ describe('Parseo', () => {
       ]);
     });
 
-    it('el nombre de un link también puede repetirlos', () => {
+    it('el nombre de un link no sale en el papel ni se edita: no se mira', () => {
       const content = sample(COMPLETE);
-      content.contact.links[0].label = 'Escribime a otra@example.com';
+      content.contact.links[0].label = 'Escribime a otra@example.com 🚀';
       content.contact.links[1].label = 'WhatsApp +54 9 11 0000-8842';
 
+      expect(findings(content)).toEqual([]);
+    });
+
+    it('un segundo email o teléfono en cualquier otro texto del CV también se marca', () => {
+      const content = sample(COMPLETE);
+      content.summary!.text = 'Escribime a otra.cuenta@example.com o al Tel: +54 9 351 555 9999.';
+      content.experience[0].bullets[0].text = 'Más en otra@example.com';
+
       expect(findings(content)).toEqual([
-        ['email_repeated', 'content.contact.links.0.label'],
-        ['phone_repeated', 'content.contact.links.1.label'],
+        ['email_repeated', 'content.summary.text'],
+        ['phone_repeated', 'content.summary.text'],
+        ['email_repeated', 'content.experience.0.bullets.0.text'],
       ]);
+    });
+
+    it.each([
+      'Publiqué en https://medium.com/@ana.dev sobre Node',
+      'Cloné git@github.com:almendra/pagos.git',
+      'Migré de @nestjs/core@10.4.1 a la 12',
+      'Bajé de 100.000 a 20.000 pedidos entre 2019 y 2024',
+    ])('«%s» no es otro email ni otro teléfono', (text) => {
+      const content = sample(COMPLETE);
+      content.experience[0].bullets[0].text = text;
+
+      expect(findings(content)).toEqual([]);
     });
 
     it('un guion adentro de un solo teléfono no lo parte en dos', () => {
@@ -344,6 +365,17 @@ describe('Parseo', () => {
       ]);
     });
 
+    it('uno que solo tiene marcado «Trabajo actual» sale en el CV y se evalúa', () => {
+      const content = withJob({ company: '', role: '', location: undefined, bullets: [], ...dates(null, null, true) });
+
+      expect(findings(content)).toEqual([
+        ['role_missing', 'content.experience.1.role'],
+        ['company_missing', 'content.experience.1.company'],
+        ['start_missing', 'content.experience.1.dates.start'],
+      ]);
+      expect(analyze(content).requirements.computed.experience.uncountedJobs).toBe(1);
+    });
+
     it('un puesto recién agregado, sin nada cargado, no sale en el CV y no se evalúa', () => {
       const blank = { company: '', role: '', location: undefined, bullets: [], ...dates(null, null) };
 
@@ -453,6 +485,44 @@ describe('Parseo', () => {
 
     expect(findings(content)).toEqual([['section_title_unusual', 'content.customSections.1.title']]);
   });
+});
+
+describe('Textos largos', () => {
+  // Con un costo cuadrático cada uno tardaba más de diez segundos; ahora, milésimas. El margen es a propósito.
+  const LIMIT_MS = 3_000;
+
+  it.each([
+    '-',
+    ' ',
+    '1 ',
+    '1',
+    'a',
+    'a@',
+    '@',
+    '(',
+    '(12)',
+    '+1',
+    'tel ',
+    'tel: ',
+    'a ',
+    'a.',
+    '12 - ',
+    '2019-',
+    ', ',
+    '. ',
+  ])(
+    'un CV lleno de renglones de «%s» se analiza sin trabar al back',
+    (piece) => {
+      const content = sample(COMPLETE);
+      const text = `a${piece.repeat(1_990 / piece.length)}a`;
+      content.experience[0].bullets = Array.from({ length: 430 }, (_, index) => ({ id: `${index}`, text }));
+
+      const start = performance.now();
+      analyze(content);
+      expect(performance.now() - start).toBeLessThan(LIMIT_MS);
+    },
+    60_000,
+  );
 });
 
 describe('Datos calculados', () => {
