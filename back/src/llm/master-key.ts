@@ -43,12 +43,36 @@ export class MasterKey implements OnModuleInit {
   /** Lo que se cifró con ella no se recupera, pero el archivo se conserva por si alguien tiene cómo repararlo. */
   private async setAside(bytes: number): Promise<void> {
     const aside = `${FILE_NAME}.damaged-${randomUUID()}`;
-    await rename(this.file, path.join(path.dirname(this.file), aside));
+    const asidePath = path.join(path.dirname(this.file), aside);
+    try {
+      await rename(this.file, asidePath);
+    } catch (error) {
+      // Otro proceso ya lo apartó.
+      if (errorCode(error) === 'ENOENT') return;
+      throw error;
+    }
+    if ((await readFile(asidePath)).length === KEY_BYTES) return this.putBack(asidePath);
     this.logger.error('La clave maestra está dañada: se genera otra y hay que volver a cargar la API key', {
       aside,
       bytes,
       expectedBytes: KEY_BYTES,
     });
+  }
+
+  /** Entre la lectura y el `rename`, otro proceso reemplazó el archivo dañado: lo apartado es su clave nueva. */
+  private async putBack(asidePath: string): Promise<void> {
+    if (await this.linkIfMissing(asidePath)) await unlink(asidePath);
+  }
+
+  /** `link` falla si el archivo ya existe: dos arranques a la vez se quedan con la misma clave, siempre completa. */
+  private async linkIfMissing(source: string): Promise<boolean> {
+    try {
+      await link(source, this.file);
+      return true;
+    } catch (error) {
+      if (errorCode(error) !== 'EEXIST') throw error;
+      return false;
+    }
   }
 
   private async readFile(): Promise<Buffer | null> {
@@ -60,7 +84,6 @@ export class MasterKey implements OnModuleInit {
     }
   }
 
-  /** `link` falla si el archivo ya existe: dos arranques a la vez se quedan con la misma clave, siempre completa. */
   private async create(): Promise<Buffer> {
     const folder = path.dirname(this.file);
     await mkdir(folder, { recursive: true, mode: 0o700 });
@@ -72,9 +95,7 @@ export class MasterKey implements OnModuleInit {
         const { uid, gid } = await stat(folder);
         await chown(draft, uid, gid);
       }
-      await link(draft, this.file);
-    } catch (error) {
-      if (errorCode(error) !== 'EEXIST') throw error;
+      await this.linkIfMissing(draft);
     } finally {
       await unlink(draft);
     }
