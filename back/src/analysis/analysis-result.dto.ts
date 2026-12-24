@@ -36,6 +36,7 @@ export const FINDING_CODES = [
   'month_missing',
   'date_invalid',
   'dates_inverted',
+  'current_not_started',
   'odd_characters',
   'spaced_letters',
   'references',
@@ -106,6 +107,13 @@ export class ExperienceDto {
     description: 'Puestos que no se sumaron porque a sus fechas les falta algo o no son válidas.',
   })
   uncountedJobs: number;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description: 'Puestos con fechas completas que empiezan después de hoy.',
+  })
+  notStartedJobs: number;
 }
 
 /** Más de seis meses sin ningún puesto. Apunta al fin del puesto anterior. */
@@ -114,6 +122,12 @@ export class GapDto extends CvLocationDto {
   @ApiProperty({ ...MONTH, description: 'Último mes sin ningún puesto, `YYYY-MM`.' }) to: string;
   @ApiProperty({ type: 'integer', minimum: 7 }) months: number;
   @ApiProperty({ description: 'No hay un puesto posterior.' }) untilToday: boolean;
+
+  @ApiProperty({
+    description:
+      'A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha.',
+  })
+  mayBeCovered: boolean;
 }
 
 export class LanguageMatchDto {

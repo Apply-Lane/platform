@@ -75,6 +75,26 @@ describe('Parseo', () => {
         { headline: 'Backend · otra@example.com' },
         ['email_repeated', 'content.contact.headline'],
       ],
+      [
+        'con otro teléfono en el lugar',
+        { location: 'Córdoba · +54 9 351 555-1234' },
+        ['phone_repeated', 'content.contact.location'],
+      ],
+      [
+        'con otro teléfono al lado del título',
+        { headline: 'Backend (351) 555-1234' },
+        ['phone_repeated', 'content.contact.headline'],
+      ],
+      [
+        'con dos teléfonos en el campo',
+        { phone: '351 555-1234 / 351 555-1235' },
+        ['phone_repeated', 'content.contact.phone'],
+      ],
+      [
+        'con dos teléfonos cortos en el campo',
+        { phone: '555-1234 / 555-1235' },
+        ['phone_repeated', 'content.contact.phone'],
+      ],
     ])('%s', (_, change, expected) => {
       const content = sample(COMPLETE);
       Object.assign(content.contact, change);
@@ -93,6 +113,30 @@ describe('Parseo', () => {
         { code: 'phone_repeated', field: 'content.contact.links.1.url', elementId: content.contact.links[1].id },
       ]);
     });
+
+    it('el nombre de un link también puede repetirlos', () => {
+      const content = sample(COMPLETE);
+      content.contact.links[0].label = 'Escribime a otra@example.com';
+      content.contact.links[1].label = 'WhatsApp +54 9 11 0000-8842';
+
+      expect(findings(content)).toEqual([
+        ['email_repeated', 'content.contact.links.0.label'],
+        ['phone_repeated', 'content.contact.links.1.label'],
+      ]);
+    });
+
+    it.each([
+      'Backend · 2019 - 2024',
+      'Backend, 2019-03 - 2024-05',
+      'Datos para 1.000.000 usuarios',
+      'CUIT 20-40123456-3',
+      'C1425 Buenos Aires',
+    ])('los números de «%s» no son un teléfono', (headline) => {
+      const content = sample(COMPLETE);
+      content.contact.headline = headline;
+
+      expect(findings(content)).toEqual([]);
+    });
   });
 
   describe('títulos de sección', () => {
@@ -109,6 +153,20 @@ describe('Parseo', () => {
       'Premios y reconocimientos',
       'Volunteer Experience',
       'Capacitacion',
+      'Licenses & Certifications',
+      'Honors & Awards',
+      'Awards and Honors',
+      'Certificaciones y licencias',
+      'Educación y formación',
+      'Hobbies e intereses',
+      'Charlas y presentaciones',
+      'Actividades extracurriculares',
+      'Extracurricular Activities',
+      'Research Experience',
+      'Relevant Coursework',
+      'Talleres',
+      'Certificados',
+      'Volunteer',
     ])('«%s» es un título estándar', (title) => expect(findings(titled(title))).toEqual([]));
 
     it.each([
@@ -117,6 +175,8 @@ describe('Parseo', () => {
       ['Premios, cursos', 'section_title_combined'],
       ['Charlas y publicaciones', 'section_title_combined'],
       ['Education / Awards', 'section_title_combined'],
+      ['Education & Awards', 'section_title_combined'],
+      ['Idiomas e intereses', 'section_title_combined'],
       ['Investigación y desarrollo', 'section_title_unusual'],
     ])('«%s» da %s', (title, code) => {
       const content = titled(title);
@@ -153,6 +213,21 @@ describe('Parseo', () => {
       ['con el fin antes del inicio', dates('2025-02', '2024-08'), ['dates_inverted', 'content.experience.1.dates']],
     ])('%s', (_, change, expected) => {
       expect(findings(withJob(change))).toEqual([expected]);
+    });
+
+    it('con las fechas invertidas y solo el año avisa las dos cosas', () => {
+      expect(findings(withJob(dates('2025', '2024-08')))).toEqual([
+        ['month_missing', 'content.experience.1.dates.start'],
+        ['dates_inverted', 'content.experience.1.dates'],
+      ]);
+    });
+
+    it.each(['2027-01', '2027'])('un trabajo actual no puede empezar en %s, que todavía no llegó', (start) => {
+      expect(findings(withJob(dates(start, null, true)))).toContainEqual([
+        'current_not_started',
+        'content.experience.1.dates.start',
+      ]);
+      expect(findings(withJob(dates('2026-12', null, true)))).toEqual([]);
     });
 
     it('cada hallazgo nombra el puesto y guarda su id', () => {
@@ -213,15 +288,20 @@ describe('Parseo', () => {
   });
 
   describe('referencias', () => {
-    it.each(['Referencias', 'Referencias laborales', 'References', 'Professional references'])(
-      'una sección «%s» sobra, y no se avisa además por el título',
-      (title) => {
-        const content = sample(COMPLETE);
-        content.customSections[1].title = title;
+    it.each([
+      'Referencias',
+      'Referencias laborales',
+      'Referencias personales y laborales',
+      'Referencias disponibles',
+      'References',
+      'Professional references',
+      'Personal and Professional References',
+    ])('una sección «%s» sobra, y no se avisa además por el título', (title) => {
+      const content = sample(COMPLETE);
+      content.customSections[1].title = title;
 
-        expect(findings(content)).toEqual([['references', 'content.customSections.1.title']]);
-      },
-    );
+      expect(findings(content)).toEqual([['references', 'content.customSections.1.title']]);
+    });
 
     it.each(['Referencias a pedido.', 'Referencias disponibles a solicitud', 'References available upon request'])(
       'el renglón «%s» también',
@@ -233,9 +313,23 @@ describe('Parseo', () => {
       },
     );
 
-    it('hablar de referencias en un bullet no es una sección de referencias', () => {
+    it.each([
+      'Se entregan referencias a pedido',
+      'Puedo enviar referencias si se solicitan.',
+      'Referencias disponibles',
+    ])('el bullet «%s» también', (text) => {
       const content = sample(COMPLETE);
-      content.experience[0].bullets[0].text = 'Validé referencias cruzadas a pedido del equipo de datos.';
+      content.experience[0].bullets[0].text = text;
+
+      expect(findings(content)).toEqual([['references', 'content.experience.0.bullets.0.text']]);
+    });
+
+    it.each([
+      'Validé referencias cruzadas a pedido del equipo de datos.',
+      'Entrego referencias de producto a pedido del equipo de ventas.',
+    ])('«%s» no ofrece referencias', (text) => {
+      const content = sample(COMPLETE);
+      content.experience[0].bullets[0].text = text;
 
       expect(findings(content)).toEqual([]);
     });
@@ -273,7 +367,6 @@ describe('Datos calculados', () => {
       ['un puesto cuenta su primer y su último mes', [[START, '2024-04']], 12],
       ['un puesto actual cuenta hasta hoy', [['2026-01', 'current']], 12],
       ['un fin que todavía no llegó cuenta hasta hoy', [['2026-11', '2027-06']], 2],
-      ['un puesto que todavía no empezó no cuenta', [['2027-02', 'current']], 0],
       [
         'dos puestos superpuestos no suman dos veces',
         [
@@ -299,7 +392,7 @@ describe('Datos calculados', () => {
         5,
       ],
     ] as [string, Parameters<typeof withJobs>, number][])('%s', (_, jobs, months) => {
-      expect(computed(withJobs(...jobs)).experience).toEqual({ months, uncountedJobs: 0 });
+      expect(computed(withJobs(...jobs)).experience).toEqual({ months, uncountedJobs: 0, notStartedJobs: 0 });
     });
 
     it.each([
@@ -308,12 +401,27 @@ describe('Datos calculados', () => {
       ['sin inicio', [null, '2024-04']],
       ['con el fin antes del inicio', ['2024-04', START]],
       ['con un año imposible', ['0202-04', '2024-04']],
+      ['actual que empieza en el futuro', ['2027-02', 'current']],
     ] as [string, [string | null, string | null]][])('un puesto %s no se suma, y se dice', (_, job) => {
-      expect(computed(withJobs(job, ['2026-01', 'current'])).experience).toEqual({ months: 12, uncountedJobs: 1 });
+      expect(computed(withJobs(job, ['2026-01', 'current'])).experience).toEqual({
+        months: 12,
+        uncountedJobs: 1,
+        notStartedJobs: 0,
+      });
+    });
+
+    it('un puesto que todavía no empezó no suma, y no es lo mismo que no tener ninguno', () => {
+      expect(computed(withJobs(['2027-02', '2027-08']))).toMatchObject({
+        experience: { months: 0, uncountedJobs: 0, notStartedJobs: 1 },
+        gaps: [],
+      });
     });
 
     it('un CV sin experiencia laboral da cero, sin brechas', () => {
-      expect(computed(sample(NO_EXPERIENCE))).toMatchObject({ experience: { months: 0, uncountedJobs: 0 }, gaps: [] });
+      expect(computed(sample(NO_EXPERIENCE))).toMatchObject({
+        experience: { months: 0, uncountedJobs: 0, notStartedJobs: 0 },
+        gaps: [],
+      });
     });
 
     it('una pasantía cuenta como cualquier puesto', () => {
@@ -344,6 +452,7 @@ describe('Datos calculados', () => {
           to: '2025-12',
           months: 8,
           untilToday: false,
+          mayBeCovered: false,
           field: 'content.experience.1.dates.end',
           elementId: content.experience[1].id,
           name: 'Desarrollador frontend junior · Pampa Cloud',
@@ -371,6 +480,91 @@ describe('Datos calculados', () => {
 
       expect(gaps(content)).toEqual([['2025-05', '2025-12', 8]]);
       expect(findings(content)).toEqual([['end_missing', 'content.experience.0.dates.end']]);
+    });
+
+    describe('que quizás cubre un puesto con las fechas incompletas o no válidas', () => {
+      const covered = (content: CvContentDto) =>
+        computed(content).gaps.map(({ from, months, mayBeCovered }) => [from, months, mayBeCovered]);
+
+      it.each([
+        [
+          'sin ninguna fecha',
+          [
+            ['2015-01', '2016-12'],
+            [null, null],
+            ['2019-01', 'current'],
+          ],
+          ['2017-01', 24],
+        ],
+        [
+          'sin fin, que empezó antes',
+          [
+            ['2018-01', null],
+            ['2019-01', '2019-12'],
+          ],
+          ['2020-01', 84],
+        ],
+        [
+          'actual sin inicio',
+          [
+            ['2015-01', '2016-12'],
+            ['2019-01', '2020-12'],
+            [null, 'current'],
+          ],
+          ['2017-01', 24],
+        ],
+        [
+          'con un fin imposible',
+          [
+            ['2019-01', '2099-01'],
+            ['2021-01', '2021-12'],
+          ],
+          ['2022-01', 60],
+        ],
+        [
+          'con las fechas invertidas',
+          [
+            ['2015-01', '2015-12'],
+            ['2016-01', '2016-06'],
+            ['2025-05', '2025-01'],
+            ['2026-01', 'current'],
+          ],
+          ['2016-07', 102],
+        ],
+        [
+          'actual que empieza en el futuro',
+          [
+            ['2015-01', '2016-12'],
+            ['2019-01', '2026-11'],
+            ['2027-05', 'current'],
+          ],
+          ['2017-01', 24],
+        ],
+      ] as [string, Parameters<typeof withJobs>, [string, number]][])('%s: lo dice', (_, jobs, gap) => {
+        expect(covered(withJobs(...jobs))).toContainEqual([...gap, true]);
+      });
+
+      it.each([
+        [
+          'empezó después de la brecha',
+          [
+            [START, '2024-04'],
+            ['2025-01', null],
+          ],
+          ['2024-05', 8],
+        ],
+        [
+          'terminó antes de la brecha',
+          [
+            [null, '2023-02'],
+            [START, '2024-04'],
+            ['2025-01', 'current'],
+          ],
+          ['2024-05', 8],
+        ],
+      ] as [string, Parameters<typeof withJobs>, [string, number]][])('uno que %s no puede cubrirla', (_, jobs, gap) =>
+        expect(covered(withJobs(...jobs))).toEqual([[...gap, false]]),
+      );
     });
 
     it.each([

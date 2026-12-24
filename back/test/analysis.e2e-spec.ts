@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { BaseCvService } from '../src/cv/index.js';
 import { PrismaService } from '../src/prisma/index.js';
 import { BASE_CVS } from '../src/sample-data/base-cvs.js';
 import { JOB_POSTINGS } from '../src/sample-data/job-postings.js';
 import { startAsNewAccount, type AccountApp } from './accounts.js';
 
-const TODAY = '2026-12-24';
+const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const TODAY = daysFromNow(0);
+const YESTERDAY = daysFromNow(-1);
 const WITH_GAP = BASE_CVS['full-stack-gap-es'];
 const SPANISH = JOB_POSTINGS['backend-junior-es'];
 const ENGLISH = JOB_POSTINGS['remote-latam-en'];
@@ -56,12 +59,14 @@ describe('Analizar una oferta contra un CV base', () => {
       cvName: WITH_GAP.name,
       cvRevision: 2,
       cvChanged: false,
+      jobPostingChanged: false,
       removedElementIds: [],
       analyzedOn: TODAY,
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       parsing: { checks: expect.arrayContaining([{ check: 'contact', status: 'passed', findings: [] }]) },
       requirements: {
         computed: {
-          experience: { months: 36, uncountedJobs: 0 },
+          experience: { months: expect.any(Number), uncountedJobs: 0, notStartedJobs: 0 },
           gaps: [expect.objectContaining({ months: 8, name: 'Desarrollador frontend junior · Pampa Cloud' })],
           language: { cv: 'es', jobPosting: 'en', needsEnglishCv: true },
         },
@@ -84,6 +89,8 @@ describe('Analizar una oferta contra un CV base', () => {
     const after = await read(`${analyses(jobPostingId)}/${analysis.id}`);
     expect(after.parsing).toEqual(analysis.parsing);
     expect(after.requirements).toEqual(analysis.requirements);
+    // El resultado es el de antes, y se dice que quedó viejo.
+    expect(after).toMatchObject({ cvChanged: true, jobPostingChanged: true });
   });
 
   it('si el CV cambió después, lo dice, junto con los elementos que ya no están', async () => {
@@ -100,15 +107,42 @@ describe('Analizar una oferta contra un CV base', () => {
     expect(again.requirements.computed.gaps).toEqual([]);
   });
 
+  it('corregir otro dato de la oferta no deja viejo el análisis: no lo mira', async () => {
+    const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
+    const { id } = await analyze(jobPostingId, cvId);
+    const { role, location, publishedOn } = SPANISH;
+
+    await api()
+      .put(`/api/job-postings/${jobPostingId}`)
+      .send({ company: 'Otra empresa', role, location, publishedOn, language: 'es' })
+      .expect(200);
+
+    expect(await read(`${analyses(jobPostingId)}/${id}`)).toMatchObject({ jobPostingChanged: false });
+  });
+
   it('volver a analizar conserva el anterior, y la lista va del último al primero', async () => {
     const jobPostingId = await createJobPosting();
     const [first, second] = [await createCv(), await createCv(BASE_CVS['backend-es'])];
-    const older = await analyze(jobPostingId, first, '2026-12-23');
+    const older = await analyze(jobPostingId, first, YESTERDAY);
     const newer = await analyze(jobPostingId, second);
 
     expect(await read(analyses(jobPostingId))).toEqual([
-      { id: newer.id, jobPostingId, cvId: second, cvName: 'Backend · español', analyzedOn: TODAY },
-      { id: older.id, jobPostingId, cvId: first, cvName: 'Full stack · con brecha', analyzedOn: '2026-12-23' },
+      {
+        id: newer.id,
+        jobPostingId,
+        cvId: second,
+        cvName: 'Backend · español',
+        analyzedOn: TODAY,
+        createdAt: newer.createdAt,
+      },
+      {
+        id: older.id,
+        jobPostingId,
+        cvId: first,
+        cvName: 'Full stack · con brecha',
+        analyzedOn: YESTERDAY,
+        createdAt: older.createdAt,
+      },
     ]);
   });
 
@@ -123,7 +157,10 @@ describe('Analizar una oferta contra un CV base', () => {
     const last = await analyze(analyzed, cvId);
     const only = await analyze(other, cvId);
 
+    const query = vi.spyOn(account.app.get(PrismaService), '$queryRaw');
     const latest: { id: string; jobPostingId: string }[] = await read('/api/analyses/latest');
+    // Los elige la base: el historial entero no llega al back.
+    expect(await query.mock.results[0]?.value).toHaveLength(2);
 
     expect(new Map(latest.map(({ id, jobPostingId }) => [jobPostingId, id]))).toEqual(
       new Map([
@@ -132,6 +169,7 @@ describe('Analizar una oferta contra un CV base', () => {
       ]),
     );
     expect(latest).toHaveLength(2);
+    expect(latest).toContainEqual(expect.objectContaining({ id: last.id, createdAt: last.createdAt }));
     expect(await read(analyses(without))).toEqual([]);
   });
 });
@@ -152,7 +190,11 @@ describe('Pedidos que no se pueden analizar', () => {
     ['sin CV', { cvId: undefined }, 'cvId', 'required'],
     ['con un CV que no es un id', { cvId: 'backend' }, 'cvId', 'invalid'],
     ['sin el día', { today: undefined }, 'today', 'required'],
+    ['con el CV sin elegir', { cvId: '' }, 'cvId', 'required'],
     ['con un día que no existe', { today: '2026-02-30' }, 'today', 'invalid'],
+    ['con un día que ya pasó en todos lados', { today: daysFromNow(-2) }, 'today', 'invalid'],
+    ['con un día que no llegó en ningún lado', { today: daysFromNow(2) }, 'today', 'invalid'],
+    ['con un día imposible', { today: '9999-12-31' }, 'today', 'invalid'],
   ])('%s responde 400', async (_, change, field, code) => {
     const jobPostingId = await createJobPosting();
 
@@ -183,6 +225,22 @@ describe('Pedidos que no se pueden analizar', () => {
 });
 
 describe('Borrar lo que se analizó', () => {
+  it.each(['la oferta', 'el CV'])('borrar %s mientras se analiza responde 404', async (deleted) => {
+    const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
+    const [prisma, cvs] = [account.app.get(PrismaService), account.app.get(BaseCvService)];
+    const find = cvs.find.bind(cvs);
+    vi.spyOn(cvs, 'find').mockImplementationOnce(async (...args) => {
+      const cv = await find(...args);
+      if (deleted === 'el CV') await prisma.cv.delete({ where: { id: cvId } });
+      else await prisma.jobPosting.delete({ where: { id: jobPostingId } });
+      return cv;
+    });
+
+    const { body } = await api().post(analyses(jobPostingId)).send({ cvId, today: TODAY });
+
+    expect(body).toMatchObject({ status: 404, code: 'not_found' });
+  });
+
   it('borrar la oferta borra sus análisis, y los de otra oferta quedan', async () => {
     const [cvId, deleted, kept] = [await createCv(), await createJobPosting(), await createJobPosting()];
     const { id } = await analyze(deleted, cvId);

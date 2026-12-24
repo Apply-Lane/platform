@@ -700,7 +700,7 @@ export interface components {
          */
         CheckStatus: "passed" | "failed" | "guaranteed";
         /** @enum {string} */
-        FindingCode: "email_missing" | "email_invalid" | "email_repeated" | "phone_missing" | "phone_invalid" | "phone_repeated" | "section_title_missing" | "section_title_combined" | "section_title_unusual" | "role_missing" | "company_missing" | "start_missing" | "end_missing" | "month_missing" | "date_invalid" | "dates_inverted" | "odd_characters" | "spaced_letters" | "references";
+        FindingCode: "email_missing" | "email_invalid" | "email_repeated" | "phone_missing" | "phone_invalid" | "phone_repeated" | "section_title_missing" | "section_title_combined" | "section_title_unusual" | "role_missing" | "company_missing" | "start_missing" | "end_missing" | "month_missing" | "date_invalid" | "dates_inverted" | "current_not_started" | "odd_characters" | "spaced_letters" | "references";
         FindingDto: {
             /** @description La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado. */
             field: string;
@@ -731,6 +731,8 @@ export interface components {
             months: number;
             /** @description Puestos que no se sumaron porque a sus fechas les falta algo o no son válidas. */
             uncountedJobs: number;
+            /** @description Puestos con fechas completas que empiezan después de hoy. */
+            notStartedJobs: number;
         };
         GapDto: {
             /** @description La ruta del campo, como al guardar el CV: `content.experience.1.dates.end`. Es la del CV analizado. */
@@ -749,6 +751,8 @@ export interface components {
             months: number;
             /** @description No hay un puesto posterior. */
             untilToday: boolean;
+            /** @description A otro puesto le faltan fechas, o no son válidas, y pudo durar ese tiempo: no se sabe si hubo brecha. */
+            mayBeCovered: boolean;
         };
         LanguageMatchDto: {
             cv: components["schemas"]["Language"];
@@ -778,10 +782,14 @@ export interface components {
              * @description El día en que se pidió, en la zona horaria del usuario.
              */
             analyzedOn: string;
+            /** Format: date-time */
+            createdAt: string;
             /** @description La revisión del CV que se analizó. */
             cvRevision: number;
             /** @description El CV se editó después del análisis. */
             cvChanged: boolean;
+            /** @description El idioma de la oferta, lo único que se mira de ella, se corrigió después del análisis. */
+            jobPostingChanged: boolean;
             /** @description De los elementos que nombra el resultado, los que ya no están en el CV. */
             removedElementIds: string[];
             parsing: components["schemas"]["ParsingDto"];
@@ -801,6 +809,8 @@ export interface components {
              * @description El día en que se pidió, en la zona horaria del usuario.
              */
             analyzedOn: string;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: never;

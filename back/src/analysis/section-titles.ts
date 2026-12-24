@@ -9,33 +9,50 @@ const STANDARD_TITLES = [
   'resumen, perfil, perfil profesional, objetivo, objetivo profesional, summary, professional summary, profile, objective',
   'proyectos, proyectos personales, projects, personal projects',
   'idiomas, languages',
-  'certificaciones, licencias, licencias y certificaciones, certifications, licenses, licenses and certifications',
-  'cursos, capacitacion, capacitaciones, cursos y capacitaciones, formacion complementaria, courses, training',
+  'certificaciones, certificados, licencias, certifications, certificates, licenses',
+  'cursos, talleres, capacitacion, capacitaciones, formacion complementaria, materias relevantes, courses, workshops, training, coursework, relevant coursework',
   'publicaciones, articulos, libros, publications, articles, books',
-  'charlas, conferencias, ponencias, presentaciones, charlas y conferencias, talks, conferences, speaking, presentations',
+  'charlas, conferencias, ponencias, presentaciones, talks, conferences, speaking, presentations',
   'patentes, patents',
-  'premios, reconocimientos, premios y reconocimientos, distinciones, logros, awards, honors, honors and awards, achievements',
-  'voluntariado, voluntariados, trabajo voluntario, experiencia de voluntariado, volunteering, volunteer work, volunteer experience, community service',
+  'premios, reconocimientos, distinciones, logros, awards, honors, achievements',
+  'voluntariado, voluntariados, trabajo voluntario, experiencia de voluntariado, volunteer, volunteering, volunteer work, volunteer experience, community service',
   'intereses, intereses personales, hobbies, pasatiempos, interests',
   'asociaciones, afiliaciones, afiliaciones profesionales, membresias, associations, memberships, professional affiliations',
-].flatMap((topic) => topic.split(', '));
+  'actividades extracurriculares, extracurriculares, extracurricular activities, extracurriculars',
+  'investigacion, experiencia en investigacion, experiencia de investigacion, research, research experience',
+].map((topic) => topic.split(', '));
 
-const STANDARD = new Set(STANDARD_TITLES);
+/** De qué tema es cada título. */
+const TOPICS = new Map(STANDARD_TITLES.flatMap((titles, topic) => titles.map((title) => [title, topic] as const)));
 const SEPARATOR = /\s*[,/&+|·]\s*|\s+(?:y|e|and)\s+/;
+
+const KIND = '(?:laborales|personales|profesionales|academicas|comerciales)';
+const ENGLISH_KIND = '(?:professional|personal|work|academic|character)';
 /** «Referencias bibliográficas» es otra cosa. */
-const REFERENCES =
-  /^(?:referencias(?: (?:laborales|personales|profesionales|academicas|comerciales))?|(?:(?:professional|personal|work|academic) )?(?:references|referees))$/;
-const REFERENCES_ON_REQUEST =
-  /^(?:referencias|references)\b[^.]{0,40}\b(?:a pedido|a solicitud|bajo pedido|si se solicitan|(?:up)?on request)\b/;
+const REFERENCES = new RegExp(
+  `^(?:referencias(?: ${KIND}(?:(?:, | y | e | o )${KIND})*)?|(?:${ENGLISH_KIND}(?:(?:, | and | & | or )${ENGLISH_KIND})* )?(?:references|referees))$`,
+);
+const ON_REQUEST = '(?:a pedido|a solicitud|bajo pedido|si se solicitan|(?:up)?on request)';
+const OFFERS = [
+  /^(?:referencias disponibles|references available|available references)$/,
+  new RegExp(`^(?:referencias|references)\\b[^.]{0,40}\\b${ON_REQUEST}\\b`),
+  // «Se entregan referencias a pedido»: el verbo es de entregarlas y no sigue nada.
+  new RegExp(
+    `^(?:(?:se|puedo|podemos) )?(?:entreg|envi|ofre[cz]|brind|present|d[ao]|cuento con|tengo)\\p{L}* (?:mis |las )?referencias(?: ${KIND})? ${ON_REQUEST}$`,
+    'u',
+  ),
+];
 
 export type SectionTitleProblem = 'missing' | 'combined' | 'unusual';
 
+/** Un título que junta palabras del mismo tema, como «Premios y reconocimientos», es uno solo. */
 export function sectionTitleProblem(title: string): SectionTitleProblem | null {
   const plain = simplify(title);
   if (plain === '') return 'missing';
-  if (STANDARD.has(plain)) return null;
-  const topics = plain.split(SEPARATOR);
-  return topics.length > 1 && topics.every((topic) => STANDARD.has(topic)) ? 'combined' : 'unusual';
+  if (TOPICS.has(plain)) return null;
+  const topics = plain.split(SEPARATOR).map((part) => TOPICS.get(part));
+  if (topics.includes(undefined)) return 'unusual';
+  return new Set(topics).size > 1 ? 'combined' : null;
 }
 
 export function isReferencesTitle(title: string): boolean {
@@ -44,7 +61,7 @@ export function isReferencesTitle(title: string): boolean {
 
 /** El renglón suelto «Referencias a pedido», que se escribe en lugar de la sección. */
 export function offersReferences(text: string): boolean {
-  return text.split('\n').some((line) => REFERENCES_ON_REQUEST.test(simplify(line)));
+  return text.split('\n').some((line) => OFFERS.some((pattern) => pattern.test(simplify(line))));
 }
 
 function simplify(title: string): string {

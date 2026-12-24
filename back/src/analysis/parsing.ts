@@ -1,4 +1,4 @@
-import { emailHref, isPhone, type CvContentDto } from '../cv/index.js';
+import { emailHref, isBefore, isPhone, type CvContentDto } from '../cv/index.js';
 import {
   CONTENT_CHECKS,
   TEMPLATE_CHECKS,
@@ -7,7 +7,7 @@ import {
   type ParsingDto,
 } from './analysis-result.dto.js';
 import { finding } from './cv-location.js';
-import { hasMonth, isInverted, isPlausible, visibleJobs } from './jobs.js';
+import { hasMonth, isNotStarted, isPlausible, visibleJobs, type JobDates } from './jobs.js';
 import { isReferencesTitle, offersReferences, sectionTitleProblem } from './section-titles.js';
 
 /** Un hallazgo antes de ubicarlo en el CV: código, ruta y fragmento. */
@@ -32,21 +32,45 @@ export function checkParsing(content: CvContentDto, today: string): ParsingDto {
 }
 
 const EMAIL = /[^\s@<>()]+@[^\s@<>()]+\.\p{L}{2,}/u;
+/** Dígitos con los separadores de un teléfono, en medio de un texto. */
+const DIGITS = /\+?\(?\d[\d\s().-]*\d/g;
+const DATE = String.raw`(?:\d{2}-)?(?:19|20)\d{2}(?:-\d{2})?`;
+/** Lo que tiene tantos dígitos como un teléfono y no lo es: un rango de fechas, los miles de un número y un CUIT. */
+const NOT_A_PHONE = new RegExp(String.raw`^(?:${DATE}\s*-?\s*${DATE}|\+?\d{1,3}(?:\.\d{3})+|\d{2}-\d{8}-\d)$`);
+
+const hasEmail = (text: string) => EMAIL.test(text);
+const hasPhone = (text: string) =>
+  (text.match(DIGITS) ?? []).some((digits) => isPhone(digits) && !NOT_A_PHONE.test(digits));
 
 function contactProblems({ contact }: CvContentDto): Problem[] {
-  const { email, phone, headline, location, links } = contact;
+  const { fullName, email, phone, headline, location, links } = contact;
+  const others: [string, string | undefined][] = [
+    ['fullName', fullName],
+    ['headline', headline],
+    ['location', location],
+    ...links.map(({ label }, index): [string, string] => [`links.${index}.label`, label]),
+  ];
   return [
     ...contactValue(email, 'email', (value) => emailHref(value) !== null),
-    ...contactValue(phone, 'phone', isPhone),
-    ...Object.entries({ headline, location }).flatMap(([field, text]): Problem[] =>
-      EMAIL.test(text ?? '') ? [['email_repeated', `contact.${field}`]] : [],
-    ),
+    ...(phone && isPhoneList(phone)
+      ? ([['phone_repeated', 'contact.phone']] as Problem[])
+      : contactValue(phone, 'phone', isPhone)),
+    ...others.flatMap(([field, text = '']): Problem[] => [
+      ...(hasEmail(text) ? ([['email_repeated', `contact.${field}`]] as Problem[]) : []),
+      ...(hasPhone(text) ? ([['phone_repeated', `contact.${field}`]] as Problem[]) : []),
+    ]),
     ...links.flatMap(({ url }, index): Problem[] => {
       const path = `contact.links.${index}.url`;
       if (emailHref(url.replace(/^\s*mailto:/i, ''))) return [['email_repeated', path]];
       return isPhone(url.replace(/^\s*tel:/i, '')) ? [['phone_repeated', path]] : [];
     }),
   ];
+}
+
+/** «351 555-1234 / 351 555-1235». */
+function isPhoneList(value: string): boolean {
+  const phones = value.split(/[/,;|·]/);
+  return phones.length > 1 && phones.every(isPhone);
 }
 
 function contactValue(
@@ -78,18 +102,16 @@ function jobProblems(content: CvContentDto, today: string): Problem[] | null {
   ]);
 }
 
-function dateProblems(
-  { start, end, current }: CvContentDto['experience'][number]['dates'],
-  path: string,
-  today: string,
-): Problem[] {
-  const problems = [
-    ...dateProblem(start, 'start', path, today),
-    ...(current ? [] : dateProblem(end, 'end', path, today)),
-  ];
-  const isComparable = !problems.some(([code]) => code === 'date_invalid');
-  if (isComparable && !current && start && end && isInverted(start, end)) return [['dates_inverted', path]];
-  return problems;
+function dateProblems(dates: JobDates, path: string, today: string): Problem[] {
+  const { start, end, current } = dates;
+  if (current) {
+    const problems = dateProblem(start, 'start', path, today);
+    const isWrong = isNotStarted(dates, today) && !problems.some(([code]) => code === 'date_invalid');
+    return isWrong ? [...problems, ['current_not_started', `${path}.start`]] : problems;
+  }
+  const problems = [...dateProblem(start, 'start', path, today), ...dateProblem(end, 'end', path, today)];
+  const isComparable = start && end && !problems.some(([code]) => code === 'date_invalid');
+  return isComparable && isBefore(end, start) ? [...problems, ['dates_inverted', path]] : problems;
 }
 
 function dateProblem(date: string | null, bound: 'start' | 'end', path: string, today: string): Problem[] {
