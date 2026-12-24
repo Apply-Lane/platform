@@ -10,6 +10,8 @@ import { PREVIEW_URL, usePaper } from './use-paper';
 
 const SHELL_RETRY_MS = 3_000;
 
+const EMPTY_PAPER = /<main[^>]*><\/main>/;
+
 const PROBLEMS = {
   unavailable: 'La vista previa no muestra tus últimos cambios. Se actualiza sola cuando pueda.',
   too_long: 'La vista previa no muestra tus últimos cambios: hay un texto demasiado largo. Acortá el campo marcado.',
@@ -31,6 +33,7 @@ export function CvPreview() {
   useEffect(() => paper && forwardKeys(paper), [paper]);
 
   const scale = size && columnWidth ? columnWidth / size.width : undefined;
+  const empty = html !== undefined && EMPTY_PAPER.test(html);
   const pages = (size?.pageStarts.length ?? 0) + 1;
 
   return (
@@ -68,6 +71,11 @@ export function CvPreview() {
             className={`absolute top-0 left-0 origin-top-left bg-surface-paper ${scale ? '' : 'invisible'}`}
             style={scale ? { width: size!.width, height: size!.height, transform: `scale(${scale})` } : undefined}
           />
+          {scale && empty && (
+            <p className="absolute inset-x-0 top-0 p-400 text-center body-6 text-text-on-paper-muted">
+              El papel está vacío. Lo que cargues aparece acá.
+            </p>
+          )}
           {scale &&
             size!.pageStarts.map((top, index) => (
               <div

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/ui/skeleton';
+import { EditorBar } from './editor-bar';
 
 /**
  * La barra y, en dos columnas, la vista previa quedan a la vista al bajar. La barra ya tiene la altura de un botón:
@@ -8,15 +9,10 @@ import { Skeleton } from '@/ui/skeleton';
 export function EditorLayout({ toolbar, form, preview }: { toolbar: ReactNode; form: ReactNode; preview: ReactNode }) {
   return (
     <div className="flex flex-col gap-200">
-      <div
-        data-editor-bar
-        className="sticky top-[64px] z-[5] flex min-h-[60px] items-center rounded-r24 px-200 py-75 glass"
-      >
-        {toolbar}
-      </div>
+      <EditorBar>{toolbar}</EditorBar>
       <div className="grid items-start gap-300 @min-[860px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="@container/form flex min-w-0 flex-col gap-300">{form}</div>
-        <div className="flex min-w-0 flex-col @min-[860px]:sticky @min-[860px]:top-[140px] @min-[860px]:max-h-[calc(100dvh-164px)]">
+        <div className="flex min-w-0 flex-col @min-[860px]:sticky @min-[860px]:top-[calc(80px+var(--editor-bar-height,60px))] @min-[860px]:max-h-[calc(100dvh-104px-var(--editor-bar-height,60px))]">
           {preview}
         </div>
       </div>

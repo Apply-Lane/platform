@@ -69,9 +69,39 @@ async function openFromList(page: Page) {
 }
 
 test.describe('Editor de CV', () => {
+  test.describe('con un error de varios renglones', () => {
+    test.use({ expectedErrors: /ERR_CONNECTION_REFUSED/ });
+
+    test('la barra no tapa la vista previa ni el elemento al que se llega', async ({ page }) => {
+      test.skip(page.viewportSize()!.width > 1300, 'Más angosto, el mensaje ocupa más renglones.');
+      await page.setViewportSize({ width: 1180, height: 720 });
+      await openNewCv(page);
+      for (let count = 0; count < 3; count++) await page.getByRole('button', { name: 'Agregar puesto' }).click();
+      await cutSaves(page);
+      await summary(page).fill('Backend.');
+      await page.getByRole('button', { name: 'Exportar PDF' }).click();
+      await expect(page.getByRole('main').getByRole('alert')).toContainText('No se exportó');
+      const bar = page.locator('[data-editor-bar]');
+      const bottom = async () => {
+        const { y, height } = (await bar.boundingBox())!;
+        return y + height;
+      };
+
+      await page.getByRole('button', { name: 'Agregar sección' }).scrollIntoViewIfNeeded();
+      const title = page.getByRole('heading', { name: 'Vista previa' });
+      expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(await bottom());
+
+      const job = page.getByRole('listitem', { name: 'Puesto 3', exact: true });
+      await job.evaluate((item) => item.scrollIntoView({ block: 'start' }));
+      expect((await job.boundingBox())!.y).toBeGreaterThanOrEqual(await bottom());
+    });
+  });
+
   test('edita contacto y resumen, lo ve en el papel y lo encuentra igual al recargar', async ({ page }) => {
     await openNewCv(page);
     await expect(paper(page)).toBeEmpty();
+    const empty = page.getByText('El papel está vacío. Lo que cargues aparece acá.');
+    await expect(empty).toBeInViewport();
     await expectScreenOk(page);
 
     await page.getByLabel('Nombre completo').fill('Ana Ejemplo');

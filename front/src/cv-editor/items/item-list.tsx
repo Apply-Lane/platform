@@ -183,7 +183,7 @@ export function ItemList<Item extends { id: string }>({
                 // Para entonces, el clic puede haber agregado otro.
                 afterPress(() => setFresh((current) => (current === item.id ? undefined : current)));
               }}
-              className={`relative flex scroll-mt-[140px] flex-col rounded-r12 bg-surface-primary focus-ring data-dragging:z-[1] data-dragging:shadow-float ${
+              className={`relative flex scroll-mt-[calc(80px+var(--editor-bar-height,60px))] flex-col rounded-r12 bg-surface-primary focus-ring data-dragging:z-[1] data-dragging:shadow-float ${
                 nested ? 'gap-25' : 'gap-200 border border-border-primary p-100'
               }`}
             >
