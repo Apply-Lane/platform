@@ -67,7 +67,7 @@ describe('Llevar el foco a un elemento del CV', () => {
     expect(reveal('experience.7.role')).toBe(true);
     expect(region('Experiencia')).toHaveFocus();
 
-    for (const gone of [crypto.randomUUID(), 'customSections.0.title', 'nada', '', '"]', '\\']) {
+    for (const gone of [crypto.randomUUID(), 'nada.0.title', 'nada', '', '"]', '\\']) {
       expect(reveal(gone)).toBe(false);
     }
     expect(region('Experiencia')).toHaveFocus();
