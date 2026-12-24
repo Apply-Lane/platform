@@ -1,6 +1,6 @@
 const steps = [
   { title: 'Cargá un CV base', text: 'Con eso ya podés editarlo y exportarlo a PDF.' },
-  { title: 'Configurá tu LLM', text: 'Claude, OpenAI u Ollama, con tu clave. Ir a Cuenta.' },
+  { title: 'Configurá tu LLM', text: 'Con tu API key de Claude, desde Cuenta.' },
   { title: 'Pegá una oferta', text: 'El análisis compara los dos y te propone cambios, uno por uno.' },
 ];
 

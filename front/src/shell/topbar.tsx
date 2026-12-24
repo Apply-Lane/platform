@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { Button, ButtonLink } from '@/ui/button';
 import { AccountMenu } from './account-menu';
 import { Icon } from './icons';
@@ -9,7 +10,7 @@ import { useShell } from './shell-context';
 import { SIDEBAR_ID, SIDEBAR_TOGGLE_ID } from './sidebar';
 import { ThemeToggle } from './theme-toggle';
 
-export function Topbar() {
+export function Topbar({ llmStatus }: { llmStatus: ReactNode }) {
   const { layout, toggleSidebar } = useShell();
   const pathname = usePathname();
   const area = areaForPath(pathname);
@@ -40,7 +41,7 @@ export function Topbar() {
       <div className="max-sm:hidden">
         <ThemeToggle />
       </div>
-      <AccountMenu />
+      <AccountMenu llmStatus={llmStatus} />
     </header>
   );
 }

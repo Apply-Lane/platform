@@ -1,5 +1,5 @@
-import type { Account } from './api/client';
-import { LocalDate } from './ui/local-date';
+import type { Account } from '@/api/client';
+import { LocalDate } from '@/ui/local-date';
 
 export function AccountSummary({ account }: { account: Account }) {
   return (

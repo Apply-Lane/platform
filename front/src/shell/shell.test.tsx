@@ -11,7 +11,11 @@ function renderShell(options: { path?: string; collapsed?: boolean } = {}) {
   pathname = options.path ?? '/';
   document.documentElement.setAttribute('data-theme', 'dark');
   return render(
-    <AppShell initialLayout={options.collapsed ? 'rail' : 'expanded'} initialTheme="dark">
+    <AppShell
+      initialLayout={options.collapsed ? 'rail' : 'expanded'}
+      initialTheme="dark"
+      llmStatus={<span>Claude Prueba Grande</span>}
+    >
       <p>Contenido</p>
     </AppShell>,
   );
@@ -193,6 +197,19 @@ describe('Botón de modo', () => {
     expect(document.documentElement).toHaveAttribute('data-theme', 'light');
     Reflect.deleteProperty(document, 'startViewTransition');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Estado del LLM', () => {
+  it('se ve abajo en la sidebar y en el menú de cuenta, que lleva a su configuración', async () => {
+    renderShell();
+    expect(within(screen.getByRole('complementary')).getByText('Claude Prueba Grande')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Menú de cuenta' }));
+
+    const menu = screen.getByRole('menu');
+    expect(within(menu).getByText('Claude Prueba Grande')).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Configurar LLM' })).toHaveAttribute('href', '/account/llm');
   });
 });
 
