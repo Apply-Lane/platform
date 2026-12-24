@@ -88,7 +88,6 @@ export function createSessions(): Sessions {
     discard(session) {
       const { status } = session.autosave.state();
       session.autosave.discard();
-      storeDraft(session.id, undefined);
       // Lo último que esta sesión conoce ya no es lo que hay guardado: la próxima arranca de lo que traiga el servidor.
       if (status === 'conflict') sessions.delete(session.id);
       update();

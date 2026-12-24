@@ -100,15 +100,18 @@ describe('Vista previa', () => {
   it('si la cáscara falla después de haber cargado, reintenta y muestra el papel', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open();
-    loadShell();
+    const old = loadShell();
     await requests[0]!.answer(paper('<p>Ana</p>'));
     const failed = frame();
     loadShell('');
+    await type('A');
+    await requests[1]!.answer(paper('<p>Ana Sofía</p>'));
+    expect(old.body.textContent, 'el documento viejo ya no se toca').toBe('Ana');
 
     await act(() => vi.advanceTimersByTimeAsync(3000));
 
     expect(frame()).not.toBe(failed);
-    expect(loadShell().body.textContent).toBe('Ana');
+    expect(loadShell().body.textContent).toBe('Ana Sofía');
     vi.useRealTimers();
   });
 
