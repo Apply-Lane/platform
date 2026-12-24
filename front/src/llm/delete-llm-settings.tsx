@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import type { FormAction } from '@/api/result';
-import { DIALOG_TIMEOUT_MS, useActionForm } from '@/forms/use-action-form';
+import { useDialogForm } from '@/forms/use-action-form';
 import { Button } from '@/ui/button';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 
 export function DeleteLlmSettings({ action, onDeleted }: { action: FormAction<unknown>; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false);
-  const form = useActionForm(action, { onSuccess: onDeleted, timeoutMs: DIALOG_TIMEOUT_MS });
+  const form = useDialogForm(action, { onSuccess: onDeleted });
 
   return (
     <>
@@ -22,8 +22,8 @@ export function DeleteLlmSettings({ action, onDeleted }: { action: FormAction<un
           action="Borrar configuración"
           onConfirm={form.onSubmit}
           onCancel={() => setAsking(false)}
-          pending={form.pending && 'Borrando configuración'}
-          error={form.error?.message}
+          form={form}
+          pending="Borrando configuración"
         />
       )}
     </>

@@ -6,7 +6,7 @@ export function ConfirmDialog({
   ...props
 }: Omit<FormDialogProps, 'onSubmit' | 'danger' | 'children'> & {
   text: string;
-  /** Es el envío de un formulario: acepta el `onSubmit` de `useActionForm`. */
+  /** Es el envío de un formulario: acepta el `onSubmit` de `useDialogForm`. */
   onConfirm: FormDialogProps['onSubmit'];
 }) {
   return <FormDialog {...props} danger onSubmit={onConfirm} />;

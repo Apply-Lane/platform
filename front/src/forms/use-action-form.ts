@@ -1,7 +1,7 @@
 'use client';
 
 import { unstable_rethrow } from 'next/navigation';
-import { useId, useRef, useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { failure, type ActionError, type ActionResult, type FormAction } from '@/api/result';
 import { oversizedFile } from '@/files/upload';
 
@@ -14,26 +14,31 @@ export interface FieldProps {
 export interface ActionForm {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   pending: boolean;
-  /** Todavía no se envió nada: está esperando a `before`. */
-  waiting: boolean;
   error: ActionError | undefined;
   field: (name: string) => FieldProps;
   fieldError: (name: string) => { id: string; children: string | undefined };
 }
 
-export interface ActionFormOptions<T> {
-  onSuccess?: (data: T) => void;
-  /**
-   * Lo que hay que esperar antes de enviar, si hay algo. Si devuelve un error, no se envía. Si mientras tanto el
-   * formulario se va o se cierra su diálogo, tampoco.
-   */
-  before?: (form: FormData) => Promise<ActionError | undefined> | undefined;
-  /** Cuánto se espera la respuesta. Después se devuelve el control con un error, y lo que llegue tarde no cuenta. */
-  timeoutMs?: number;
+export interface DialogForm extends ActionForm {
+  /** Está `pending`, pero todavía no se envió nada: espera a `before`. */
+  waiting: boolean;
+  /** Nadie contestó a tiempo, y no se sabe si se hizo. No se puede enviar otra vez: Next lo haría después del primero. */
+  expired: boolean;
 }
 
-/** El de los diálogos, que no se pueden cerrar mientras esperan la respuesta. */
-export const DIALOG_TIMEOUT_MS = 30_000;
+interface ActionFormOptions<T> {
+  onSuccess?: (data: T) => void;
+}
+
+export interface DialogFormOptions<T> extends ActionFormOptions<T> {
+  /**
+   * Lo que hay que esperar antes de enviar, si hay algo. Si devuelve un error, no se envía. Si mientras tanto se cierra
+   * el diálogo, tampoco.
+   */
+  before?: (form: FormData) => Promise<ActionError | undefined> | undefined;
+}
+
+const DIALOG_TIMEOUT_MS = 30_000;
 
 const TIMED_OUT: ActionError = {
   code: null,
@@ -43,23 +48,51 @@ const TIMED_OUT: ActionError = {
 };
 
 /** Envía por `onSubmit`: en React 19, `<form action>` vacía el formulario aunque la acción falle. */
-export function useActionForm<T>(
+export function useActionForm<T>(action: FormAction<T>, options: ActionFormOptions<T> = {}): ActionForm {
+  return useSubmission(action, options);
+}
+
+/**
+ * El de un diálogo, que con el pedido enviado no se puede cerrar: si en 30 segundos no terminó, devuelve el control.
+ * Puede llamar dos veces a `onSuccess` con el mismo resultado.
+ */
+export function useDialogForm<T>(action: FormAction<T>, options: DialogFormOptions<T> = {}): DialogForm {
+  return useSubmission(action, options, DIALOG_TIMEOUT_MS);
+}
+
+function useSubmission<T>(
   action: FormAction<T>,
-  { onSuccess, before, timeoutMs }: ActionFormOptions<T> = {},
-): ActionForm {
+  { onSuccess, before }: DialogFormOptions<T>,
+  timeoutMs?: number,
+): DialogForm {
   const id = useId();
   const [error, setError] = useState<ActionError>();
   const [sent, startTransition] = useTransition();
   const [waiting, setWaiting] = useState(false);
-  const [timedOut, setTimedOut] = useState(false);
-  const pending = waiting || (sent && !timedOut);
+  const [released, setReleased] = useState(false);
+  const pending = waiting || (sent && !released);
+  const expired = error === TIMED_OUT;
   const sending = useRef(false);
+  const mounted = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  // Cuando termina la transición y no cuando contesta la acción: entre las dos llega la pantalla nueva, o no llega.
+  useEffect(() => {
+    if (!sent) clearTimeout(timer.current);
+  }, [sent]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending.current || pending) return;
+    if (sending.current || pending || expired) return;
 
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget;
+    const form = new FormData(element);
     const tooLarge = oversizedFile(form);
     if (tooLarge) {
       setError(tooLarge);
@@ -68,29 +101,40 @@ export function useActionForm<T>(
 
     sending.current = true;
     setError(undefined);
-    setTimedOut(false);
+    setReleased(false);
     const wait = before?.(form);
-    if (!wait) return send(form);
+    if (!wait) return send(form, element);
 
     // Afuera de la transición: una que espera retiene a las demás, también a las que navegan.
-    const element = event.currentTarget;
     setWaiting(true);
     void wait.then((problem) => {
       setWaiting(false);
-      if (!problem && isOpen(element)) return send(form);
+      if (!problem && isOpen(element)) return send(form, element);
       sending.current = false;
       setError(problem);
     });
   }
 
-  function send(form: FormData) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+  function send(form: FormData, element: HTMLFormElement) {
+    let answer: ActionResult<T> | 'redirected' | undefined;
+
+    // Con cambios de estado comunes: los de la transición no se ven mientras el router siga esperando.
+    function release() {
+      if (!mounted.current) return;
+      setReleased(true);
+      if (!answer) return setError(TIMED_OUT);
+      if (answer !== 'redirected') {
+        if (!answer.ok) return setError(answer.error);
+        onSuccess?.(answer.data);
+      }
+      element.closest('dialog')?.close();
+    }
+
     const timeout = new Promise<undefined>((resolve) => {
       if (timeoutMs === undefined) return;
-      timer = setTimeout(() => {
-        // Acá y no en la transición: esa no termina mientras el router siga esperando a la acción.
-        setTimedOut(true);
-        setError(TIMED_OUT);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        release();
         resolve(undefined);
       }, timeoutMs);
     });
@@ -100,15 +144,15 @@ export function useActionForm<T>(
       try {
         result = await Promise.race([action(form), timeout]);
       } catch (thrown) {
+        answer = 'redirected';
         // `redirect()` y `notFound()` llegan como errores de Next: los maneja Next.
         unstable_rethrow(thrown);
         result = failure(thrown);
       } finally {
-        clearTimeout(timer);
         sending.current = false;
       }
       if (!result) return;
-      const outcome = result;
+      const outcome = (answer = result);
       // Lo que cambia después de un `await` va en su propia transición (guía de Next, «interactive apps»).
       startTransition(() => {
         if (outcome.ok) onSuccess?.(outcome.data);
@@ -123,6 +167,7 @@ export function useActionForm<T>(
     onSubmit,
     pending,
     waiting,
+    expired,
     error,
     field: (name) =>
       error?.fields[name] ? { name, 'aria-invalid': true, 'aria-describedby': errorId(name) } : { name },

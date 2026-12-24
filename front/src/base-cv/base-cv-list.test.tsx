@@ -411,6 +411,28 @@ describe('Mientras se espera', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['Cambiar nombre o idioma', 'Guardar cambios', 'update'],
+    ['Duplicar', 'Duplicar CV base', 'duplicate'],
+    ['Borrar', 'Borrar CV base', 'remove'],
+  ])('si nadie contesta, «%s» vence y se puede salir', async (action, button, name) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPage([backend, data], { [name]: () => new Promise(() => {}) });
+      const dialog = await choose('Datos', action);
+      await submit(dialog, button);
+
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Apply Lane tardó demasiado en responder.');
+      expect(within(dialog).queryByRole('button', { name: button })).not.toBeInTheDocument();
+      await submit(dialog, 'Cancelar');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('si el navegador cierra el diálogo igual, lo que termina no cierra el de otro CV', async () => {
     const answer = deferred<{ ok: true; data: undefined }>();
     renderPage([backend, data], { remove: () => answer.promise });

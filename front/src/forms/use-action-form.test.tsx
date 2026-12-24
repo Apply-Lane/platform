@@ -1,14 +1,14 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { redirect } from 'next/navigation';
-import { Component, type ReactNode } from 'react';
+import { Component, startTransition, Suspense, use, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type Problem } from '@/api/problem';
 import { failure, type ActionResult, type FormAction } from '@/api/result';
 import { MAX_UPLOAD_BYTES } from '@/files/upload';
 import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
-import { useActionForm } from './use-action-form';
+import { useActionForm, useDialogForm } from './use-action-form';
 
 afterEach(cleanup);
 
@@ -266,54 +266,109 @@ describe('Formulario con un archivo', () => {
   });
 });
 
-describe('Un pedido que no contesta', () => {
+describe('El formulario de un diálogo', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
   });
   afterEach(() => {
     vi.useRealTimers();
   });
+  const expire = () => act(() => vi.advanceTimersByTimeAsync(30_000));
 
-  function DeleteForm({ action, onSuccess }: { action: FormAction<undefined>; onSuccess: () => void }) {
-    const form = useActionForm(action, { onSuccess, timeoutMs: 30_000 });
+  function DeleteDialog({ action, onSuccess }: { action: FormAction<undefined>; onSuccess: () => void }) {
+    const form = useDialogForm(action, { onSuccess });
     return (
-      <form onSubmit={form.onSubmit}>
-        <InlineError>{form.error?.message}</InlineError>
-        <Button type="submit" disabled={form.pending}>
-          Borrar
-        </Button>
-      </form>
+      <dialog open>
+        <form onSubmit={form.onSubmit}>
+          <InlineError>{form.error?.message}</InlineError>
+          <Button type="submit" disabled={form.pending}>
+            Borrar
+          </Button>
+          {form.expired && <p>Vencido</p>}
+        </form>
+      </dialog>
     );
   }
+  const button = () => screen.getByRole('button', { name: 'Borrar' });
 
-  it('al vencer devuelve el control y dice que puede haberse hecho; si contesta tarde, no hace nada más', async () => {
+  it('si nadie contesta, vence: dice que puede haberse hecho y no deja mandarlo otra vez', async () => {
     const { action, resolve } = pendingAction<undefined>();
     const onSuccess = vi.fn();
-    render(<DeleteForm action={action} onSuccess={onSuccess} />);
-    const button = screen.getByRole('button', { name: 'Borrar' });
-    await userEvent.click(button);
-    expect(button).toBeDisabled();
+    render(<DeleteDialog action={action} onSuccess={onSuccess} />);
+    await userEvent.click(button());
+    expect(button()).toBeDisabled();
 
-    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    await expire();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Apply Lane tardó demasiado en responder.');
-    expect(button).toBeEnabled();
+    expect(screen.getByText('Vencido')).toBeInTheDocument();
+    expect(button()).toBeEnabled();
+    act(() => button().closest('form')!.requestSubmit());
+    expect(action).toHaveBeenCalledOnce();
+
     await act(async () => resolve({ ok: true, data: undefined }));
     expect(onSuccess).not.toHaveBeenCalled();
-
-    await userEvent.click(button);
-    expect(action).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Vencido')).toBeInTheDocument();
   });
 
   it('si contesta a tiempo, no vence después', async () => {
     const onSuccess = vi.fn();
-    render(<DeleteForm action={async () => ({ ok: true, data: undefined })} onSuccess={onSuccess} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
+    render(<DeleteDialog action={async () => ({ ok: true, data: undefined })} onSuccess={onSuccess} />);
+    await userEvent.click(button());
 
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await expire();
 
     expect(onSuccess).toHaveBeenCalledOnce();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  /** Como el router de Next después de `refresh()`: la pantalla nueva entra en la transición, y acá no llega nunca. */
+  function renderWithStuckScreen(answer: () => Promise<ActionResult<undefined>>) {
+    const onSuccess = vi.fn();
+    function Page() {
+      const [screenData, setScreenData] = useState<Promise<never>>();
+      if (screenData) use(screenData);
+      const action = () => {
+        startTransition(() => setScreenData(new Promise<never>(() => {})));
+        return answer();
+      };
+      return <DeleteDialog action={action} onSuccess={onSuccess} />;
+    }
+    render(
+      <Suspense>
+        <Page />
+      </Suspense>,
+    );
+    return onSuccess;
+  }
+
+  it('si se hizo pero la pantalla nueva no llega, al vencer se cierra sin decir que tardó', async () => {
+    const onSuccess = renderWithStuckScreen(async () => ({ ok: true, data: undefined }));
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+    await userEvent.click(button());
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(button()).toBeDisabled();
+
+    await expire();
+
+    expect(dialog.open).toBe(false);
+    expect(onSuccess).toHaveBeenCalled();
+    expect(dialog).not.toHaveTextContent('tardó demasiado');
+  });
+
+  it('si falló y la pantalla nueva no llega, al vencer dice por qué falló y se puede reintentar', async () => {
+    renderWithStuckScreen(async () => failure(new TypeError('Failed to fetch')));
+    await userEvent.click(button());
+
+    await expire();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo conectar con Apply Lane.');
+    expect(screen.queryByText('Vencido')).not.toBeInTheDocument();
+    expect(button()).toBeEnabled();
   });
 });

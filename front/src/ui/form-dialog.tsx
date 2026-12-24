@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
+import type { DialogForm } from '@/forms/use-action-form';
 import { Button } from './button';
 import { InlineError } from './inline-error';
 
@@ -9,14 +10,12 @@ export interface FormDialogProps {
   text?: string;
   action: string;
   cancel?: string;
-  /** Acepta el `onSubmit` de `useActionForm`. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
-  /** Qué dice el botón mientras se hace. Mientras tanto el diálogo no se cierra: el pedido ya salió. */
-  pending?: string | false;
-  /** Está `pending`, pero todavía no salió nada: se puede cancelar. */
-  cancellable?: boolean;
-  error?: string;
+  /** Si envía algo, el de `useDialogForm`. Con el pedido enviado el diálogo no se cierra: se haría igual. */
+  form?: Pick<DialogForm, 'pending' | 'waiting' | 'expired' | 'error'>;
+  /** Qué dice el botón mientras se hace. */
+  pending?: string;
   danger?: boolean;
   children?: ReactNode;
 }
@@ -29,9 +28,8 @@ export function FormDialog({
   cancel = 'Cancelar',
   onSubmit,
   onCancel,
+  form,
   pending,
-  cancellable,
-  error,
   danger,
   children,
 }: FormDialogProps) {
@@ -41,7 +39,7 @@ export function FormDialog({
     if (!dialog.current?.open) dialog.current?.showModal();
   }, []);
 
-  const locked = Boolean(pending) && !cancellable;
+  const locked = form?.pending && !form.waiting;
   useEffect(() => {
     if (!locked) return;
     // Chrome deja frenar `cancel` una sola vez: el segundo Escape seguido cierra igual, salvo que se frene la tecla.
@@ -80,15 +78,19 @@ export function FormDialog({
           )}
         </div>
         {children}
-        <InlineError>{error}</InlineError>
+        <InlineError>{form?.error?.message}</InlineError>
         <div className="flex flex-wrap justify-end gap-75">
           {/* Antes que la acción: sin campos, el diálogo le da el foco al abrirse. */}
           <Button variant="secondary" disabled={locked} onClick={() => dialog.current?.close()}>
             {cancel}
           </Button>
-          <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={Boolean(pending)}>
-            {pending || action}
-          </Button>
+          {form?.expired ? (
+            <Button onClick={() => window.location.reload()}>Recargar la página</Button>
+          ) : (
+            <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={form?.pending}>
+              {(form?.pending && pending) || action}
+            </Button>
+          )}
         </div>
       </form>
     </dialog>

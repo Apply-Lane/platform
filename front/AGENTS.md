@@ -47,7 +47,7 @@ src/api/             el contrato con el back
 - **Secretos en un formulario** (la API key): el botón de enviar queda deshabilitado hasta hidratar, y ninguna acción devuelve el valor. `next.config.ts` apaga el log de las acciones, que en desarrollo imprime sus argumentos.
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
 - **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.
-- **Diálogos y menús**: `FormDialog` (con campos), `ConfirmDialog` (algo que no se deshace) y `useMenu` (`src/ui/`). Si el diálogo envía algo, `useActionForm` lleva `timeoutMs`: `docs/guias/formularios-y-archivos.md`. Si la acción saca de la pantalla lo que tenía el foco, el foco va a lo que queda en su lugar, como en `src/base-cv/base-cv-list.tsx`.
+- **Diálogos y menús**: `FormDialog` (con campos), `ConfirmDialog` (algo que no se deshace) y `useMenu` (`src/ui/`). Si el diálogo envía algo, va con `useDialogForm`: `docs/guias/formularios-y-archivos.md`. Si la acción saca de la pantalla lo que tenía el foco, el foco va a lo que queda en su lugar, como en `src/base-cv/base-cv-list.tsx`.
 - **Fechas**: toda fecha visible va con `<LocalDate>`. El lint no ve `toLocaleString`, que en el servidor sale en UTC: tampoco se usa.
 - **Anchos**: dentro de `main`, el layout responde al ancho del contenido (`@min-[640px]:`), porque la sidebar lo cambia sin cambiar la ventana. Las superficies usan `card` y los títulos, `PageHeader`. Una pantalla nueva se suma a `e2e/tests/responsive.spec.ts`.
 

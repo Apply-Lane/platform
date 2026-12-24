@@ -4,7 +4,7 @@ import type { BaseCvSummary } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField, TextField } from '@/forms/fields';
 import { LanguageOptions } from '@/forms/language';
-import { DIALOG_TIMEOUT_MS, useActionForm, type ActionFormOptions } from '@/forms/use-action-form';
+import { useDialogForm, type DialogFormOptions } from '@/forms/use-action-form';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import { FormDialog } from '@/ui/form-dialog';
 
@@ -17,7 +17,7 @@ interface DialogProps<T> {
 
 interface FormDialogProps extends DialogProps<BaseCvSummary> {
   /** Guarda lo que falte del CV, si lo que se pide parte de eso. */
-  before: ActionFormOptions<BaseCvSummary>['before'];
+  before: DialogFormOptions<BaseCvSummary>['before'];
 }
 
 interface FormTexts {
@@ -61,7 +61,7 @@ function BaseCvFormDialog({
   submit,
   pending,
 }: FormDialogProps & FormTexts) {
-  const form = useActionForm(action, { before, onSuccess: onDone, timeoutMs: DIALOG_TIMEOUT_MS });
+  const form = useDialogForm(action, { before, onSuccess: onDone });
 
   return (
     <FormDialog
@@ -69,9 +69,8 @@ function BaseCvFormDialog({
       action={submit}
       onSubmit={form.onSubmit}
       onCancel={onCancel}
-      pending={form.pending && (form.waiting ? 'Guardando el CV' : pending)}
-      cancellable={form.waiting}
-      error={form.error?.message}
+      form={form}
+      pending={form.waiting ? 'Guardando el CV' : pending}
     >
       <div className="flex flex-col gap-200">
         <TextField form={form} name="name" label="Nombre" defaultValue={name} autoComplete="off" />
@@ -90,7 +89,7 @@ function BaseCvFormDialog({
 }
 
 export function DeleteBaseCvDialog({ baseCv, action, onDone, onCancel }: DialogProps<unknown>) {
-  const form = useActionForm(action, { onSuccess: onDone, timeoutMs: DIALOG_TIMEOUT_MS });
+  const form = useDialogForm(action, { onSuccess: onDone });
 
   return (
     <ConfirmDialog
@@ -99,8 +98,8 @@ export function DeleteBaseCvDialog({ baseCv, action, onDone, onCancel }: DialogP
       action="Borrar CV base"
       onConfirm={form.onSubmit}
       onCancel={onCancel}
-      pending={form.pending && 'Borrando CV base'}
-      error={form.error?.message}
+      form={form}
+      pending="Borrando CV base"
     />
   );
 }
