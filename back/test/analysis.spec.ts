@@ -158,6 +158,7 @@ describe('Parseo', () => {
       'Llevé la facturación a +12.500.000.000',
       'Mobile: 100 000 000 MAU',
       'Mobile: 125.400.300 MAU',
+      'Ventas por +12 540 300 000 USD',
       'Bajé de 100.000 a 20.000 pedidos entre 2019 y 2024',
     ])('«%s» no es otro email ni otro teléfono', (text) => {
       const content = sample(COMPLETE);
@@ -198,6 +199,13 @@ describe('Parseo', () => {
       'Phone 351 555–1234',
       'WhatsApp 54 9 351 555-1234 o por mail',
       '351 555-1234 (WhatsApp)',
+      '+34 612 345 678 MADRID',
+      '+34 612 345 678\nDNI 123',
+      '+34 612 345 678\n28001 Madrid',
+      '+34 600 000 000',
+      'Tel: 612 345 678 ES',
+      'Tel. +34 600 000 000',
+      'Tel. +34.600.000.000',
     ])('«%s» es un teléfono: lleva una señal clara', (text) => {
       const content = sample(COMPLETE);
       content.contact.location = `Córdoba · ${text}`;
