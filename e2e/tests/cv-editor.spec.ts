@@ -284,28 +284,28 @@ test.describe('Editor de CV', () => {
     await expect(summary(page)).toHaveValue('Original');
   });
 
+  test('un texto gigante no traba el guardado de lo que se escribe después', async ({ page }) => {
+    await openNewCv(page);
+    await page.route('/cv-preview', (route) => route.fulfill({ json: { html: '<main></main>' } }));
+    const paste = (length: number) =>
+      page.locator('textarea').evaluate((field: HTMLTextAreaElement, size) => {
+        // Dibujar un texto así tarda más que todo el resto del test.
+        field.style.display = size ? 'none' : '';
+        const value = size ? 'x'.repeat(size) : 'Texto corto';
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }, length);
+    await paste(6 * 1024 * 1024);
+    await expect(status(page, 'El contenido es demasiado grande')).toBeVisible();
+
+    await paste(0);
+    await expect(status(page, 'Guardado')).toBeVisible();
+    await page.reload();
+    await expect(summary(page)).toHaveValue('Texto corto');
+  });
+
   test.describe('cuando el guardado se rechaza', () => {
     test.use({ expectedErrors: /status of 4\d\d|ERR_FAILED/ });
-
-    test('un texto gigante no traba el guardado de lo que se escribe después', async ({ page }) => {
-      await openNewCv(page);
-      await page.route('/cv-preview', (route) => route.fulfill({ json: { html: '<main></main>' } }));
-      const paste = (length: number) =>
-        page.locator('textarea').evaluate((field: HTMLTextAreaElement, size) => {
-          // Dibujar un texto así tarda más que todo el resto del test.
-          field.style.display = size ? 'none' : '';
-          const value = size ? 'x'.repeat(size) : 'Texto corto';
-          Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, value);
-          field.dispatchEvent(new Event('input', { bubbles: true }));
-        }, length);
-      await paste(6 * 1024 * 1024);
-      await expect(status(page, 'El contenido es demasiado grande')).toBeVisible();
-
-      await paste(0);
-      await expect(status(page, 'Guardado')).toBeVisible();
-      await page.reload();
-      await expect(summary(page)).toHaveValue('Texto corto');
-    });
 
     test('un texto demasiado largo dice qué corregir, también en la vista previa', async ({ page }) => {
       await openNewCv(page);

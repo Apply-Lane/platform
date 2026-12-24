@@ -7,14 +7,14 @@ El código está en `front/src/cv-editor/`: `document.ts` tiene el contenido, `a
 El editor manda muchos cambios chicos.
 
 - **Guardar** es un `PUT` a un route handler (`/base-cvs/<id>/content`), que se lo pasa al back: manda el documento entero con la `revision` que leyó y devuelve la nueva con los avisos (ADR-0005, decisión 9 y actualización del 2026-11-23).
-- **Por qué no una acción**, como el resto de los cambios: Next las despacha de a una y no se pueden cancelar. Un guardado que nadie contesta deja la cola ocupada, y ni el reintento sale. Además, el id de una acción cambia con cada versión de la app, y el editor puede llevar horas abierto. El chequeo de origen que hacen las acciones acá lo da el método: desde otro sitio, el navegador pide permiso (CORS) antes de un `PUT`, y la app no lo da.
+- **Por qué no una acción**, como el resto de los cambios: Next las despacha de a una y no se pueden cancelar. Un guardado que nadie contesta deja la cola ocupada, y ni el reintento sale. Además, el id de una acción cambia con cada versión de la app, y el editor puede llevar horas abierto. Como todo route handler que cambia algo, empieza con `rejectForeignRequest` y responde un `ActionResult`.
 - **Cuándo**: tras una pausa de 800 ms al tipear, con un solo guardado en vuelo. Si hubo cambios mientras viajaba, al volver manda el documento más reciente, una sola vez.
 - **Errores**, según `error.code`:
   - `conflict`: deja de guardar y avisa que el CV cambió en otra pestaña.
   - `validation_failed`, `bad_request`, `payload_too_large` y `not_found`: muestra el mensaje y espera a que el documento cambie, porque repetirlo daría lo mismo.
   - Cualquier otro: muestra el mensaje y reintenta solo a los 2 y 5 segundos y después cada 10, o con «Reintentar».
 - **Respuesta perdida**: si no se sabe si un guardado entró, se repite el mismo documento antes de mandar lo nuevo. El back reconoce la repetición y responde con la revisión actual, sin conflicto.
-- **Pedido colgado**: a los 15 segundos se corta y se trata como sin conexión.
+- **Pedido colgado**: a los 10 segundos se corta el pedido al back, y a los 15 el del navegador. Se trata como sin conexión. No se corta cuando el navegador se va: cerrar la pestaña no anula un guardado que ya salió.
 - **Vista previa**: no espera al guardado ni va por una acción. En cada cambio, un route handler (`POST`, con el documento sin guardar) le pide el cuerpo del papel al back y cancela el pedido anterior. Así se cumple el ADR-0007 (decisión 7): la vista previa cambia con cada cambio, reemplazando solo el cuerpo y sin Chromium. Si en 10 segundos no hay respuesta, avisa y vuelve a pedirlo.
 - Descartado: que el guardado devuelva el cuerpo renderizado. Es un pedido menos, pero ata la vista previa al ritmo del guardado y a sus errores.
 

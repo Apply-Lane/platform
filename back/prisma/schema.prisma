@@ -54,6 +54,7 @@ model JobPosting {
   account     Account   @relation(fields: [accountId], references: [id])
   company     String
   role        String
+  location    String?
   text        String
   language    Language
   publishedOn DateTime? @map("published_on") @db.Date

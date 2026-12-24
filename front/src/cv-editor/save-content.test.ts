@@ -11,13 +11,14 @@ afterEach(() => {
 
 it('devuelve lo que respondió el back, o su error', async () => {
   const saved = { revision: 2, updatedAt: '2026-12-23T12:00:00.000Z', warnings: [] };
-  const fetch = vi.fn().mockResolvedValueOnce(Response.json(saved));
-  fetch.mockResolvedValueOnce(Response.json({ code: 'conflict' }, { status: 409 }));
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({ ok: true, data: saved }));
+  const conflict = { ok: false, error: { code: 'conflict', message: 'Cambió', fields: {} } };
+  fetch.mockResolvedValueOnce(Response.json(conflict));
   vi.stubGlobal('fetch', fetch);
 
   expect(await saveContent('b1', input)).toEqual({ ok: true, data: saved });
   expect(fetch).toHaveBeenCalledWith('/base-cvs/b1/content', expect.objectContaining({ method: 'PUT' }));
-  expect(await saveContent('b1', input)).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(await saveContent('b1', input)).toEqual(conflict);
 });
 
 it('si nadie contesta corta el pedido a los 15 segundos: es como no tener conexión', async () => {

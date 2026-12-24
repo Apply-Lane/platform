@@ -276,13 +276,14 @@ describe('Borrar la configuración', () => {
 });
 
 describe('Qué se le envía al proveedor', () => {
-  it('dice solo lo que se envía hoy: la key, al probar o guardar', () => {
+  it('dice solo lo que se envía hoy: la key, y el texto de la oferta al completarla', () => {
     render(<LlmPrivacy />);
 
     const text = screen.getByRole('region', { name: 'Qué se le envía a Claude' });
     expect(text).toHaveTextContent(/Al probar la conexión o guardar/);
     expect(text).toHaveTextContent(/cifrada/);
-    expect(text).not.toHaveTextContent(/CV|oferta|opinión|IA/);
+    expect(text).toHaveTextContent(/Al pegar una oferta o tocar «Completar datos con Claude», el texto de la oferta/);
+    expect(text).not.toHaveTextContent(/CV|opinión|IA/);
   });
 });
 

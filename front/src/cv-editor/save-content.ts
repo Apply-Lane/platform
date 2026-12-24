@@ -1,5 +1,4 @@
 import type { CvContent, SavedCvContent } from '@/api/client';
-import { ApiError } from '@/api/problem';
 import { failure, type ActionResult } from '@/api/result';
 
 export type SaveContent = (
@@ -21,8 +20,7 @@ export const saveContent: SaveContent = async (id, input) => {
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const body: unknown = await response.json();
-    return response.ok ? { ok: true, data: body as SavedCvContent } : failure(new ApiError(response.status, body));
+    return (await response.json()) as ActionResult<SavedCvContent>;
   } catch (error) {
     return failure(new TypeError('El guardado no tuvo respuesta', { cause: error }));
   }

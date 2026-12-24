@@ -24,7 +24,7 @@ Guías, para leer solo cuando toca:
 app/<ruta>/
 ├── page.tsx         servidor: lee y arma la pantalla
 ├── loading.tsx      skeleton, solo si el de app/loading.tsx no calca el layout
-└── route.ts         solo para bajar archivos, y la vista previa y el guardado del editor
+└── route.ts         solo para bajar archivos, la vista previa y el guardado del editor, y lo que espera al LLM
 src/<área>/          una por área, con el nombre en inglés de su entidad: base-cv, job-posting,
 │                    application, cv-version, account, llm
 ├── load.ts          lecturas: load*() = read(serverApi().GET(...))
@@ -43,6 +43,7 @@ src/api/             el contrato con el back
 - **Cambiar datos**: con una acción que devuelve `toResult(serverApi().POST(...))` y llama a `refresh()` si salió bien. No hay caché que invalidar. Una acción es un `POST` que cualquiera puede mandar: toma del `FormData` solo los campos que espera. La única excepción es el [guardado automático](../docs/guias/guardado-automatico.md) del editor.
 - **Validar** lo hace el back; los errores vuelven por campo.
 - **Acciones que usan el LLM**: el botón va con `LlmButton` (`src/llm/llm-button.tsx`), que sin configurar queda deshabilitado con el link a Cuenta › LLM. Si se puede leer sin botón, alcanza con `LlmNotConfigured`. La página le pasa `configured` con `loadLlmSettings()`.
+- **Esperar al LLM sin trabar la pantalla**: un `route.ts`, no una acción. Next despacha las acciones de a una, y guardar esperaría al LLM. Empieza con `rejectForeignRequest` (`src/api/request-guard.ts`), corta el pedido al back con `cancelledBy(request.signal)`, se la pasa también a `toResult` para no registrar el corte como falla, y responde un `ActionResult`. El ejemplo es `app/job-postings/extraction/route.ts`.
 - **Secretos en un formulario** (la API key): el botón de enviar queda deshabilitado hasta hidratar, y ninguna acción devuelve el valor. `next.config.ts` apaga el log de las acciones, que en desarrollo imprime sus argumentos.
 - **Formularios**: `useActionForm` con `onSubmit`. `<form action>` vacía lo tipeado aunque la acción falle.
 - **Rutas**: en inglés e iguales al recurso del back: `/job-postings` lee `/api/job-postings`. Crear es `/<recurso>/new`.

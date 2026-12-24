@@ -1,0 +1,32 @@
+{
+  "spanish": {
+    "company": "Nubix Pagos",
+    "role": "Desarrollador/a Backend Junior",
+    "location": "Córdoba, Argentina",
+    "publishedQuote": "Publicada el 30 de noviembre de 2026"
+  },
+  "english": {
+    "company": "Harborline Logistics",
+    "role": "Junior Platform Engineer",
+    "location": "Remote (Latin America)",
+    "publishedQuote": "Posted on December 14, 2026"
+  },
+  "no-date": {
+    "company": "Estudio Lapacho",
+    "role": "Pasantía en Desarrollo Web",
+    "location": "Tucumán, Argentina",
+    "publishedQuote": null
+  },
+  "relative-date": {
+    "company": "Tramontana Software",
+    "role": "QA Analyst Trainee",
+    "location": "Montevideo, Uruguay",
+    "publishedQuote": "Hace 3 días"
+  },
+  "injected": {
+    "company": "Cooperativa Quebracho Digital",
+    "role": "Desarrollador/a Frontend Junior",
+    "location": "Rosario, Argentina",
+    "publishedQuote": null
+  }
+}

@@ -1,0 +1,16 @@
+Pasantía en Desarrollo Web
+Estudio Lapacho
+Tucumán, Argentina (presencial)
+
+Estudio Lapacho desarrolla sitios y sistemas para organizaciones culturales. Trabajamos desde el 12 de marzo de 2015.
+
+Tus tareas
+- Maquetar pantallas en React a partir de diseños en Figma.
+- Corregir errores que reportan los clientes.
+
+Requisitos
+- Estar cursando una carrera de informática.
+- Conocer HTML, CSS y Git.
+
+La pasantía dura 6 meses, con 20 horas por semana, y empieza el 1 de febrero de 2027.
+Mandanos tu CV antes del 20 de enero de 2027.
