@@ -5,9 +5,10 @@ import { HealthModule } from './health/index.js';
 import { JobPostingModule } from './job-posting/index.js';
 import { LlmModule } from './llm/index.js';
 import { MetricsModule } from './metrics/index.js';
+import { PdfModule } from './pdf/index.js';
 import { PrismaModule } from './prisma/index.js';
 
 @Module({
-  imports: [PrismaModule, HealthModule, AccountModule, MetricsModule, JobPostingModule, CvModule, LlmModule],
+  imports: [PrismaModule, HealthModule, AccountModule, MetricsModule, JobPostingModule, CvModule, LlmModule, PdfModule],
 })
 export class AppModule {}

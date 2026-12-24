@@ -11,7 +11,7 @@ export default defineConfig({
     globals: true,
     include: ['test/**/*.e2e-spec.ts', 'test/**/*.spec.ts', 'src/**/*.spec.ts'],
     globalSetup: ['test/global-setup.ts'],
-    env: { DATABASE_URL, LOG_LEVEL: 'warn', SECRETS_DIR },
+    env: { DATABASE_URL, LOG_LEVEL: 'warn', SECRETS_DIR, PDF_URL: 'fake' },
     // Los tests comparten la base: corren de a un archivo.
     fileParallelism: false,
   },

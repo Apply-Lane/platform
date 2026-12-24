@@ -67,6 +67,15 @@ describe('Configuración del back', () => {
     expect(output.all()).not.toContain('ANTHROPIC_API_URL');
   });
 
+  it.each([undefined, 'pdf:3002', 'ftp://pdf'])(
+    'con PDF_URL en %s no arranca y el error nombra la variable',
+    (value) => {
+      vi.stubEnv('PDF_URL', value);
+
+      return expect(createApp()).rejects.toThrow(/PDF_URL .*http:\/\/pdf:3002/);
+    },
+  );
+
   it('con la configuración completa arranca', async () => {
     vi.stubEnv('PORT', '3001');
     vi.stubEnv('LOG_LEVEL', 'error');

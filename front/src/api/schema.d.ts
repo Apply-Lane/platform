@@ -405,7 +405,7 @@ export interface components {
          * @description Identificador estable del error. El front elige el texto a mostrar según este valor.
          * @enum {string}
          */
-        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error";
+        ProblemCode: "bad_request" | "validation_failed" | "not_found" | "conflict" | "payload_too_large" | "unsupported_media_type" | "cross_site_request" | "internal_error" | "service_unavailable" | "llm_not_configured" | "llm_settings_changed" | "llm_invalid_credentials" | "llm_permission_denied" | "llm_quota_exceeded" | "llm_model_not_found" | "llm_rate_limited" | "llm_unavailable" | "llm_unreachable" | "llm_timeout" | "llm_cancelled" | "llm_context_exceeded" | "llm_output_truncated" | "llm_refused" | "llm_invalid_output" | "llm_provider_error" | "pdf_unavailable" | "pdf_busy" | "pdf_timeout" | "pdf_too_large" | "pdf_failed";
         /** @enum {string} */
         FieldProblemCode: "unknown" | "required" | "invalid" | "too_short" | "too_long";
         FieldProblemDto: {

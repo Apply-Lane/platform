@@ -31,6 +31,12 @@ if ! curl -fsS --max-time 10 -o /dev/null "$web/" || ! curl -fsS --max-time 10 "
 fi
 echo
 
+echo '--- Red del servicio pdf'
+if ! sh e2e/scripts/pdf-network.sh; then
+  logs
+  exit 1
+fi
+
 echo '--- Recorridos de navegador'
 E2E_BASE_URL="$web" E2E_API_URL="$api" npm --prefix e2e test -- "$@"
 status=$?
