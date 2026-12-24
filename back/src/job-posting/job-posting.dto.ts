@@ -1,16 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDefined, IsIn, IsISO8601, IsOptional, Matches, ValidateIf } from 'class-validator';
+import { IsDefined, IsIn, IsOptional, ValidateIf } from 'class-validator';
 import { LANGUAGE_PROPERTY, LANGUAGES, type Language } from '../language/index.js';
-import { nullableText, requiredText } from '../validation/index.js';
+import { calendarDate, nullableText, requiredText } from '../validation/index.js';
 
 export const SHORT_TEXT_LENGTH = 200;
 export const MAX_TEXT_LENGTH = 50_000;
-const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-const calendarDate = () => (target: object, key: string) => {
-  Matches(CALENDAR_DATE)(target, key);
-  IsISO8601({ strict: true })(target, key);
-};
 
 const PUBLISHED_ON = {
   type: String,

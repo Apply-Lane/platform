@@ -51,7 +51,7 @@ afterEach(cleanup);
 
 describe('Lista de ofertas', () => {
   it('muestra puesto, empresa y las dos fechas, y cada puesto lleva a su oferta', () => {
-    render(<JobPostingList jobPostings={[jobPosting]} />);
+    render(<JobPostingList jobPostings={[jobPosting]} analyses={[]} />);
 
     const row = screen.getAllByRole('row')[1]!;
     expect(within(row).getByRole('link', { name: 'Backend junior' })).toHaveAttribute(
@@ -64,9 +64,39 @@ describe('Lista de ofertas', () => {
   });
 
   it('dice «Sin fecha» cuando no se conoce la de publicación', () => {
-    render(<JobPostingList jobPostings={[{ ...jobPosting, publishedOn: null }]} />);
+    render(<JobPostingList jobPostings={[{ ...jobPosting, publishedOn: null }]} analyses={[]} />);
 
     expect(screen.getByText('Sin fecha')).toBeInTheDocument();
+  });
+});
+
+describe('Análisis en la lista de ofertas', () => {
+  const analysis = {
+    id: '00000000-0000-4000-8000-0000000000d1',
+    jobPostingId: jobPosting.id,
+    cvId: '00000000-0000-4000-8000-0000000000b1',
+    cvName: 'Backend',
+    analyzedOn: '2026-12-24',
+    createdAt: '2026-12-24T13:05:00.000Z',
+  };
+
+  it('una oferta sin análisis lleva a pedirlo, y una analizada lleva a verlo', () => {
+    const other = { ...jobPosting, id: '00000000-0000-4000-8000-0000000000a2', role: 'Frontend junior' };
+    render(<JobPostingList jobPostings={[jobPosting, other]} analyses={[analysis]} />);
+
+    // En una pantalla cada link está una vez: jsdom no aplica los anchos.
+    for (const link of screen.getAllByRole('link', { name: 'Ver análisis de Backend junior' })) {
+      expect(link).toHaveAttribute('href', `/job-postings/${jobPosting.id}/analyses/${analysis.id}`);
+    }
+    for (const link of screen.getAllByRole('link', { name: 'Analizar Frontend junior' })) {
+      expect(link).toHaveAttribute('href', `/job-postings/${other.id}`);
+    }
+  });
+
+  it('si los análisis no se pudieron leer, no dice que la oferta no tiene', () => {
+    render(<JobPostingList jobPostings={[jobPosting]} analyses={null} />);
+
+    expect(screen.queryByRole('link', { name: /[Aa]nali/ })).not.toBeInTheDocument();
   });
 });
 
@@ -137,6 +167,9 @@ describe('Borrar una oferta', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Borrar oferta' }));
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «Backend junior» de Nubix Pagos?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran los datos y el texto de la oferta, y sus análisis. No se puede deshacer.',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();

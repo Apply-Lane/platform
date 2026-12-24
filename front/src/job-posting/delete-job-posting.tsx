@@ -25,7 +25,7 @@ export function DeleteJobPosting({
       {asking && (
         <ConfirmDialog
           title={`¿Borrar «${role}» de ${company}?`}
-          text="Se borran los datos y el texto de la oferta. No se puede deshacer."
+          text="Se borran los datos y el texto de la oferta, y sus análisis. No se puede deshacer."
           action="Borrar oferta"
           onConfirm={form.onSubmit}
           onCancel={() => setAsking(false)}

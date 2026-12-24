@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { analyze, createCv, createJobPosting, job, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 import { test as llmTest } from '../llm';
 
@@ -52,6 +53,26 @@ test.describe('Anchos', () => {
       await expect.poll(() => overflowing(page), { message: `elementos fuera de su lugar a ${width} px` }).toEqual([]);
     }
     await expectScreenOk(page);
+  });
+
+  test('una oferta y su análisis entran en todos los anchos', async ({ page }) => {
+    const cvName = `Anchos-${randomUUID().slice(0, 8)}-${'largo-'.repeat(12)}`;
+    const role = `Puesto-${randomUUID().slice(0, 8)}-${'largo-'.repeat(12)}`;
+    await createCv(page, cvName, [
+      job('Puesto-'.repeat(20), 'Empresa-'.repeat(20), '2025', null),
+      job('Tester', 'Empresa-'.repeat(20), '2020-05', '2021-04'),
+      job('Una palabra que no se corta', 'x'.repeat(60), '2019-05', null),
+    ]);
+    await createJobPosting(page, role, 'Buscamos una persona para el equipo de pagos.');
+    await analyze(page, cvName, role);
+    await expectToFit(page);
+    await page.getByRole('link', { name: 'Ver oferta' }).click();
+    await expect(page.getByRole('list', { name: 'Análisis guardados' })).toBeVisible();
+    await expectToFit(page);
+    await page.goto('/job-postings');
+    await expectToFit(page);
+    await page.getByRole('link', { name: role, exact: true }).click();
+    await removeJobPosting(page, role);
   });
 
   llmTest('/account/llm con el LLM configurado entra en todos los anchos', async ({ page, llm }) => {

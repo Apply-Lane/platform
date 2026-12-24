@@ -17,7 +17,7 @@ Para todo ticket que haga editable una sección. El guardado, la vista previa, l
    export function SummarySection() {
      const [summary, changeSummary] = useSection('summary');
      return (
-       <EditorSection path="summary" title="Resumen">
+       <EditorSection path="summary" item={summary?.id} title="Resumen">
          <CvTextField
            path="summary.text"
            label="Resumen"

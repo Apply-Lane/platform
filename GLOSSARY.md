@@ -100,6 +100,10 @@ _Avoid_: inventar el contenido faltante; «sugerencia» para nombrar la pregunta
 Simulación de los criterios de un Applicant Tracking System sobre un CV para una oferta. Su resultado es una lista: cada requisito de la oferta, si el CV lo cubre y con qué evidencia, más los problemas de estructura o formato que afectan la lectura automática. No produce un puntaje.
 _Avoid_: prometer el puntaje real de un ATS concreto; «score ATS».
 
+**Hallazgo (Finding)** _(a confirmar, T12, #28)_:
+Un problema concreto que el análisis encontró en el CV, como un puesto sin fecha de fin. Dice qué está mal, qué hacer y en qué elemento del CV está.
+_Avoid_: «error» o «advertencia»; «chequeo», que es la regla que se evalúa y puede no encontrar nada.
+
 **Requisito (Requirement)**:
 Exigencia que una oferta plantea al candidato: una skill, años de experiencia, un título, un idioma, una certificación. Es la unidad que el análisis ATS evalúa contra el CV.
 _Avoid_: «keyword» como sinónimo; una palabra clave es cómo un ATS busca un requisito, no el requisito.

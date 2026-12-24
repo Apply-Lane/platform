@@ -10,7 +10,7 @@ export function EditorSection({
 }: {
   /** Dónde está en el documento: `experience`, o `customSections.0` en una que sumó el usuario. */
   path: keyof CvContent | `customSections.${number}`;
-  /** Su `id`, si la sumó el usuario. */
+  /** El `id` del elemento, si la sección es uno solo: el resumen, o una que sumó el usuario. */
   item?: string;
   title: ReactNode;
   /** Un botón al lado del título. */

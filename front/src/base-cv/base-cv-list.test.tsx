@@ -205,7 +205,9 @@ describe('Borrar', () => {
     const { calls } = renderPage([backend]);
     const dialog = await choose('Backend', 'Borrar');
     expect(dialog).toHaveAccessibleName('¿Borrar «Backend»?');
-    expect(dialog).toHaveAccessibleDescription(/No se puede deshacer/);
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran el CV, sus análisis y los PDF que Apply Lane guardó al exportarlo. No se puede deshacer.',
+    );
 
     await submit(dialog, 'Cancelar');
 

@@ -6,9 +6,10 @@ import { useId } from 'react';
  * El servidor corre en UTC: un script inline corrige el texto antes de pintar, y `suppressHydrationWarning` hace que
  * React lo conserve. Con <Link> el script no corre: el componente se renderiza directo en el navegador.
  */
-export function LocalDate({ value, format = 'long' }: { value: string; format?: DateFormat }) {
+export function LocalDate({ value, format = 'long' }: { value: string; format?: DateFormat | 'withTime' }) {
   const id = useId();
-  const options = { dateStyle: format };
+  const options =
+    format === 'withTime' ? ({ dateStyle: 'long', timeStyle: 'short' } as const) : ({ dateStyle: format } as const);
   const script = `{var n=document.getElementById(${js(id)});if(n)n.textContent=new Intl.DateTimeFormat(${js(LOCALE)},${js(options)}).format(new Date(${js(value)}))}`;
 
   return (
@@ -34,6 +35,12 @@ export function CalendarDate({ value, format = 'long' }: { value: string; format
       {new Intl.DateTimeFormat(LOCALE, { dateStyle: format, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))}
     </time>
   );
+}
+
+/** Un mes del calendario (`YYYY-MM`): «mayo de 2025». */
+export function CalendarMonth({ value }: { value: string }) {
+  const format = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return <time dateTime={value}>{format.format(new Date(`${value}-01T00:00:00Z`))}</time>;
 }
 
 const LOCALE = 'es';

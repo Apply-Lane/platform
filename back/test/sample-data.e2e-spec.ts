@@ -256,6 +256,19 @@ describe('Vaciar los datos de ejemplo antes de cargarlos', () => {
     expect((await api().get(`/api/job-postings/${other.id}`)).body.location).toBe('Jujuy');
   });
 
+  it('un análisis hecho con los ejemplos no los conserva: se borra con ellos', async () => {
+    await load();
+    const [{ id: cvId }] = await list('base-cvs');
+    const [{ id: jobPostingId }] = await list('job-postings');
+    const body = { cvId, today: '2026-12-24' };
+    await api().post(`/api/job-postings/${jobPostingId}/analyses`).send(body).expect(201);
+
+    const results = await load({ reset: true });
+
+    expect(results.map(({ edited }) => edited.length)).toEqual([0, 0]);
+    expect(await list(`job-postings/${jobPostingId}/analyses`)).toEqual([]);
+  });
+
   it('con discardEdits, los editados vuelven a su contenido original', async () => {
     await load();
     const [posting] = await list('job-postings');

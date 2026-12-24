@@ -4,6 +4,12 @@ import type { components, paths } from './schema';
 
 /** Tipos generados desde `back/openapi.json` (`npm run api:types`): no se escriben a mano. */
 export type Account = components['schemas']['AccountDto'];
+export type Analysis = components['schemas']['AnalysisDto'];
+export type AnalysisSummary = components['schemas']['AnalysisSummaryDto'];
+export type CvLocation = Pick<Finding, 'field' | 'elementId' | 'name'>;
+export type Finding = components['schemas']['FindingDto'];
+export type FindingCode = components['schemas']['FindingCode'];
+export type ParsingCheck = components['schemas']['ParsingCheck'];
 export type BaseCv = components['schemas']['BaseCvDto'];
 export type BaseCvSummary = components['schemas']['BaseCvSummaryDto'];
 export type BaseCvChange = components['schemas']['UpdateBaseCvDto'];
