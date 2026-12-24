@@ -47,6 +47,7 @@ export interface Sessions {
   remove: <T>(id: string, request: Request<T>) => Promise<ActionResult<T>>;
   /** Cuándo se guardó por última vez algún CV en esta pestaña, según el back. `0` si todavía no. */
   savedAt: () => number;
+  /** Si al cerrar la página se pierde algo: falta guardarlo o está a medio escribir. */
   pending: () => boolean;
   flush: () => void;
 }
@@ -115,7 +116,7 @@ export function createSessions(save: SaveContent): Sessions {
       storeDraft(id, sessions.get(id)!.name, autosave.draft());
       update();
     });
-    const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave) };
+    const session = { id, name, document, history, autosave, exporter: createExporter(id, autosave, history) };
     sessions.set(id, session);
     return session;
   }
@@ -201,7 +202,8 @@ export function createSessions(save: SaveContent): Sessions {
       }
     },
     savedAt: () => savedAt,
-    pending: () => [...sessions.values()].some(({ autosave }) => autosave.pending()),
+    pending: () =>
+      [...sessions.values()].some(({ autosave, history }) => autosave.pending() || history.hasUnfinished()),
     flush: () => sessions.forEach(({ autosave }) => autosave.flush()),
   };
 }

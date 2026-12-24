@@ -88,6 +88,12 @@ export const test = base.extend<Options & { created: Set<string>; guards: void }
 
 export { expect };
 
+/** `goto` vuelve con el skeleton de las listas todavía en pantalla: sin esperar, se revisa la página sin ellas. */
+export async function expectLoaded(page: Page) {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('.skeleton')).toHaveCount(0);
+}
+
 // El evento `close` llega unos milisegundos después de cerrarse, y hasta entonces la app no saca el diálogo: si se
 // reabre antes, ese evento lo cierra. `getByRole` no sirve: no cuenta un diálogo cerrado.
 export const expectDialogGone = (page: Page) => expect(page.locator('dialog')).toHaveCount(0);

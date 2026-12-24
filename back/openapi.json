@@ -190,7 +190,7 @@
           "job-postings"
         ]
       },
-      "put": {
+      "patch": {
         "operationId": "updateJobPosting",
         "parameters": [
           {
@@ -234,7 +234,7 @@
             }
           }
         },
-        "summary": "Corrige los datos de una oferta; el texto no cambia",
+        "summary": "Corrige los datos de una oferta que se mandan; los demás y el texto no cambian",
         "tags": [
           "job-postings"
         ]
@@ -1318,14 +1318,7 @@
               }
             ]
           }
-        },
-        "required": [
-          "company",
-          "role",
-          "location",
-          "publishedOn",
-          "language"
-        ]
+        }
       },
       "LlmProvider": {
         "type": "string",
@@ -2242,6 +2235,7 @@
           "revision": {
             "type": "integer",
             "minimum": 1,
+            "maximum": 2147483647,
             "description": "La revisión que se leyó. Si ya no es la última, 409."
           },
           "content": {

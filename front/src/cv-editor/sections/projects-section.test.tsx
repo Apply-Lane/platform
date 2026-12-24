@@ -11,7 +11,7 @@ vi.mock('next/navigation', async (original) => ({
 }));
 mockEditorPage();
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
 type Project = CvContent['projects'][number];
@@ -35,7 +35,7 @@ describe('Proyectos', () => {
     await userEvent.type(screen.getByLabelText('Link'), 'github.com/ana/turnero');
     await userEvent.type(technologies(), 'Go, Node.js , SQL');
     await userEvent.type(screen.getByLabelText('Año de inicio'), '2024');
-    await userEvent.click(button('Agregar bullet'));
+    await userEvent.click(button(/^Agregar bullet/));
     await userEvent.keyboard('Lo usan 9 profesores.');
 
     expect((await saved()).projects).toEqual([

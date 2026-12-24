@@ -87,7 +87,7 @@ export function FormDialog({
           {form?.expired ? (
             <Button onClick={() => window.location.reload()}>Recargar la página</Button>
           ) : (
-            <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={form?.pending}>
+            <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={form?.pending}>
               {(form?.pending && pending) || action}
             </Button>
           )}

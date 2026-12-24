@@ -36,6 +36,7 @@ let previews: { language: Language; content: CvContent }[];
 beforeEach(() => {
   previews = [];
   router.push.mockReset();
+  router.refresh.mockReset();
   // jsdom no implementa los diálogos modales ni mide elementos.
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
@@ -129,23 +130,44 @@ describe('Editor de CV', () => {
     expect(screen.queryByText('Fintech Ejemplo S.A.')).not.toBeInTheDocument();
   });
 
-  it('agrega, edita y quita links; cada uno conserva su id', async () => {
+  it('agrega, edita, reordena y borra links; cada uno conserva su id', async () => {
     const { sent, save } = recordingSave();
     render(<CvEditor cv={cvWith(fullContent)} />, save);
     const [linkedIn, gitHub] = fullContent.contact.links;
 
     await userEvent.click(screen.getByRole('button', { name: 'Agregar link' }));
-    expect(screen.getByLabelText('Link 3')).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Link 3' })).toHaveFocus();
     await userEvent.keyboard('ana.example.com');
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
-    expect(screen.getByRole('button', { name: 'Agregar link' })).toHaveFocus();
-    await userEvent.type(screen.getByLabelText('Link 1'), '/cv');
+    await userEvent.click(screen.getByRole('button', { name: 'Subir link 3' }));
+    expect(screen.getByRole('textbox', { name: 'Link 2' })).toHaveValue('ana.example.com');
+    expect(screen.getByText('Link en la posición 2 de 3.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar link 1' }));
+    expect(screen.getByRole('listitem', { name: 'Link 1' })).toHaveFocus();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Link 2' }), '/cv');
     await saved();
 
     expect(sent.at(-1)!.content.contact.links).toEqual([
-      { ...gitHub, url: `${gitHub!.url}/cv` },
       { id: expect.not.stringMatching(linkedIn!.id), label: '', url: 'ana.example.com' },
+      { ...gitHub, url: `${gitHub!.url}/cv` },
     ]);
+  });
+
+  it('no hay dos botones con el mismo nombre, aunque se repitan los bullets, las skills y los títulos', () => {
+    const item = (title: string) => ({ id: crypto.randomUUID(), title, bullets: bullets() });
+    const bullets = () => ['Uno', 'Dos'].map((text) => ({ id: crypto.randomUUID(), text }));
+    const customSections = ['Premios', 'Premios'].map((title) => ({
+      id: crypto.randomUUID(),
+      title,
+      items: [item('A'), item('B')],
+    }));
+    render(<CvEditor cv={cvWith({ ...fullContent, customSections })} />);
+
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+
+    expect(names).toContain('Borrar bullet 1 de puesto 2');
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
   });
 
   it('al abrir marca los avisos que trae el CV, y se van al corregir el campo', async () => {
@@ -175,21 +197,23 @@ describe('Editor de CV', () => {
     const content = { ...emptyContent, contact: { ...emptyContent.contact, links } };
     render(<CvEditor cv={cvWith(content, { warnings })} />);
 
-    expect(screen.getByLabelText('Link 1')).toHaveAccessibleDescription(/Cambiá http:\/\/ por https:\/\//);
-    expect(screen.getByLabelText('Link 2')).toHaveAccessibleDescription(/No parece un link/);
+    expect(screen.getByRole('textbox', { name: 'Link 1' })).toHaveAccessibleDescription(
+      /Cambiá http:\/\/ por https:\/\//,
+    );
+    expect(screen.getByRole('textbox', { name: 'Link 2' })).toHaveAccessibleDescription(/No parece un link/);
   });
 
-  it('al quitar un link lo anuncia, y las regiones que anuncian están desde el principio', async () => {
+  it('al borrar un link lo anuncia, y las regiones que anuncian están desde el principio', async () => {
     render(<CvEditor cv={cvWith(fullContent)} />);
     const regions = [...document.querySelectorAll('[role="status"], [aria-live]')];
     // `display: none` saca la región del árbol de accesibilidad: al aparecer junto con su texto puede no anunciarse.
     for (const region of regions) expect(region).not.toHaveClass(/hidden/);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 2' }));
-    const announcement = screen.getByText('Se quitó el link 2. Queda 1.');
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar link 2' }));
+    const announcement = screen.getByText('Borraste link 2. Queda 1.').closest('[role="status"]')!;
     expect(regions).toContain(announcement);
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
-    expect(announcement).toHaveTextContent('Se quitó el link 1. Quedan 0.');
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar link 1' }));
+    expect(announcement).toHaveTextContent('Borraste link 1. Quedan 0.');
   });
 
   it('si el guardado falla dice qué pasó, conserva lo tipeado y se puede reintentar', async () => {
@@ -227,6 +251,20 @@ describe('Editor de CV', () => {
     expect(router.push).toHaveBeenCalledWith('/base-cvs');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(sessionStorage).toHaveLength(0);
+  });
+});
+
+describe('Un CV borrado en otra pestaña', () => {
+  it('al salir del editor por cualquier lado, lo que muestra el resto de la app se vuelve a leer', async () => {
+    const { rerender } = render(<CvEditor cv={cvWith(emptyContent)} />, rejecting('not_found'));
+    await userEvent.type(summaryField(), 'Backend.');
+    await screen.findByRole('button', { name: 'Ir a CVs base' }, { timeout: 3000 });
+    // Releer la página abierta la cambiaría por «no encontrada», con lo escrito adentro.
+    expect(router.refresh).not.toHaveBeenCalled();
+
+    rerender(<h1>Ofertas</h1>);
+
+    expect(router.refresh).toHaveBeenCalledOnce();
   });
 });
 
@@ -335,11 +373,11 @@ describe('Salir del editor con cambios sin guardar', () => {
     window.dispatchEvent(event);
     return event.defaultPrevented;
   };
-  const setUp = (save: SaveContent) =>
+  const setUp = (save: SaveContent, content = emptyContent) =>
     render(
       <>
         <Link href="/job-postings">Ofertas</Link>
-        <CvEditor cv={cvWith(emptyContent)} />
+        <CvEditor cv={cvWith(content)} />
       </>,
       save,
     );
@@ -402,5 +440,60 @@ describe('Salir del editor con cambios sin guardar', () => {
 
     await waitFor(() => expect(router.push).toHaveBeenCalledWith('/job-postings'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('con una fecha a medio escribir', () => {
+    const withJob = { ...emptyContent, experience: [fullContent.experience[0]!] };
+    const year = () => screen.getByRole('textbox', { name: 'Año de inicio' });
+    const dialog = () => screen.findByRole('dialog', { name: 'Hay una fecha sin completar' });
+
+    it('no dice «Guardado», y pregunta antes de salir por un link y al cerrar la pestaña', async () => {
+      const { sent, save } = recordingSave();
+      setUp(save, withJob);
+      const start = (year() as HTMLInputElement).value;
+      await userEvent.type(year(), '{Backspace}');
+
+      expect(screen.getByText('Falta completar una fecha')).toBeInTheDocument();
+      expect(screen.queryByText('Guardado')).not.toBeInTheDocument();
+      expect(closeTab()).toBe(true);
+      expect(follow()).toBe(false);
+      await userEvent.click(within(await dialog()).getByRole('button', { name: 'Seguir editando' }));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(year()).toHaveValue(start.slice(0, 3));
+
+      follow();
+      await userEvent.click(within(await dialog()).getByRole('button', { name: 'Salir sin guardar' }));
+      expect(router.push).toHaveBeenCalledWith('/job-postings');
+      expect(closeTab()).toBe(false);
+      expect(sent).toEqual([]);
+    });
+
+    it('al completarla o deshacerla se sale sin preguntar', async () => {
+      const { save } = recordingSave();
+      setUp(save, withJob);
+      await userEvent.type(year(), '{Backspace}');
+      await userEvent.click(screen.getByRole('button', { name: /^Deshacer/ }));
+
+      expect(closeTab()).toBe(false);
+      expect(screen.getByText('Guardado')).toBeInTheDocument();
+
+      await userEvent.clear(year());
+      await userEvent.type(year(), '2019');
+      await saved();
+      expect(closeTab()).toBe(false);
+    });
+
+    it('lo demás que falta guardar se guarda igual, y después pregunta por la fecha', async () => {
+      const { sent, save } = recordingSave();
+      setUp(save, withJob);
+      await userEvent.type(summaryField(), 'Backend.');
+      await userEvent.type(year(), '{Backspace}');
+
+      follow();
+
+      await dialog();
+      expect(sent.at(-1)!.content.summary!.text).toBe('Backend.');
+      expect(router.push).not.toHaveBeenCalled();
+    });
   });
 });

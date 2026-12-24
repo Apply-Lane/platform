@@ -11,7 +11,7 @@ vi.mock('next/navigation', async (original) => ({
 }));
 mockEditorPage();
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
 type Certification = CvContent['certifications'][number];

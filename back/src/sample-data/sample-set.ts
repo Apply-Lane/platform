@@ -24,15 +24,17 @@ export class SampleSet<Sample extends object, Stored extends Sample> {
     return { created: missing.length, existing: existing.length };
   }
 
-  /** Borra los que siguen como se cargaron, o también los editados con `discardEdits`. Devuelve las claves de los que conservó. */
-  async clear(accountId: string, discardEdits: boolean): Promise<string[]> {
+  /** Borra los que siguen como se cargaron, o también los editados con `discardEdits`. `edited`: las claves de los que conservó. */
+  async clear(accountId: string, discardEdits: boolean): Promise<{ deleted: number; edited: string[] }> {
     const edited: string[] = [];
+    let deleted = 0;
     for (const { key, id, sample } of await this.stored(accountId)) {
       const read = await this.store.find(accountId, id);
       const discard = discardEdits || isUnchanged(sample, read);
-      if (!discard || !(await this.store.deleteIfUnchanged(accountId, read))) edited.push(key);
+      if (discard && (await this.store.deleteIfUnchanged(accountId, read))) deleted++;
+      else edited.push(key);
     }
-    return edited;
+    return { deleted, edited };
   }
 
   private async stored(accountId: string) {

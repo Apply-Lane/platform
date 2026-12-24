@@ -14,6 +14,9 @@ export interface SplitRules {
   pasteInto: (text: string, pasted: Selection & { text: string; typed?: boolean }) => Edit;
 }
 
+/** Lo pegado que pasa de esto, más que un CV entero, no se reparte: miles de elementos congelan la pestaña. */
+const LONGEST_SPLIT = 10_000;
+
 type TextItem<Field extends string> = { id: string } & Record<Field, string>;
 
 /**
@@ -63,7 +66,10 @@ export function TextList<Field extends string>({
             value={text}
             onChange={(next, input) => {
               const entered = inserted(text, next, input.selectionEnd ?? next.length);
-              if (!rules.separates(entered.text, text.slice(0, entered.start), text.slice(entered.end))) {
+              const split =
+                entered.text.length <= LONGEST_SPLIT &&
+                rules.separates(entered.text, text.slice(0, entered.start), text.slice(entered.end));
+              if (!split) {
                 // El espacio que sigue a una coma cae en un elemento nuevo, todavía vacío.
                 if (next.trim() || text) change((current) => write(current, next));
                 return;
@@ -75,7 +81,8 @@ export function TextList<Field extends string>({
             onPaste={(event) => {
               const { selectionStart: start, selectionEnd: end } = event.currentTarget;
               const pasted = event.clipboardData.getData('text');
-              if (!rules.isList(pasted, text.slice(0, start!), text.slice(end!))) return;
+              if (pasted.length > LONGEST_SPLIT || !rules.isList(pasted, text.slice(0, start!), text.slice(end!)))
+                return;
               event.preventDefault();
               apply(rules.pasteInto(text, { start: start!, end: end!, text: pasted }));
             }}

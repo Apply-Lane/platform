@@ -94,3 +94,16 @@ La decisión 10 pedía un job propio. Los chequeos corren en «Stack de producci
 - **Saltos de página** (`e2e/tests/cv-page-breaks.spec.ts`, T04).
 
 pdftotext y pdfminer.six corren en un contenedor que existe solo en los recorridos (`e2e/text-extractors/`).
+
+## Actualización (2026-12-24): límite conocido de la vista previa en una Mac
+
+En una Mac, la vista previa puede cortar la página en otro lugar que el PDF. **El PDF sale bien**: lo que difiere es la marca de salto que se ve al editar.
+
+- **Causa.** Linux, donde se imprime, redondea el ancho de cada letra, y macOS no. En un renglón se juntan hasta 0,16 px, y una palabra que entra justo baja al siguiente. `text-rendering: geometricPrecision` (decisión 7) no lo cubre.
+- **Alcance.** De 150 CVs generados, 41 cortan algún renglón distinto y 3 cambian de página. En Linux coinciden los 150. En Windows no se midió.
+- **Lo que no sirvió.** Otras propiedades de texto no cambian nada, y ensanchar el papel solo cambia cuáles difieren.
+
+Salidas posibles, sin decidir:
+
+1. Que los cortes los calcule el contenedor `pdf`, por ejemplo cuando el usuario deja de escribir. Serían exactos, y es lo que la decisión 8 descartó por la carga.
+2. Dejarlo así, y que la vista previa diga que el corte es aproximado.

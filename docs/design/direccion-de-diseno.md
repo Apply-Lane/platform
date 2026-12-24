@@ -52,6 +52,7 @@ Tokens que aparecieron al construir los mocks (están al final de `tokens.css`):
 | Token | Oscuro | Claro | Por qué |
 |---|---|---|---|
 | `--text-error` | rojo 300 `#EE8A83` | rojo 700 | `--status-rejected` no llega a 4,5:1 como texto; este sí (6,7:1 y 8:1). Para ayuda de campo inválido y botón de error. |
+| `--text-warning` | amarillo 300 `#F0C75E` | amarillo 700 | Aviso junto a un campo que igual se guardó (un mail raro, una sección sin título). El rojo queda para lo que no se guardó. |
 | `--text-on-paper-muted` | gris 600 | gris 600 | Contacto y fechas sobre el papel, que es blanco en ambos modos. |
 | `--chart-accent` | coral 500 | coral 600 | Barras y líneas de métricas; el coral 500 da 2,95:1 sobre blanco y el 600 pasa 3:1. |
 | `--chart-sug-accepted`, `--chart-sug-modified`, `--chart-sug-rejected` | verde 400, amarillo 500, gris 500 | verde 700, amarillo 500, gris 400 | Aceptadas, modificadas y rechazadas en los gráficos de métricas (propuesta del 2026-11-05). En modo claro, los `--sug-*` (verde 700, amarillo 700) quedan muy parecidos entre sí; con estos pasa el chequeo de visión normal y de daltonismo de la skill `dataviz`. Siempre van con el número escrito en el segmento y una leyenda. |
@@ -123,7 +124,7 @@ El símbolo es el avatar de la organización en GitHub ([`referencias/logo-org.p
 
 ## 11. Estados obligatorios
 
-Todo elemento interactivo se entrega con hover, active (`scale(.98)`), focus visible, disabled, loading (skeleton con la forma del layout, nunca spinner), vacío (una vista de «primer uso» con la acción siguiente) y error (inline, junto al campo, diciendo qué falló y qué hacer). Botones deshabilitados: fondo `--surface-tertiary` y texto `--text-disabled`, nunca el acento apagado.
+Todo elemento interactivo se entrega con hover, active (`scale(.98)`), focus visible, disabled, loading (skeleton con la forma del layout, nunca spinner), vacío (una vista de «primer uso» con la acción siguiente) y error (inline, junto al campo, diciendo qué falló y qué hacer). Botones deshabilitados: texto `--text-disabled`, y nunca pesan más que activos: el primario pasa a fondo `--surface-tertiary` (nunca el acento apagado), el secundario conserva `--surface-secondary` sin borde, y el que no tiene fondo sigue sin tenerlo. Mientras el botón hace lo suyo («Guardando», «Exportando PDF») el texto va en `--text-tertiary`: dice qué está pasando y tiene que leerse. En la fila de una tabla, el active es el fondo `--surface-secondary-hover`.
 
 Estados propios del producto que tienen que existir en cada pantalla donde aplican:
 

@@ -9,7 +9,8 @@ import { CvSessionsProvider } from '../cv-sessions';
 import type { SaveContent } from '../save-content';
 import { baseCv, fullContent } from '../test-content';
 
-vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => ({}) }));
+const router = { refresh() {} };
+vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useRouter: () => router }));
 
 const problem = (code: ProblemCode) => failure(new ApiError(409, { status: 409, code, title: '', detail: '' }));
 
@@ -168,20 +169,25 @@ describe('Exportar PDF', () => {
   it.each([
     ['sin nada por guardar', false],
     ['con cambios sin guardar', true],
-  ])('si el CV se borró, lo dice (%s)', async (_, edited) => {
+  ])('si el CV se borró, el estado lo dice, una sola vez, y ya no se puede exportar (%s)', async (_, edited) => {
     answerExport = () => Response.json(problem('not_found'));
     open(async () => problem('not_found'));
     if (edited) await edit();
 
     await userEvent.click(button());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se exportó: este CV se borró.');
+    expect(await screen.findByText(/^Sin guardar\. Este CV se borró/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir a CVs base' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(button()).toHaveTextContent('Exportar PDF');
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
+    expect(button()).toHaveClass('aria-disabled:text-text-disabled');
+    await userEvent.click(button());
     expect(requested).toEqual(edited ? [] : [4]);
   });
 
-  it('con algo sin guardar, recargar la página no alcanza: manda a «Recargar CV» y avisa qué se pierde', async () => {
-    const message =
-      'No se exportó: este CV cambió en otra pestaña. Copiá lo que quieras conservar, porque se pierde lo que no se guardó, tocá «Recargar CV» y volvé a exportar.';
+  it('con algo sin guardar, recargar la página no alcanza: el estado ofrece «Recargar CV» y no se repite por qué', async () => {
+    const message = 'No se exportó. Después de recargar el CV, volvé a exportar.';
     answerExport = () => Response.json(problem('conflict'));
     open(async () => problem('conflict'));
     await userEvent.click(button());
@@ -191,6 +197,7 @@ describe('Exportar PDF', () => {
     await edit();
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(message), { timeout: 3000 });
     expect(screen.getByRole('button', { name: 'Recargar CV' })).toBeInTheDocument();
+    expect(screen.getAllByText(/cambió en otra pestaña/)).toHaveLength(1);
 
     await userEvent.click(button());
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
@@ -247,6 +254,28 @@ describe('Exportar PDF', () => {
     expect(announcement).toBeDefined();
     respond();
     await waitFor(() => expect(announcement).toHaveTextContent('PDF exportado'));
+  });
+
+  it('dice a la vista que se exportó, hasta que se cambia algo', async () => {
+    open();
+
+    await userEvent.click(button());
+
+    const done = await screen.findByText('PDF exportado');
+    expect(done).not.toHaveClass('sr-only');
+    expect(done.closest('.sr-only')).toBeNull();
+    await edit();
+    expect(screen.queryByText('PDF exportado')).not.toBeInTheDocument();
+  });
+
+  it('con una fecha a medio escribir exporta igual, y dice que salió sin ella', async () => {
+    open();
+    await userEvent.type(screen.getAllByRole('textbox', { name: 'Año de inicio' })[0]!, '{Backspace}');
+
+    await userEvent.click(button());
+
+    expect(await screen.findByText('PDF exportado sin la fecha que falta completar')).toBeInTheDocument();
+    expect(requested).toEqual([4]);
   });
 
   it('salir del editor y volver retoma la exportación en curso: no sale otra, y si falla se avisa', async () => {

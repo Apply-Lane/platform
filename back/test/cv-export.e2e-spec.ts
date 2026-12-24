@@ -13,6 +13,9 @@ import { deferred } from './deferred.js';
 const sample = (name = 'cv-es') =>
   JSON.parse(readFileSync(new URL(`./fixtures/cv/${name}.json`, import.meta.url), 'utf8'));
 
+/** Calculado aparte, con las claves en orden: `json.dumps(cv, sort_keys=True, separators=(',', ':'), ensure_ascii=False)`. */
+const CONTENT_SHA256 = 'da03f352f0f5c410bd0023f8f2095ef54cb6230e1148af1b902f2892e4830b3d';
+
 let account: AccountApp;
 const api = (of: AccountApp = account) => request(of.app.getHttpServer());
 const events = () => account.app.get(MetricsService).list(account.accountId);
@@ -177,7 +180,7 @@ describe('Exportar un CV base', () => {
     expect(row).toMatchObject({ content: sample(), schemaVersion: 1, templateVersion: CV_TEMPLATE_VERSION });
     const downloaded = (await download(body.id)).body;
     expect(row.pdfSha256).toBe(createHash('sha256').update(downloaded).digest('hex'));
-    expect(row.contentSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.contentSha256).toBe(CONTENT_SHA256);
     expect(await cvExport.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({
       contentSha256: row.contentSha256,
     });

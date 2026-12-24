@@ -136,7 +136,7 @@ test.describe('Experiencia', () => {
     await expect(paper(page)).toContainText('Otra SA | mar 2022');
     await expect(year).toHaveValue('202');
     await expect(year).toHaveAccessibleDescription('El año lleva cuatro números. Mientras tanto queda mar 2022.');
-    await saved(page);
+    await expect(page.getByRole('status').filter({ hasText: 'Falta completar una fecha' })).toBeVisible();
     await page.reload();
     await expect(year).toHaveValue('2022');
     await expect(page.getByLabel('Mes de inicio')).toHaveValue('03');
@@ -201,6 +201,26 @@ test.describe('Experiencia', () => {
     await button(page, 'Borrar puesto 1').click();
     await expect(button(page, 'Agregar puesto')).toBeFocused();
     await expect(paper(page)).not.toContainText('Experiencia');
+  });
+
+  test('agarrar un elemento mientras la lista se acomoda, y soltarlo ahí, no lo mueve', async ({ page }) => {
+    await openNewCv(page);
+    await addJob(page, 'Backend', ['Uno.', 'Dos.', 'Tres.']);
+    const bullet = (number: number) => page.getByRole('listitem', { name: `Bullet ${number}`, exact: true });
+    await center(bullet(2));
+    // Más lento, para llegar a agarrarlo en el camino.
+    await page.addStyleTag({ content: ':root { --dur-layout: 60s !important; }' });
+    await page.getByRole('button', { name: 'Bajar bullet 1' }).click();
+    await expect.poll(() => values(bulletFields(page))).toEqual(['Dos.', 'Uno.', 'Tres.']);
+
+    const { x, y, width, height } = (await handle(bullet(1)).boundingBox())!;
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await expect(page.locator('[data-dragging]')).toHaveCount(1);
+    await page.mouse.up();
+
+    await expect(bullet(1)).toBeFocused();
+    expect(await values(bulletFields(page))).toEqual(['Dos.', 'Uno.', 'Tres.']);
   });
 
   test('arrastra bullets y puestos con el mouse; Escape cancela', async ({ page }) => {
@@ -286,12 +306,12 @@ test.describe('Experiencia', () => {
           ]);
       });
 
-    expect(await move('Bajar bullet 1')).toEqual([
+    expect(await move('Bajar bullet 1 de puesto 1')).toEqual([
       ['transform', 500],
       ['transform', 500],
     ]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    for (const [, duration] of await move('Subir bullet 3')) expect(duration).toBeLessThanOrEqual(1);
+    for (const [, duration] of await move('Subir bullet 3 de puesto 1')) expect(duration).toBeLessThanOrEqual(1);
   });
 
   test('el teclado alcanza para cargar una lista entera: Enter sigue en un bullet nuevo y Backspace une', async ({
@@ -299,7 +319,7 @@ test.describe('Experiencia', () => {
   }) => {
     await openNewCv(page);
     await addJob(page, 'Backend');
-    await button(page, 'Agregar bullet').press('Enter');
+    await button(page, 'Agregar bullet a puesto 1').press('Enter');
     await page.keyboard.type('Uno.');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');

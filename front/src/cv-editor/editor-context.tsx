@@ -22,6 +22,17 @@ const EditorContext = createContext<Editor | null>(null);
 
 const never = () => () => {};
 
+const visited = new Set<string>();
+
+/** Con «Atrás» o «Adelante» no: ahí la página vuelve a donde estaba (`use-scroll-memory.ts`). Al recargar, sí. */
+function isFirstVisit() {
+  const entry = 'navigation' in window ? window.navigation.currentEntry?.key : undefined;
+  if (!entry) return true;
+  const first = !visited.has(entry);
+  visited.add(entry);
+  return first;
+}
+
 export function EditorProvider({
   session,
   cv,
@@ -52,7 +63,7 @@ export function EditorProvider({
   useEffect(() => enter(session), [enter, session]);
   // Un link puede llevar a un elemento: `/base-cvs/<id>#experience.0.role`. Hasta hidratar puede faltar un borrador.
   useEffect(() => {
-    if (ready) reveal(window.location.hash.slice(1));
+    if (ready && isFirstVisit()) reveal(window.location.hash.slice(1));
   }, [ready]);
 
   const editor = useMemo(
@@ -85,6 +96,12 @@ interface FieldMessages {
   comparing?: string;
 }
 
+export interface FieldProblem {
+  message: string;
+  /** Es un aviso: el valor se guardó igual. */
+  isSaved: boolean;
+}
+
 /**
  * El problema de un campo, si lo hay: `contact.email`, `contact.links.0.url`. Si cambió desde el último guardado, no se
  * sabe todavía y no se marca.
@@ -92,15 +109,15 @@ interface FieldMessages {
 export function useFieldProblem(
   path: string,
   { warning, missing, comparing = path }: FieldMessages,
-): string | undefined {
+): FieldProblem | undefined {
   const { content, save } = useEditor();
   const fresh = useFresh();
   if (valueAt(content, comparing) !== valueAt(save.checked, comparing)) return undefined;
   const field = `content.${path}`;
-  if (save.errors[field]) return save.errors[field];
+  if (save.errors[field]) return { message: save.errors[field], isSaved: false };
   const code = save.warnings.find((candidate) => candidate.field === field)?.code;
-  if (code === 'required') return fresh ? undefined : missing;
-  return code && warning;
+  const message = code === 'required' ? !fresh && missing : code && warning;
+  return message ? { message, isSaved: true } : undefined;
 }
 
 function valueAt(content: CvContent, path: string): unknown {

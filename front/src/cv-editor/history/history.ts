@@ -42,8 +42,11 @@ export interface EditHistory {
    * devuelve avisa que se completó.
    */
   unfinished: (target: string, reset: () => void) => () => void;
+  /** Hay un campo así: lo que muestra no se guarda, y se pierde al salir. */
+  hasUnfinished: () => boolean;
   /** Mientras el teclado compone una letra o una palabra, todo es el mismo paso. */
   compose: (composing: boolean) => void;
+  /** También descarta lo que está a medio escribir. */
   clear: () => void;
   state: () => HistoryState;
   subscribe: (listener: () => void) => () => void;
@@ -55,17 +58,22 @@ export const NO_HISTORY: HistoryState = { canUndo: false, canRedo: false };
 export function createHistory(document: CvDocument): EditHistory {
   let past: (Step | Unfinished)[] = [];
   let future: Step[] = [];
+  /** Aparte de `past`, que olvida lo más viejo. */
+  const unfinished = new Set<Unfinished>();
   /** El campo donde se está escribiendo de corrido, y cuándo cambió por última vez. */
   let typing: { path: string; at: number } | undefined;
   let composition: 'none' | 'started' | 'going' = 'none';
   let changing = false;
   let state = NO_HISTORY;
+  let hadUnfinished = false;
   const listeners = new Set<() => void>();
 
   function publish() {
     const next = { canUndo: past.length > 0, canRedo: future.length > 0 };
-    if (next.canUndo === state.canUndo && next.canRedo === state.canRedo) return;
+    const hasUnfinished = unfinished.size > 0;
+    if (next.canUndo === state.canUndo && next.canRedo === state.canRedo && hasUnfinished === hadUnfinished) return;
     state = next;
+    hadUnfinished = hasUnfinished;
     listeners.forEach((listener) => listener());
   }
 
@@ -87,6 +95,8 @@ export function createHistory(document: CvDocument): EditHistory {
     past = [];
     future = [];
     typing = undefined;
+    unfinished.forEach(({ reset }) => reset());
+    unfinished.clear();
     publish();
   }
 
@@ -151,13 +161,16 @@ export function createHistory(document: CvDocument): EditHistory {
       const entry = { target, reset };
       typing = undefined;
       future = [];
+      unfinished.add(entry);
       remember(entry);
       publish();
       return () => {
         past = past.filter((other) => other !== entry);
+        unfinished.delete(entry);
         publish();
       };
     },
+    hasUnfinished: () => hadUnfinished,
     compose(composing) {
       composition = composing ? 'started' : 'none';
     },

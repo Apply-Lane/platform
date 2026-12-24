@@ -27,9 +27,9 @@ describe('Deshacer y rehacer en el editor', () => {
     expect(undoButton()).toBeDisabled();
     expect(redoButton()).toBeDisabled();
     await userEvent.type(bullet(1), ' y medio');
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar bullet' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Agregar bullet/ }));
     await userEvent.keyboard('Dos');
-    await userEvent.click(screen.getByRole('button', { name: 'Subir bullet 2' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Subir bullet 2/ }));
     expect(bullets()).toEqual(['Dos', 'Uno y medio']);
 
     await userEvent.click(undoButton());
@@ -227,23 +227,23 @@ describe('Deshacer y rehacer en el editor', () => {
     openEditor();
     await userEvent.click(screen.getByRole('button', { name: 'Agregar link' }));
     await userEvent.keyboard('ana.example.com');
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar link 1' }));
-    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar link 1' }));
+    expect(screen.queryByRole('textbox', { name: 'Link 1' })).not.toBeInTheDocument();
 
     await userEvent.click(undoButton());
-    expect(screen.getByLabelText('Link 1')).toHaveValue('ana.example.com');
-    expect(screen.getByLabelText('Link 1')).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Link 1' })).toHaveValue('ana.example.com');
+    expect(screen.getByRole('textbox', { name: 'Link 1' })).toHaveFocus();
     await userEvent.click(undoButton());
     await userEvent.click(undoButton());
-    expect(screen.queryByLabelText('Link 1')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Link 1' })).not.toBeInTheDocument();
     expect(undoButton()).toBeDisabled();
   });
 
-  it('deshabilitados llevan el fondo de un botón deshabilitado', () => {
+  it('deshabilitados se ven como un botón deshabilitado', () => {
     openEditor();
     for (const button of [undoButton(), redoButton()]) {
       expect(button).toBeDisabled();
-      expect(button).toHaveClass('disabled:bg-surface-tertiary', 'disabled:text-text-disabled');
+      expect(button).toHaveClass('disabled:border-transparent', 'disabled:text-text-disabled');
     }
   });
 

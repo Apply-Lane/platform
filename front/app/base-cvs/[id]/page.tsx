@@ -1,12 +1,21 @@
+import { pageTitle } from '@/api/page-title';
 import { loadBaseCv } from '@/base-cv/load';
 import { CvEditor } from '@/cv-editor/cv-editor';
 import { LANGUAGE_NAMES } from '@/forms/language';
 import { PageHeader } from '@/ui/page-header';
 
-export const metadata = { title: 'CV base · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-export default async function BaseCvPage({ params }: { params: Promise<{ id: string }> }) {
+interface Props {
+  params: Promise<{ id: string }>;
+}
+
+export const generateMetadata = ({ params }: Props) =>
+  pageTitle('CV base', async () => {
+    return (await loadBaseCv((await params).id)).name;
+  });
+
+export default async function BaseCvPage({ params }: Props) {
   const { id } = await params;
   const cv = await loadBaseCv(id);
 

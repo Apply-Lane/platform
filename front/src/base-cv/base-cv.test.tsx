@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { BaseCv, BaseCvSummary } from '@/api/client';
@@ -61,5 +61,36 @@ describe('Nuevo CV base', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre')).toHaveValue('Backend');
     expect(screen.getByLabelText('Idioma del CV')).toHaveValue('en');
+  });
+
+  it('si se pierde la respuesta, dice que puede haberse creado: reintentar a ciegas lo duplica', async () => {
+    const action = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    render(<CreateBaseCvForm action={action} />);
+
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Backend');
+    await userEvent.click(screen.getByRole('button', { name: 'Crear CV base' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No tuvimos respuesta de Apply Lane. Puede que el CV base se haya creado igual: fijate en CVs base antes de volver a intentar.',
+    );
+  });
+
+  it('mientras se crea, el botón no pierde el foco', async () => {
+    let finish = () => {};
+    const action: FormAction<BaseCv> = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(failure(new ApiError(503, null)));
+      });
+    render(<CreateBaseCvForm action={action} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Crear CV base' }));
+
+    const button = screen.getByRole('button', { name: 'Creando CV base' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toBeEnabled();
+    // Una acción sin terminar retiene las transiciones de los tests que siguen.
+    await act(async () => finish());
   });
 });

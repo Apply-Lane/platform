@@ -6,7 +6,6 @@ import {
   IsBoolean,
   IsDefined,
   IsObject,
-  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -14,7 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { storableText } from '../validation/index.js';
+import { ifSent, storableText } from '../validation/index.js';
 
 export const CV_SCHEMA_VERSION = 1;
 
@@ -22,6 +21,19 @@ const PARTIAL_DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
 const SHORT = 200;
 const LONG = 2000;
 const URL_LENGTH = 2048;
+
+const LIGATURES = /[\uFB00-\uFB06]/g;
+/** Guion blando y caracteres de ancho cero. U+200D y U+200C quedan: unen un emoji y separan letras en persa. */
+const INVISIBLE = /[\u00AD\u200B\u2060\uFEFF]/g;
+
+/** Un texto copiado de otro PDF puede traer «oﬁcina», que se ve igual que «oficina» y no aparece al buscarla. */
+const cvText = () =>
+  storableText((text) =>
+    text
+      .replace(INVISIBLE, '')
+      .replace(LIGATURES, (ligature) => ligature.normalize('NFKC'))
+      .normalize('NFC'),
+  );
 
 const id = () => (target: object, key: string) => {
   ApiProperty({
@@ -35,15 +47,15 @@ const id = () => (target: object, key: string) => {
 
 const text = (max: number, description?: string) => (target: object, key: string) => {
   ApiProperty({ maxLength: max, ...(description && { description }) })(target, key);
-  storableText()(target, key);
+  cvText()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
 
 const optionalText = (max: number, description?: string) => (target: object, key: string) => {
   ApiPropertyOptional({ maxLength: max, ...(description && { description }) })(target, key);
-  storableText()(target, key);
-  IsOptional()(target, key);
+  cvText()(target, key);
+  ifSent()(target, key);
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
@@ -51,6 +63,8 @@ const optionalText = (max: number, description?: string) => (target: object, key
 const list = (type: () => new () => object) => (target: object, key: string) => {
   ApiProperty({ type: type(), isArray: true })(target, key);
   IsArray()(target, key);
+  // `ValidateNested` entra en una lista adentro de otra sin decir que está mal.
+  IsObject({ each: true })(target, key);
   ValidateNested({ each: true })(target, key);
   Type(type)(target, key);
 };
@@ -59,7 +73,7 @@ const nested =
   (type: () => new () => object, options: { optional?: boolean; nullable?: boolean } = {}) =>
   (target: object, key: string) => {
     (options.optional ? ApiPropertyOptional : ApiProperty)({ type: type(), nullable: options.nullable })(target, key);
-    if (options.optional) IsOptional()(target, key);
+    if (options.optional) ifSent()(target, key);
     if (options.nullable) ValidateIf((object) => object[key] !== null)(target, key);
     IsObject()(target, key);
     ValidateNested()(target, key);
@@ -142,7 +156,7 @@ export class CvProjectDto {
   @nested(() => CvDateRangeDto, { optional: true }) dates?: CvDateRangeDto;
 
   @ApiProperty({ type: [String] })
-  @storableText()
+  @cvText()
   @IsArray()
   @IsString({ each: true })
   @MaxLength(SHORT, { each: true })
@@ -163,7 +177,7 @@ export class CvCertificationDto {
   @optionalText(SHORT) issuer?: string;
 
   @ApiPropertyOptional({ pattern: PARTIAL_DATE.source, description: '`YYYY` o `YYYY-MM`.' })
-  @IsOptional()
+  @ifSent()
   @Matches(PARTIAL_DATE)
   date?: string;
 

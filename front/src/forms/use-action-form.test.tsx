@@ -29,7 +29,7 @@ function CreateBaseCvForm({ action, onCreated }: { action: FormAction<BaseCv>; o
       <input id="name" {...form.field('name')} />
       <InlineError {...form.fieldError('name')} />
       <InlineError>{form.error?.message}</InlineError>
-      <Button type="submit" disabled={form.pending}>
+      <Button type="submit" busy={form.pending}>
         Crear CV base
       </Button>
     </form>
@@ -81,9 +81,9 @@ describe('Formulario con acción', () => {
     await userEvent.type(screen.getByLabelText('Nombre del CV base'), 'CV backend');
     await userEvent.dblClick(submit);
 
-    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
     resolve({ ok: true, data: created });
-    await waitFor(() => expect(submit).toBeEnabled());
+    await waitFor(() => expect(submit).not.toHaveAttribute('aria-disabled'));
     expect(action).toHaveBeenCalledOnce();
   });
 
@@ -98,7 +98,9 @@ describe('Formulario con acción', () => {
     });
 
     resolve({ ok: true, data: created });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Crear CV base' })).toBeEnabled());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Crear CV base' })).not.toHaveAttribute('aria-disabled'),
+    );
     expect(action).toHaveBeenCalledOnce();
   });
 
@@ -163,6 +165,64 @@ describe('Formulario con acción', () => {
   });
 });
 
+describe('El foco cuando falla un envío', () => {
+  const problem: Problem = {
+    status: 400,
+    code: 'validation_failed',
+    title: 'Datos inválidos',
+    detail: 'Hay campos con problemas.',
+    errors: [
+      { field: 'language', code: 'required', detail: 'Falta.' },
+      { field: 'name', code: 'required', detail: 'Falta.' },
+    ],
+  };
+
+  function TwoFieldsForm({ action }: { action: FormAction<BaseCv> }) {
+    const form = useActionForm(action);
+    return (
+      <form onSubmit={form.onSubmit} noValidate>
+        <input aria-label="Nota" />
+        <input aria-label="Nombre" {...form.field('name')} />
+        <input aria-label="Idioma" {...form.field('language')} />
+        <InlineError>{form.error?.message}</InlineError>
+        <Button type="submit" busy={form.pending}>
+          Guardar
+        </Button>
+      </form>
+    );
+  }
+
+  it('va al primer campo con error, en el orden de la pantalla', async () => {
+    render(<TwoFieldsForm action={async () => failure(new ApiError(400, problem))} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Nombre')).toHaveFocus());
+  });
+
+  it('sin un campo para marcar, queda en el botón', async () => {
+    render(<TwoFieldsForm action={async () => failure(new TypeError('Failed to fetch'))} />);
+    const submit = screen.getByRole('button', { name: 'Guardar' });
+
+    await userEvent.click(submit);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(submit).toHaveFocus();
+  });
+
+  it('no se lo saca a quien ya siguió en otro campo', async () => {
+    const { action, resolve } = pendingAction<BaseCv>();
+    render(<TwoFieldsForm action={action} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await userEvent.type(screen.getByLabelText('Nota'), 'Sigo');
+
+    await act(async () => resolve(failure(new ApiError(400, problem))));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nota')).toHaveFocus();
+  });
+});
+
 /** Hace de Next: atrapa el `redirect()` de la acción y navega. */
 class NextBoundary extends Component<{ children: ReactNode }, { navigating: boolean }> {
   state = { navigating: false };
@@ -205,7 +265,7 @@ function ImportCvForm({ action }: { action: FormAction<{ id: string }> }) {
       <input id="file" type="file" {...form.field('file')} />
       <InlineError {...form.fieldError('file')} />
       <InlineError>{form.error?.message}</InlineError>
-      <Button type="submit" disabled={form.pending}>
+      <Button type="submit" busy={form.pending}>
         Importar
       </Button>
     </form>
@@ -285,7 +345,7 @@ describe('El formulario de un diálogo', () => {
       <dialog open>
         <form onSubmit={form.onSubmit}>
           <InlineError>{form.error?.message}</InlineError>
-          <Button type="submit" disabled={form.pending}>
+          <Button type="submit" busy={form.pending}>
             Borrar
           </Button>
           {form.expired && <p>Vencido</p>}
@@ -300,7 +360,7 @@ describe('El formulario de un diálogo', () => {
     const onSuccess = vi.fn();
     render(<DeleteDialog action={action} onSuccess={onSuccess} />);
     await userEvent.click(button());
-    expect(button()).toBeDisabled();
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
 
     await expire();
 
@@ -352,7 +412,7 @@ describe('El formulario de un diálogo', () => {
     const dialog = screen.getByRole<HTMLDialogElement>('dialog');
     await userEvent.click(button());
     await act(() => vi.advanceTimersByTimeAsync(20_000));
-    expect(button()).toBeDisabled();
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
 
     await expire();
 

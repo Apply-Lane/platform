@@ -207,8 +207,7 @@ test.describe('CVs base', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Este CV se borró y ya no se guarda.' })).toBeVisible();
     await expect(summary(page)).toHaveValue('Lo último que escribí.');
     await expectScreenOk(page);
-    await page.getByRole('button', { name: 'Exportar PDF' }).click();
-    await expect(alert(page)).toHaveText('No se exportó: este CV se borró.');
+    await expect(page.getByRole('button', { name: 'Exportar PDF' })).toHaveAttribute('aria-disabled', 'true');
     await page.getByRole('button', { name: 'Ir a CVs base' }).click();
     await expect(page).toHaveURL('/base-cvs');
     await expect(card(page, name)).toHaveCount(0);
@@ -229,14 +228,15 @@ test.describe('CVs base', () => {
       await page.route(cut, (route) =>
         route.request().method() === 'POST' ? route.abort('connectionrefused') : route.continue(),
       );
-      for (const [action, submit] of [
-        ['Cambiar nombre o idioma', 'Guardar cambios'],
-        ['Duplicar', 'Duplicar CV base'],
-        ['Borrar', 'Borrar CV base'],
+      for (const [action, submit, message] of [
+        ['Cambiar nombre o idioma', 'Guardar cambios', 'No se pudo conectar con Apply Lane.'],
+        // Repetirlo podría dejar dos copias.
+        ['Duplicar', 'Duplicar CV base', 'Puede que el CV se haya duplicado igual'],
+        ['Borrar', 'Borrar CV base', 'No se pudo conectar con Apply Lane.'],
       ] as const) {
         const dialog = await choose(page, name, action);
         await dialog.getByRole('button', { name: submit }).click();
-        await expect(dialog.getByRole('alert')).toContainText('No se pudo conectar con Apply Lane.');
+        await expect(dialog.getByRole('alert')).toContainText(message);
         await expectScreenOk(page);
         await dialog.getByRole('button', { name: 'Cancelar' }).click();
         await expectDialogGone(page);

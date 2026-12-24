@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { analyze, createCv, createJobPosting, GAP_AND_OPEN_JOB, job, removeJobPosting } from '../analysis';
 import { expect, expectScreenOk, test } from '../fixtures';
 
@@ -11,6 +11,16 @@ const CURRENT_SINCE_2019 = { start: '2019-01', end: null, current: true };
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 const row = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 4, name: title }) });
+
+async function deleteInAnotherTab(context: BrowserContext, cvName: string) {
+  const other = await context.newPage();
+  await other.goto('/base-cvs');
+  await other.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
+  await other.getByRole('menuitem', { name: 'Borrar' }).click();
+  await other.getByRole('dialog').getByRole('button', { name: 'Borrar CV base' }).click();
+  await expect(other.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
+  await other.close();
+}
 
 test.describe('Análisis', () => {
   test('analiza una oferta, va de un hallazgo al editor, corrige el CV y vuelve a analizar', async ({ page }) => {
@@ -128,6 +138,172 @@ test.describe('Análisis', () => {
     await removeJobPosting(page, role);
   });
 
+  test('al volver a la oferta con «Atrás», el CV recién editado encabeza la lista para analizar', async ({ page }) => {
+    const [older, newer, role] = [unique('Editado al final'), unique('Editado antes'), unique('Backend de vuelta')];
+    const cv = await createCv(page, older, []);
+    await createCv(page, newer, []);
+    await createJobPosting(page, role, SPANISH);
+    const names = async () =>
+      (await page.getByLabel('CV base').locator('option').allTextContents()).filter(
+        (name) => name.startsWith(older) || name.startsWith(newer),
+      );
+    expect(await names()).toEqual([`${newer} (español)`, `${older} (español)`]);
+
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'CVs base' }).click();
+    await page.locator(`main a[href="${cv.url}"]`).click();
+    await page.getByLabel('Nombre completo').fill('Ana Ejemplo Editada');
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    // De un salto, como con el menú del botón «Atrás»: pasando por la lista de CVs, la que refresca es ella.
+    await page.evaluate(() => window.history.go(-2));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(role);
+    await expect.poll(names).toEqual([`${older} (español)`, `${newer} (español)`]);
+    await removeJobPosting(page, role);
+  });
+
+  test('«Atrás» deja la página donde estaba, con el aviso de que el CV cambió a la vista', async ({ page }) => {
+    const [cvName, role] = [unique('Para volver'), unique('Backend de vuelta')];
+    await createCv(page, cvName, [
+      job('Primera', 'Almendra Software', '2025-01', null),
+      job('Segunda', 'Kiosco Digital', '2023-01', '2023-12'),
+    ]);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    // Lo que se desplaza no es la ventana sino lo que está al lado de la sidebar.
+    const scroller = page.locator('main').locator('..');
+    const offset = () => scroller.evaluate((element) => element.scrollTop);
+    const field = page.getByRole('link', { name: 'Experiencia: Primera · Almendra Software, fecha de fin' });
+    // Con un clic de Playwright, la página se desplazaría para llegar al link.
+    const openField = async () => {
+      await field.evaluate((link) => (link as HTMLElement).click());
+      // El campo o, si el CV cambió después del análisis, el puesto.
+      await expect(
+        page.getByRole('listitem', { name: 'Puesto 1', exact: true }).and(page.locator(':focus, :focus-within')),
+      ).toBeVisible();
+      await expect.poll(offset).toBeGreaterThan(400);
+    };
+
+    await openField();
+    await page.getByLabel('Empresa').first().fill('Almendra SA');
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'El CV cambió después de este análisis' })).toBeInViewport();
+    expect(await offset()).toBe(0);
+
+    // En el mismo instante: el aviso de que la página se movió llega recién con el cuadro siguiente.
+    await field.evaluate((link) => {
+      link.closest('main')!.parentElement!.scrollTo(0, 150);
+      (link as HTMLElement).click();
+    });
+    await expect.poll(offset).toBeGreaterThan(400);
+    await page.goBack();
+    await expect(field).toBeAttached();
+    await expect.poll(offset).toBe(150);
+
+    await page.getByRole('link', { name: 'Ver oferta' }).click();
+    await removeJobPosting(page, role);
+  });
+
+  test('«Atrás» a un editor abierto desde un hallazgo lo deja donde estaba; recargar vuelve al campo', async ({
+    page,
+  }) => {
+    const [cvName, role] = [unique('Con hallazgos'), unique('Backend con hallazgos')];
+    const cv = await createCv(page, cvName, GAP_AND_OPEN_JOB);
+    await createJobPosting(page, role, SPANISH);
+    await analyze(page, cvName, role);
+    await page
+      .getByRole('link', { name: 'Experiencia: Desarrolladora backend · Almendra Software, fecha de fin' })
+      .click();
+    const field = page.getByRole('listitem', { name: 'Puesto 1' }).getByLabel('Mes de fin');
+    await expect(field).toBeFocused();
+
+    const scroller = page.locator('main').locator('..');
+    const offset = () => scroller.evaluate((element) => element.scrollTop);
+    await scroller.evaluate((element) => element.scrollTo(0, 120));
+    await expect.poll(offset).toBe(120);
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ofertas');
+    await page.goBack();
+    await expect(page).toHaveURL(`${cv.url}#experience.0.dates.end`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(cvName);
+    await expect(page.getByLabel('Nombre completo')).toBeEditable();
+    await expect.poll(offset).toBe(120);
+    await expect(field).not.toBeFocused();
+
+    await page.reload();
+    await expect(field).toBeFocused();
+    await page.goto('/job-postings');
+    await page.getByRole('link', { name: role, exact: true }).click();
+    await removeJobPosting(page, role);
+  });
+
+  test.describe('con algo del CV sin guardar', () => {
+    test.use({ expectedErrors: /ERR_CONNECTION_REFUSED|Failed to fetch|status of 404/ });
+
+    /** Edita el CV con el guardado frenado y sale del editor. Devuelve cómo dejarlo seguir. */
+    async function leaveUnsaved(page: Page, cv: string) {
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      await page.route('**/base-cvs/*/content', async (route) => {
+        await released;
+        await route.continue();
+      });
+      await page.goto(cv);
+      await page.getByRole('textbox', { name: 'Resumen' }).fill('Algo que todavía no se guardó.');
+      await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas' }).click();
+      await page.getByRole('button', { name: 'Salir sin guardar' }).click();
+      return release;
+    }
+
+    test('si volver a analizar lo guarda y después falla, dice por qué y deja reintentar', async ({ page }) => {
+      const [cvName, role] = [unique('Sin guardar'), unique('Backend que falla')];
+      const cv = await createCv(page, cvName, []);
+      await createJobPosting(page, role, SPANISH);
+      await analyze(page, cvName, role);
+      const release = await leaveUnsaved(page, cv.url);
+      await page.getByRole('link', { name: role, exact: true }).click();
+      await page.getByRole('list', { name: 'Análisis guardados' }).getByRole('link').click();
+
+      let fail = () => {};
+      const failed = new Promise<void>((resolve) => (fail = resolve));
+      const isAnalysis = (url: URL) => url.pathname.includes('/analyses/');
+      await page.route(isAnalysis, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        await failed;
+        await route.abort('connectionrefused');
+      });
+      await page.getByRole('button', { name: 'Volver a analizar' }).click();
+      release();
+      const outdated = page.getByRole('heading', { name: 'El CV cambió después de este análisis' });
+      fail();
+      await expect(outdated).toBeVisible();
+      await expect(page.locator('main').getByRole('alert')).toBeVisible();
+      await expectScreenOk(page);
+
+      await page.unroute(isAnalysis);
+      await page.getByRole('button', { name: 'Volver a analizar' }).click();
+      await expect(page.getByText('Análisis actualizado.')).toBeAttached();
+      await expect(outdated).toHaveCount(0);
+    });
+
+    test('si ese CV se borró en otra pestaña, lo dice y lo saca de la lista', async ({ page, context }) => {
+      const [cvName, role] = [unique('Borrado sin guardar'), unique('Backend sin CV')];
+      const cv = await createCv(page, cvName, []);
+      await createCv(page, unique('Queda'), []);
+      await createCv(page, unique('También queda'), []);
+      await createJobPosting(page, role, SPANISH);
+      const release = await leaveUnsaved(page, cv.url);
+      await page.getByRole('link', { name: role, exact: true }).click();
+      await page.getByLabel('CV base').selectOption({ label: `${cvName} (español)` });
+      await deleteInAnotherTab(context, cvName);
+
+      await page.getByRole('button', { name: 'Analizar oferta' }).click();
+      release();
+      await expect(page.getByText('Este CV ya no existe: se borró en otra pestaña. Elegí otro.')).toBeVisible();
+      await expect(page.getByLabel('CV base').getByRole('option', { name: cvName })).toHaveCount(0);
+      await expect(page.getByLabel('CV base')).toHaveValue('');
+    });
+  });
+
   test('con el CV elegido borrado en otra pestaña, lo dice y lo saca de la lista', async ({ page, context }) => {
     const [cvName, role] = [unique('Para borrar'), unique('Backend sin CV')];
     await createCv(page, cvName, []);
@@ -136,13 +312,7 @@ test.describe('Análisis', () => {
     await createJobPosting(page, role, SPANISH);
     await page.getByLabel('CV base').selectOption({ label: `${cvName} (español)` });
 
-    const other = await context.newPage();
-    await other.goto('/base-cvs');
-    await other.getByRole('button', { name: `Más acciones de «${cvName}»`, exact: true }).click();
-    await other.getByRole('menuitem', { name: 'Borrar' }).click();
-    await other.getByRole('dialog').getByRole('button', { name: 'Borrar CV base' }).click();
-    await expect(other.getByRole('link', { name: cvName, exact: true })).toHaveCount(0);
-    await other.close();
+    await deleteInAnotherTab(context, cvName);
 
     await page.getByRole('button', { name: 'Analizar oferta' }).click();
     await expect(page.getByText('Este CV ya no existe: se borró en otra pestaña. Elegí otro.')).toBeVisible();

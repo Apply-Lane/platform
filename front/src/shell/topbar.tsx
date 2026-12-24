@@ -15,9 +15,11 @@ export function Topbar({ llmStatus }: { llmStatus: ReactNode }) {
   const pathname = usePathname();
   const area = areaForPath(pathname);
   const expanded = layout === 'expanded';
+  // Adentro de una oferta, el botón primario es el de analizar: hay uno por vista.
+  const secondary = area.href === '/job-postings' && pathname !== area.href;
 
   return (
-    <header className="glass sticky top-0 z-10 flex h-[56px] shrink-0 items-center gap-75 rounded-full px-100 sm:gap-200 py-75">
+    <header className="glass-bar [--bar-gap:var(--space-200)] sticky top-0 z-10 flex h-[56px] shrink-0 items-center gap-75 rounded-full px-100 sm:gap-200 py-75">
       <button
         id={SIDEBAR_TOGGLE_ID}
         type="button"
@@ -34,7 +36,9 @@ export function Topbar({ llmStatus }: { llmStatus: ReactNode }) {
         <Button disabled>{area.primaryAction}</Button>
       ) : (
         pathname !== area.primaryActionHref && (
-          <ButtonLink href={area.primaryActionHref}>{area.primaryAction}</ButtonLink>
+          <ButtonLink variant={secondary ? 'secondary' : 'primary'} href={area.primaryActionHref}>
+            {area.primaryAction}
+          </ButtonLink>
         )
       )}
       {/* En pantallas chicas no entra; el menú de cuenta tiene la misma opción. */}

@@ -13,6 +13,7 @@ export interface FieldProps {
 
 export interface ActionForm {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  /** Va en el `busy` del botón que envía: con `disabled` perdería el foco. Un segundo envío se ignora. */
   pending: boolean;
   error: ActionError | undefined;
   field: (name: string) => FieldProps;
@@ -28,6 +29,8 @@ export interface DialogForm extends ActionForm {
 
 export interface ActionFormOptions<T> {
   onSuccess?: (data: T) => void;
+  /** Qué decir si se pierde la respuesta. Para lo que crea algo: puede haberse creado, y repetirlo lo duplica. */
+  unanswered?: string;
   /**
    * Lo que hay que esperar antes de enviar, si hay algo. Si devuelve un error, no se envía. Si mientras tanto se cierra
    * el diálogo o se cambia de pantalla, tampoco.
@@ -59,7 +62,7 @@ export function useDialogForm<T>(action: FormAction<T>, options: ActionFormOptio
 
 function useSubmission<T>(
   action: FormAction<T>,
-  { onSuccess, before }: ActionFormOptions<T>,
+  { onSuccess, unanswered, before }: ActionFormOptions<T>,
   timeoutMs?: number,
 ): DialogForm {
   const id = useId();
@@ -72,6 +75,7 @@ function useSubmission<T>(
   const sending = useRef(false);
   const mounted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const origin = useRef<{ form: HTMLFormElement; focused: Element | null }>(undefined);
 
   useEffect(() => {
     mounted.current = true;
@@ -84,11 +88,24 @@ function useSubmission<T>(
     if (!sent) clearTimeout(timer.current);
   }, [sent]);
 
+  useEffect(() => {
+    if (!error || !origin.current) return;
+    const { form, focused } = origin.current;
+    const { activeElement } = document;
+    // Quien siguió en otro campo mientras se enviaba se queda ahí.
+    if (activeElement !== focused && activeElement !== document.body) return;
+    const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+    // Sin un campo para marcar vuelve al botón: si estuvo deshabilitado, lo perdió.
+    if (invalid) invalid.focus();
+    else if (focused instanceof HTMLElement) focused.focus();
+  }, [error]);
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending.current || pending || expired) return;
 
     const element = event.currentTarget;
+    origin.current = { form: element, focused: document.activeElement };
     const form = new FormData(element);
     const tooLarge = oversizedFile(form);
     if (tooLarge) {
@@ -149,6 +166,9 @@ function useSubmission<T>(
         sending.current = false;
       }
       if (!result) return;
+      if (unanswered && !result.ok && !result.error.code) {
+        result = { ok: false, error: { ...result.error, message: unanswered } };
+      }
       const outcome = (answer = result);
       // Lo que cambia después de un `await` va en su propia transición (guía de Next, «interactive apps»).
       startTransition(() => {

@@ -17,8 +17,11 @@ const VISIBLE = /[^\p{C}\p{Z}]/u;
 
 const clean = (text: string) => (VISIBLE.test(text) ? storable(text).trim() : '');
 
-/** Un texto, o una lista de textos, que se edita con guardado automático: no se recorta, porque se está escribiendo. */
-export const storableText = () => transformText(storable);
+/**
+ * Un texto, o una lista de textos, que se edita con guardado automático: no se recorta, porque se está escribiendo.
+ * `change` es lo que su módulo le corrige además.
+ */
+export const storableText = (change = (text: string) => text) => transformText((text) => change(storable(text)));
 
 export const requiredText = (max: number, description: string) => (target: object, key: string) => {
   ApiProperty({ minLength: 1, maxLength: max, description })(target, key);
@@ -36,6 +39,9 @@ export const nullableText = (max: number, description: string) => (target: objec
   IsString()(target, key);
   MaxLength(max)(target, key);
 };
+
+/** Un campo que se puede omitir. `IsOptional` dejaría pasar también `null`. */
+export const ifSent = () => ValidateIf((_, value) => value !== undefined);
 
 /** Un día sin hora, `YYYY-MM-DD`. */
 export const calendarDate = () => (target: object, key: string) => {

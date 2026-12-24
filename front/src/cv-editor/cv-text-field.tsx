@@ -3,13 +3,11 @@
 import { useId, type ClipboardEvent, type ComponentProps, type KeyboardEvent } from 'react';
 import { control, FieldLabel } from '@/ui/field';
 import { useEditor, useFieldProblem } from './editor-context';
+import { FieldProblemText } from './field-problem-text';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-interface CvTextFieldProps extends Pick<
-  ComponentProps<'input'>,
-  'autoComplete' | 'autoFocus' | 'inputMode' | 'placeholder'
-> {
+interface CvTextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 'inputMode' | 'placeholder'> {
   /** Dónde está en el documento, con puntos: `contact.links.0.url`. */
   path: string;
   label: string;
@@ -56,6 +54,7 @@ export function CvTextField({
     lang: language,
     'aria-required': missing ? true : undefined,
     'aria-invalid': problem ? true : undefined,
+    'data-warning': problem?.isSaved || undefined,
     'aria-describedby': problem ? `${id}-problem` : undefined,
     ...props,
   };
@@ -80,10 +79,7 @@ export function CvTextField({
           className={`${control} h-500`}
         />
       )}
-      {/* Sin `role="alert"`, para no interrumpir a quien tipea, y siempre presente, para que se anuncie el cambio. */}
-      <p id={`${id}-problem`} aria-live="polite" className="body-6 text-text-error empty:-mt-50">
-        {problem}
-      </p>
+      <FieldProblemText id={`${id}-problem`} problem={problem} />
     </div>
   );
 }

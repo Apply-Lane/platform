@@ -257,6 +257,22 @@ describe('Lo que está a medio escribir en un campo', () => {
     expect(name()).toBe('');
   });
 
+  it('se sabe si hay algo así, aunque ya no se pueda deshacer, y vaciar el historial lo descarta', () => {
+    const { history, contact } = setUp();
+    const reset = vi.fn();
+    const complete = history.unfinished('experience.0.dates.start', reset);
+    for (let index = 0; index < 201; index++) contact({ headline: `Título ${'x'.repeat(index * 2)}` });
+    expect(history.hasUnfinished()).toBe(true);
+
+    complete();
+    expect(history.hasUnfinished()).toBe(false);
+
+    history.unfinished('experience.0.dates.start', reset);
+    history.clear();
+    expect(reset).toHaveBeenCalledOnce();
+    expect(history.hasUnfinished()).toBe(false);
+  });
+
   it('es una edición nueva: ya no se puede rehacer lo deshecho', () => {
     const { history, contact } = setUp();
     contact({ fullName: 'Ana Ejemplo' });

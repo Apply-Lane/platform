@@ -10,7 +10,7 @@ vi.mock('next/navigation', async (original) => ({
 }));
 mockEditorPage();
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const uuid = expect.stringMatching(/^[0-9a-f-]{36}$/);
 
 type Education = CvContent['education'][number];
@@ -37,7 +37,7 @@ describe('Educación', () => {
     await userEvent.type(screen.getByLabelText('Área'), 'Sistemas distribuidos');
     await userEvent.type(screen.getByLabelText('Año de inicio'), '2022');
     await userEvent.click(screen.getByRole('checkbox', { name: 'En curso' }));
-    await userEvent.click(button('Agregar bullet'));
+    await userEvent.click(button(/^Agregar bullet/));
     await userEvent.keyboard('Promedio 8,2.');
 
     expect((await saved()).education).toEqual([

@@ -1,10 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { analyzeCv } from '../src/analysis/analyze-cv.js';
-import type { CvContentDto } from '../src/cv/index.js';
+import { isPrinted, type CvContentDto } from '../src/cv/index.js';
 import { renderCvBody } from '../src/cv/template/index.js';
 
 const TODAY = '2026-12-24';
 const CVS = 400;
+const LIST_SECTIONS = [
+  'experience',
+  'education',
+  'projects',
+  'skills',
+  'languages',
+  'certifications',
+  'customSections',
+] as const;
 
 /** Un generador con semilla: si un CV falla, la próxima corrida arma el mismo. */
 function random(seed: number) {
@@ -34,16 +43,45 @@ function randomCv(seed: number): { content: CvContentDto; texts: Map<string, str
     contact: {
       fullName: text(),
       headline: text(),
+      email: text(),
+      phone: text(),
       location: text(),
       links: list(() => ({ id: id(), label: text(), url: url() ?? '' })),
     },
     summary: pick(null, { id: id(), text: text() }),
-    experience: list(() => ({ id: id(), role: text(), company: text(), dates: dates(), bullets: bullets() })),
-    education: list(() => ({ id: id(), degree: text(), institution: text(), dates: dates(), bullets: bullets() })),
-    projects: list(() => ({ id: id(), name: text(), url: url(), technologies: list(text), bullets: bullets() })),
+    experience: list(() => ({
+      id: id(),
+      role: text(),
+      company: text(),
+      location: text(),
+      dates: dates(),
+      bullets: bullets(),
+    })),
+    education: list(() => ({
+      id: id(),
+      degree: text(),
+      institution: text(),
+      area: text(),
+      dates: dates(),
+      bullets: bullets(),
+    })),
+    projects: list(() => ({
+      id: id(),
+      name: text(),
+      url: url(),
+      dates: pick(undefined, dates()),
+      technologies: list(text),
+      bullets: bullets(),
+    })),
     skills: list(() => ({ id: id(), name: text(), skills: list(() => ({ id: id(), name: text() })) })),
     languages: list(() => ({ id: id(), language: text(), level: text() })),
-    certifications: list(() => ({ id: id(), name: text(), issuer: text(), url: url() })),
+    certifications: list(() => ({
+      id: id(),
+      name: text(),
+      issuer: text(),
+      date: pick(undefined, undefined, '2020-01'),
+      url: url(),
+    })),
     customSections: list(() => ({
       id: id(),
       title: text(),
@@ -83,6 +121,32 @@ describe('El análisis revisa lo mismo que sale en el papel', () => {
       const printed = [...texts].filter(([, text]) => paper.includes(text)).map(([path]) => path);
 
       expect(findings(content, 'plain_text').sort(), `CV ${seed}`).toEqual(printed.sort());
+    }
+  });
+
+  it('los elementos', () => {
+    for (const { seed, content } of cvs) {
+      const paper = renderCvBody(content, 'es');
+      for (const section of LIST_SECTIONS) {
+        for (const item of content[section]) {
+          // Una sección propia no lleva su `id` en el papel: la muestran sus elementos.
+          const shown = 'items' in item ? item.items : [item];
+          const printed = shown.some(({ id }) => paper.includes(`data-id="${id}"`));
+          expect(isPrinted(section, item as never), `CV ${seed}, ${section} ${JSON.stringify(item)}`).toBe(printed);
+        }
+      }
+    }
+  });
+
+  it('un elemento con cualquier dato cargado sale', () => {
+    const loaded = /★|"2020-01"|true/;
+    for (const { seed, content } of cvs) {
+      for (const section of ['experience', 'education', 'projects', 'languages', 'certifications'] as const) {
+        for (const item of content[section]) {
+          const json = JSON.stringify(item);
+          expect(isPrinted(section, item as never), `CV ${seed}, ${section} ${json}`).toBe(loaded.test(json));
+        }
+      }
     }
   });
 

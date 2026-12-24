@@ -1,11 +1,14 @@
-import type { CvExport } from '@/api/client';
+import type { CvContent, CvExport } from '@/api/client';
 import { downloadFile } from '@/files/download-file';
 import type { Autosave } from '../autosave';
+import type { EditHistory } from '../history/history';
 import { editorPath } from '../save-content';
 import { send } from '../send';
 
 export type ExportState =
-  | { status: 'idle' | 'exporting' | 'exported' }
+  | { status: 'idle' | 'exporting' }
+  /** `content` es lo que se imprimió. `unfinished`: había una fecha a medio escribir, que no salió. */
+  | { status: 'exported'; content: CvContent; unfinished: boolean }
   /** No se exportó: hay cambios que no se pudieron guardar, o el CV cambió en otra pestaña. */
   | { status: 'unsaved' | 'changed_elsewhere' }
   | { status: 'failed'; message: string };
@@ -22,9 +25,8 @@ export interface Exporter {
 const TIMEOUT_MS = 30_000;
 
 export const IDLE: ExportState = { status: 'idle' };
-const DELETED: ExportState = { status: 'failed', message: 'No se exportó: este CV se borró.' };
 
-export function createExporter(id: string, autosave: Autosave): Exporter {
+export function createExporter(id: string, autosave: Autosave, history: EditHistory): Exporter {
   let state = IDLE;
   const listeners = new Set<() => void>();
 
@@ -42,26 +44,31 @@ export function createExporter(id: string, autosave: Autosave): Exporter {
     start() {
       if (state.status === 'exporting') return;
       publish({ status: 'exporting' });
-      void exportCv(id, autosave).then(publish);
+      void exportCv(id, autosave, history).then(publish);
     },
   };
 }
 
 /** Exporta lo que se ve: guarda lo que falte y pide esa revisión. Si no puede guardar, no exporta la anterior. */
-async function exportCv(id: string, autosave: Autosave): Promise<ExportState> {
+async function exportCv(id: string, autosave: Autosave, history: EditHistory): Promise<ExportState> {
   while (true) {
     const status = await autosave.finish();
     if (status === 'conflict') return { status: 'changed_elsewhere' };
-    if (status === 'deleted') return DELETED;
+    // Que el CV se borró lo dice el estado del guardado.
+    if (status === 'deleted') return IDLE;
     if (status !== 'saved') return { status: 'unsaved' };
 
     const revision = autosave.revision();
+    const printed = { content: autosave.state().checked, unfinished: history.hasUnfinished() };
     const result = await send<CvExport>('POST', `${editorPath(id)}/exports`, { revision }, TIMEOUT_MS);
     if (result.ok) {
       const error = await downloadFile(`/cv-exports/${result.data.id}/pdf`);
-      return error ? { status: 'failed', message: error.message } : { status: 'exported' };
+      return error ? { status: 'failed', message: error.message } : { status: 'exported', ...printed };
     }
-    if (result.error.code === 'not_found') return DELETED;
+    if (result.error.code === 'not_found') {
+      autosave.gone();
+      return IDLE;
+    }
     if (result.error.code !== 'conflict') return { status: 'failed', message: result.error.message };
     // Si se siguió editando, la revisión nueva es de acá: se exporta esa.
     const editedHere = autosave.pending() || autosave.revision() !== revision;

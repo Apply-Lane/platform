@@ -169,7 +169,7 @@ A grey ramp from the team's reference palette, one warm accent, and semantic hue
 - **Azul aplicado** (#6E9BD8): status Aplicado; also the informational role.
 - **Violeta entrevista** (#9B8AE0): status Entrevista.
 - **Verde oferta** (#5FBF86): status Oferta recibida (the only chip with a tinted fill), suggestion state aceptada, covered requirement marks. `verde-firme` (#3FA86B) is the solid in swatches and charts.
-- **Ámbar revisión** (#D9A93D): status En revisión, suggestion state modificada, warnings.
+- **Ámbar revisión** (#D9A93D): status En revisión, suggestion state modificada. For the text of a warning about something that was saved anyway use `--text-warning`: `#F0C75E` in dark mode, `#8A6A22` in light mode.
 - **Rojo rechazo** (#E5655C): status Rechazado, uncovered requirement marks, error borders. For error text use **rojo texto** (#EE8A83) in dark mode (6.7:1 on `carbon`) and `#8F2F2C` in light mode; `rojo-rechazo` itself does not pass 4.5:1 as text.
 
 ### Neutral
@@ -236,8 +236,8 @@ Round where you touch, square where you read. Buttons, chips, nav items, the top
 Pills with 8px vertical and 12px horizontal padding, `button-md` text, 1px transparent border reserved for the outlined variant.
 - **Shape:** full pill (9999px)
 - **Primary:** `coral-calido` fill, black text; hover `coral-claro`, pressed `coral-profundo` with `scale(.98)`, disabled `pizarra` fill with `hierro` text (never the accent dimmed). One per view.
-- **Secondary:** `medianoche` fill, `niebla` text, `pizarra` border; hover `pizarra` fill.
-- **Tertiary:** transparent, `bruma` text; hover `medianoche` fill.
+- **Secondary:** `medianoche` fill, `niebla` text, `pizarra` border; hover `pizarra` fill; disabled keeps the fill, loses the border, `hierro` text.
+- **Tertiary:** transparent, `bruma` text; hover `medianoche` fill; disabled stays transparent.
 - **Error:** transparent with `rojo-rechazo` border and text; hover a 6% red tint. Used for Retirar and destructive actions only.
 - **Focus:** 2px outline in the focus ring colour with 2px offset, on every variant.
 - **Compact:** `button-sm` text with 4px vertical padding, for actions inside cards and rows.

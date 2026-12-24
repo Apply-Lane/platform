@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { analyze, createCv, createJobPosting, job, removeJobPosting } from '../analysis';
-import { expect, expectScreenOk, test } from '../fixtures';
+import { expect, expectLoaded, expectScreenOk, test } from '../fixtures';
 import { test as llmTest } from '../llm';
 
 const RELATIVE_DATE = readFileSync(
@@ -108,7 +108,7 @@ test.describe('Anchos', () => {
 });
 
 async function expectToFit(page: Page) {
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectLoaded(page);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
     expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);

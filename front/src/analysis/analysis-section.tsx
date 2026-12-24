@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Analysis, AnalysisSummary, BaseCvSummary } from '@/api/client';
-import type { FormAction } from '@/api/result';
+import type { ActionError, FormAction } from '@/api/result';
 import { ButtonLink } from '@/ui/button';
 import { EmptyState } from '@/ui/empty-state';
 import { LocalDate } from '@/ui/local-date';
@@ -12,11 +12,13 @@ export function AnalysisSection({
   baseCvs,
   analyses,
   hasText,
+  solved,
   action,
 }: {
   baseCvs: BaseCvSummary[];
   analyses: AnalysisSummary[];
   hasText: boolean;
+  solved?: ActionError;
   action: FormAction<Analysis>;
 }) {
   if (baseCvs.length === 0) {
@@ -35,7 +37,7 @@ export function AnalysisSection({
       <h2 id="analysis" className="title-2 text-text-primary">
         Análisis
       </h2>
-      <AnalyzeForm baseCvs={baseCvs} hasText={hasText} action={action} />
+      <AnalyzeForm baseCvs={baseCvs} hasText={hasText} solved={solved} action={action} />
       {analyses.length > 0 && (
         <div className="flex flex-col gap-75">
           <h3 id="saved-analyses" className="title-4 text-text-primary">

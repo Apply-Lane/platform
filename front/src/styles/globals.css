@@ -45,6 +45,7 @@
   --color-text-inverted: var(--text-inverted);
   --color-text-on-accent: var(--text-on-accent);
   --color-text-error: var(--text-error);
+  --color-text-warning: var(--text-warning);
   --color-text-on-paper-muted: var(--text-on-paper-muted);
   --color-icon-default: var(--icon-default);
   --color-icon-subtle: var(--icon-subtle);
@@ -196,6 +197,29 @@
   box-shadow: var(--shadow-float);
 }
 
+/*
+ * Una barra que queda fija al bajar. El vidrio va en un pseudo-elemento: un menú de vidrio adentro de otro vidrio no
+ * desenfoca la página. La franja de atrás tapa lo que asomaría por arriba, hasta `--bar-gap` antes de la barra.
+ */
+@utility glass-bar {
+  isolation: isolate;
+  &::before {
+    @apply glass;
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: calc(-1 * var(--bar-gap)) calc(-1 * var(--space-100)) 50%;
+    background-color: var(--surface-base);
+  }
+}
+
 @utility focus-ring {
   &:focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -236,6 +260,7 @@
     background-color: var(--surface-base);
     color: var(--text-primary);
     font-family: var(--font);
+    scrollbar-color: var(--border-tertiary) transparent;
     transition:
       background-color var(--dur-color) var(--ease),
       color var(--dur-color) var(--ease);

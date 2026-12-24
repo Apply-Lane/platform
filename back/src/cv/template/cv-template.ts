@@ -16,7 +16,7 @@ import { skills } from './sections/skills.js';
 import { summary } from './sections/summary.js';
 
 /** Sube con cada cambio en lo que se ve en el papel: cada exportación guarda con cuál se hizo (ADR-0007). */
-export const CV_TEMPLATE_VERSION = 4;
+export const CV_TEMPLATE_VERSION = 5;
 
 /** En el orden en que salen en el papel, que es el del esquema. Provisorio: ningún documento lo fija todavía. */
 const SECTIONS: TemplateSection[] = [
@@ -41,6 +41,12 @@ const CONTENT = {
 
 /** En Linux, el navegador redondea el ancho de cada letra y el PDF no: sin esto, la vista previa corta en otro lado. */
 const TEXT_RENDERING = 'geometricPrecision';
+
+/**
+ * Lo que Geist no trae sale en la primera que lo tenga. Liberation Sans, en la imagen `pdf`, y Arial, en una Mac o en
+ * Windows, tienen las mismas medidas: así el renglón se corta igual en la vista previa.
+ */
+const FONTS = "'Geist', 'Liberation Sans', Arial, sans-serif";
 
 /** Lo único que cambia al editar. */
 export function renderCvBody(content: CvContentDto, language: Language): string {
@@ -82,7 +88,7 @@ ${fontFace(600, 'Geist-SemiBold')}
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { background: var(--surface-paper); color: var(--text-on-paper); font-family: 'Geist', sans-serif; font-size: 10pt;
+body { background: var(--surface-paper); color: var(--text-on-paper); font-family: ${FONTS}; font-size: 10pt;
   line-height: 1.4; font-variant-ligatures: no-common-ligatures; overflow-wrap: anywhere; text-rendering: ${TEXT_RENDERING}; }
 @media screen {
   .page { width: calc(${CONTENT.width}px + ${2 * PAGE.marginX}mm); min-height: ${PAGE.height}mm; padding: ${PAGE.marginY}mm ${PAGE.marginX}mm; }

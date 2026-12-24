@@ -2,19 +2,23 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GRACE_MS } from '@/forms/unsaved-changes-guard';
+import { useLeaveInterceptor } from '@/forms/use-leave-interceptor';
 import { ConfirmDialog } from '@/ui/confirm-dialog';
 import type { Autosave } from './autosave';
 import { useEditor } from './editor-context';
 
-/** Lo que se espera a que termine un guardado antes de preguntar: casi siempre alcanza. */
-const GRACE_MS = 500;
-
-/** Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. */
+/**
+ * Al salir con cambios sin guardar, primero los guarda; si no puede, avisa antes de salir. Una fecha a medio escribir
+ * no se puede guardar: avisa siempre.
+ */
 export function LeaveGuard() {
-  const { autosave } = useEditor().session;
+  const { autosave, history } = useEditor().session;
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const leaving = useRef<() => void>(undefined);
+
+  const wouldLose = useCallback(() => autosave.unsaved() || history.hasUnfinished(), [autosave, history]);
 
   const attempt = useCallback(
     (leave: () => void) => {
@@ -23,7 +27,7 @@ export function LeaveGuard() {
       const ask = () => {
         if (leaving.current === leave) setAsking(true);
       };
-      if (hasFailed(autosave)) ask();
+      if (hasFailed(autosave) || !autosave.unsaved()) ask();
       else setTimeout(ask, GRACE_MS);
     },
     [autosave],
@@ -39,47 +43,40 @@ export function LeaveGuard() {
   useEffect(
     () =>
       autosave.subscribe(() => {
-        // Tanto si se guardó como si se descartó.
-        if (leaving.current && !autosave.unsaved()) leaveNow();
+        if (leaving.current && !wouldLose()) leaveNow();
       }),
-    [autosave, leaveNow],
+    [autosave, wouldLose, leaveNow],
   );
 
-  useEffect(() => {
-    function onClick(event: MouseEvent) {
-      const url = navigationUrl(event);
-      if (!url || !autosave.unsaved()) return;
-      event.preventDefault();
-      event.stopPropagation();
-      attempt(() => router.push(url));
-    }
+  // Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
+  useLeaveInterceptor(wouldLose, attempt);
 
-    // «Atrás» y «Adelante». Donde no se puede frenar, la sesión sigue guardando y avisa si no puede.
-    const navigation = 'navigation' in window ? window.navigation : undefined;
-    function onNavigate(event: NavigateEvent) {
-      if (event.navigationType !== 'traverse' || !event.cancelable || !autosave.unsaved()) return;
-      const { key } = event.destination;
-      event.preventDefault();
-      attempt(() => navigation?.traverseTo(key));
-    }
-
-    // En la captura, para llegar antes que el <Link> de cualquier parte de la app.
-    window.addEventListener('click', onClick, { capture: true });
-    navigation?.addEventListener('navigate', onNavigate);
-    return () => {
-      window.removeEventListener('click', onClick, { capture: true });
-      navigation?.removeEventListener('navigate', onNavigate);
-    };
-  }, [autosave, attempt, router]);
+  // La barra lateral sigue contando un CV que se borró. Con el editor abierto no se puede: la página pasaría a ser «no
+  // encontrada» y se perdería lo escrito.
+  useEffect(
+    () => () => {
+      if (autosave.state().status === 'deleted') router.refresh();
+    },
+    [autosave, router],
+  );
 
   if (!asking) return null;
+  const onlyDate = !autosave.unsaved();
   return (
     <ConfirmDialog
-      title="Hay cambios sin guardar"
-      text="Si salís ahora, se pierde lo último que escribiste en este CV."
+      title={onlyDate ? 'Hay una fecha sin completar' : 'Hay cambios sin guardar'}
+      text={
+        onlyDate
+          ? 'Si salís ahora, se pierde lo que escribiste en ella. Lo demás ya está guardado.'
+          : 'Si salís ahora, se pierde lo último que escribiste en este CV.'
+      }
       action="Salir sin guardar"
       cancel="Seguir editando"
-      onConfirm={autosave.discard}
+      onConfirm={() => {
+        autosave.discard();
+        history.clear();
+        leaveNow();
+      }}
       onCancel={() => {
         leaving.current = undefined;
         setAsking(false);
@@ -91,14 +88,4 @@ export function LeaveGuard() {
 function hasFailed(autosave: Autosave) {
   const { status } = autosave.state();
   return status !== 'saved' && status !== 'saving';
-}
-
-/** A dónde va un clic, si es un link que cambia de pantalla en esta misma pestaña. */
-function navigationUrl(event: MouseEvent): string | undefined {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
-  const anchor = event.target instanceof Element ? event.target.closest('a') : null;
-  if (!anchor?.href || anchor.target || anchor.hasAttribute('download')) return undefined;
-  const { origin, pathname, search, hash } = new URL(anchor.href);
-  if (origin !== window.location.origin || pathname === window.location.pathname) return undefined;
-  return `${pathname}${search}${hash}`;
 }

@@ -45,7 +45,7 @@ export const areas = [
     description: 'Pegá una oferta y el análisis la compara con tu CV base.',
     empty: {
       title: 'Todavía no hay ofertas',
-      text: 'Pegá el texto de una oferta. El análisis te dice qué requisitos cubre tu CV y te propone cambios, uno por uno.',
+      text: 'Pegá el texto de una oferta. El análisis te dice si tu CV se lee bien y revisa años de experiencia, brechas e idioma.',
     },
   },
   {

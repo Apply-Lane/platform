@@ -9,7 +9,10 @@ import { Button } from '@/ui/button';
 import { InlineError } from '@/ui/inline-error';
 
 export function CreateBaseCvForm({ action }: { action: FormAction<BaseCv> }) {
-  const form = useActionForm(action);
+  const form = useActionForm(action, {
+    unanswered:
+      'No tuvimos respuesta de Apply Lane. Puede que el CV base se haya creado igual: fijate en CVs base antes de volver a intentar.',
+  });
 
   return (
     <form onSubmit={form.onSubmit} noValidate className="flex max-w-[720px] flex-col gap-200 card">
@@ -26,7 +29,7 @@ export function CreateBaseCvForm({ action }: { action: FormAction<BaseCv> }) {
         </SelectField>
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
-        <Button type="submit" disabled={form.pending}>
+        <Button type="submit" busy={form.pending}>
           {form.pending ? 'Creando CV base' : 'Crear CV base'}
         </Button>
         <InlineError>{form.error?.message}</InlineError>

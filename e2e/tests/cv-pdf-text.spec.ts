@@ -1,5 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '../fixtures';
 import { generateCvs } from '../generated-cvs';
 import { jobs, paperText, readCv, readTwoPageCv, type Cv, type Language } from '../paper-text';
@@ -98,4 +99,38 @@ test.describe('El PDF exportado, leído por extractores de texto', () => {
       expect(split, 'puestos partidos entre dos páginas').toEqual([]);
     });
   }
+
+  test('un texto pegado desde otro PDF se puede buscar: sin ligaduras, guiones blandos ni tildes separadas', async ({
+    request,
+    created,
+  }) => {
+    const summary = { id: randomUUID(), text: 'Programacio\u0301n: o\uFB01cina, Post\u00ADgre\u200BSQL' };
+
+    const { texts } = extract(await exportCv(request, created, 'Texto pegado', 'es', { summary }));
+
+    for (const [extractor, text] of Object.entries(texts)) {
+      expect(asRead(text), extractor).toContain('programación: oficina, postgresql');
+    }
+  });
+
+  test('imprime los símbolos, los emojis y los alfabetos que la tipografía del CV no trae', async ({
+    request,
+    created,
+  }) => {
+    // De a uno: un extractor puede leer seguidos los que van separados.
+    const readable = [...'✓✔✗★☆⇒➜⟶◆☎✉', '🚀', '✅', '李明', 'さくら', '김민준', 'สมชาย', 'דוד', 'Արամ', '∈'];
+    // Cada extractor ordena o une distinto las letras de estos: alcanza con que tengan dibujo.
+    const drawn = ['محمد علي', 'अमित', 'রহিম', 'தமிழ்'];
+    const summary = { id: randomUUID(), text: [...readable, ...drawn].join(' ; ') };
+
+    const { texts, fonts } = extract(await exportCv(request, created, 'Símbolos', 'es', { summary }));
+
+    for (const [extractor, text] of Object.entries(texts)) {
+      for (const sample of readable) expect(text, extractor).toContain(sample);
+      expect(text, extractor).not.toContain('(cid:');
+    }
+    for (const alphabet of ['Arabic|DejaVu', 'Devanagari', 'Bengali', 'Tamil']) {
+      expect(fonts.map(({ name }) => name)).toContainEqual(expect.stringMatching(alphabet));
+    }
+  });
 });

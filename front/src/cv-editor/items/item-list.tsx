@@ -8,6 +8,7 @@ import { afterPress } from '../after-press';
 import { useEditor } from '../editor-context';
 import { FreshContext } from './fresh-context';
 import { ItemButton } from './item-button';
+import { OwnerContext, useOwner } from './owner-context';
 import { scrollerOf } from './scroller';
 import { clearSlide, positionsOf, slideFrom } from './slide';
 import { useAnnouncement } from './use-announcement';
@@ -35,7 +36,10 @@ interface ItemListProps<Item extends { id: string }> {
   confirmRemoval?: (item: Item) => { title: string; text: string } | undefined;
   /** Para una lista dentro de un elemento de otra. */
   nested?: boolean;
-  /** De qué es la lista, para los botones, si en la página hay otra con el mismo `noun`: «Premios». */
+  /**
+   * De qué es la lista, para los botones, si en la página hay otra con el mismo `noun`: «Premios». Dentro de un elemento
+   * de otra lista, es ese elemento.
+   */
   of?: string;
   /** Todo en un renglón, para elementos cortos: el campo va entre la manija y los botones. */
   inline?: boolean;
@@ -51,7 +55,7 @@ export function ItemList<Item extends { id: string }>({
   addAt = 'end',
   confirmRemoval,
   nested,
-  of,
+  of: given,
   inline,
   children,
 }: ItemListProps<Item>) {
@@ -71,6 +75,8 @@ export function ItemList<Item extends { id: string }>({
     afterRender.current = undefined;
   }, [items]);
 
+  const owner = useOwner();
+  const of = given ?? owner;
   const ofList = of ? ` de ${of}` : '';
   const Noun = noun[0]!.toUpperCase() + noun.slice(1);
   const find = <Found extends HTMLElement>(id: string, selector: string) =>
@@ -154,15 +160,17 @@ export function ItemList<Item extends { id: string }>({
           const number = index + 1;
           const Label = nested ? 'span' : 'h3';
           const fields = (
-            <FreshContext value={item.id === fresh}>
-              {children(item, {
-                index,
-                change: (update) =>
-                  onChange((current) => current.map((other) => (other.id === item.id ? update(other) : other))),
-                replaceWith: (replacements, caret) => replace(index, 1, replacements, caret),
-                joinPrevious: (joined, caret) => replace(index - 1, 2, [joined], caret),
-              })}
-            </FreshContext>
+            <OwnerContext value={`${noun} ${number}${ofList}`}>
+              <FreshContext value={item.id === fresh}>
+                {children(item, {
+                  index,
+                  change: (update) =>
+                    onChange((current) => current.map((other) => (other.id === item.id ? update(other) : other))),
+                  replaceWith: (replacements, caret) => replace(index, 1, replacements, caret),
+                  joinPrevious: (joined, caret) => replace(index - 1, 2, [joined], caret),
+                })}
+              </FreshContext>
+            </OwnerContext>
           );
           return (
             <li
@@ -175,7 +183,7 @@ export function ItemList<Item extends { id: string }>({
                 // Para entonces, el clic puede haber agregado otro.
                 afterPress(() => setFresh((current) => (current === item.id ? undefined : current)));
               }}
-              className={`relative flex scroll-mt-[140px] flex-col rounded-r12 bg-surface-primary focus-ring data-dragging:z-[1] data-dragging:shadow-float ${
+              className={`relative flex scroll-mt-[calc(80px+var(--editor-bar-height,60px))] flex-col rounded-r12 bg-surface-primary focus-ring data-dragging:z-[1] data-dragging:shadow-float ${
                 nested ? 'gap-25' : 'gap-200 border border-border-primary p-100'
               }`}
             >

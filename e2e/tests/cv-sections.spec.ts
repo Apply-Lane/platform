@@ -126,9 +126,9 @@ test.describe('Las demás secciones del CV', () => {
     await expect(paper(page).locator('p')).toHaveText('Web: React, Node, SQL, Excel (tablas, macros), Go');
     await expectScreenOk(page);
 
-    await button(page, 'Subir skill 5').press('Enter');
-    await expect(button(page, 'Subir skill 4')).toBeFocused();
-    await button(page, 'Borrar skill 1').press('Enter');
+    await button(page, 'Subir skill 5 de grupo 1').press('Enter');
+    await expect(button(page, 'Subir skill 4 de grupo 1')).toBeFocused();
+    await button(page, 'Borrar skill 1 de grupo 1').press('Enter');
     await expect.poll(() => values(skills(page))).toEqual(['Node', 'SQL', 'Go', 'Excel (tablas, macros)']);
     await saved(page);
     await page.reload();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useSyncExternalStore } from 'react';
 import { Icon } from '@/shell/icons';
 import { Button } from '@/ui/button';
 import { useEditor } from './editor-context';
@@ -11,6 +12,9 @@ export function SaveStatus() {
   const router = useRouter();
   const { status } = save;
   const problem = saveProblem(save);
+  const { history } = session;
+  const unfinished = useSyncExternalStore(history.subscribe, history.hasUnfinished, () => false);
+  const done = unfinished ? 'Falta completar una fecha' : 'Guardado';
 
   return (
     // En una ventana angosta, un problema baja los botones en vez de quedar de a una palabra por renglón.
@@ -20,9 +24,11 @@ export function SaveStatus() {
       <div
         className={`flex min-w-0 items-center gap-75 body-6 ${problem ? 'flex-1 basis-[240px] text-text-error' : 'text-text-secondary'}`}
       >
-        {status !== 'saving' && <Icon name={problem ? 'warning' : 'check'} size={16} className="shrink-0" />}
+        {status !== 'saving' && (
+          <Icon name={problem || unfinished ? 'warning' : 'check'} size={16} className="shrink-0" />
+        )}
         <p role="status" className="min-w-0">
-          {problem ? `Sin guardar. ${problem}` : status === 'saved' ? 'Guardado' : 'Guardando'}
+          {problem ? `Sin guardar. ${problem}` : status === 'saved' ? done : 'Guardando'}
         </p>
       </div>
       {status === 'retrying' && (
@@ -35,6 +41,7 @@ export function SaveStatus() {
           variant="secondary"
           onClick={() => {
             session.autosave.discard();
+            history.clear();
             window.location.reload();
           }}
         >
@@ -47,8 +54,6 @@ export function SaveStatus() {
           onClick={() => {
             session.autosave.discard();
             router.push('/base-cvs');
-            // Sin esto, la barra lateral sigue contando el CV borrado.
-            router.refresh();
           }}
         >
           Ir a CVs base

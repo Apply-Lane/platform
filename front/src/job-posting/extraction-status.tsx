@@ -34,7 +34,7 @@ export function ExtractionStatus({
         configured={provider !== null}
         variant="secondary"
         disabled={disabled}
-        aria-disabled={filling || undefined}
+        busy={filling}
         onClick={filling ? undefined : onStart}
       >
         Completar datos con {provider ? PROVIDER_NAMES[provider] : 'IA'}

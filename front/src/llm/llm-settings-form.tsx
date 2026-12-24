@@ -87,9 +87,10 @@ export function LlmSettingsForm({
     },
   });
   const form = submitted === 'save' ? save : check;
-  const blocked = !hydrated || check.pending || save.pending;
+  const pending = check.pending || save.pending;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (pending) return event.preventDefault();
     const { submitter } = event.nativeEvent as SubmitEvent;
     const saving = submitter?.getAttribute('value') === 'save';
     setSubmitted(saving ? 'save' : 'check');
@@ -156,10 +157,10 @@ export function LlmSettingsForm({
       </div>
       <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
         <div className="flex flex-wrap gap-100">
-          <Button type="submit" value="check" variant="secondary" disabled={blocked}>
+          <Button type="submit" value="check" variant="secondary" disabled={!hydrated} busy={pending}>
             {check.pending ? 'Probando conexión' : 'Probar conexión'}
           </Button>
-          <Button type="submit" value="save" disabled={blocked || models.length === 0}>
+          <Button type="submit" value="save" disabled={!hydrated || models.length === 0} busy={pending}>
             {save.pending ? 'Guardando' : 'Guardar'}
           </Button>
         </div>
