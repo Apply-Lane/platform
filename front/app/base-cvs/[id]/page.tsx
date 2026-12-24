@@ -26,7 +26,7 @@ export default async function BaseCvPage({ params }: { params: Promise<{ id: str
         title="Este CV todavía está vacío"
         text="El CV ya está guardado. El editor para completarlo todavía no está disponible."
         actions={
-          <ButtonLink variant="secondary" href="/cvs-base">
+          <ButtonLink variant="secondary" href="/base-cvs">
             Ver mis CVs base
           </ButtonLink>
         }

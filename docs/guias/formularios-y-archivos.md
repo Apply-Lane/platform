@@ -37,7 +37,7 @@ export async function createBaseCv(form: FormData) {
 `useActionForm` en un componente `'use client'`. La referencia completa es el formulario de ejemplo de `src/forms/use-action-form.test.tsx`.
 
 ```tsx
-const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/cvs-base/${cv.id}`) });
+const form = useActionForm(createBaseCv, { onSuccess: (cv) => router.push(`/base-cvs/${cv.id}`) });
 
 <form onSubmit={form.onSubmit} noValidate>
   <label htmlFor="name">Nombre del CV base</label>

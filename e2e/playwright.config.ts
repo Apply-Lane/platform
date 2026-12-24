@@ -5,7 +5,7 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.WEB_
 
 const sizes = {
   notebook: { width: 1280, height: 800 },
-  escritorio: { width: 1440, height: 900 },
+  desktop: { width: 1440, height: 900 },
 };
 
 const themes = ['dark', 'light'] as const;
@@ -29,7 +29,7 @@ export default defineConfig<Options>({
   },
   projects: Object.entries(sizes).flatMap(([size, viewport]) =>
     themes.map((theme) => ({
-      name: `${size}-${theme === 'dark' ? 'oscuro' : 'claro'}`,
+      name: `${size}-${theme}`,
       use: { ...devices['Desktop Chrome'], viewport, colorScheme: theme, theme },
     })),
   ),

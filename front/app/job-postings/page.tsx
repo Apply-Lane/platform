@@ -9,7 +9,7 @@ import { PageHeader } from '@/ui/page-header';
 export const metadata = { title: 'Ofertas · Apply Lane' };
 export const dynamic = 'force-dynamic';
 
-const area = areaForPath('/ofertas');
+const area = areaForPath('/job-postings');
 
 export default function JobPostingsPage() {
   return (

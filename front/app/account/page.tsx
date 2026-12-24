@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AccountPage() {
   return (
-    <AreaPage area={areaForPath('/cuenta')}>
+    <AreaPage area={areaForPath('/account')}>
       <section className="flex flex-col gap-75 card">
         <h2 className="title-2 text-text-primary">Cuenta local</h2>
         <div className="body-6 text-text-tertiary">
