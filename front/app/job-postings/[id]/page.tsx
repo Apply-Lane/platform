@@ -1,12 +1,10 @@
 import { createAnalysis } from '@/analysis/actions';
-import { AnalysisSection } from '@/analysis/analysis-section';
 import { loadAnalyses } from '@/analysis/load';
 import { loadBaseCvs } from '@/base-cv/load';
 import { deleteJobPosting, updateJobPosting } from '@/job-posting/actions';
 import { DeleteJobPosting } from '@/job-posting/delete-job-posting';
-import { EditJobPostingForm } from '@/job-posting/edit-job-posting-form';
+import { JobPostingDetail } from '@/job-posting/job-posting-detail';
 import { loadJobPosting } from '@/job-posting/load';
-import { LoadError } from '@/ui/load-error';
 import { LocalDate } from '@/ui/local-date';
 import { PageHeader } from '@/ui/page-header';
 
@@ -28,17 +26,13 @@ export default async function JobPostingPage({ params }: { params: Promise<{ id:
         }
         actions={<DeleteJobPosting jobPosting={jobPosting} action={deleteJobPosting.bind(null, id)} />}
       />
-      {baseCvs.ok && analyses.ok ? (
-        <AnalysisSection
-          baseCvs={baseCvs.data}
-          analyses={analyses.data}
-          hasText={jobPosting.text.trim() !== ''}
-          action={createAnalysis.bind(null, id)}
-        />
-      ) : (
-        <LoadError message="No pudimos cargar el análisis. Probá de nuevo en unos segundos." />
-      )}
-      <EditJobPostingForm jobPosting={jobPosting} action={updateJobPosting.bind(null, id)} />
+      <JobPostingDetail
+        jobPosting={jobPosting}
+        baseCvs={baseCvs}
+        analyses={analyses}
+        analyzeAction={createAnalysis.bind(null, id)}
+        updateAction={updateJobPosting.bind(null, id)}
+      />
       <section aria-labelledby="job-posting-text" className="flex flex-col gap-100 card">
         <h2 id="job-posting-text" className="title-2 text-text-primary">
           Texto de la oferta

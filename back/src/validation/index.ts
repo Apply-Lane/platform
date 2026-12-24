@@ -37,6 +37,9 @@ export const nullableText = (max: number, description: string) => (target: objec
   MaxLength(max)(target, key);
 };
 
+/** Un campo que se puede omitir. `IsOptional` dejaría pasar también `null`. */
+export const ifSent = () => ValidateIf((_, value) => value !== undefined);
+
 /** Un día sin hora, `YYYY-MM-DD`. */
 export const calendarDate = () => (target: object, key: string) => {
   Matches(/^\d{4}-\d{2}-\d{2}$/)(target, key);

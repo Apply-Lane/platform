@@ -15,6 +15,7 @@ export type BaseCvSummary = components['schemas']['BaseCvSummaryDto'];
 export type BaseCvChange = components['schemas']['UpdateBaseCvDto'];
 export type CvContent = components['schemas']['CvContentDto'];
 export type JobPosting = components['schemas']['JobPostingDto'];
+export type JobPostingChange = components['schemas']['UpdateJobPostingDto'];
 export type JobPostingExtraction = components['schemas']['JobPostingExtractionDto'];
 export type JobPostingSummary = components['schemas']['JobPostingSummaryDto'];
 export type Language = components['schemas']['Language'];

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDefined, IsIn, IsOptional, ValidateIf } from 'class-validator';
+import { IsDefined, IsIn, IsOptional } from 'class-validator';
 import { LANGUAGE_PROPERTY, LANGUAGES, type Language } from '../language/index.js';
-import { calendarDate, nullableText, requiredText } from '../validation/index.js';
+import { calendarDate, ifSent, nullableText, requiredText } from '../validation/index.js';
 
 export const SHORT_TEXT_LENGTH = 200;
 export const MAX_TEXT_LENGTH = 50_000;
@@ -37,21 +37,13 @@ export class CreateJobPostingDto {
   language?: Language;
 }
 
+/** Lo que falta no cambia. */
 export class UpdateJobPostingDto {
-  @requiredText(SHORT_TEXT_LENGTH, 'Empresa que publica la oferta.') company: string;
-  @requiredText(SHORT_TEXT_LENGTH, 'Puesto que se ofrece.') role: string;
-  @nullableText(SHORT_TEXT_LENGTH, LOCATION) @IsDefined() location: string | null;
-
-  @ApiProperty(PUBLISHED_ON)
-  @ValidateIf((dto) => dto.publishedOn !== null)
-  @IsDefined()
-  @calendarDate()
-  publishedOn: string | null;
-
-  @ApiProperty(LANGUAGE_PROPERTY)
-  @IsDefined()
-  @IsIn(LANGUAGES)
-  language: Language;
+  @requiredText(SHORT_TEXT_LENGTH, 'Empresa que publica la oferta.') @ApiPropertyOptional() @ifSent() company?: string;
+  @requiredText(SHORT_TEXT_LENGTH, 'Puesto que se ofrece.') @ApiPropertyOptional() @ifSent() role?: string;
+  @nullableText(SHORT_TEXT_LENGTH, LOCATION) @ApiPropertyOptional() @IsOptional() location?: string | null;
+  @ApiPropertyOptional(PUBLISHED_ON) @IsOptional() @calendarDate() publishedOn?: string | null;
+  @ApiPropertyOptional(LANGUAGE_PROPERTY) @ifSent() @IsIn(LANGUAGES) language?: Language;
 }
 
 export class JobPostingSummaryDto {
