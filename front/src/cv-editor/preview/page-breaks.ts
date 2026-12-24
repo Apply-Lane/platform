@@ -40,11 +40,15 @@ export function pageStarts(blocks: Block[], pageHeight: number): number[] {
   return starts;
 }
 
-/** El primer renglón que pasa a la página siguiente, si el bloque se puede partir ahí. */
+/**
+ * El primer renglón que pasa a la página siguiente, si el bloque se puede partir ahí. Como Chrome: si no se pueden
+ * cumplir los dos, vale `orphans` y no `widows`.
+ */
 function splitAt({ lines, orphans, widows }: Block, limit: number, canMove: boolean): number | undefined {
-  const fit = Math.min(lines.filter(({ bottom }) => bottom <= limit).length, lines.length - widows);
-  if (fit < (canMove ? orphans : 1)) return undefined;
-  return lines[fit]?.top;
+  const fit = lines.filter(({ bottom }) => bottom <= limit).length;
+  const least = canMove ? orphans : 1;
+  if (fit < least) return undefined;
+  return lines[Math.max(least, Math.min(fit, lines.length - widows))]?.top;
 }
 
 /** Lee los bloques por los valores computados del CSS, sin conocer las clases del template. */
@@ -62,10 +66,10 @@ export function readBlocks(root: HTMLElement, pageHeight: number): Block[] {
     if (children.length > 0 && !whole) {
       children.forEach(visit);
     } else if (rect.height > 0) {
+      const box = { top: rect.top - origin, bottom: rect.bottom - origin };
       blocks.push({
-        top: rect.top - origin,
-        bottom: rect.bottom - origin,
-        lines: whole ? [] : readLines(element, origin),
+        ...box,
+        lines: whole ? [] : readLines(element, box, style),
         orphans: lineCount(style.orphans),
         widows: lineCount(style.widows),
         keepWithNext: false,
@@ -84,15 +88,24 @@ const isBlock = ({ display }: CSSStyleDeclaration) => display !== 'none' && !dis
 /** Firefox no informa `orphans` ni `widows`: vale el valor inicial de CSS. */
 const lineCount = (value: string | undefined) => Number.parseInt(value ?? '', 10) || 2;
 
-function readLines(element: Element, origin: number): Line[] {
+const pixels = (value: string) => Number.parseFloat(value) || 0;
+
+/** Chrome corta por la caja del renglón, que es más alta que la del texto: se reparte el alto del bloque. */
+function readLines(element: Element, box: Line, style: CSSStyleDeclaration): Line[] {
   const range = element.ownerDocument.createRange();
   range.selectNodeContents(element);
-  const lines: Line[] = [];
-  for (const { top, bottom, height } of range.getClientRects()) {
-    if (height === 0) continue;
-    const last = lines.at(-1);
-    if (last && Math.abs(last.top - (top - origin)) <= 2) last.bottom = Math.max(last.bottom, bottom - origin);
-    else lines.push({ top: top - origin, bottom: bottom - origin });
+  let count = 0;
+  let last = -Infinity;
+  for (const rect of range.getClientRects()) {
+    if (rect.height === 0 || Math.abs(rect.top - last) <= 2) continue;
+    last = rect.top;
+    count++;
   }
-  return lines;
+  const top = box.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
+  const bottom = box.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
+  const height = (bottom - top) / count;
+  return Array.from({ length: count }, (_, index) => ({
+    top: top + index * height,
+    bottom: top + (index + 1) * height,
+  }));
 }

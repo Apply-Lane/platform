@@ -41,7 +41,7 @@ jobs:
           match() { grep -qE "$1" <<< "$files" && echo true || echo false; }
           {
             echo "back=$(match "^back/|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
-            echo "front=$(match "^front/|^back/openapi\.json$|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
+            echo "front=$(match "^front/|^back/openapi\.json$|^back/test/fixtures/cv/|^docs/design/mocks/tokens\.css$|^\.nvmrc$|$workflow")"
             echo "docker=$(match "^back/|^front/|^e2e/|^compose(\.[a-z]+)?\.yaml$|^\.nvmrc$|$workflow")"
           } | tee -a "$GITHUB_OUTPUT"
 

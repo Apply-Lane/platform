@@ -62,8 +62,8 @@ export function CvTextField({
           className={`${control} h-500`}
         />
       )}
-      {/* Sin `role="alert"`: el aviso llega mientras se tipea y no tiene que interrumpir. */}
-      <p id={`${id}-problem`} aria-live="polite" className="body-6 text-text-error empty:hidden">
+      {/* Sin `role="alert"`, para no interrumpir a quien tipea, y siempre presente, para que se anuncie el cambio. */}
+      <p id={`${id}-problem`} aria-live="polite" className="body-6 text-text-error empty:-mt-50">
         {problem}
       </p>
     </div>

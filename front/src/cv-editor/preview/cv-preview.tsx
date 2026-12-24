@@ -8,19 +8,23 @@ import { PREVIEW_URL, usePaper } from './use-paper';
 
 const SHELL_RETRY_MS = 3_000;
 
+const PROBLEMS = {
+  unavailable: 'La vista previa no muestra tus últimos cambios. Se actualiza sola cuando pueda.',
+  too_long: 'La vista previa no muestra tus últimos cambios: hay un texto demasiado largo. Acortá el campo marcado.',
+  invalid: 'La vista previa no muestra tus últimos cambios: hay un dato que no es válido. Corregí el campo marcado.',
+};
+
 export function CvPreview() {
   const { content, language } = useEditor();
-  const { html, outdated } = usePaper(content, language);
-  const shell = useShell();
-  const { frame, ready } = shell;
+  const { html, problem } = usePaper(content, language);
+  const { frame, paper, attempt, onLoad } = useShell();
   const [column, columnWidth] = useWidth();
   const [size, setSize] = useState<PaperSize>();
 
   useEffect(() => {
-    const paper = frame.current?.contentDocument;
-    if (!ready || html === undefined || !paper) return;
+    if (!paper || html === undefined) return;
     return showPaper(paper, html, setSize);
-  }, [frame, ready, html]);
+  }, [paper, html]);
 
   const scale = size && columnWidth ? columnWidth / size.width : undefined;
   const pages = (size?.pageStarts.length ?? 0) + 1;
@@ -33,8 +37,8 @@ export function CvPreview() {
         </h2>
         {pages > 1 && <p className="body-6 text-text-tertiary">{pages} páginas</p>}
       </div>
-      <p role="status" className="body-6 text-text-tertiary empty:hidden">
-        {outdated && 'La vista previa no muestra tus últimos cambios. Se actualiza sola cuando pueda.'}
+      <p role="status" className="body-6 text-text-tertiary empty:-mt-100">
+        {problem && PROBLEMS[problem]}
       </p>
       <div
         role="group"
@@ -49,9 +53,9 @@ export function CvPreview() {
         >
           {!scale && <Skeleton className="h-[680px] w-full" />}
           <iframe
-            key={shell.attempt}
+            key={attempt}
             ref={frame}
-            onLoad={shell.onLoad}
+            onLoad={onLoad}
             src={PREVIEW_URL}
             title="Vista previa del CV"
             sandbox="allow-same-origin"
@@ -76,27 +80,32 @@ export function CvPreview() {
   );
 }
 
-/** El iframe con los estilos y la tipografía del papel, que se carga una sola vez. */
+/** El iframe con los estilos y la tipografía del papel. Si se vuelve a cargar, `paper` es otro documento. */
 function useShell() {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
+  const [paper, setPaper] = useState<Document>();
   const [attempt, setAttempt] = useState(0);
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const check = useCallback(() => {
     clearTimeout(retry.current);
-    if (frame.current?.contentDocument?.querySelector('style')) setReady(true);
-    else retry.current = setTimeout(() => setAttempt((current) => current + 1), SHELL_RETRY_MS);
+    const loaded = frame.current?.contentDocument;
+    if (loaded?.querySelector('style')) {
+      setPaper(loaded);
+      return;
+    }
+    setPaper(undefined);
+    retry.current = setTimeout(() => setAttempt((current) => current + 1), SHELL_RETRY_MS);
   }, []);
 
   useEffect(() => {
     // Con el HTML del servidor, el iframe puede terminar de cargar antes de que React escuche `onLoad`.
-    const paper = frame.current?.contentDocument;
-    if (paper?.readyState === 'complete' && paper.querySelector('style')) check();
+    const loaded = frame.current?.contentDocument;
+    if (loaded?.readyState === 'complete' && loaded.querySelector('style')) check();
     return () => clearTimeout(retry.current);
   }, [attempt, check]);
 
-  return { frame, ready, attempt, onLoad: check };
+  return { frame, paper, attempt, onLoad: check };
 }
 
 function useWidth() {

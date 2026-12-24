@@ -42,8 +42,9 @@ describe('Saltos de página', () => {
     expect(pageStarts(stack({ lines: 6 }, { lines: 5, splits: true }), PAGE)).toEqual([90]);
   });
 
-  it('un párrafo de tres renglones no se puede partir', () => {
-    expect(pageStarts(stack({ lines: 8 }, { lines: 3, splits: true }), PAGE)).toEqual([80]);
+  it('en un párrafo de tres renglones quedan dos al pie, como corta Chrome, o pasa entero', () => {
+    expect(pageStarts(stack({ lines: 8 }, { lines: 3, splits: true }), PAGE)).toEqual([100]);
+    expect(pageStarts(stack({ lines: 9 }, { lines: 3, splits: true }), PAGE)).toEqual([90]);
   });
 
   it('un párrafo más largo que una página se corta las veces que haga falta', () => {

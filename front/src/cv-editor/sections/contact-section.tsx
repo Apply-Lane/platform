@@ -58,16 +58,20 @@ type LinkList = Contact['links'];
 
 function Links({ links, onChange }: { links: LinkList; onChange: (update: (links: LinkList) => LinkList) => void }) {
   const [added, setAdded] = useState<string>();
+  const [removed, setRemoved] = useState('');
   const addButton = useRef<HTMLDivElement>(null);
 
   function add() {
     const id = crypto.randomUUID();
     setAdded(id);
+    setRemoved('');
     onChange((current) => [...current, { id, label: '', url: '' }]);
   }
 
-  function remove(id: string) {
+  function remove(id: string, number: number) {
     onChange((current) => current.filter((link) => link.id !== id));
+    const left = links.length - 1;
+    setRemoved(`Se quitó el link ${number}. ${left === 1 ? 'Queda 1' : `Quedan ${left}`}.`);
     addButton.current?.querySelector('button')?.focus();
   }
 
@@ -87,18 +91,25 @@ function Links({ links, onChange }: { links: LinkList; onChange: (update: (links
             onChange={(next) =>
               onChange((current) => current.map((link) => (link.id === id ? { ...link, url: next } : link)))
             }
-            warning="No parece un link. Usá una dirección que empiece con https:// o con el dominio. Se guarda igual."
+            warning={
+              /^\s*http:/i.test(url)
+                ? 'El CV solo lleva links seguros. Cambiá http:// por https://. Se guarda igual.'
+                : 'No parece un link. Usá una dirección que empiece con https:// o con el dominio. Se guarda igual.'
+            }
           />
           <button
             type="button"
             aria-label={`Quitar link ${index + 1}`}
-            onClick={() => remove(id)}
+            onClick={() => remove(id, index + 1)}
             className="flex size-500 shrink-0 items-center justify-center rounded-full text-icon-default focus-ring transition-[background-color,scale] duration-[var(--dur-color)] ease-brand hover:bg-surface-secondary-hover active:scale-[.98]"
           >
             <Icon name="close" size={16} />
           </button>
         </div>
       ))}
+      <p role="status" className="sr-only">
+        {removed}
+      </p>
       <div ref={addButton}>
         <Button variant="secondary" onClick={add}>
           <Icon name="plus" size={16} />

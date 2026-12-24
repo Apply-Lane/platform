@@ -11,6 +11,8 @@ export interface PaperSize {
 export function showPaper(paper: Document, html: string, onSize: (size: PaperSize | undefined) => void): () => void {
   let current = true;
   paper.body.innerHTML = html;
+  // Un link seguido con el teclado abriría el sitio adentro del papel. En el PDF se quedan.
+  paper.querySelectorAll('a').forEach((link) => link.removeAttribute('href'));
   onSize(measure(paper));
   // La primera vez, la tipografía termina de cargar después del texto y cambia los renglones.
   void paper.fonts?.ready.then(() => {
