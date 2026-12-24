@@ -69,13 +69,14 @@ function possiblePeriods(content: CvContentDto, today: string): (Period & { path
     return {
       path,
       from: first && toMonth(hasMonth(first) ? first : `${first}-01`),
+      latestFrom: first && toMonth(hasMonth(first) ? first : `${first}-12`),
       to: last && toMonth(hasMonth(last) ? last : `${last}-12`),
     };
   });
   const starts = bounds.flatMap(({ from }) => from || []);
   const ends = bounds.flatMap(({ to }) => to || []);
-  return bounds.flatMap(({ path, from, to }) => {
-    if (from && to) return [{ path, from: Math.min(from, to), to: Math.max(from, to) }];
+  return bounds.flatMap(({ path, from, latestFrom, to }) => {
+    if (from && latestFrom && to) return [from <= to ? { path, from, to } : { path, from: to, to: latestFrom }];
     if (from) {
       const next = Math.min(...starts.filter((start) => start > from));
       return [{ path, from, to: Number.isFinite(next) ? next - 1 : Math.max(from, toMonth(today)) }];

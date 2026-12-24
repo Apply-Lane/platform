@@ -378,6 +378,7 @@ describe('Datos calculados', () => {
       ['sin fin, el último', ['2023-01', '2023-05'], ['2023-06', null]],
       ['sin inicio', ['2023-01', '2023-05'], [null, '2026-12']],
       ['con solo el año', ['2023-01', '2023-12'], ['2024', '2026']],
+      ['con las fechas invertidas y solo el año', ['2026', '2025-06'], ['2026-12', 'current']],
     ] as [string, [string, string | null], [string | null, string | null]][])(
       'un puesto %s no inventa una brecha: puede cubrirla',
       (_, first, second) => expect(gaps(withJobs(first, second))).toEqual([]),
