@@ -1,5 +1,7 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { redirect } from 'next/navigation';
+import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Analysis, AnalysisSummary, BaseCvSummary, Finding } from '@/api/client';
 import { ApiError } from '@/api/problem';
@@ -9,7 +11,7 @@ import { AnalysisSection } from './analysis-section';
 import { AnalysisUpdated } from './analysis-updated';
 import { cvLocationPath } from './paths';
 import { Reanalyze } from './reanalyze';
-import { durationText, findingText } from './texts';
+import { CHECK_TEXTS, durationText, findingText } from './texts';
 
 const uuid = (last: string) => `00000000-0000-4000-8000-0000000000${last}`;
 const JOB_POSTING = uuid('a1');
@@ -83,6 +85,15 @@ afterEach(() => {
   noAction.mockReset();
 });
 
+const WRONG_TODAY = {
+  status: 400,
+  code: 'validation_failed',
+  title: 'Datos inválidos',
+  detail: 'Hay campos con problemas.',
+  errors: [{ field: 'today', code: 'invalid', detail: 'No es el día de hoy.' }],
+};
+const WRONG_CLOCK = /^La fecha de tu dispositivo no es correcta\. Corregila y volvé a intentar\.$/;
+
 describe('Pedir un análisis desde la oferta', () => {
   it('con un solo CV base ya está elegido, y manda el día del usuario', async () => {
     const { action, sent } = recordingAction();
@@ -140,6 +151,14 @@ describe('Pedir un análisis desde la oferta', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No encontramos lo que buscabas.');
+  });
+
+  it('con la fecha del dispositivo mal, dice qué corregir: el día no es un campo que se vea', async () => {
+    showSection({ action: async () => failure(new ApiError(400, WRONG_TODAY)) });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Analizar oferta' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(WRONG_CLOCK);
   });
 
   it('dos del mismo CV en el mismo día se distinguen por la hora, también en el nombre del link', () => {
@@ -302,6 +321,11 @@ describe('Link de un hallazgo al editor', () => {
 });
 
 describe('Textos', () => {
+  it('lo que está bien dice solo lo que se comprobó', () => {
+    expect(CHECK_TEXTS.contact.met).toBe('Están los dos, con un formato válido.');
+    expect(CHECK_TEXTS.no_references.met).toBe('No encontramos referencias en el CV.');
+  });
+
   it.each([
     [0, '0 años'],
     [1, '1 mes'],
@@ -369,37 +393,103 @@ describe('Textos', () => {
 });
 
 describe('Volver a analizar', () => {
-  it('en el análisis nuevo lo anuncia y lleva el foco al título', async () => {
-    const page = (id: string, action: FormAction<Analysis>) => (
-      <main>
-        <h1>Análisis de Backend junior</h1>
-        <AnalysisUpdated key={id} id={id} />
-        <Reanalyze key={`${id}-form`} analysis={{ ...analysis, id }} variant="secondary" action={action} />
-      </main>
-    );
-    // La página nueva llega antes de que termine la acción, como con `redirect()`.
-    let finish = () => {};
-    const redirecting = new Promise<void>((resolve) => (finish = resolve));
-    const { rerender } = render(page('first', () => redirecting.then(() => ({ ok: true, data: analysis }))));
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+  const OLDER = '2026-12-23T13:05:00.000Z';
+  const NEWER = '2026-12-24T14:00:00.000Z';
 
-    rerender(page('second', noAction));
+  const page = (createdAt: string, action: FormAction<Analysis> = noAction) => (
+    <main>
+      <h1>Análisis de Backend junior</h1>
+      <AnalysisUpdated key={createdAt} createdAt={createdAt} />
+      <Reanalyze key={`${createdAt}-form`} analysis={{ ...analysis, createdAt }} variant="secondary" action={action} />
+    </main>
+  );
+  const reanalyze = () => userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+
+  /** Una acción que sigue en curso hasta llamar a `finish`. */
+  function pendingAction() {
+    let finish = () => {};
+    const pending = new Promise<void>((resolve) => (finish = resolve));
+    const action: FormAction<Analysis> = () => pending.then(() => ({ ok: true, data: analysis }));
+    return { action, finish: () => act(async () => finish()) };
+  }
+
+  async function expectNotAnnounced() {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+  }
+
+  it('en el análisis nuevo lo anuncia y lleva el foco al título', async () => {
+    // La página nueva llega antes de que termine la acción, como con `redirect()`.
+    const { action, finish } = pendingAction();
+    const { rerender } = render(page(analysis.createdAt, action));
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await reanalyze();
+
+    rerender(page(NEWER));
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Análisis actualizado.'));
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-    finish();
+    await finish();
   });
 
-  it('si falla no anuncia nada, tampoco al abrir después otro análisis', async () => {
-    const action = async () => failure(new TypeError('sin conexión'));
+  it('también si la página nueva llega después de la redirección', async () => {
+    const { unmount } = render(
+      <RedirectBoundary>
+        <Reanalyze analysis={analysis} variant="secondary" action={async () => redirect('/analyses/new')} />
+      </RedirectBoundary>,
+    );
+    await reanalyze();
+    expect(await screen.findByText('Redirigiendo')).toBeInTheDocument();
+    unmount();
+
+    render(page(NEWER));
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Análisis actualizado.'));
+  });
+
+  it.each([
+    ['devuelve un error', async () => failure(new TypeError('sin conexión'))],
+    [
+      'tira un error',
+      async () => {
+        throw new TypeError('sin conexión');
+      },
+    ],
+  ])('si la acción %s no anuncia nada, tampoco al abrir después otro análisis', async (_, action) => {
     const { unmount } = render(<Reanalyze analysis={analysis} variant="secondary" action={action} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Volver a analizar' }));
+    await reanalyze();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     unmount();
 
-    render(<AnalysisUpdated id="other" />);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    render(page(NEWER));
+    await expectNotAnnounced();
+  });
+
+  it('si se abre uno anterior antes de que termine, no lo anuncia, y tampoco el que se abra después', async () => {
+    const { action, finish } = pendingAction();
+    const { rerender } = render(page(analysis.createdAt, action));
+    await reanalyze();
+
+    rerender(page(OLDER));
+    await expectNotAnnounced();
+    rerender(page(NEWER));
+    await expectNotAnnounced();
+    await finish();
+  });
+
+  it('con la fecha del dispositivo mal, dice qué corregir', async () => {
+    render(page(analysis.createdAt, async () => failure(new ApiError(400, WRONG_TODAY))));
+
+    await reanalyze();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(WRONG_CLOCK);
   });
 });
+
+/** Lo que hace Next con el error de `redirect()`: lo ataja y cambia de página. */
+class RedirectBoundary extends Component<{ children: ReactNode }, { redirecting: boolean }> {
+  override state = { redirecting: false };
+  static getDerivedStateFromError = () => ({ redirecting: true });
+  override render = () => (this.state.redirecting ? 'Redirigiendo' : this.props.children);
+}

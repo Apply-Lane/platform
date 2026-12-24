@@ -1,5 +1,6 @@
 'use client';
 
+import { unstable_rethrow } from 'next/navigation';
 import type { Analysis } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { Button } from '@/ui/button';
@@ -9,20 +10,26 @@ import { useAnalysisForm } from './use-analysis-form';
 
 /** Agrega un análisis nuevo con el mismo CV: el anterior queda guardado (D02, #68, pregunta 12, a confirmar). */
 export function Reanalyze({
-  analysis: { id, cvId },
+  analysis: { cvId, createdAt },
   variant,
   action,
 }: {
-  analysis: Pick<Analysis, 'id' | 'cvId'>;
+  analysis: Pick<Analysis, 'cvId' | 'createdAt'>;
   variant: 'primary' | 'secondary';
   action: FormAction<Analysis>;
 }) {
   const form = useAnalysisForm(async (data) => {
-    setReanalyzedFrom(id);
-    // Si salió bien no vuelve: termina en la página del nuevo.
-    const result = await action(data);
-    setReanalyzedFrom(null);
-    return result;
+    setReanalyzedFrom(createdAt);
+    try {
+      const result = await action(data);
+      setReanalyzedFrom(null);
+      return result;
+    } catch (error) {
+      // Si salió bien llega como la redirección a la página del nuevo, y la marca queda para que lo anuncie.
+      unstable_rethrow(error);
+      setReanalyzedFrom(null);
+      throw error;
+    }
   });
   return (
     <form onSubmit={form.onSubmit} className="flex flex-col items-start gap-100">

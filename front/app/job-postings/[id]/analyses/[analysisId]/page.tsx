@@ -24,7 +24,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
           <>
             {jobPosting.company}. Comparada con el CV base «{analysis.cvName}» el{' '}
             <LocalDate value={analysis.createdAt} format="withTime" />.{' '}
-            <AnalysisUpdated key={analysis.id} id={analysis.id} />
+            <AnalysisUpdated key={analysis.id} createdAt={analysis.createdAt} />
           </>
         }
         actions={

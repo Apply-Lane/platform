@@ -4,12 +4,12 @@ import type { CvLocation, Finding, FindingCode, ParsingCheck } from '@/api/clien
 export const CHECK_TEXTS: Record<ParsingCheck, { title: string; met: string }> = {
   contact: {
     title: 'Email y teléfono',
-    met: 'Están los dos, con un formato válido y sin repetirse en los datos de contacto.',
+    met: 'Están los dos, con un formato válido.',
   },
   section_titles: { title: 'Títulos de sección', met: 'Todos son títulos habituales.' },
   jobs: { title: 'Datos de cada puesto', met: 'Todos tienen título, empresa y fechas con mes y año.' },
   plain_text: { title: 'Caracteres del texto', met: 'No hay emojis, símbolos raros ni letras separadas por espacios.' },
-  no_references: { title: 'Referencias', met: 'El CV no las incluye ni las ofrece.' },
+  no_references: { title: 'Referencias', met: 'No encontramos referencias en el CV.' },
   text_layer: { title: 'Texto seleccionable', met: 'El PDF lleva el texto, no una imagen del CV.' },
   file_size: { title: 'Peso del archivo', met: 'El PDF no pasa los 2,5 MB que Greenhouse puede leer.' },
   contact_in_body: {
