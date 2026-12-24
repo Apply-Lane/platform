@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 import { readPdf } from '../pdf';
 
@@ -16,8 +16,12 @@ async function openNewCv(page: Page, name = `Exportar ${randomUUID().slice(0, 8)
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
 }
 
+/** Para lo que se ve igual en todos los tamaños y modos. */
+const once = (testInfo: TestInfo) => test.skip(testInfo.project.name !== 'notebook-dark', 'No depende del tamaño.');
+
 test.describe('Exportar un CV', () => {
-  test('baja un PDF con lo que se ve, también lo que faltaba guardar, y una sola vez', async ({ page }) => {
+  test('baja un PDF con lo que se ve, también lo que faltaba guardar, y una sola vez', async ({ page }, testInfo) => {
+    once(testInfo);
     await openNewCv(page, 'Backend / español');
     await page.getByLabel('Nombre completo').fill('Ana Sofía Núñez');
     await page.getByLabel('Email').fill('ana@example.com');
@@ -64,7 +68,10 @@ test.describe('Exportar un CV', () => {
     await expect(exportButton(page)).toHaveText('Exportar PDF');
   });
 
-  test('si el servicio que arma el PDF no responde, dice qué hacer y se puede volver a exportar', async ({ page }) => {
+  test('si el servicio que arma el PDF no responde, dice qué hacer y se puede volver a exportar', async ({
+    page,
+  }, testInfo) => {
+    once(testInfo);
     await openNewCv(page);
     // Que un contenedor caído dé este error lo comprueba scripts/pdf-down.sh.
     await page.route('**/base-cvs/*/exports', (route) =>

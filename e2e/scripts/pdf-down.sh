@@ -3,6 +3,8 @@
 # Lo corre stack.sh con el stack levantado, antes de los recorridos.
 set -eu
 cd "$(dirname "$0")/../.."
+# Sin él, Compose usa el proyecto de desarrollo: le apagaría `pdf` y le dejaría un CV en la base.
+: "${COMPOSE_PROJECT_NAME:?Definí COMPOSE_PROJECT_NAME con el proyecto a probar, o corré npm run stack.}"
 api="http://127.0.0.1:${API_PORT:-3001}/api"
 
 post() {
