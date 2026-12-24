@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, expectScreenOk, test } from '../fixtures';
 
@@ -25,6 +26,20 @@ test.describe('Anchos', () => {
       await expectScreenOk(page);
     });
   }
+
+  test('el editor de un CV base entra en todos los anchos', async ({ page }) => {
+    await page.goto('/cvs-base/nuevo');
+    await page.getByLabel('Nombre').fill(`Anchos ${randomUUID().slice(0, 8)}`);
+    await page.getByRole('button', { name: 'Crear CV base' }).click();
+    await page.getByRole('button', { name: 'Agregar link' }).click();
+    await page.getByRole('textbox', { name: 'Link 1' }).fill(`https://example.com/${'proyecto-'.repeat(20)}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await overflowing(page), `elementos fuera de su lugar a ${width} px`).toEqual([]);
+    }
+    await expectScreenOk(page);
+  });
 
   test('en una pantalla angosta la navegación se abre encima y se cierra al elegir', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
