@@ -18,13 +18,13 @@ export function EditJobPostingForm({ jobPosting, action }: { jobPosting: JobPost
       onChange={() => setSaved(false)}
       noValidate
       aria-labelledby="job-posting-data"
-      className="flex flex-col gap-200 rounded-r16 border border-border-primary bg-surface-primary p-300"
+      className="flex flex-col gap-200 card"
     >
       <h2 id="job-posting-data" className="title-2 text-text-primary">
         Datos de la oferta
       </h2>
       <JobPostingFields form={form} jobPosting={jobPosting} />
-      <div className="flex items-center gap-200">
+      <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
         <Button type="submit" variant="secondary" disabled={form.pending}>
           {form.pending ? 'Guardando cambios' : 'Guardar cambios'}
         </Button>

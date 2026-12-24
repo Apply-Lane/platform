@@ -54,7 +54,7 @@ test.describe('Ofertas', () => {
     await expectScreenOk(page);
 
     await page.goto('/ofertas');
-    await expect(row).toContainText('1 de diciembre de 2026');
+    await expect(row).toContainText('1 dic 2026');
 
     await row.getByRole('link').click();
     await remove(page, role);

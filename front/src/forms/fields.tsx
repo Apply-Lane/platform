@@ -64,7 +64,7 @@ export function SelectField({ form, name, label, optional, help, ...props }: Fie
 function Field({ form, name, label, optional, help, children }: FieldOptions & { children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-50">
-      <label htmlFor={name} className="title-4 text-text-primary">
+      <label htmlFor={name} className="title-4 whitespace-nowrap text-text-primary">
         {label}
         {optional && <span className="body-6 text-text-tertiary"> (opcional)</span>}
       </label>

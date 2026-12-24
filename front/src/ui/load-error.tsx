@@ -10,7 +10,7 @@ export function LoadError({ message }: { message: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <div className="flex flex-col items-start gap-200 rounded-r16 border border-border-primary bg-surface-primary p-300">
+    <div className="flex flex-col items-start gap-200 card">
       <InlineError>{message}</InlineError>
       <Button variant="secondary" disabled={pending} onClick={() => startTransition(() => router.refresh())}>
         Reintentar

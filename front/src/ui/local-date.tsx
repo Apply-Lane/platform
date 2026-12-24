@@ -6,14 +6,15 @@ import { useId } from 'react';
  * El servidor corre en UTC: un script inline corrige el texto antes de pintar, y `suppressHydrationWarning` hace que
  * React lo conserve. Con <Link> el script no corre: el componente se renderiza directo en el navegador.
  */
-export function LocalDate({ value }: { value: string }) {
+export function LocalDate({ value, format = 'long' }: { value: string; format?: DateFormat }) {
   const id = useId();
-  const script = `{var n=document.getElementById(${js(id)});if(n)n.textContent=new Intl.DateTimeFormat(${js(LOCALE)},${js(OPTIONS)}).format(new Date(${js(value)}))}`;
+  const options = { dateStyle: format };
+  const script = `{var n=document.getElementById(${js(id)});if(n)n.textContent=new Intl.DateTimeFormat(${js(LOCALE)},${js(options)}).format(new Date(${js(value)}))}`;
 
   return (
     <>
       <time id={id} dateTime={value} suppressHydrationWarning>
-        {new Intl.DateTimeFormat(LOCALE, OPTIONS).format(new Date(value))}
+        {new Intl.DateTimeFormat(LOCALE, options).format(new Date(value))}
       </time>
       <script
         // Solo el HTML del servidor lleva el script ejecutable; en el navegador
@@ -27,16 +28,18 @@ export function LocalDate({ value }: { value: string }) {
 }
 
 /** Un día del calendario (`YYYY-MM-DD`), sin hora: es el mismo en cualquier zona horaria. */
-export function CalendarDate({ value }: { value: string }) {
+export function CalendarDate({ value, format = 'long' }: { value: string; format?: DateFormat }) {
   return (
     <time dateTime={value}>
-      {new Intl.DateTimeFormat(LOCALE, { ...OPTIONS, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))}
+      {new Intl.DateTimeFormat(LOCALE, { dateStyle: format, timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`))}
     </time>
   );
 }
 
 const LOCALE = 'es';
-const OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'long' };
+
+/** `medium` («23 dic 2026») es para tablas; en un texto va `long`. */
+type DateFormat = 'long' | 'medium';
 
 /** Un valor como literal de JS dentro de un <script>, sin que pueda cerrarlo. */
 function js(value: unknown): string {

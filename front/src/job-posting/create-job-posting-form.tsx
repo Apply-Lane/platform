@@ -12,11 +12,7 @@ export function CreateJobPostingForm({ action }: { action: FormAction<JobPosting
   const form = useActionForm(action);
 
   return (
-    <form
-      onSubmit={form.onSubmit}
-      noValidate
-      className="flex flex-col gap-200 rounded-r16 border border-border-primary bg-surface-primary p-300"
-    >
+    <form onSubmit={form.onSubmit} noValidate className="flex flex-col gap-200 card">
       <JobPostingFields form={form} />
       <TextAreaField
         form={form}
@@ -25,7 +21,7 @@ export function CreateJobPostingForm({ action }: { action: FormAction<JobPosting
         help="Hasta 50.000 caracteres. Se guarda tal como lo pegues."
         rows={15}
       />
-      <div className="flex items-center gap-200">
+      <div className="flex flex-wrap items-center gap-x-200 gap-y-100">
         <Button type="submit" disabled={form.pending}>
           {form.pending ? 'Guardando oferta' : 'Guardar oferta'}
         </Button>

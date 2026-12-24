@@ -26,10 +26,10 @@ export function DeleteJobPosting({
         ref={dialog}
         aria-labelledby="delete-title"
         aria-describedby="delete-text"
-        className="m-auto w-full max-w-[560px] rounded-r24 p-300 text-text-primary glass backdrop:bg-surface-base/60"
+        className="m-auto w-[calc(100%-2*var(--space-200))] max-w-[560px] rounded-r24 p-300 text-text-primary glass backdrop:bg-surface-base/60"
       >
         <form onSubmit={form.onSubmit} className="flex flex-col gap-300">
-          <div className="flex flex-col gap-75 [overflow-wrap:anywhere]">
+          <div className="flex flex-col gap-75 wrap-break-word">
             <h2 id="delete-title" className="heading-6">
               ¿Borrar «{role}» de {company}?
             </h2>
@@ -38,7 +38,7 @@ export function DeleteJobPosting({
             </p>
           </div>
           <InlineError>{form.error?.message}</InlineError>
-          <div className="flex justify-end gap-75">
+          <div className="flex flex-wrap justify-end gap-75">
             <Button variant="secondary" autoFocus onClick={() => dialog.current?.close()}>
               Cancelar
             </Button>

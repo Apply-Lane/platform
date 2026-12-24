@@ -96,7 +96,7 @@ Los grises vienen de la referencia 10 (`#FFFFFF`, `#CCCCCC`, `#7D7D7D`, `#4D4D4D
 - **Espaciado**: 0, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96 (`--space-25` … `--space-900`). Botón principal: 8 vertical, 12 horizontal. Tarjeta: 24 de padding. Más aire arriba de un título que abajo.
 - **Radios**: 0, 2, 4, 6, 8, 12, 16, 24, full. Tarjeta 16, input 12, fila 12, chip y botón full, contenedor del shell 24. **Regla de anidado**: cuando algo está dentro de otra cosa con un gap menor a 32 px, radio interior = radio exterior − gap, solo si da más de 2 (tarjeta de 16 con padding de 8 → interior 8).
 - **Tarjetas de una misma grilla**: mismo ancho y mismo alto, con las acciones alineadas abajo, aunque una tenga menos contenido.
-- **Densidad**: media. Filas de 44 px mínimo donde hay interacción; tablas con 12 px de padding vertical. El sidebar expandido mide 240 px y colapsa a un rail de 72 px.
+- **Densidad**: media. Filas de 44 px mínimo donde hay interacción; tablas con 12 px de padding vertical. El sidebar expandido mide 240 px y colapsa a un rail de 72 px. Por debajo de 1024 px arranca en rail y se abre encima del contenido; por debajo de 640 px el rail se oculta. El MVP sigue siendo para escritorio: esto es para que una ventana angosta no se rompa.
 
 ## 7. Elevación y vidrio
 

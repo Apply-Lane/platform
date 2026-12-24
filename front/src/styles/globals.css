@@ -5,6 +5,20 @@
 /* El modo lo fija `data-theme` en <html>, no el sistema operativo. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* La sidebar en rail: por elección del usuario o, en pantallas de menos de 1024 px, hasta que se abre. */
+@custom-variant rail {
+  @media (width >= 64rem) {
+    &:where([data-sidebar='rail'], [data-sidebar='rail'] *) {
+      @slot;
+    }
+  }
+  @media (width < 64rem) {
+    &:where([data-drawer='closed'], [data-drawer='closed'] *) {
+      @slot;
+    }
+  }
+}
+
 /* `inline`: las utilidades usan `var(--token)` directo, así cambian con el modo. */
 @theme inline {
   --color-*: initial;
@@ -158,6 +172,17 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 400;
+}
+
+/* El padding depende del ancho del contenido y no del de la ventana: la sidebar cambia uno sin cambiar el otro. */
+@utility card {
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-16);
+  background-color: var(--surface-primary);
+  padding: var(--space-300);
+  @container (width < 560px) {
+    padding: var(--space-200);
+  }
 }
 
 @utility glass {

@@ -6,7 +6,7 @@ import { AccountMenu } from './account-menu';
 import { Icon } from './icons';
 import { areaForPath } from './areas';
 import { useShell } from './shell-context';
-import { SIDEBAR_ID } from './sidebar';
+import { SIDEBAR_ID, SIDEBAR_TOGGLE_ID } from './sidebar';
 import { ThemeToggle } from './theme-toggle';
 
 export function Topbar() {
@@ -16,8 +16,9 @@ export function Topbar() {
   const expanded = layout === 'expanded';
 
   return (
-    <header className="glass sticky top-0 z-10 flex h-[56px] shrink-0 items-center gap-200 rounded-full px-100 py-75">
+    <header className="glass sticky top-0 z-10 flex h-[56px] shrink-0 items-center gap-75 rounded-full px-100 sm:gap-200 py-75">
       <button
+        id={SIDEBAR_TOGGLE_ID}
         type="button"
         aria-label={expanded ? 'Colapsar navegación' : 'Expandir navegación'}
         aria-expanded={expanded}
@@ -35,7 +36,10 @@ export function Topbar() {
           <ButtonLink href={area.primaryActionHref}>{area.primaryAction}</ButtonLink>
         )
       )}
-      <ThemeToggle />
+      {/* En pantallas chicas no entra; el menú de cuenta tiene la misma opción. */}
+      <div className="max-sm:hidden">
+        <ThemeToggle />
+      </div>
       <AccountMenu />
     </header>
   );
