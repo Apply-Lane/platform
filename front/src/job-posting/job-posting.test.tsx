@@ -167,6 +167,9 @@ describe('Borrar una oferta', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Borrar oferta' }));
     const dialog = screen.getByRole('dialog', { name: '¿Borrar «Backend junior» de Nubix Pagos?' });
+    expect(dialog).toHaveAccessibleDescription(
+      'Se borran los datos y el texto de la oferta, y sus análisis. No se puede deshacer.',
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();

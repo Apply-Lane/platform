@@ -94,7 +94,7 @@ export function DeleteBaseCvDialog({ baseCv, action, onDone, onCancel }: DialogP
   return (
     <ConfirmDialog
       title={`¿Borrar «${baseCv.name}»?`}
-      text="Se borran el CV y los PDF que Apply Lane guardó al exportarlo. No se puede deshacer."
+      text="Se borran el CV, sus análisis y los PDF que Apply Lane guardó al exportarlo. No se puede deshacer."
       action="Borrar CV base"
       onConfirm={form.onSubmit}
       onCancel={onCancel}

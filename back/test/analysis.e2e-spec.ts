@@ -107,6 +107,19 @@ describe('Analizar una oferta contra un CV base', () => {
     expect(again.requirements.computed.gaps).toEqual([]);
   });
 
+  it('cambiar el idioma del CV deja viejo el análisis, y cambiar solo el nombre no', async () => {
+    const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
+    const { id } = await analyze(jobPostingId, cvId);
+    const update = (body: object) => api().patch(`/api/base-cvs/${cvId}`).send(body).expect(200);
+    const saved = () => read(`${analyses(jobPostingId)}/${id}`);
+
+    await update({ name: 'Otro nombre', language: 'es' });
+    expect(await saved()).toMatchObject({ cvName: 'Otro nombre', cvChanged: false });
+
+    await update({ name: 'Otro nombre', language: 'en' });
+    expect(await saved()).toMatchObject({ cvChanged: true, removedElementIds: [] });
+  });
+
   it('corregir otro dato de la oferta no deja viejo el análisis: no lo mira', async () => {
     const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
     const { id } = await analyze(jobPostingId, cvId);
@@ -264,8 +277,7 @@ describe('Borrar lo que se analizó', () => {
     const [cvId, jobPostingId] = [await createCv(), await createJobPosting()];
     const { id } = await analyze(jobPostingId, cvId);
 
-    // Borrar un CV base por la API llega con T09 (#25).
-    await account.app.get(PrismaService).cv.delete({ where: { id: cvId } });
+    await api().delete(`/api/base-cvs/${cvId}`).expect(204);
 
     await api()
       .get(`${analyses(jobPostingId)}/${id}`)
