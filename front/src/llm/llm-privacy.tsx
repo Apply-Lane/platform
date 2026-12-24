@@ -6,8 +6,8 @@ export function LlmPrivacy() {
         Qué se le envía a Claude
       </h2>
       <p className="body-6 max-w-[640px] text-pretty text-text-secondary">
-        Al probar la conexión o guardar, solo tu API key, para pedirle a Claude la lista de modelos. La key queda
-        guardada en esta máquina, cifrada.
+        Al probar la conexión o guardar, solo tu API key, para pedirle a Claude la lista de modelos. La que guardás
+        queda en esta máquina, cifrada.
       </p>
     </section>
   );
