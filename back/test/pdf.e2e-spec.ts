@@ -85,7 +85,7 @@ describe('PDF', () => {
     ['tiene la cola llena', 503, 503, 'pdf_busy'],
     ['agota su tiempo', 504, 504, 'pdf_timeout'],
     ['rechaza el HTML por grande', 413, 413, 'pdf_too_large'],
-    ['falla al imprimir', 500, 503, 'pdf_unavailable'],
+    ['falla al imprimir', 500, 500, 'pdf_failed'],
   ])('si el servicio %s (%i) responde %i %s', async (_, serviceStatus, status, code) => {
     const url = await startService((_req, res) => void res.writeHead(serviceStatus).end());
 

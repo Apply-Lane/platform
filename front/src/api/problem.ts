@@ -23,6 +23,7 @@ const messages: Record<ProblemCode, string> = {
   pdf_busy: 'Hay demasiados PDF en espera. Probá de nuevo en unos segundos.',
   pdf_timeout: 'El PDF tardó demasiado en generarse. Volvé a intentar; si pasa de nuevo, acortá el contenido.',
   pdf_too_large: 'El contenido es demasiado grande para exportarlo. Acortalo y volvé a intentar.',
+  pdf_failed: 'No pudimos generar el PDF. Volvé a intentar; si pasa de nuevo, revisá el contenido del CV.',
 };
 
 const fieldMessages: Record<FieldProblemCode, string> = {

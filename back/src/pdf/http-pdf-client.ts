@@ -40,7 +40,7 @@ export class HttpPdfClient extends PdfClient {
       });
       if (response.ok) return new Uint8Array(await response.arrayBuffer());
       const { status } = response;
-      throw fail(PROBLEM_BY_STATUS[status as keyof typeof PROBLEM_BY_STATUS] ?? 'pdf_unavailable', { status });
+      throw fail(PROBLEM_BY_STATUS[status as keyof typeof PROBLEM_BY_STATUS] ?? 'pdf_failed', { status });
     } catch (error) {
       if (error instanceof ProblemException) throw error;
       if (error instanceof DOMException && error.name === 'TimeoutError') throw fail('pdf_timeout', {});

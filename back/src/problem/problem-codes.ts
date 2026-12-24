@@ -38,7 +38,7 @@ export const PROBLEMS = {
   pdf_unavailable: {
     status: 503,
     title: 'PDF no disponible',
-    detail: 'El servicio que genera el PDF no responde o falló.',
+    detail: 'El servicio que genera el PDF no responde.',
   },
   pdf_busy: {
     status: 503,
@@ -54,6 +54,11 @@ export const PROBLEMS = {
     status: 413,
     title: 'Contenido demasiado grande para el PDF',
     detail: 'El HTML a imprimir supera el máximo de 2 MB.',
+  },
+  pdf_failed: {
+    status: 500,
+    title: 'No se pudo generar el PDF',
+    detail: 'El servicio que genera el PDF falló con este contenido.',
   },
 } as const satisfies Record<string, { status: number; title: string; detail: string }>;
 
