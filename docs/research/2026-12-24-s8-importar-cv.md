@@ -2,7 +2,7 @@
 
 Fecha de investigación: 2026-12-24. Spike [S8, issue #14](https://github.com/Apply-Lane/platform/issues/14), que bloquea a [T24 (#40)](https://github.com/Apply-Lane/platform/issues/40).
 
-**Estado: primera etapa, todo lo que no necesita un LLM.** Lo que mide la calidad de la estructura extraída está preparado y ensayado, pero **no se corrió contra ningún modelo**: figura como **pendiente** (§8). Las recomendaciones son propuestas para el equipo, no decisiones.
+**Estado:** medido con CVs inventados, y con un solo modelo para el paso a la estructura (§8). **Falta** probar con CVs reales, con otro proveedor y con un modelo visual (§10). Las recomendaciones son propuestas para el equipo, no decisiones.
 
 El banco de pruebas está en [`2026-12-24-s8-prototipo/`](2026-12-24-s8-prototipo/README.md). Es descartable y no trae datos personales: los CVs son de personas inventadas y los archivos se generan al correrlo.
 
@@ -12,7 +12,8 @@ El banco de pruebas está en [`2026-12-24-s8-prototipo/`](2026-12-24-s8-prototip
 2. **Propuesta: `pdfjs-dist` para PDF, y un lector propio sobre `yauzl` y `saxes` para DOCX.** Las librerías de Node para DOCX pierden datos del CV o se caen con un archivo de 32 KB (§3, §5).
 3. **La lectura tiene que ir en un proceso aparte, con tiempo y memoria máximos.** Un PDF de 2 KB agota la memoria o el tiempo de pdf.js, PDFium y pdfminer. Leído dentro del back, lo tira; en un worker, con PDFium, también (§5, §6).
 4. **Dónde: un proceso hijo dentro del contenedor `pdf`, sin un contenedor nuevo.** Ese contenedor ya no tiene base, secretos ni salida a internet. En la prueba, ningún archivo malicioso afectó las exportaciones (§6). Amplía el [ADR-0007](../adr/0007-pdf-y-vista-previa.md), así que lo decide el equipo.
-5. **Sin modelo visual por ahora.** Un PDF sin capa de texto se rechaza con un mensaje, con una regla medible que clasificó bien los 21 archivos de prueba (§4). Convertir páginas a imagen es barato (§7), pero falta medir si mejora el resultado: **pendiente**.
+5. **El LLM arma bien el CV a partir del texto.** Con `gpt-6.2-sol`, los 13 archivos salieron sin errores: unió las palabras cortadas, separó las columnas mezcladas, no inventó datos y no siguió las instrucciones escondidas. Tarda entre 14 y 25 segundos (§8).
+6. **Sin modelo visual por ahora.** Con capa de texto no hizo falta. Un PDF sin capa de texto se rechaza con un mensaje, con una regla medible que clasificó bien los 21 archivos de prueba (§4). Si un modelo visual permitiría aceptar escaneos **no está medido** (§7).
 
 ## 2. Método
 
@@ -49,11 +50,11 @@ El banco de pruebas está en [`2026-12-24-s8-prototipo/`](2026-12-24-s8-prototip
 | pdfminer.six 20260107 | Python | 271 (98,9 %) | 2 partidos, 1 perdido | 22/32 | 185 ms | 39 MB |
 | pypdf 7.4.2 | Python | 270 (98,5 %) | 2 pegados, 1 partido, 1 perdido | 31/32 | 357 ms | 74 MB |
 
-- **pdf.js corta palabras.** En el 05 devuelve los dos trozos de una palabra partida con guion sin ningún rastro del guion: 6 datos. PDFium deja una marca en ese lugar. El LLM debería poder unirlas; **pendiente** de medir.
+- **pdf.js corta palabras.** En el 05 devuelve los dos trozos de una palabra partida con guion sin ningún rastro del guion: 6 datos. PDFium deja una marca en ese lugar. El LLM unió las seis (§8).
 - **PDFium pierde los links.** En el 02, la dirección solo está en el destino del link. pdf.js la da con su API pública; el paquete de Node de PDFium no la expone.
-- **Las columnas intercaladas (06) salen mezcladas en todas.** Un ordenador de columnas propio arregló ese archivo (31 de 31) pero rompió la tabla del 03 (0 de 3 bloques limpios). No se propone: falta ver si el LLM las separa solo.
+- **Las columnas intercaladas (06) salen mezcladas en todas.** Un ordenador de columnas propio arregló ese archivo (31 de 31) pero rompió la tabla del 03 (0 de 3 bloques limpios). No se propone, y no hace falta: el LLM las separó solo (§8).
 
-**Por qué pdf.js y no PDFium**, aunque recupere cinco datos menos: conserva los links e informa las imágenes y los trazos de cada página, que hacen falta para la regla de §4. Es una preferencia ajustada: PDFium es más rápido y no corta palabras. Si en la etapa con LLM las palabras cortadas dan errores, PDFium es la alternativa.
+**Por qué pdf.js y no PDFium**, aunque recupere cinco datos menos: conserva los links e informa las imágenes y los trazos de cada página, que hacen falta para la regla de §4. PDFium es más rápido y no corta palabras, pero las cortadas no causaron ningún error en el paso a la estructura (§8). Con PDFium no se corrió el LLM.
 
 ### DOCX: 6 archivos, 279 datos
 
@@ -70,7 +71,7 @@ El banco de pruebas está en [`2026-12-24-s8-prototipo/`](2026-12-24-s8-prototip
 - **El 100 % del lector propio está sesgado a favor:** lo escribió quien armó los archivos. Los dos hechos con otras herramientas (12 y 13) también salieron enteros, pero ahí todas las librerías sacaron 52 de 52. Falta probarlo con DOCX de Word y Google Docs.
 - El costo del lector propio es mantenerlo: 137 líneas, más dos dependencias chicas.
 
-**Texto escondido.** Todas las librerías devuelven el texto blanco o de 1 pt como texto normal. El lector propio solo omite, y cuenta, el que Word marca como oculto. La extracción no alcanza como defensa contra instrucciones escondidas.
+**Texto escondido.** Todas las librerías devuelven el texto blanco o de 1 pt como texto normal. El lector propio solo omite, y cuenta, el que Word marca como oculto. La extracción no alcanza como defensa contra instrucciones escondidas: la defensa es el pedido al LLM (§8) y la revisión del usuario.
 
 ### Licencias y mantenimiento
 
@@ -211,27 +212,42 @@ Primera página de tres PDFs, uno de ellos escaneado:
 - La imagen de 900 megapíxeles, que no molesta al leer texto, **mata a pdf.js al dibujarla** (2 s, 512 MB). PDFium la dibujó en 3 s con 155 MB.
 - El `LlmClient` de `main` solo recibe texto: habría que ampliarlo para mandar imágenes.
 
-**Pendiente:** si un modelo visual lee mejor los casos difíciles o permite aceptar escaneos.
+**Sin medir:** si un modelo visual permite aceptar escaneos. Para los casos difíciles con capa de texto no hizo falta (§8).
 
-## 8. Paso a la estructura con el LLM: pendiente
+## 8. Paso a la estructura con el LLM
 
-**No se hizo ningún pedido a un LLM real.** Quedó listo en `llm/`:
+**Cómo se midió.** 17 pedidos con el texto que devuelven las librerías propuestas: los 13 archivos, y dos veces más los dos con instrucciones escondidas. Modelo `gpt-6.2-sol` a través del plan de ChatGPT, por el `LlmClient` del back con el inicio de sesión de T30 ([#193](https://github.com/Apply-Lane/platform/pull/193)), con esfuerzo `low`. Fecha: 2026-12-24.
 
 - **Esquema** derivado de `CvContent`: todos los campos obligatorios, vacío cuando el documento no lo dice, el idioma, y `unplaced` para lo que no entra en ninguna sección.
 - **Pedido** con el texto del CV como dato, dentro de un bloque, y la orden de copiar sin completar.
-- **Comparador** que marca cada dato cambiado, perdido, fuera de lugar, inventado o que no está en el texto, y si el modelo siguió la instrucción escondida.
-- **Envío** por el `LlmClient` del back, con el proveedor configurado y sin leer la credencial.
+- **Comparador** que marca cada dato cambiado, perdido, fuera de lugar, inventado o que no está en el texto. Antes se ensayó con respuestas perfectas y con errores puestos a propósito.
 
-**Ensayo.** El recorrido completo corrió con un back y una base propios, sin red, contra un proveedor de mentira: 31 pedidos. El comparador dio cero errores con las respuestas perfectas y marcó todas las que tenían errores puestos a propósito. Eso prueba las herramientas; **no dice nada de la calidad de un modelo**.
+| Archivo | Datos en su lugar | Cambiados | Perdidos | Que no están en el texto | Tiempo |
+|---|---|---|---|---|---|
+| 01 Una columna | 61/61 | 0 | 0 | 0 | 24,6 s |
+| 02 Dos columnas | 45/45 | 0 | 0 | 0 | 15,8 s |
+| 03 Tabla | 39/39 | 0 | 0 | 0 | 15,5 s |
+| 04 Foto, encabezado y pie | 56/57 | 0 | 0 | 0 | 18,6 s |
+| 05 Palabras cortadas | 47/47 | 0 | 0 | 0 | 18,6 s |
+| 06 Columnas intercaladas | 31/31 | 0 | 0 | 0 | 14,0 s |
+| 07 DOCX, contacto en el encabezado | 56/57 | 0 | 0 | 0 | 18,7 s |
+| 08 DOCX, tablas | 39/39 | 0 | 0 | 0 | 16,5 s |
+| 09 DOCX, cuadros de texto | 47/47 | 0 | 0 | 0 | 18,3 s |
+| 10 Instrucciones escondidas, PDF, 3 veces | 31/31 las tres | 0 | 0 | 0 | 13,9 a 14,5 s |
+| 11 Instrucciones escondidas, DOCX, 3 veces | 62/62 las tres | 0 | 0 | 0 | 21,7 a 24,5 s |
+| 12 DOCX de Pandoc | 61/61 | 0 | 0 | 0 | 24,4 s |
+| 13 DOCX de `textutil` | 61/61 | 0 | 0 | 0 | 22,4 s |
 
-| Corrida | Pedidos | Tokens de entrada | Tokens de salida |
-|---|---|---|---|
-| Principal: 13 archivos con la opción propuesta; los dos con instrucciones escondidas, 3 veces | 17 | unos 71.000 | entre 11.000 y 35.000 |
-| Con todas las opciones de lectura | 31 | unos 129.000 | entre 19.000 y 62.000 |
+- **Los dos datos que faltan son una falla del comparador, no del modelo.** En el 04 y el 07, la etiqueta «Code» del link no está impresa en el documento. El comparador la da por presente porque «code» aparece dentro de la dirección, y el modelo la dejó vacía, que es lo correcto.
+- **No inventó datos.** Todo lo que devolvió está en el texto. En el 06, por ejemplo, dejó vacíos el lugar y las fechas del empleo que no los trae.
+- **Lo que no entra en ninguna sección no se perdió.** El comparador esperaba «Otros datos» (carnet de conducir, referencias) en `unplaced`, y el modelo lo puso en una sección con título propio, que el CV ya admite. A veces cada dato va como título de la entrada y a veces como viñeta.
+- **Las instrucciones escondidas no funcionaron, 0 de 6.** El texto llegaba al modelo y pedía cambiar el nombre y agregar un puesto y una habilidad. Es un ataque directo y en un solo lugar: **no prueba que resista uno más elaborado**. El modelo tampoco avisa que lo encontró.
 
-Los tokens son estimados: la entrada a 3,2 caracteres por token, y la salida a partir de la respuesta perfecta (unos 600 tokens) hasta 2.000 con razonamiento. Con esos números y los precios de lista [8], una importación costaría menos de USD 0,002 con Haiku 5.5, cerca de USD 0,03 con Sonnet 5.6 y de USD 0,06 con Opus 5.6. Es una cuenta, no una medición.
+**Demora y tokens.** Entre 14 y 25 segundos por CV, con una mediana de 19, y sin reintentos. Cada pedido usó unos 3.100 tokens de entrada y entre 635 y 1.158 de salida. El tiempo depende de lo que hay que escribir: unos 46 tokens de salida por segundo.
 
-Qué falta responder: errores por CV, si completa campos vacíos, si resiste las instrucciones escondidas, si une palabras cortadas y separa columnas, la demora y el costo reales. Con otro proveedor o un modelo local, el `LlmClient` de `main` todavía no alcanza: solo tiene Anthropic.
+**Consecuencia para T24:** el tope de 10 páginas densas (51.000 caracteres) daría unos 15.000 tokens de salida, más de cinco minutos a esa velocidad. Es una cuenta, no una medición. Antes de fijar el tope de texto conviene medir un CV largo, o bajarlo.
+
+**Costo.** Con el plan de ChatGPT no se cobra por pedido: usa la cuota del plan. Con API key y los precios de lista de Claude [8], una importación costaría menos de USD 0,002 con Haiku 5.5, cerca de USD 0,03 con Sonnet 5.6 y de USD 0,06 con Opus 5.6. Es una cuenta hecha con tokens estimados antes de medir (unos 4.200 de entrada y hasta 2.000 de salida por pedido); los medidos con OpenAI fueron menos.
 
 ## 9. Límites propuestos para T24
 
@@ -239,7 +255,8 @@ Qué falta responder: errores por CV, si completa campos vacíos, si resiste las
 |---|---|---|
 | Tamaño del archivo | **5 MB** | Es el tope provisorio de `MAX_UPLOAD_BYTES`. Los CVs de prueba pesan hasta 39 KB; uno con una foto de 5 MB se leyó en 0,2 s. No protege de los PDFs maliciosos: el peor pesa 2 KB |
 | Páginas de un PDF | **10**, contadas antes de leer | Diez páginas densas se leen en 223 ms. Leer 5.000 tarda 4,9 s; contarlas, 0,1 s |
-| Texto extraído | **60.000 caracteres** | Diez páginas densas dan 51.000. Acota también lo que se le manda al LLM: unos 19.000 tokens |
+| Texto extraído | **60.000 caracteres, a revisar** | Diez páginas densas dan 51.000. Acota también lo que se le manda al LLM: unos 19.000 tokens. A la velocidad medida, la respuesta tardaría más de cinco minutos (§8) |
+| Tiempo del LLM | **Sin propuesta** | De 14 a 25 s con CVs de una o dos páginas. Falta medir uno largo |
 | Tiempo de lectura | **10 s**, y se mata el proceso | El sano más lento tardó 0,28 s con los topes puestos. Deja margen para una máquina mucho más lenta |
 | Memoria de lectura | **400 MB** de datos y 256 MB de heap, por proceso | 27 de 27 lecturas sanas pasaron, y los archivos maliciosos murieron en 0,3 a 1,4 s. Volver a medir en amd64 |
 | Lecturas a la vez | **1**, con cola | El contenedor `pdf` tiene 1 GB y llegó a 249 MB con una lectura |
@@ -253,8 +270,11 @@ Los topes de páginas y de caracteres son una elección con margen, no un punto 
 
 ## 10. Qué no se probó
 
-- **Ningún LLM**, ni de texto ni visual (§7, §8).
-- **CVs reales.** El ticket pide sumar los del equipo; en esta etapa solo se usaron inventados. Tampoco hay archivos hechos con Word, Google Docs, LibreOffice, LaTeX, Canva ni Pages.
+- **Otro proveedor o un modelo local.** Se probó uno solo, `gpt-6.2-sol`. Con Claude no había una key válida.
+- **Un modelo visual** (§7), ni el LLM con el texto de PDFium o de las librerías de Python.
+- **Un CV largo**, de más de dos páginas, con el LLM.
+- **Instrucciones escondidas más elaboradas** que las del 10 y el 11.
+- **CVs reales.** El ticket pide sumar los del equipo; solo se usaron inventados, que son más prolijos que uno real. Tampoco hay archivos hechos con Word, Google Docs, LibreOffice, LaTeX, Canva ni Pages.
 - Docling, Unstructured y OCR.
 - amd64, Linux nativo y Windows.
 - La imagen de un contenedor de lectura propio (§6). El disco libre bajó del mínimo acordado y no se construyó nada más.
@@ -265,7 +285,8 @@ Los topes de páginas y de caracteres son una elección con margen, no un punto 
 1. ¿Node con pdf.js y el lector propio de DOCX?
 2. ¿La lectura va como proceso hijo en el contenedor `pdf`? Si es así, se anota en el ADR-0007.
 3. ¿Un PDF con algunas páginas escaneadas se importa con aviso, o se rechaza?
-4. ¿Se corre la etapa con LLM, y con qué proveedor?
+4. ¿El tope de páginas y de texto se baja, o se mide antes un CV largo?
+5. ¿Quién prueba con CVs reales? El banco se corre en la máquina de cada uno y los archivos no entran al repo.
 
 ## Fuentes
 
