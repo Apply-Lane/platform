@@ -21,6 +21,8 @@ titulares:
   skill de elayadesign (MIT). El detalle está en .claude/skills/README.md.
 - docs/design/referencias/: las capturas de interfaces de terceros, incluidas
   solo como referencia.
+- back/src/cv/template/fonts/: la tipografía Geist, de Vercel y
+  basement.studio (SIL Open Font License 1.1, ver OFL.txt en esa carpeta).
 - Las dependencias que instala npm y las imágenes base de Docker.
 
 ----------------------------------------------------------------------------

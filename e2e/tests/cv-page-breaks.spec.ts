@@ -34,6 +34,12 @@ function firstWordsInPreview(page: Page) {
   });
 }
 
+function nextPreview(page: Page) {
+  return page.waitForResponse(
+    (response) => response.request().method() === 'POST' && response.url().endsWith('/cv-preview'),
+  );
+}
+
 /** Desde el contenedor `backend`, porque `pdf` no publica puertos. */
 const PRINT = `
   const print = async (body) => {
@@ -70,8 +76,11 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page 
   test.setTimeout(240_000);
   await page.goto('/base-cvs/new');
   await page.getByLabel('Nombre').fill('Saltos de página');
+  // El editor pide el papel del CV vacío al abrirse. Sin esperarla, esa respuesta puede pasar por la del primer CV.
+  const blank = nextPreview(page);
   await page.getByRole('button', { name: 'Crear CV base' }).click();
   await expect(page.getByLabel('Nombre completo')).toBeEditable();
+  await blank;
 
   const shell = await (await page.request.get('/cv-preview')).text();
   let generated: ReturnType<typeof generateCvs>[number];
@@ -85,9 +94,7 @@ test('la vista previa corta las páginas donde las corta el PDF', async ({ page 
   const documents: string[] = [];
   for (const [index, cv] of generateCvs(CVS, SEED).entries()) {
     generated = cv;
-    const answer = page.waitForResponse(
-      (response) => response.request().method() === 'POST' && response.url().endsWith('/cv-preview'),
-    );
+    const answer = nextPreview(page);
     await page.getByLabel('Título').fill(`CV ${index}`);
     const { html } = await (await answer).json();
     await expect(page.frameLocator('iframe').locator('main')).toContainText(cv.contact.headline);

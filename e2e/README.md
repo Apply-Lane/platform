@@ -37,7 +37,7 @@ En cada pantalla recorrida, llamando a `expectScreenOk(page)`:
 - Sin scroll horizontal, ni en la página ni en un contenedor.
 - Sin fallas de accesibilidad graves según axe (impacto `serious` o `critical`).
 
-Captura y video de cada test se guardan siempre, pase o falle, para usarlos como evidencia en el PR. La traza, en local siempre y en la CI solo de los tests que fallan: los artefactos de un repo privado en plan Free comparten 500 MB. En la CI todo eso sale en el reporte HTML, que se sube como artefacto `e2e-report-attempt-<n>` de la corrida y dura 7 días: se descarga desde el resumen de la corrida en GitHub Actions, se descomprime y se abre con `npx playwright show-report <carpeta>`. Una traza se abre con `npx playwright show-trace <archivo>.zip` o en [trace.playwright.dev](https://trace.playwright.dev/).
+Captura y video de cada test se guardan siempre, pase o falle, para usarlos como evidencia en el PR. La traza, en local siempre y en la CI solo de los tests que fallan: con la de todos, el reporte pesa casi 2 GB. En la CI todo eso sale en el reporte HTML, que se sube como artefacto `e2e-report-attempt-<n>` de la corrida y dura 7 días: se descarga desde el resumen de la corrida en GitHub Actions, se descomprime y se abre con `npx playwright show-report <carpeta>`. Una traza se abre con `npx playwright show-trace <archivo>.zip` o en [trace.playwright.dev](https://trace.playwright.dev/).
 
 ## Cómo sumar un recorrido
 
