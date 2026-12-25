@@ -1,0 +1,17 @@
+{ "language": "en",
+  "unplaced": ["Open to relocation"],
+  "content": {
+    "contact": { "fullName": "Tobias Fenwick-Ito", "headline": "Product designer", "email": "tobias@example.org", "location": "Leeds, UK",
+      "links": [{ "label": "Portfolio", "url": "https://example.org/fenwick-ito" }] },
+    "summary": null,
+    "experience": [
+      { "company": "Harbour Notes", "role": "Senior product designer", "location": "Remote", "dates": { "start": "2021", "end": null, "current": true },
+        "bullets": ["Led the redesign of the onboarding flow; activation went from 31% to 46%.", "Built a component library of 58 elements shared by four teams.", "Ran weekly usability sessions with first-time customers."] },
+      { "company": "Copperfield Transit", "role": "UX designer", "location": "Leeds", "dates": { "start": "2017", "end": "2021", "current": false },
+        "bullets": ["Designed ticket machines used in 40 stations, with large-type and high-contrast modes.", "Cut the ticket purchase from nine steps to four."] } ],
+    "education": [ { "institution": "Northmoor College of Art", "degree": "BA Graphic Design", "dates": { "start": "2013", "end": "2016", "current": false }, "bullets": [] } ],
+    "projects": [],
+    "skills": [ { "name": "Design", "skills": ["Prototyping", "Design systems", "Accessibility"] }, { "name": "Tools", "skills": ["Figma", "Blender", "HTML", "CSS"] } ],
+    "languages": [ { "language": "English", "level": "Native" }, { "language": "Japanese", "level": "Conversational" } ],
+    "certifications": [],
+    "customSections": [ { "title": "Awards", "items": [ { "title": "Transit Design Prize", "subtitle": "Northern Transport Forum", "dates": { "start": "2020", "end": "2020", "current": false }, "bullets": ["Shortlisted for the accessible ticket machine."] } ] } ] } }

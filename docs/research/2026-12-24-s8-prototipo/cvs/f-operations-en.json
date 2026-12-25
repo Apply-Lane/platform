@@ -1,0 +1,17 @@
+{ "language": "en",
+  "unplaced": ["Full driving licence"],
+  "content": {
+    "contact": { "fullName": "Dermot Achterberg", "headline": "Operations coordinator", "phone": "+353 1 555 0163", "location": "Cork, Ireland", "links": [] },
+    "summary": { "text": "Operations coordinator used to busy warehouses, tight schedules and clear handovers." },
+    "experience": [
+      { "company": "Quayside Logistics", "role": "Operations coordinator", "location": "Cork", "dates": { "start": "2020-05", "end": "2025-09", "current": false },
+        "bullets": ["Scheduled 60 drivers across three depots.", "Reduced late departures from 12% to 3% in one year."] },
+      { "company": "Greenferry Foods", "role": "Warehouse supervisor", "location": "Limerick", "dates": { "start": "2016-01", "end": "2020-04", "current": false },
+        "bullets": ["Supervised a night shift of 14 people.", "Introduced a labelling system that halved picking errors."] },
+      { "company": "Dockside Market", "role": "Stock assistant", "dates": { "start": null, "end": null, "current": false }, "bullets": [] } ],
+    "education": [ { "institution": "Lee Valley Technical College", "degree": "Diploma in Logistics", "dates": { "start": null, "end": "2015", "current": false }, "bullets": [] } ],
+    "projects": [],
+    "skills": [ { "name": "Skills", "skills": ["Route planning", "Forklift operation", "Inventory control"] } ],
+    "languages": [],
+    "certifications": [ { "name": "Manual handling instructor", "date": "2022-03" } ],
+    "customSections": [] } }
