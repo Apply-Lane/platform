@@ -1,0 +1,21 @@
+{ "language": "en",
+  "unplaced": ["References available on request"],
+  "content": {
+    "contact": { "fullName": "Priya Lindqvist", "email": "priya.lindqvist@example.com", "phone": "+46 8 555 0107", "location": "Uppsala, Sweden",
+      "links": [{ "label": "Website", "url": "https://example.com/priya" }, { "label": "Code", "url": "https://example.com/code/plindqvist" }] },
+    "summary": { "text": "Data analyst who turns messy operational data into decisions. Comfortable from SQL modelling to presenting results to a board." },
+    "experience": [
+      { "company": "Fjordline Energy", "role": "Data analyst", "location": "Uppsala", "dates": { "start": "2023-02", "end": null, "current": true },
+        "bullets": ["Forecast hourly demand for 90,000 households with a 4.1% mean error.", "Wrote the data quality checks that run on 120 tables every night."] },
+      { "company": "Fjordline Energy", "role": "Analytics intern", "location": "Uppsala", "dates": { "start": "2022-06", "end": "2022-12", "current": false },
+        "bullets": ["Documented the meter pipeline and removed 18 unused reports."] },
+      { "company": "Café Solkatt", "role": "Barista", "dates": { "start": "2019-09", "end": "2022-05", "current": false },
+        "bullets": ["Trained seven new colleagues while studying full time."] } ],
+    "education": [ { "institution": "Mälarhamn University", "degree": "MSc Statistics", "area": "Time series", "dates": { "start": "2020-09", "end": "2022-06", "current": false }, "bullets": ["Thesis on short-term load forecasting."] } ],
+    "projects": [
+      { "name": "Snowmelt", "url": "https://example.com/snowmelt", "dates": { "start": "2024-01", "end": "2024-04", "current": false }, "technologies": ["Python", "DuckDB"], "bullets": ["Open dataset of river levels in 30 locations."] },
+      { "name": "Bus or bike", "technologies": ["R"], "bullets": ["Compares commute times by weather."] } ],
+    "skills": [ { "name": "Languages", "skills": ["Python", "R", "SQL"] }, { "name": "Tools", "skills": ["dbt", "Airflow", "Power BI"] } ],
+    "languages": [ { "language": "English", "level": "C2" }, { "language": "Swedish", "level": "C1" }, { "language": "Hindi", "level": "Native" } ],
+    "certifications": [],
+    "customSections": [] } }

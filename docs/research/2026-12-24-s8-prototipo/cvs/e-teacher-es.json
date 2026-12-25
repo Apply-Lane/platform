@@ -1,0 +1,18 @@
+{ "language": "es",
+  "unplaced": ["Movilidad propia"],
+  "content": {
+    "contact": { "fullName": "Lucía Ferreyra Etchegoyen", "headline": "Profesora de física", "email": "lucia.ferreyra@example.org", "phone": "+598 99 555 014", "location": "Montevideo, Uruguay", "links": [] },
+    "summary": { "text": "Profesora de física con experiencia en educación pública y divulgación científica. Diseño experimentos de bajo costo y formo a otros docentes en su uso." },
+    "experience": [
+      { "company": "Liceo Costa Oriental", "role": "Profesora de física", "location": "Montevideo", "dates": { "start": "2018-03", "end": null, "current": true },
+        "bullets": ["Dicto clases a seis grupos y coordino el laboratorio de ciencias.", "Conseguí financiamiento para equipar el aula con sensores reutilizables."] },
+      { "company": "Museo de la Luz", "role": "Guía científica", "location": "Colonia", "dates": { "start": "2015-02", "end": "2017-12", "current": false },
+        "bullets": ["Planifiqué visitas para más de 9.000 estudiantes.", "Redacté las fichas de los experimentos de óptica y fluidos."] } ],
+    "education": [ { "institution": "Instituto de Formación Docente del Este", "degree": "Profesorado de Física", "dates": { "start": "2010", "end": "2014", "current": false }, "bullets": [] } ],
+    "projects": [],
+    "skills": [ { "name": "Enseñanza", "skills": ["Planificación", "Evaluación formativa"] }, { "name": "Herramientas", "skills": ["Arduino", "GeoGebra", "LaTeX"] } ],
+    "languages": [ { "language": "Español", "level": "Nativo" }, { "language": "Francés", "level": "B1" } ],
+    "certifications": [],
+    "customSections": [
+      { "title": "Voluntariado", "items": [ { "title": "Tutora", "subtitle": "Red de Apoyo Escolar", "dates": { "start": "2016", "end": "2019", "current": false }, "bullets": ["Acompañé a quince chicos en matemática."] } ] },
+      { "title": "Publicaciones", "items": [ { "title": "Óptica con materiales de cocina", "subtitle": "Revista Aula Abierta", "dates": { "start": "2021-08", "end": "2021-08", "current": false }, "bullets": [] } ] } ] } }

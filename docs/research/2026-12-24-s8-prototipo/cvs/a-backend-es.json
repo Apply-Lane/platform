@@ -1,0 +1,21 @@
+{ "language": "es",
+  "unplaced": ["Referencias a pedido", "Registro de conducir categoría B1"],
+  "content": {
+    "contact": { "fullName": "Marina Quiroga Paz", "headline": "Desarrolladora backend", "email": "marina.quiroga@example.com", "phone": "+54 9 11 5555 0142", "location": "Rosario, Argentina",
+      "links": [{ "label": "GitHub", "url": "https://example.com/git/marina-quiroga" }] },
+    "summary": { "text": "Desarrolladora backend con siete años de experiencia en sistemas de pagos y logística. Trabajo con Java, Kotlin y PostgreSQL, y me interesa que los servicios sean fáciles de operar." },
+    "experience": [
+      { "company": "Pagos del Litoral", "role": "Desarrolladora backend senior", "location": "Rosario", "dates": { "start": "2022-03", "end": null, "current": true },
+        "bullets": ["Diseñé el servicio de conciliación que procesa 1,2 millones de operaciones por día.", "Bajé el tiempo de respuesta del cobro con tarjeta de 900 ms a 210 ms.", "Coordiné la migración de 14 servicios a Kubernetes sin cortes para los comercios."] },
+      { "company": "Cargas Andinas", "role": "Desarrolladora backend", "dates": { "start": "2019-06", "end": "2022-02", "current": false },
+        "bullets": ["Construí la API de seguimiento de envíos en Kotlin y Spring Boot.", "Escribí pruebas de contrato entre seis equipos y reduje los errores de integración a la mitad."] },
+      { "company": "Estudio Ñandú", "role": "Programadora junior", "location": "Santa Fe", "dates": { "start": "2017-08", "end": "2019-05", "current": false },
+        "bullets": ["Mantuve sitios en PHP para doce clientes de la región.", "Automaticé los respaldos nocturnos con scripts de Bash."] } ],
+    "education": [
+      { "institution": "Universidad del Paraná Medio", "degree": "Licenciatura en Sistemas", "dates": { "start": "2013", "end": "2018", "current": false }, "bullets": ["Promedio 8,7."] },
+      { "institution": "Instituto Austral de Datos", "degree": "Especialización en Bases de Datos", "area": "Ingeniería de datos", "dates": { "start": "2025-03", "end": null, "current": true }, "bullets": [] } ],
+    "projects": [ { "name": "Turnero abierto", "url": "https://example.com/turnero", "technologies": ["Kotlin", "SQLite"], "bullets": ["Aplicación de turnos para centros vecinales, usada en tres barrios."] } ],
+    "skills": [ { "name": "Lenguajes", "skills": ["Java", "Kotlin", "SQL", "C#"] }, { "name": "Infraestructura", "skills": ["Docker", "Kubernetes", "Terraform"] } ],
+    "languages": [ { "language": "Español", "level": "Nativo" }, { "language": "Inglés", "level": "B2" } ],
+    "certifications": [ { "name": "Administración de PostgreSQL", "issuer": "Academia Delta", "date": "2023-11" } ],
+    "customSections": [] } }

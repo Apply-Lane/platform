@@ -1,0 +1,16 @@
+{ "language": "es",
+  "unplaced": ["Disponibilidad para viajar"],
+  "content": {
+    "contact": { "fullName": "Hernán Ibarrola Sosa", "headline": "Contador público", "email": "h.ibarrola@example.net", "phone": "(0351) 555-0199", "location": "Córdoba", "links": [] },
+    "summary": { "text": "Contador con foco en impuestos y cierres mensuales para empresas medianas." },
+    "experience": [
+      { "company": "Molinos Tres Arroyos", "role": "Jefe de contabilidad", "location": "Córdoba", "dates": { "start": "2020-01", "end": null, "current": true },
+        "bullets": ["Lidero un equipo de cinco personas y el cierre mensual en cuatro días hábiles.", "Reemplacé 23 planillas por un tablero único de costos."] },
+      { "company": "Estudio Belgrano y Asociados", "role": "Analista impositivo", "location": "Villa María", "dates": { "start": "2015-04", "end": "2019-12", "current": false },
+        "bullets": ["Liquidé IVA, Ganancias e Ingresos Brutos de 35 clientes.", "Preparé las respuestas a ocho inspecciones, todas cerradas sin multa."] } ],
+    "education": [ { "institution": "Universidad de las Sierras Chicas", "degree": "Contador Público", "dates": { "start": "2009", "end": "2015", "current": false }, "bullets": [] } ],
+    "projects": [],
+    "skills": [ { "name": "Sistemas", "skills": ["Tango", "SAP", "Excel avanzado"] }, { "name": "Normas", "skills": ["NIIF", "Resoluciones técnicas"] } ],
+    "languages": [ { "language": "Portugués", "level": "Intermedio" } ],
+    "certifications": [ { "name": "Normas NIIF para pymes", "issuer": "Consejo Serrano" }, { "name": "Auditoría interna", "issuer": "Instituto Pampa", "date": "2021" } ],
+    "customSections": [] } }

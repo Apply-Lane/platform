@@ -1,0 +1,14 @@
+{
+  "name": "s8-lab",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hyzyla/pdfium": "3.0.1",
+    "@napi-rs/canvas": "1.2.1",
+    "mammoth": "1.13.1",
+    "officeparser": "8.9.1",
+    "pdfjs-dist": "6.5.438",
+    "saxes": "6.0.0",
+    "yauzl": "3.4.0"
+  }
+}
