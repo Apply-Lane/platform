@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { requestSignal } from './abort.js';
 import { AnthropicAdapter } from './anthropic.adapter.js';
+import { ChatGptAdapter } from './chatgpt/chatgpt.adapter.js';
 import {
   LlmClient,
   type LlmCheck,
@@ -10,8 +11,8 @@ import {
   type LlmRequest,
   type LlmResult,
 } from './llm-client.js';
-import { LlmError, LlmValidationError } from './llm-error.js';
-import { LlmSettingsStore } from './llm-settings.store.js';
+import { ACCOUNT_PROBLEMS, LlmError, LlmValidationError, type LlmErrorCode } from './llm-error.js';
+import { LlmSettingsStore, type StoredLlmSettings } from './llm-settings.store.js';
 import type { ProviderAdapter } from './provider-adapter.js';
 
 const REQUEST_TIMEOUT_MS = 120_000;
@@ -27,13 +28,15 @@ export class ProviderLlmClient extends LlmClient {
   constructor(
     private readonly store: LlmSettingsStore,
     anthropic: AnthropicAdapter,
+    chatGpt: ChatGptAdapter,
   ) {
     super();
-    this.adapters = { anthropic };
+    this.adapters = { anthropic, openai: chatGpt };
   }
 
   async generate<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
-    const settings = await this.store.find(request.accountId);
+    const stored = await this.store.read(request.accountId);
+    const { settings } = stored;
     if (!settings) throw new LlmError('not_configured');
     const { provider, credential } = settings;
     const model = settings.model.id;
@@ -65,13 +68,17 @@ export class ProviderLlmClient extends LlmClient {
         const reply = parseReply(text, request.output);
         if (reply.ok) {
           const durationMs = call.succeeded({ attempts, ...usage });
+          await this.recordUse(request.accountId, stored, null);
           return { value: reply.value, provider, model, usage, durationMs, attempts };
         }
         input = correctionOf(request.input, text, reply.reason);
       }
       throw new LlmError('invalid_output');
     } catch (error) {
-      if (error instanceof LlmError) throw call.failed(error, { attempts, ...usage });
+      if (error instanceof LlmError) {
+        await this.recordUse(request.accountId, stored, error.code);
+        throw call.failed(error, { attempts, ...usage });
+      }
       call.crashed({ attempts, ...usage });
       throw error;
     }
@@ -101,6 +108,22 @@ export class ProviderLlmClient extends LlmClient {
     }
   }
 
+  /** Deja a la vista en Cuenta › LLM que el plan no se puede usar, y lo saca cuando un pedido sale bien. */
+  private async recordUse(
+    accountId: string,
+    { revision, settings }: StoredLlmSettings,
+    problem: LlmErrorCode | null,
+  ): Promise<void> {
+    if (settings?.credential.type !== 'chatgpt_plan') return;
+    const isNews = problem === null ? settings.lastCheck.problem !== null : ACCOUNT_PROBLEMS.includes(problem);
+    if (!isNews) return;
+    try {
+      await this.store.recordCheck(accountId, revision, { checkedAt: new Date(), problem });
+    } catch {
+      this.logger.warn('No se pudo anotar cómo terminó el pedido al LLM', { result: problem ?? 'ok' });
+    }
+  }
+
   /** Un registro por llamada, sin el contenido. */
   private startCall(call: { task: string; provider: LlmProvider; model: string | null }) {
     const startedAt = performance.now();
@@ -120,6 +143,7 @@ export class ProviderLlmClient extends LlmClient {
           ...data,
           providerStatus: failure.provider.status,
           providerCode: failure.provider.code,
+          providerParam: failure.provider.param,
         });
         return failure;
       },

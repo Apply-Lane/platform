@@ -57,6 +57,7 @@ describe('Configuración del LLM', () => {
         provider: 'anthropic',
         model: { id: 'claude-test-large', name: 'Claude Prueba Grande' },
         apiKeyHint: 'A1b2',
+        credentialType: 'api_key',
         lastCheck: { checkedAt: expect.stringMatching(ISO), problem: null },
       },
     });
@@ -337,7 +338,7 @@ describe('Guardado de la API key', () => {
     expect(stored).toContain('claude-test-large');
     expect(stored).not.toContain(KEY);
     expect(stored).not.toContain('A1b2');
-    expect(stored).not.toContain('api_key');
+    expect(stored).not.toContain('"type":"api_key"');
   });
 
   it('la clave maestra se genera al arrancar, solo la lee el back y sobrevive a un reinicio', async () => {

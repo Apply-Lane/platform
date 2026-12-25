@@ -1,10 +1,10 @@
 import type { LlmError } from './llm-error.js';
 
-export const LLM_PROVIDERS = ['anthropic'] as const;
+export const LLM_PROVIDERS = ['anthropic', 'openai'] as const;
 export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 
-/** Una unión con un solo caso por ahora: el plan de ChatGPT suma el suyo (ADR-0008 §4). */
-export type LlmCredential = { type: 'api_key'; apiKey: string };
+/** Con el plan de ChatGPT no viaja ningún token: vencen, y los da `ChatGptSessions` en cada pedido (ADR-0008 §4). */
+export type LlmCredential = { type: 'api_key'; apiKey: string } | { type: 'chatgpt_plan'; accountId: string };
 
 export type JsonSchema = Record<string, unknown>;
 

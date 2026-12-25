@@ -125,6 +125,26 @@ export const PROBLEMS = {
     title: 'Respuesta inválida del modelo',
     detail: 'La respuesta del modelo no tiene el formato pedido.',
   },
+  llm_session_expired: {
+    status: 409,
+    title: 'Sesión de ChatGPT vencida',
+    detail: 'Hay que volver a conectar la cuenta de ChatGPT.',
+  },
+  llm_plan_quota_exceeded: {
+    status: 502,
+    title: 'Cuota del plan agotada',
+    detail: 'ChatGPT informó que se llegó al límite de uso del plan o de esta app.',
+  },
+  llm_plan_not_eligible: {
+    status: 502,
+    title: 'El plan no sirve',
+    detail: 'La cuenta de ChatGPT no puede usar su plan en otras apps.',
+  },
+  llm_plan_permission_denied: {
+    status: 502,
+    title: 'Sin permiso para usar el plan',
+    detail: 'ChatGPT rechazó el permiso para usar el plan en este pedido.',
+  },
   llm_provider_error: {
     status: 502,
     title: 'Error del proveedor',

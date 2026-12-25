@@ -29,6 +29,8 @@ export interface DialogForm extends ActionForm {
 
 export interface ActionFormOptions<T> {
   onSuccess?: (data: T) => void;
+  /** Para lo que cambia fuera del formulario: el error ya queda en `error`. */
+  onFailure?: (error: ActionError) => void;
   /** Qué decir si se pierde la respuesta. Para lo que crea algo: puede haberse creado, y repetirlo lo duplica. */
   unanswered?: string;
   /**
@@ -62,7 +64,7 @@ export function useDialogForm<T>(action: FormAction<T>, options: ActionFormOptio
 
 function useSubmission<T>(
   action: FormAction<T>,
-  { onSuccess, unanswered, before }: ActionFormOptions<T>,
+  { onSuccess, onFailure, unanswered, before }: ActionFormOptions<T>,
   timeoutMs?: number,
 ): DialogForm {
   const id = useId();
@@ -138,7 +140,10 @@ function useSubmission<T>(
       setReleased(true);
       if (!answer) return setError(TIMED_OUT);
       if (answer !== 'redirected') {
-        if (!answer.ok) return setError(answer.error);
+        if (!answer.ok) {
+          setError(answer.error);
+          return onFailure?.(answer.error);
+        }
         onSuccess?.(answer.data);
       }
       element.closest('dialog')?.close();
@@ -172,8 +177,9 @@ function useSubmission<T>(
       const outcome = (answer = result);
       // Lo que cambia después de un `await` va en su propia transición (guía de Next, «interactive apps»).
       startTransition(() => {
-        if (outcome.ok) onSuccess?.(outcome.data);
-        else setError(outcome.error);
+        if (outcome.ok) return onSuccess?.(outcome.data);
+        setError(outcome.error);
+        onFailure?.(outcome.error);
       });
     });
   }

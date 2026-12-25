@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { ProblemDto } from '../problem/index.js';
-import { LLM_PROVIDERS, type LlmProvider } from './llm-client.js';
+import { LLM_PROVIDERS, type LlmCredential, type LlmProvider } from './llm-client.js';
 
 const MODEL_MAX_LENGTH = 200;
 const KEY_LENGTH = { minLength: 20, maxLength: 500 };
@@ -14,6 +14,8 @@ const PRINTABLE = /^\P{C}*$/u;
 
 const PROVIDER = { enum: LLM_PROVIDERS, enumName: 'LlmProvider' } as const;
 
+const CREDENTIAL_TYPES = ['api_key', 'chatgpt_plan'] as const satisfies LlmCredential['type'][];
+
 const trimmed = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
 
 class LlmProviderInputDto {
@@ -24,7 +26,8 @@ class LlmProviderInputDto {
   @ApiPropertyOptional({
     ...KEY_LENGTH,
     writeOnly: true,
-    description: 'API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa.',
+    description:
+      'API key del proveedor. Si falta, se usa la guardada. Ninguna respuesta la devuelve completa. `openai` no la lleva: usa la cuenta de ChatGPT conectada.',
   })
   @trimmed()
   @IsOptional()
@@ -81,11 +84,25 @@ export class LlmCheckDto extends LlmCheckOutcomeDto {
 export class LlmSettingsDto {
   @ApiProperty(PROVIDER) provider: LlmProvider;
   @ApiProperty() model: LlmModelDto;
-  @ApiProperty({ description: 'Los últimos 4 caracteres de la API key.' }) apiKeyHint: string;
+  @ApiProperty({ enum: CREDENTIAL_TYPES, enumName: 'LlmCredentialType' }) credentialType: LlmCredential['type'];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Los últimos 4 caracteres de la API key. `null` si no se usa una.',
+  })
+  apiKeyHint: string | null;
   @ApiProperty({ description: 'Última prueba de esta configuración.' }) lastCheck: LlmCheckOutcomeDto;
 }
 
 export class LlmStatusDto {
   @ApiProperty({ type: LlmSettingsDto, nullable: true, description: '`null` si no hay un LLM configurado.' })
   settings: LlmSettingsDto | null;
+}
+
+export class SavedLlmSettingsDto extends LlmStatusDto {
+  @ApiPropertyOptional({
+    description:
+      'Solo si al guardar se cerró una sesión de ChatGPT: si OpenAI confirmó la baja. Los tokens se borraron igual.',
+  })
+  chatGptRevoked?: boolean;
 }

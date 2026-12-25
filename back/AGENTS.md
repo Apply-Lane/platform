@@ -68,7 +68,7 @@ Borrar un CV base (`CvRepository.deleteBase`) borra lo que cuelga de él en `cv`
 ## Configuración y logs
 
 - **Quién puede llamar a la API** (`src/request-guard.ts`): solo JSON, desde el mismo origen o sin navegador, y con un `Host` conocido. Un contenedor nuevo que le hable al back por otro nombre, o una ruta que reciba archivos, se suma ahí.
-- **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`. `ANTHROPIC_API_URL` queda afuera de los dos a propósito: solo la cambian los tests.
+- **Variable de entorno nueva**: en `src/config/config.ts` (esquema y `AppConfig`), `compose.yaml` y `.env.example`. `ANTHROPIC_API_URL`, `OPENAI_AUTH_URL` y `OPENAI_API_URL` quedan afuera de los dos a propósito: solo las cambian los tests.
 - **Logs**: `new Logger('Contexto')`, con los datos como parámetro: `this.logger.log('Análisis terminado', { analysisId, durationMs })`.
 - **Se loguean ids, conteos, duraciones y resultados, nunca contenido**: ni cuerpos de pedidos, ni texto de un CV o una oferta, ni API keys (§5.8). El nombre de una credencial nueva se suma a la lista de `src/logging/json-logger.ts`.
 
@@ -83,9 +83,10 @@ El módulo que lo necesita importa `LlmModule` y pide `LlmClient` en el construc
 - `generate({ accountId, task, instructions, input, output, maxOutputTokens, effort })` devuelve el valor ya validado. El esquema y su `parse` son del módulo que llama. `parse` tira un `LlmValidationError` con un mensaje que diga qué campo está mal: el modelo lo recibe en el reintento. Cualquier otro error de `parse` es una falla del código y se propaga.
 - Todo error es un `LlmError`. Si nadie lo atrapa, responde el problema `llm_<code>`, que el front ya sabe mostrar; sin configurar es `llm_not_configured`.
 - `timeoutMs` y `signal` son opcionales. Un pedido que alguien espera lleva `timeoutMs`: sin él, puede tardar lo que pida el proveedor antes de reintentar.
-- **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy son la API key y el texto de la oferta.
+- **Un dato nuevo que sale hacia el proveedor** suma su línea en `front/src/llm/llm-privacy.tsx`, en el mismo PR: la pantalla dice solo lo que ya se envía. Hoy son la credencial y el texto de la oferta.
 - **Lo que contesta el modelo se comprueba en `parse`**, no solo en el prompt. El texto que escribió otra persona va en `input`, en un bloque que no puede cerrar, y nunca en `instructions`. `src/job-posting/job-posting.extractor.ts` es el ejemplo: el modelo copia fragmentos y el código descarta los que no están en la oferta.
 - **Un pedido que alguien espera se cancela si se va**: `@ClientSignal()` (`src/client-signal/`) da el `signal`.
+- **La sesión de ChatGPT** es de `src/llm/chatgpt/` (ADR-0008, actualización del 2026-12-24). Para usar el plan, el token de acceso se pide siempre a `ChatGptSessions`, que lo renueva. Fuera de esa carpeta, `LlmSettingsService` recibe la sesión que se cerró al guardar una API key, solo para darla de baja. Ningún otro código tiene los tokens, y nadie los loguea. `test/fake-openai.ts` contesta como OpenAI y rechaza lo que OpenAI rechazaría.
 - En los tests: `startAsNewAccount(undefined, undefined, { llm: new FakeLlmClient().reply('<task>', valor) })`. `test/llm-client.e2e-spec.ts` tiene el ejemplo.
 
 ## Tests

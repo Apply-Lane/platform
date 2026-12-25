@@ -9,7 +9,7 @@ test.beforeEach(({ llm }) => void llm);
 const sidebar = (page: Page) => page.getByRole('complementary');
 
 async function check(page: Page, key: string) {
-  await page.getByLabel('API key').fill(key);
+  await page.getByLabel('API key', { exact: true }).fill(key);
   await page.getByRole('button', { name: 'Probar conexión' }).click();
 }
 
@@ -35,7 +35,7 @@ test.describe('LLM', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Configuración guardada. La conexión funciona.')).toBeVisible();
     await expect(page.getByText('••••A1b2')).toBeVisible();
-    await expect(page.getByLabel('API key')).toHaveValue('');
+    await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
     await expect(sidebar(page)).toContainText(/Claude Prueba Grande\s*Probado el/);
     await expectScreenOk(page);
 
@@ -47,7 +47,7 @@ test.describe('LLM', () => {
     await expectScreenOk(page);
     await page.keyboard.press('Escape');
 
-    await page.getByLabel('API key').fill(KEYS.invalid);
+    await page.getByLabel('API key', { exact: true }).fill(KEYS.invalid);
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByText('Configuración guardada, pero la prueba falló.')).toBeVisible();
     await expect(page.getByText('••••Z9y8')).toBeVisible();
@@ -60,7 +60,7 @@ test.describe('LLM', () => {
     await expectScreenOk(page);
     await dialog.getByRole('button', { name: 'Borrar configuración' }).click();
     await expect(page.getByText('Configuración borrada.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Conectar Claude' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Usar una API key de Claude' })).toBeFocused();
     await expect(page.getByText('LLM configurado')).toHaveCount(0);
     await expect(sidebar(page)).toContainText('LLM sin configurar');
     await expect(page.getByLabel('Modelo')).toBeDisabled();
@@ -85,7 +85,7 @@ test.describe('LLM', () => {
     const other = await context.newPage();
     await other.goto('/account/llm');
 
-    await page.getByLabel('API key').fill(KEYS.slow);
+    await page.getByLabel('API key', { exact: true }).fill(KEYS.slow);
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('button', { name: 'Guardando' })).toBeDisabled();
     await other.getByRole('button', { name: 'Borrar configuración' }).click();
@@ -93,8 +93,8 @@ test.describe('LLM', () => {
     await expect(other.getByText('Configuración borrada.')).toBeVisible();
 
     await expect(page.getByText('La configuración cambió mientras probábamos')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Conectar Claude' })).toBeVisible();
-    await expect(page.getByLabel('API key')).toHaveValue('');
+    await expect(page.getByRole('heading', { name: 'Usar una API key de Claude' })).toBeVisible();
+    await expect(page.getByLabel('API key', { exact: true })).toHaveValue('');
     await expect(sidebar(page)).toContainText('LLM sin configurar');
     await expectScreenOk(page);
   });

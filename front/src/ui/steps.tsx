@@ -2,7 +2,7 @@ const steps = [
   { title: 'Cargá un CV base', text: 'Con eso ya podés editarlo y exportarlo a PDF.' },
   {
     title: 'Configurá tu LLM',
-    text: 'Es opcional. Con tu API key de Claude, los datos de una oferta se completan solos.',
+    text: 'Es opcional. Con tu plan de ChatGPT o una API key de Claude, los datos de una oferta se completan solos.',
   },
   { title: 'Pegá una oferta', text: 'El análisis te dice si tu CV se lee bien y revisa años, brechas e idioma.' },
 ];

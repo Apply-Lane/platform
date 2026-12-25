@@ -1,37 +1,36 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { LlmCheck, LlmProvider, LlmSettings, LlmStatus } from '@/api/client';
-import { describeError, type Problem } from '@/api/problem';
+import type { LlmCheck, LlmProvider, LlmSettings, SavedLlmSettings } from '@/api/client';
 import type { FormAction } from '@/api/result';
 import { SelectField, TextField } from '@/forms/fields';
 import { useActionForm } from '@/forms/use-action-form';
 import { useHydrated } from '@/forms/use-hydrated';
 import { Button } from '@/ui/button';
-import { InlineError } from '@/ui/inline-error';
-import { PROVIDER_NAMES } from './provider';
+import { CheckOutcome, notSaved, type Outcome } from './check-outcome';
 
 const PROVIDER: LlmProvider = 'anthropic';
 
-interface Outcome {
-  works: string;
-  problem: Problem | null;
-  /** Va antes del motivo si la prueba falló. */
-  failed?: string;
-}
-
+/** La conexión con una API key de Claude. */
 export function LlmSettingsForm({
   settings,
+  replacesPlan = false,
+  variant = 'primary',
   checkAction,
   saveAction,
   justDeleted = false,
   onSaved,
 }: {
+  /** La configuración guardada, si es una API key. */
   settings: LlmSettings | null;
+  /** Se está usando el plan de ChatGPT. */
+  replacesPlan?: boolean;
+  /** El de «Guardar». */
+  variant?: 'primary' | 'secondary';
   checkAction: FormAction<LlmCheck>;
-  saveAction: FormAction<LlmStatus>;
+  saveAction: FormAction<SavedLlmSettings>;
   justDeleted?: boolean;
-  onSaved?: () => void;
+  onSaved?: (saved: SavedLlmSettings) => void;
 }) {
   const hydrated = useHydrated();
   const [models, setModels] = useState(settings ? [settings.model] : []);
@@ -76,11 +75,11 @@ export function LlmSettingsForm({
     },
   });
   const save = useActionForm(saveAction, {
-    onSuccess: ({ settings: saved }) => {
+    onSuccess: (saved) => {
       clearKeyField();
-      onSaved?.();
+      onSaved?.(saved);
       setOutcome({
-        problem: saved?.lastCheck.problem ?? null,
+        problem: saved.settings?.lastCheck.problem ?? null,
         works: 'Configuración guardada. La conexión funciona.',
         failed: 'Configuración guardada, pero la prueba falló.',
       });
@@ -110,11 +109,12 @@ export function LlmSettingsForm({
     >
       <div className="flex flex-col gap-25">
         <h2 ref={title} tabIndex={-1} id="llm-connection" className="title-2 rounded-r4 text-text-primary focus-ring">
-          {settings ? 'Cambiar la conexión' : `Conectar ${PROVIDER_NAMES[PROVIDER]}`}
+          {settings ? 'Cambiar la conexión' : 'Usar una API key de Claude'}
         </h2>
         {!settings && (
           <p className="body-6 max-w-[640px] text-pretty text-text-tertiary">
             Necesitás una API key de la consola de Claude, que se paga por uso y va aparte de un plan Pro o Max.
+            {replacesPlan && ' Al guardarla, Apply Lane deja de usar tu plan de ChatGPT y cierra esa sesión.'}
           </p>
         )}
       </div>
@@ -160,20 +160,17 @@ export function LlmSettingsForm({
           <Button type="submit" value="check" variant="secondary" disabled={!hydrated} busy={pending}>
             {check.pending ? 'Probando conexión' : 'Probar conexión'}
           </Button>
-          <Button type="submit" value="save" disabled={!hydrated || models.length === 0} busy={pending}>
+          <Button
+            type="submit"
+            value="save"
+            variant={variant}
+            disabled={!hydrated || models.length === 0}
+            busy={pending}
+          >
             {save.pending ? 'Guardando' : 'Guardar'}
           </Button>
         </div>
-        <div className="min-w-0">
-          <p role="status" className="body-6 text-text-secondary">
-            {outcome && !outcome.problem && outcome.works}
-          </p>
-          <InlineError>
-            {outcome?.problem
-              ? [outcome.failed, describeError(outcome.problem).message].filter(Boolean).join(' ')
-              : !outcome && form.error?.message}
-          </InlineError>
-        </div>
+        <CheckOutcome outcome={outcome} error={submitted === 'save' ? notSaved(save.error) : check.error} />
       </div>
     </form>
   );

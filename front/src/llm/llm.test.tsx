@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LlmCheck, LlmSettings, LlmStatus } from '@/api/client';
+import type { ChatGptStatus, LlmCheck, LlmSettings, LlmStatus } from '@/api/client';
 import { ApiError, type Problem } from '@/api/problem';
 import { failure, type ActionResult, type FormAction } from '@/api/result';
 import config from '../../next.config';
@@ -29,10 +29,21 @@ const invalidKey: Problem = {
 const settings: LlmSettings = {
   provider: 'anthropic',
   model: models[0]!,
+  credentialType: 'api_key',
   apiKeyHint: 'A1b2',
   lastCheck: { checkedAt, problem: null },
 };
 const failing: LlmSettings = { ...settings, lastCheck: { checkedAt, problem: invalidKey } };
+
+const notConnected: ChatGptStatus = {
+  connected: false,
+  waiting: false,
+  newAccount: false,
+  registered: false,
+  models: [],
+  lastModel: null,
+  problem: null,
+};
 
 const works: LlmCheck = { checkedAt, problem: null, models };
 
@@ -205,8 +216,20 @@ describe('Formulario del LLM', () => {
 });
 
 describe('Configuración guardada', () => {
+  const renderSaved = (saved: LlmSettings) =>
+    render(
+      <SavedLlmSettings
+        settings={saved}
+        deleteAction={vi.fn()}
+        onDeleted={vi.fn()}
+        disconnectAction={vi.fn()}
+        onDisconnected={vi.fn()}
+        waitingForLogin={false}
+      />,
+    );
+
   it('muestra el modelo, la key enmascarada y la última prueba con su fecha', () => {
-    render(<SavedLlmSettings settings={settings} deleteAction={vi.fn()} onDeleted={vi.fn()} />);
+    renderSaved(settings);
 
     expect(screen.getByText('Claude Prueba Grande')).toBeInTheDocument();
     expect(screen.getByText('••••A1b2')).toBeInTheDocument();
@@ -214,7 +237,7 @@ describe('Configuración guardada', () => {
   });
 
   it('si la última prueba falló, dice por qué', () => {
-    render(<SavedLlmSettings settings={failing} deleteAction={vi.fn()} onDeleted={vi.fn()} />);
+    renderSaved(failing);
 
     const lastCheck = screen.getByText(/La prueba del/);
     expect(lastCheck).toContainElement(screen.getByText('20 de diciembre de 2026'));
@@ -229,12 +252,17 @@ describe('Borrar la configuración', () => {
     return (
       <LlmSettingsPanel
         settings={saved}
-        checkAction={recorder(ok(works)).action}
-        saveAction={recorder<LlmStatus>(ok({ settings })).action}
-        deleteAction={async (form) => {
-          const result = await remove(form);
-          if (result.ok) setSaved(null);
-          return result;
+        chatGpt={notConnected}
+        actions={{
+          check: recorder(ok(works)).action,
+          save: recorder<LlmStatus>(ok({ settings })).action,
+          cancelLogin: vi.fn(),
+          disconnect: vi.fn(),
+          remove: async (form) => {
+            const result = await remove(form);
+            if (result.ok) setSaved(null);
+            return result;
+          },
         }}
       />
     );
@@ -254,7 +282,7 @@ describe('Borrar la configuración', () => {
 
     await confirmDelete(user, remove);
 
-    expect(await screen.findByRole('heading', { name: 'Conectar Claude' })).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: 'Usar una API key de Claude' })).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent('Configuración borrada.');
     expect(remove.sent).toHaveLength(1);
   });
@@ -266,7 +294,7 @@ describe('Borrar la configuración', () => {
 
     await confirmDelete(user);
 
-    await screen.findByRole('heading', { name: 'Conectar Claude' });
+    await screen.findByRole('heading', { name: 'Usar una API key de Claude' });
     expect(keyField()).toHaveValue('');
     expect(modelField()).toBeDisabled();
   });
@@ -302,7 +330,7 @@ describe('Borrar la configuración', () => {
 
 describe('Qué se le envía al proveedor', () => {
   it('dice solo lo que se envía hoy: la key, y el texto de la oferta al completarla', () => {
-    render(<LlmPrivacy />);
+    render(<LlmPrivacy settings={settings} />);
 
     const text = screen.getByRole('region', { name: 'Qué se le envía a Claude' });
     expect(text).toHaveTextContent(/Al probar la conexión o guardar/);

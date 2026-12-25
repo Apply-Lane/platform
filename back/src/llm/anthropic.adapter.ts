@@ -59,7 +59,9 @@ export class AnthropicAdapter implements ProviderAdapter, OnModuleInit {
     return page.data.filter(isUsable).map(({ id, display_name }) => ({ id, name: display_name }));
   }
 
-  private client({ apiKey }: LlmCredential) {
+  private client(credential: LlmCredential) {
+    if (credential.type !== 'api_key') throw new Error('Claude se usa solo con una API key');
+    const { apiKey } = credential;
     return new Anthropic({
       apiKey,
       baseURL: this.config.anthropicUrl,

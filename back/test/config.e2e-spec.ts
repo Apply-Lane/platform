@@ -57,14 +57,36 @@ describe('Configuración del back', () => {
     },
   );
 
-  it('con la dirección por defecto no avisa nada', async () => {
+  describe.each(['OPENAI_AUTH_URL', 'OPENAI_API_URL'])('%s, por donde va la sesión de ChatGPT', (variable) => {
+    it.each(['http://auth.openai.com', 'http://192.168.0.10:4011', 'http://127.0.0.1.otro.test', 'auth.openai.com'])(
+      'no viaja sin cifrar: rechaza %s',
+      (url) => {
+        expect(() => loadConfig({ ...process.env, [variable]: url })).toThrow(`${variable} no es válida`);
+      },
+    );
+
+    it('acepta un servidor de esta máquina, y avisa al arrancar que no es OpenAI', async () => {
+      const origin = 'http://127.0.0.1:4011';
+      const output = captureOutput();
+
+      const app = await createApp(undefined, loadConfig({ ...process.env, [variable]: origin }));
+      await app.init();
+      await app.close();
+
+      expect(output.records()).toContainEqual(
+        expect.objectContaining({ level: 'warn', message: expect.stringContaining(variable), origin }),
+      );
+    });
+  });
+
+  it('con las direcciones por defecto no avisa nada', async () => {
     const output = captureOutput();
 
     const app = await createApp();
     await app.init();
     await app.close();
 
-    expect(output.all()).not.toContain('ANTHROPIC_API_URL');
+    expect(output.all()).not.toMatch(/ANTHROPIC_API_URL|OPENAI_/);
   });
 
   it.each([undefined, 'pdf:3002', 'ftp://pdf'])(

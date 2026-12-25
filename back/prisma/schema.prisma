@@ -19,6 +19,7 @@ model Account {
   cvs          Cv[]
   cvExports    CvExport[]
   llmSettings  LlmSettings?
+  chatGpt      ChatGptConnection?
   analyses     Analysis[]
 
   @@map("accounts")
@@ -143,23 +144,59 @@ model Analysis {
 
 enum LlmProvider {
   anthropic
+  openai
+}
+
+enum LlmCredentialType {
+  api_key
+  chatgpt_plan
 }
 
 /// Una por cuenta. `checked_at` y `check_problem` son la última prueba de conexión de esta configuración.
 /// @module llm
 model LlmSettings {
-  accountId    String      @id @map("account_id") @db.Uuid
-  account      Account     @relation(fields: [accountId], references: [id])
-  provider     LlmProvider
-  model        String
-  modelName    String      @map("model_name")
-  /// Cifrada con la clave maestra, que no está en la base (ADR-0008).
-  credential   Bytes
-  checkedAt    DateTime    @map("checked_at")
-  checkProblem String?     @map("check_problem")
+  accountId      String            @id @map("account_id") @db.Uuid
+  account        Account           @relation(fields: [accountId], references: [id])
+  provider       LlmProvider
+  model          String
+  modelName      String            @map("model_name")
+  credentialType LlmCredentialType @default(api_key) @map("credential_type")
+  /// La API key, cifrada con la clave maestra, que no está en la base (ADR-0008). Con `chatgpt_plan` es nula: la sesión
+  /// está en `chatgpt_connections`.
+  credential     Bytes?
+  checkedAt      DateTime          @map("checked_at")
+  checkProblem   String?           @map("check_problem")
   /// Cambia en cada guardado: quien esperó al proveedor sabe si la fila sigue siendo la que leyó.
-  revision     String      @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  updatedAt    DateTime    @updatedAt @map("updated_at")
+  revision       String            @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  updatedAt      DateTime          @updatedAt @map("updated_at")
 
   @@map("llm_settings")
+}
+
+/// Una por cuenta. El registro de la app en ChatGPT (`host_id` y `client_id`) sobrevive a desconectar: OpenAI pide usar
+/// siempre el mismo. No son credenciales.
+/// @module llm
+model ChatGptConnection {
+  accountId   String   @id @map("account_id") @db.Uuid
+  account     Account  @relation(fields: [accountId], references: [id])
+  hostId      String   @default(uuid()) @map("host_id") @db.Uuid
+  clientId    String?  @map("client_id")
+  /// De qué cuenta de ChatGPT es ese registro, sin guardar su identificador.
+  subjectHash String?  @map("subject_hash")
+  /// Falta el permiso para usar el plan. OpenAI no vuelve a preguntar a un cliente registrado si no se le pide.
+  askConsent  Boolean  @default(false) @map("ask_consent")
+  /// Los tokens, cifrados como la API key. Nula si no hay una sesión.
+  session     Bytes?
+  /// Los modelos del plan en la última prueba, y qué falló si no se pudieron traer.
+  models      Json     @default("[]")
+  checkProblem String? @map("check_problem")
+  /// El último modelo elegido: al volver a entrar no hay que buscarlo.
+  lastModel   String?  @map("last_model")
+  /// El inicio de sesión que puede guardar tokens. Cancelar, desconectar o usar una API key lo borra.
+  loginId     String?  @map("login_id") @db.Uuid
+  /// Cambia al entrar y al salir, no al renovar: una renovación no puede revivir una sesión que se cerró.
+  revision    String   @default(uuid()) @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("chatgpt_connections")
 }
